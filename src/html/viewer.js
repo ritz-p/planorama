@@ -25,6 +25,7 @@ __PLANORAMA_VIEWER_MODULES__
     clear() {
       coordinator.saveHistory?.();
       coordinator.selected = null;
+      guides.reset();
       adapters.reset();
       highlights.clear();
       details.replaceChildren();
@@ -33,7 +34,6 @@ __PLANORAMA_VIEWER_MODULES__
   };
   const { select, button, clearHistory } = selection(context, index, view, highlights, coordinator);
   const guides = endpointGuides(context, index, view, select);
-  adapters.register(guides);
   coordinator.showEndpoints = guides.show;
   neighborhoodExport(context, index, coordinator, exporter);
   const clear = () => { clearHistory(); coordinator.clear(); };
