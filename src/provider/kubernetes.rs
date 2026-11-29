@@ -4,6 +4,7 @@ use crate::model::{
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod storage;
 mod workloads;
 
 pub(crate) const PROVIDER: &str = "registry.terraform.io/hashicorp/kubernetes";
@@ -184,6 +185,7 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
         inventory.objects.push(object);
     }
     for object in &inventory.objects {
+        storage::relations(object, &inventory, &mut facts);
         workloads::relations(object, &inventory, &mut facts);
         if let Some(parent) = object
             .namespace

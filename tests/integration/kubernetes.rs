@@ -113,3 +113,45 @@ fn scale_and_budget_select_the_matching_template() {
         assert!(render(&input, format).contains("data-edge-kind=\"association\""));
     }
 }
+
+#[test]
+fn pod_storage_resolves_explicit_names_without_secret_contents() {
+    let input = plan(vec![
+        resource(
+            "pod_v1",
+            "api",
+            "api",
+            Some("app"),
+            json!({"spec":[{"image_pull_secrets":[{"name":"creds"}],"container":[{"env_from":[{"config_map_ref":[{"name":"settings"}]}]}],"volume":[{"persistent_volume_claim":[{"claim_name":"disk"}]}]}]}),
+        ),
+        resource(
+            "secret_v1",
+            "creds",
+            "creds",
+            Some("app"),
+            json!({"data":{"password":"NEVER_SHOW_THIS_VALUE"}}),
+        ),
+        resource("secret", "other", "creds", Some("other"), json!({})),
+        resource(
+            "config_map_v1",
+            "settings",
+            "settings",
+            Some("app"),
+            json!({}),
+        ),
+        resource(
+            "persistent_volume_claim_v1",
+            "disk",
+            "disk",
+            Some("app"),
+            json!({"spec":[{"volume_name":"missing","storage_class_name":"fast"}]}),
+        ),
+        resource("storage_class_v1", "fast", "fast", None, json!({})),
+    ]);
+    let found = edges(&input, "association");
+    assert_eq!(found.len(), 4);
+    assert!(found.iter().all(|(_, to)| !to.ends_with(".other")));
+    for format in ["svg", "html"] {
+        assert!(!render(&input, format).contains("NEVER_SHOW_THIS_VALUE"));
+    }
+}
