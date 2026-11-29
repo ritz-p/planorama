@@ -191,7 +191,9 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
             let native = manifest::native(data);
             if ty.scope == "cluster"
                 || ty.scope == "namespaced" && namespace.is_some()
-                || ty.kind == "Manifest" && native.is_some()
+                || ty.kind == "Manifest"
+                    && native
+                        .is_some_and(|kind| manifest::cluster_kind(kind) == namespace.is_none())
             {
                 inventory
                     .names

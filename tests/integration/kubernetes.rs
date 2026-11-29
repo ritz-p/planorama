@@ -201,3 +201,24 @@ fn manifest_identity_and_partial_management_share_the_target_card() {
         assert_eq!(diagram.matches(" data-member-owner=\"").count(), 2);
     }
 }
+
+#[test]
+fn unknown_manifest_namespace_cannot_match_unknown_hpa_namespace() {
+    let input = plan(vec![
+        resource(
+            "manifest",
+            "deployment",
+            "unused",
+            None,
+            json!({"manifest":{"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":"api"}}}),
+        ),
+        resource(
+            "horizontal_pod_autoscaler_v2",
+            "scale",
+            "scale",
+            None,
+            json!({"spec":[{"scale_target_ref":[{"kind":"Deployment","api_version":"apps/v1","name":"api"}]}]}),
+        ),
+    ]);
+    assert!(edges(&input, "association").is_empty());
+}
