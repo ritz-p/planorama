@@ -42,7 +42,7 @@ __PLANORAMA_VIEWER_MODULES__
   adapters.register(semanticDiagnostics(context, index, { select, button }, coordinator));
   const impactView = impact(context, index, { select, button }, coordinator);
   adapters.register(impactView);
-  adapters.register(relationshipPath(context, index, coordinator));
+  adapters.register(relationshipPath(context, index, coordinator, exporter));
   const redrawVpcs = vpcFolding(context, index, coordinator, renderResults);
   actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); renderResults(); });
   search.addEventListener('input', () => adapters.reset());

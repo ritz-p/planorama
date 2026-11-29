@@ -112,18 +112,29 @@ class ViewerTests {
         this.assertFalse(this.driver.execute_script('return document.activeElement === arguments[0]', path));
     }
     test_verified_path_between_selections() {
-        const names = ['a', 'b', 'c'].map(name => 'terraform_data.' + name);
+        const names = ['a', 'b', 'c', 'branch'].map(name => 'terraform_data.' + name);
         this.load('-', {input_plan: {format_version: '1.2',
           resource_changes: names.map(address => ({address, type:'terraform_data'})),
           configuration: {root_module: {resources: names.map((address, i) => ({address,
-            expressions: i ? {input: {references: [names[i - 1] + '.output']}} : {}}))}}}});
+            expressions: i ? {input: {references: [names[i === 3 ? 0 : i - 1] + '.output']}} : {}}))}}}});
         this.choose(names[0]);
         this.find('#path-start').send_keys(Keys.ENTER);
         this.choose(names[2]);
         this.find('#path-find').send_keys(Keys.ENTER);
         this.assertEqual(this.driver.execute_script("return document.querySelectorAll('#path-steps li').length"), 2);
         this.assertIn('dependency', this.find('#path-steps').text);
+        const selected = this.find('[data-viewer-selected]').get_attribute('id');
+        this.driver.execute_script("URL.createObjectURL = blob => { blob.text().then(text => window.tracedSvg = text); return 'blob:path'; }; HTMLAnchorElement.prototype.click = function () {}");
+        this.find('#export-path').click();
+        this.assertIn('download requested', this.find('#export-status').text);
+        wait(() => this.driver.execute_script('return !!window.tracedSvg'), 'path export');
+        const trace = this.driver.execute_script("const doc = new DOMParser().parseFromString(window.tracedSvg, 'image/svg+xml'); return JSON.parse(doc.querySelector('metadata').textContent)");
+        this.assertEqual(trace.scope, 'relationship-path');
+        this.assertEqual(trace.relationships.length, 2);
+        this.assertNotIn(names[3], this.driver.execute_script('return window.tracedSvg'));
+        this.assertEqual(this.find('[data-viewer-selected]').get_attribute('id'), selected);
         this.find('#path-clear').click();
+        this.assertFalse(this.find('#export-path').is_enabled());
         this.assertEqual(this.driver.execute_script("return document.querySelectorAll('[data-path-step]').length"), 0);
         this.find('#path-start').click();
         this.choose(names[0]);

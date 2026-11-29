@@ -127,6 +127,7 @@ p { line-height: 1.5; }
 <button id="path-start" type="button">Use selection as start</button>
 <span id="path-origin"></span>
 <button id="path-find" type="button">Trace to selection</button>
+<button id="export-path" type="button" disabled>Export traced path SVG</button>
 <button id="path-clear" type="button">Clear path</button>
 <p>Follows recorded relationship directions in the visible diagram. A path does not establish network reachability.</p>
 <output id="path-status"></output><ol id="path-steps"></ol>
@@ -293,7 +294,7 @@ Task definition: module.root.aws_ecs_task_definition.app [task_definition; direc
 </main>
 <noscript>Enable JavaScript for search and navigation. The diagram is included below.</noscript>
 <script id="viewer-data" type="application/json">[{"action":"unchanged","address":"aws_ecs_cluster.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f636c75737465722e617070-current","identity":"terraform:6177735f6563735f636c75737465722e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_cluster.app","scope":null,"state":"","type":"aws_ecs_cluster"},{"action":"update","address":"aws_ecs_service.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f736572766963652e617070-current","identity":"terraform:6177735f6563735f736572766963652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_service.app","scope":null,"state":"","type":"aws_ecs_service"},{"action":"create","address":"aws_ecs_task_definition.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f7461736b5f646566696e6974696f6e2e617070-current","identity":"terraform:6177735f6563735f7461736b5f646566696e6974696f6e2e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_task_definition.app","scope":null,"state":"","type":"aws_ecs_task_definition"},{"action":"create","address":"aws_iam_role.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f69616d5f726f6c652e617070-current","identity":"terraform:6177735f69616d5f726f6c652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_iam_role.app","scope":{"account":null,"global":true,"provider":"AWS","region":null},"state":"","type":"aws_iam_role"},{"action":"create","address":"aws_lb.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6c622e617070-current","identity":"terraform:6177735f6c622e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_lb.app","scope":null,"state":"","type":"aws_lb"},{"action":"update","address":"aws_lb_listener.http","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6c625f6c697374656e65722e68747470-current","identity":"terraform:6177735f6c625f6c697374656e65722e68747470-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_lb_listener.http","scope":null,"state":"","type":"aws_lb_listener"},{"action":"read","address":"data.aws_iam_role.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-646174612e6177735f69616d5f726f6c652e617070-current","identity":"terraform:646174612e6177735f69616d5f726f6c652e617070-current","mode":"data","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.data.aws_iam_role.app","scope":{"account":null,"global":true,"provider":"AWS","region":null},"state":"","type":"aws_iam_role"},{"action":"unchanged","address":"module.worker.aws_iam_role.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6d6f64756c652e776f726b65722e6177735f69616d5f726f6c652e617070-current","identity":"terraform:6d6f64756c652e776f726b65722e6177735f69616d5f726f6c652e617070-current","mode":"managed","module":"module.worker","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.worker.aws_iam_role.app","scope":{"account":null,"global":true,"provider":"AWS","region":null},"state":"","type":"aws_iam_role"}]</script>
-<script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":"a42825a318d074fea00fff919c089a513245a223","version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
+<script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":"ee5a223735838dca94d9894116fc5e37b8465586-dirty","version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
 <script id="viewer-provider-data" type="application/json">[]</script>
 
 
@@ -509,7 +510,7 @@ function neighborhoodExport(context, index, coordinator, exporter) {
     }
   });
 }
-function exportPresentation(context, index, requested, provenanceSeeds) {
+function exportPresentation(context, index, requested, provenanceSeeds, tracedPaths) {
   const { svg, byId } = context;
   if (svg.querySelectorAll('*').length > 100000) throw new Error('Diagram exceeds the export presentation limit');
   const ids = new Set(requested), entries = new Set(), paths = new Set();
@@ -532,11 +533,12 @@ function exportPresentation(context, index, requested, provenanceSeeds) {
     }
     for (const path of index.edges) {
       if (!ids.has(path.dataset.source) || !ids.has(path.dataset.target)) continue;
+      if (tracedPaths && !tracedPaths.has(path)) continue;
       paths.add(path);
       for (const entry of (path.dataset.relationshipIds || '').split(' ').filter(Boolean)) entries.add(entry);
     }
     for (const [id, entry] of index.relationshipEntries) {
-      if (entrySources(entry).some(source => ids.has(source))) entries.add(id);
+      if (!tracedPaths && entrySources(entry).some(source => ids.has(source))) entries.add(id);
       if (!entries.has(id)) continue;
       for (const source of entrySources(entry)) add(source);
       for (const link of entry.querySelectorAll('[data-relationship-endpoint][href]')) add(link.getAttribute('href').slice(1));
@@ -642,14 +644,14 @@ function exportPresentation(context, index, requested, provenanceSeeds) {
   for (const [name, value] of Object.entries({ x: left, y: top - 80, width, height: height + 80, fill: '#ffffff' })) background.setAttribute(name, value);
   output.prepend(background);
   const count = ids.size, contextCount = ids.size - requested.size + provenanceSeeds, pathCount = paths.size;
-  return { svg: output, ids: [...ids], count, contextCount, pathCount, annotate(summary, relationships) {
+  return { svg: output, ids: [...ids], count, contextCount, pathCount, annotate(summary, relationships, pathHeading) {
     const metadata = document.createElementNS(svg.namespaceURI, 'metadata');
-    metadata.textContent = JSON.stringify({ scope: 'resource-neighborhood', resources: [...ids], relationships, renderedPaths: pathCount, contextResources: contextCount, description: summary });
+    metadata.textContent = JSON.stringify({ scope: tracedPaths ? 'relationship-path' : 'resource-neighborhood', resources: [...ids], relationships, renderedPaths: pathCount, contextResources: contextCount, description: summary });
     output.prepend(metadata);
     const heading = document.createElementNS(svg.namespaceURI, 'text');
     heading.setAttribute('x', left + 24); heading.setAttribute('y', top - 52);
     heading.setAttribute('font-family', 'ui-monospace, Consolas, monospace'); heading.setAttribute('font-size', '13'); heading.setAttribute('fill', '#0f172a');
-    const lines = [`Neighborhood extract: ${count} resources; ${pathCount} paths; ${contextCount} context/provenance.`,
+    const lines = pathHeading || [`Neighborhood extract: ${count} resources; ${pathCount} paths; ${contextCount} context/provenance.`,
       'Original layout, no repacking. Relationships are not runtime impact.',
       summary.includes('Traversal truncated') ? 'Traversal truncated; see document description for limits and scope.' : 'See document description for depth, relationship policy and unavailable neighbors.'];
     for (const [i, line] of lines.entries()) {
@@ -1649,12 +1651,27 @@ function shortestRelationshipPath(graph, start, end) {
   return {steps, multiple: ways.get(end) > 1, limited};
 }
 
-function relationshipPath(context, index, coordinator) {
+function relationshipPath(context, index, coordinator, exporter) {
   const {byId, svg} = context;
   const status = byId('path-status'), origin = byId('path-origin'), steps = byId('path-steps');
-  let start;
+  const download = byId('export-path');
+  let start, trace;
+  download.addEventListener('click', () => {
+    if (!trace) return;
+    try {
+      const presentation = exportPresentation(context, index, new Set(trace.ids), 0, trace.paths);
+      const first = index.label(index.targets.get(trace.ids[0]));
+      const last = index.label(index.targets.get(trace.ids.at(-1)));
+      const summary = 'Traced path from ' + first + ' to ' + last;
+      presentation.annotate(summary, trace.edges, ['Traced relationship path', 'Start: ' + first, 'End: ' + last]);
+      exporter.download(presentation.svg, summary, 'planorama-path.svg');
+    } catch (error) {
+      byId('export-status').textContent = 'Export cancelled: ' + error.message;
+    }
+  });
   function reset() {
     for (const el of svg.querySelectorAll('[data-path-step]')) el.removeAttribute('data-path-step');
+    trace = null; download.disabled = true;
     steps.replaceChildren(); status.textContent = '';
   }
   byId('path-start').addEventListener('click', () => {
@@ -1698,6 +1715,9 @@ function relationshipPath(context, index, coordinator) {
       }
       steps.append(row);
     }
+    trace = {ids: [start, ...result.steps.map(step => graph.nodes.get(step.next).id)],
+      edges: result.steps.map(step => step.edge), paths: marked};
+    download.disabled = false;
   });
   return {reset};
 }
@@ -1878,7 +1898,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
   adapters.register(semanticDiagnostics(context, index, { select, button }, coordinator));
   const impactView = impact(context, index, { select, button }, coordinator);
   adapters.register(impactView);
-  adapters.register(relationshipPath(context, index, coordinator));
+  adapters.register(relationshipPath(context, index, coordinator, exporter));
   const redrawVpcs = vpcFolding(context, index, coordinator, renderResults);
   actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); renderResults(); });
   search.addEventListener('input', () => adapters.reset());
