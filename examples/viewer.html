@@ -284,7 +284,7 @@ Task definition: module.root.aws_ecs_task_definition.app [task_definition; direc
 </main>
 <noscript>Enable JavaScript for search and navigation. The diagram is included below.</noscript>
 <script id="viewer-data" type="application/json">[{"action":"unchanged","address":"aws_ecs_cluster.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f636c75737465722e617070-current","identity":"terraform:6177735f6563735f636c75737465722e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_cluster.app","scope":null,"state":"","type":"aws_ecs_cluster"},{"action":"update","address":"aws_ecs_service.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f736572766963652e617070-current","identity":"terraform:6177735f6563735f736572766963652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_service.app","scope":null,"state":"","type":"aws_ecs_service"},{"action":"create","address":"aws_ecs_task_definition.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f7461736b5f646566696e6974696f6e2e617070-current","identity":"terraform:6177735f6563735f7461736b5f646566696e6974696f6e2e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_task_definition.app","scope":null,"state":"","type":"aws_ecs_task_definition"},{"action":"create","address":"aws_iam_role.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f69616d5f726f6c652e617070-current","identity":"terraform:6177735f69616d5f726f6c652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_iam_role.app","scope":{"account":null,"global":true,"provider":"AWS","region":null},"state":"","type":"aws_iam_role"},{"action":"create","address":"aws_lb.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6c622e617070-current","identity":"terraform:6177735f6c622e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_lb.app","scope":null,"state":"","type":"aws_lb"},{"action":"update","address":"aws_lb_listener.http","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6c625f6c697374656e65722e68747470-current","identity":"terraform:6177735f6c625f6c697374656e65722e68747470-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_lb_listener.http","scope":null,"state":"","type":"aws_lb_listener"},{"action":"read","address":"data.aws_iam_role.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-646174612e6177735f69616d5f726f6c652e617070-current","identity":"terraform:646174612e6177735f69616d5f726f6c652e617070-current","mode":"data","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.data.aws_iam_role.app","scope":{"account":null,"global":true,"provider":"AWS","region":null},"state":"","type":"aws_iam_role"},{"action":"unchanged","address":"module.worker.aws_iam_role.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6d6f64756c652e776f726b65722e6177735f69616d5f726f6c652e617070-current","identity":"terraform:6d6f64756c652e776f726b65722e6177735f69616d5f726f6c652e617070-current","mode":"managed","module":"module.worker","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.worker.aws_iam_role.app","scope":{"account":null,"global":true,"provider":"AWS","region":null},"state":"","type":"aws_iam_role"}]</script>
-<script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":"7e82ae8e61d62ff4f65b6e90f74c83efa37e8562-dirty","version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
+<script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":"af86ef1f090765af3d685a3f2143327a5cde585e","version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
 <script id="viewer-provider-data" type="application/json">[]</script>
 
 
@@ -466,6 +466,47 @@ function resourceNeighborhood(graph, origins, depth) {
   return { found, relations, missing, truncated };
 }
 
+function outsideRelationshipCounts(graph, retained) {
+  const counts = new Map();
+  for (const id of retained) {
+    const key = graph.domKeys.get(id);
+    const outside = new Set();
+    for (const edge of graph.adjacent.get(key) || []) {
+      const other = graph.nodes.get(edge.from === key ? edge.to : edge.from);
+      if (other && !retained.has(other.id) && edge.semantics !== 'inferred') outside.add(edge.id);
+    }
+    if (outside.size) counts.set(id, outside.size);
+  }
+  return counts;
+}
+
+function annotateOutsideRelationships(svg, index, counts) {
+  if (!counts.size) return;
+  const box = svg.viewBox.baseVal;
+  const {x, y, width, height} = box;
+  const blockHeight = counts.size * 20 + 24;
+  svg.setAttribute('viewBox', [x, y, width, height + blockHeight].join(' '));
+  const make = tag => document.createElementNS(svg.namespaceURI, tag);
+  const background = make('rect');
+  for (const [name, value] of Object.entries({x, y:y + height, width, height:blockHeight, fill:'white'})) background.setAttribute(name, value);
+  svg.append(background);
+  let baseline = y + height + 20;
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = '14px monospace';
+  for (const [id, count] of counts) {
+    const link = make('a'), text = make('text');
+    link.setAttribute('href', '#' + id);
+    text.setAttribute('data-outside-relationships', count);
+    text.setAttribute('x', x + 24); text.setAttribute('y', baseline);
+    text.setAttribute('font-family', 'monospace'); text.setAttribute('font-size', 14);
+    text.textContent = index.label(index.targets.get(id)) + ' — ' + count + (count === 1 ? ' relationship' : ' relationships') + ' outside diagram';
+    if (measure.measureText(text.textContent).width > width - 48) {
+      text.setAttribute('textLength', width - 48); text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    }
+    link.append(text); svg.append(link); baseline += 20;
+  }
+}
+
 function neighborhoodExport(context, index, coordinator, exporter) {
   const { svg, byId } = context;
   byId('export-neighborhood').addEventListener('click', () => {
@@ -494,6 +535,7 @@ function neighborhoodExport(context, index, coordinator, exporter) {
         if (retained.has(graph.nodes.get(edge.from)?.id) && retained.has(graph.nodes.get(edge.to)?.id)) relationships.set(edge.id, edge);
       }
       presentation.annotate(summary, [...relationships.values()]);
+      if (!result.truncated) annotateOutsideRelationships(presentation.svg, index, outsideRelationshipCounts(graph, retained));
       exporter.download(presentation.svg, summary, 'planorama-neighborhood.svg');
     } catch (error) {
       byId('export-status').textContent = 'Export cancelled: ' + error.message;

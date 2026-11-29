@@ -450,6 +450,47 @@ function resourceNeighborhood(graph, origins, depth) {
   return { found, relations, missing, truncated };
 }
 
+function outsideRelationshipCounts(graph, retained) {
+  const counts = new Map();
+  for (const id of retained) {
+    const key = graph.domKeys.get(id);
+    const outside = new Set();
+    for (const edge of graph.adjacent.get(key) || []) {
+      const other = graph.nodes.get(edge.from === key ? edge.to : edge.from);
+      if (other && !retained.has(other.id) && edge.semantics !== 'inferred') outside.add(edge.id);
+    }
+    if (outside.size) counts.set(id, outside.size);
+  }
+  return counts;
+}
+
+function annotateOutsideRelationships(svg, index, counts) {
+  if (!counts.size) return;
+  const box = svg.viewBox.baseVal;
+  const {x, y, width, height} = box;
+  const blockHeight = counts.size * 20 + 24;
+  svg.setAttribute('viewBox', [x, y, width, height + blockHeight].join(' '));
+  const make = tag => document.createElementNS(svg.namespaceURI, tag);
+  const background = make('rect');
+  for (const [name, value] of Object.entries({x, y:y + height, width, height:blockHeight, fill:'white'})) background.setAttribute(name, value);
+  svg.append(background);
+  let baseline = y + height + 20;
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = '14px monospace';
+  for (const [id, count] of counts) {
+    const link = make('a'), text = make('text');
+    link.setAttribute('href', '#' + id);
+    text.setAttribute('data-outside-relationships', count);
+    text.setAttribute('x', x + 24); text.setAttribute('y', baseline);
+    text.setAttribute('font-family', 'monospace'); text.setAttribute('font-size', 14);
+    text.textContent = index.label(index.targets.get(id)) + ' — ' + count + (count === 1 ? ' relationship' : ' relationships') + ' outside diagram';
+    if (measure.measureText(text.textContent).width > width - 48) {
+      text.setAttribute('textLength', width - 48); text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    }
+    link.append(text); svg.append(link); baseline += 20;
+  }
+}
+
 function neighborhoodExport(context, index, coordinator, exporter) {
   const { svg, byId } = context;
   byId('export-neighborhood').addEventListener('click', () => {
@@ -478,6 +519,7 @@ function neighborhoodExport(context, index, coordinator, exporter) {
         if (retained.has(graph.nodes.get(edge.from)?.id) && retained.has(graph.nodes.get(edge.to)?.id)) relationships.set(edge.id, edge);
       }
       presentation.annotate(summary, [...relationships.values()]);
+      if (!result.truncated) annotateOutsideRelationships(presentation.svg, index, outsideRelationshipCounts(graph, retained));
       exporter.download(presentation.svg, summary, 'planorama-neighborhood.svg');
     } catch (error) {
       byId('export-status').textContent = 'Export cancelled: ' + error.message;
