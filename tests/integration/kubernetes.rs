@@ -1,0 +1,71 @@
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
+
+fn resource(ty: &str, local: &str, name: &str, namespace: Option<&str>, fields: Value) -> Value {
+    let mut after = fields;
+    after["metadata"] = json!([{"name":name,"namespace":namespace}]);
+    json!({"address":format!("kubernetes_{ty}.{local}"),"type":format!("kubernetes_{ty}"),"provider_name":"registry.terraform.io/hashicorp/kubernetes","change":{"actions":["create"],"after":after}})
+}
+
+fn plan(resources: Vec<Value>) -> Value {
+    let bindings: Vec<_> = resources.iter().map(|r| {
+        let key = if r["address"].as_str().unwrap().ends_with(".other_cluster") {"other"} else {"primary"};
+        json!({"address":r["address"],"type":r["type"],"mode":"managed","provider_config_key":key})
+    }).collect();
+    let provider = json!({"full_name":"registry.terraform.io/hashicorp/kubernetes"});
+    json!({"format_version":"1.2","resource_changes":resources,"configuration":{"provider_config":{"primary":provider,"other":provider},"root_module":{"resources":bindings}}})
+}
+
+fn render(plan: &Value, format: &str) -> String {
+    let output =
+        super::support::run_with_args(&serde_json::to_vec(plan).unwrap(), &["--format", format]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn edges(plan: &Value, kind: &str) -> BTreeSet<(String, String)> {
+    let exported: Value = serde_json::from_str(&render(plan, "json")).unwrap();
+    let address = |id: &Value| {
+        exported["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["identity"] == *id)
+            .unwrap()["address"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    exported["relationships"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["kind"] == kind)
+        .map(|r| (address(&r["from"]), address(&r["to"])))
+        .collect()
+}
+
+#[test]
+fn namespace_containment_is_provider_scoped() {
+    let input = plan(vec![
+        resource("namespace_v1", "app", "app", None, json!({})),
+        resource("pod_v1", "app", "api", Some("app"), json!({})),
+        resource("pod", "other_cluster", "api", Some("app"), json!({})),
+        resource("cluster_role_v1", "global", "app", None, json!({})),
+    ]);
+    assert_eq!(
+        edges(&input, "containment"),
+        [(
+            "kubernetes_namespace_v1.app".into(),
+            "kubernetes_pod_v1.app".into()
+        )]
+        .into()
+    );
+    for format in ["svg", "html"] {
+        assert!(render(&input, format).contains("data-container="));
+    }
+}

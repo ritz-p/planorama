@@ -1,6 +1,7 @@
 mod aurora;
 mod efs;
 mod elasticache;
+mod kubernetes;
 mod regions;
 mod support;
 
