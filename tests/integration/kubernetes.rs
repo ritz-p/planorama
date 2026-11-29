@@ -177,3 +177,54 @@ fn endpoint_membership_uses_endpoint_change_and_null_policy_matches() {
             )
     );
 }
+
+#[test]
+fn nullable_selectors_distinguish_absent_and_unknown_labels() {
+    let mut pod = resource("pod", "unknown", "unknown", Some("app"), json!({}));
+    pod["change"]["after_unknown"] = json!({"metadata":[{"labels":true}]});
+    let mut pdb = resource(
+        "pod_disruption_budget_v1",
+        "unknown",
+        "unknown",
+        Some("app"),
+        json!({"spec":[{"selector":[{"match_labels":null}]}]}),
+    );
+    pdb["change"]["after_unknown"] = json!({"spec":[{"selector":[{"match_labels":true}]}]});
+    let input = plan(vec![
+        pod,
+        pdb,
+        resource("pod_v1", "empty", "empty", Some("app"), json!({})),
+        resource(
+            "pod_disruption_budget_v1",
+            "all",
+            "all",
+            Some("app"),
+            json!({"spec":[{"selector":[{"match_labels":null,"match_expressions":null}]}]}),
+        ),
+        resource(
+            "pod_disruption_budget_v1",
+            "negative",
+            "negative",
+            Some("app"),
+            json!({"spec":[{"selector":[{"match_labels":null,"match_expressions":[{"key":"app","operator":"NotIn","values":["web"]},{"key":"zone","operator":"DoesNotExist"}]}]}]}),
+        ),
+    ]);
+    assert_eq!(
+        edges(&input, "association"),
+        [
+            (
+                "kubernetes_pod_disruption_budget_v1.all".into(),
+                "kubernetes_pod.unknown".into()
+            ),
+            (
+                "kubernetes_pod_disruption_budget_v1.all".into(),
+                "kubernetes_pod_v1.empty".into()
+            ),
+            (
+                "kubernetes_pod_disruption_budget_v1.negative".into(),
+                "kubernetes_pod_v1.empty".into()
+            ),
+        ]
+        .into()
+    );
+}
