@@ -391,7 +391,7 @@ Build the CLI with `cargo build --locked` in the same container first.
 Select a resource and choose **Use selection as start**. Select a destination
 and choose **Trace to selection**. The ordered list follows recorded directions.
 Undirected connections can be followed both ways. A dashed outline marks resources
-on the path. **Clear path** restores the usual selection highlight.
+on the path. **Export traced path SVG** downloads the displayed steps and their context with start and end labels. **Clear path** restores the usual selection highlight.
 
 The viewer shows one shortest verified path and indicates ties found during the
 search. It uses visible endpoints and reference, resource or explicit remote-state
