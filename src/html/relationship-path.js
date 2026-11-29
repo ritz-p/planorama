@@ -43,7 +43,7 @@ function relationshipPath(context, index, coordinator, exporter) {
       const first = index.label(index.targets.get(trace.ids[0]));
       const last = index.label(index.targets.get(trace.ids.at(-1)));
       const summary = 'Traced path from ' + first + ' to ' + last;
-      presentation.annotate(summary, trace.edges, ['Traced relationship path', 'Start: ' + first, 'End: ' + last]);
+      presentation.annotate(summary, trace.edges, ['Start: ' + first, ...trace.descriptions, 'End: ' + last]);
       exporter.download(presentation.svg, summary, 'planorama-path.svg');
     } catch (error) {
       byId('export-status').textContent = 'Export cancelled: ' + error.message;
@@ -96,7 +96,8 @@ function relationshipPath(context, index, coordinator, exporter) {
       steps.append(row);
     }
     trace = {ids: [start, ...result.steps.map(step => graph.nodes.get(step.next).id)],
-      edges: result.steps.map(step => step.edge), paths: marked};
+      edges: result.steps.map(step => step.edge), paths: marked,
+      descriptions: [...steps.children].map((row, i) => (i + 1) + ". " + row.textContent)};
     download.disabled = false;
   });
   return {reset};
