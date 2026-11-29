@@ -102,9 +102,7 @@ pub(super) fn relations(object: &Object, inventory: &Objects, facts: &mut Facts)
             if let Some(target) = service
                 .and_then(|name| inventory.named(object.cluster, "Service", object.namespace, name))
             {
-                facts
-                    .links
-                    .insert((target, object.index, EdgeKind::Association));
+                facts.endpoint_services.insert((object.index, target));
             }
         }
         _ => {}

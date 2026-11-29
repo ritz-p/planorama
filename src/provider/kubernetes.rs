@@ -38,6 +38,7 @@ pub(crate) fn resource_type(name: &str) -> Option<ResourceType> {
 
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Facts {
+    endpoint_services: BTreeSet<(usize, usize)>,
     notes: BTreeSet<(usize, &'static str, String)>,
     links: BTreeSet<(usize, usize, EdgeKind)>,
 }
@@ -203,7 +204,7 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
 }
 
 pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
-    if plan.kubernetes.links.is_empty() && plan.kubernetes.notes.is_empty() {
+    if plan.kubernetes == Facts::default() {
         return;
     }
     let indexes: BTreeMap<_, _> = graph
@@ -230,7 +231,17 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
                 });
         }
     }
-    for &(source, target, kind) in &plan.kubernetes.links {
+    let direct = plan
+        .kubernetes
+        .links
+        .iter()
+        .map(|&(from, to, kind)| (from, to, kind, from));
+    let endpoints = plan
+        .kubernetes
+        .endpoint_services
+        .iter()
+        .map(|&(endpoint, service)| (service, endpoint, EdgeKind::Association, endpoint));
+    for (source, target, kind, origin) in direct.chain(endpoints) {
         if let (Some(from), Some(to)) = (locate(source), locate(target)) {
             graph.edges.push(Edge {
                 from,
@@ -238,10 +249,10 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
                 kind,
                 change: (kind == EdgeKind::Association).then(|| crate::model::EdgeChange {
                     directionality: crate::model::Directionality::Directed,
-                    address: plan.nodes[source].address.clone(),
-                    previous_address: plan.nodes[source].previous_address.clone(),
-                    metadata: plan.nodes[source].metadata.clone(),
-                    action: plan.nodes[source].action,
+                    address: plan.nodes[origin].address.clone(),
+                    previous_address: plan.nodes[origin].previous_address.clone(),
+                    metadata: plan.nodes[origin].metadata.clone(),
+                    action: plan.nodes[origin].action,
                 }),
             });
         }
