@@ -222,3 +222,92 @@ fn unknown_manifest_namespace_cannot_match_unknown_hpa_namespace() {
     ]);
     assert!(edges(&input, "association").is_empty());
 }
+
+#[test]
+fn endpoint_membership_uses_endpoint_change_and_null_policy_matches() {
+    let mut slice = resource("endpoint_slice_v1", "api", "slice", Some("app"), json!({}));
+    slice["change"]["after"]["metadata"][0]["labels"] = json!({"kubernetes.io/service-name":"web"});
+    let mut service = resource("service_v1", "web", "web", Some("app"), json!({}));
+    service["change"]["actions"] = json!(["no-op"]);
+    let input = plan(vec![
+        slice,
+        service,
+        resource("pod_v1", "pod", "pod", Some("app"), json!({})),
+        resource(
+            "network_policy_v1",
+            "policy",
+            "all",
+            Some("app"),
+            json!({"spec":[{"pod_selector":[{"match_labels":null,"match_expressions":null}]}]}),
+        ),
+    ]);
+    assert_eq!(edges(&input, "association").len(), 2);
+    let svg = render(&input, "svg");
+    let doc = roxmltree::Document::parse(&svg).unwrap();
+    let metadata = doc
+        .descendants()
+        .find(|n| n.attribute("id") == Some("architecture-relationships"))
+        .unwrap();
+    let relations: Value = serde_json::from_str(metadata.text().unwrap()).unwrap();
+    assert!(
+        relations
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(
+                |r| r["provenance"][0]["address"] == "kubernetes_endpoint_slice_v1.api"
+                    && r["provenance"][0]["action"] == "create"
+            )
+    );
+}
+
+#[test]
+fn nullable_selectors_distinguish_absent_and_unknown_labels() {
+    let mut pod = resource("pod", "unknown", "unknown", Some("app"), json!({}));
+    pod["change"]["after_unknown"] = json!({"metadata":[{"labels":true}]});
+    let mut pdb = resource(
+        "pod_disruption_budget_v1",
+        "unknown",
+        "unknown",
+        Some("app"),
+        json!({"spec":[{"selector":[{"match_labels":null}]}]}),
+    );
+    pdb["change"]["after_unknown"] = json!({"spec":[{"selector":[{"match_labels":true}]}]});
+    let input = plan(vec![
+        pod,
+        pdb,
+        resource("pod_v1", "empty", "empty", Some("app"), json!({})),
+        resource(
+            "pod_disruption_budget_v1",
+            "all",
+            "all",
+            Some("app"),
+            json!({"spec":[{"selector":[{"match_labels":null,"match_expressions":null}]}]}),
+        ),
+        resource(
+            "pod_disruption_budget_v1",
+            "negative",
+            "negative",
+            Some("app"),
+            json!({"spec":[{"selector":[{"match_labels":null,"match_expressions":[{"key":"app","operator":"NotIn","values":["web"]},{"key":"zone","operator":"DoesNotExist"}]}]}]}),
+        ),
+    ]);
+    assert_eq!(
+        edges(&input, "association"),
+        [
+            (
+                "kubernetes_pod_disruption_budget_v1.all".into(),
+                "kubernetes_pod.unknown".into()
+            ),
+            (
+                "kubernetes_pod_disruption_budget_v1.all".into(),
+                "kubernetes_pod_v1.empty".into()
+            ),
+            (
+                "kubernetes_pod_disruption_budget_v1.negative".into(),
+                "kubernetes_pod_v1.empty".into()
+            ),
+        ]
+        .into()
+    );
+}
