@@ -12,7 +12,7 @@ fn api_group(version: &str) -> Option<&str> {
     }
 }
 
-fn group(kind: &str) -> Option<&'static str> {
+fn native_group(kind: &str) -> Option<&'static str> {
     match kind {
         "Node"
         | "Namespace"
@@ -78,29 +78,10 @@ fn identity<'a>(object: &'a Object, partial: bool) -> Option<Key<'a>> {
             api_group(data["manifest"]["apiVersion"].as_str()?)?,
             data["manifest"]["kind"].as_str()?,
         ),
-        (kind, false) => (group(kind)?, kind),
+        (kind, false) => (native_group(kind)?, kind),
         _ => return None,
     };
-    if object.namespace.is_none()
-        && !matches!(
-            kind,
-            "Node"
-                | "Namespace"
-                | "ClusterRole"
-                | "ClusterRoleBinding"
-                | "StorageClass"
-                | "PersistentVolume"
-                | "CSIDriver"
-                | "APIService"
-                | "IngressClass"
-                | "PriorityClass"
-                | "RuntimeClass"
-                | "MutatingWebhookConfiguration"
-                | "ValidatingWebhookConfiguration"
-                | "CertificateSigningRequest"
-                | "PodSecurityPolicy"
-        )
-    {
+    if object.namespace.is_none() && !(native_group(kind) == Some(group) && cluster_kind(kind)) {
         return None;
     }
     Some((object.cluster, group, kind, object.namespace, object.name?))
@@ -129,5 +110,26 @@ pub(super) fn members(inventory: &Objects, facts: &mut Facts) {
 
 pub(super) fn native(data: &Value) -> Option<&str> {
     let kind = data["manifest"]["kind"].as_str()?;
-    (group(kind)? == api_group(data["manifest"]["apiVersion"].as_str()?)?).then_some(kind)
+    (native_group(kind)? == api_group(data["manifest"]["apiVersion"].as_str()?)?).then_some(kind)
+}
+
+pub(super) fn cluster_kind(kind: &str) -> bool {
+    matches!(
+        kind,
+        "Node"
+            | "Namespace"
+            | "ClusterRole"
+            | "ClusterRoleBinding"
+            | "StorageClass"
+            | "PersistentVolume"
+            | "CSIDriver"
+            | "APIService"
+            | "IngressClass"
+            | "PriorityClass"
+            | "RuntimeClass"
+            | "MutatingWebhookConfiguration"
+            | "ValidatingWebhookConfiguration"
+            | "CertificateSigningRequest"
+            | "PodSecurityPolicy"
+    )
 }
