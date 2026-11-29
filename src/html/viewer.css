@@ -75,3 +75,11 @@ p { line-height: 1.5; }
 #viewport[data-label-density="overview"] [data-relationship-marker] a:not([data-viewer-related], :focus) text {
   opacity: 0;
 }
+.endpoint-guides { position: absolute; display: flex; gap: 4px; max-width: 96%; pointer-events: none; }
+.endpoint-guides.left, .endpoint-guides.right { top: 50%; transform: translateY(-50%); flex-direction: column; }
+.endpoint-guides.left { left: 4px; }
+.endpoint-guides.right { right: 4px; }
+.endpoint-guides.top, .endpoint-guides.bottom { left: 50%; transform: translateX(-50%); }
+.endpoint-guides.top { top: 4px; }
+.endpoint-guides.bottom { bottom: 4px; }
+.endpoint-guides button { pointer-events: auto; max-width: 36vw; overflow-wrap: anywhere; }
