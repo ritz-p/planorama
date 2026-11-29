@@ -80,6 +80,7 @@ function selection(context, index, navigation, highlights, coordinator) {
     const heading = document.createElement('h2'); heading.textContent = r ? label(r) : title(el);
     details.append(heading);
     if (relationshipEntries.has(id)) {
+      coordinator.showEndpoints(el);
       for (const edge of relationshipEdges(id)) edge.setAttribute('data-viewer-edge', 'relationship');
       for (const link of links.filter(link => link.target === id && link.el.hasAttribute('data-relationship-select'))) link.el.setAttribute('data-viewer-related', 'true');
       section('Relationship endpoints', Array.from(el.querySelectorAll('[data-relationship-endpoint]')).map(link => ({ target: link.getAttribute('href').slice(1), text: link.textContent })));

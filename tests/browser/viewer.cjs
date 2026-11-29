@@ -1516,6 +1516,13 @@ class ViewerTests {
             let selected_states = this.driver.execute_script("return Array.from(document.querySelectorAll('[data-viewer-related], [data-viewer-edge]')).map(e=>e.closest('[data-state-id]').dataset.stateId)");
             this.assertTrue(selected_states);
             this.assertEqual(new Set(selected_states), new Set([state]));
+            const guides = this.driver.find_elements(By.CSS_SELECTOR, '.endpoint-guides button');
+            this.assertTrue(guides);
+            this.assertTrue(guides.every(button => button.text.includes(state + ':')));
+            guides[0].send_keys(Keys.ENTER);
+            this.assertEqual(this.find('[data-viewer-selected]').get_attribute('data-terraform-address'),
+                this.driver.execute_script('return document.activeElement.dataset.terraformAddress'));
+            this.assertEqual(this.driver.find_elements(By.CSS_SELECTOR, '.endpoint-guides button'), []);
         }
     }
     test_logical_action_sections_preserve_selection_and_cli_filtering() {

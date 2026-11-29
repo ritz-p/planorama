@@ -276,6 +276,7 @@ fn viewer_script() -> &'static str {
                     include_str!("html/export-presentation.js"),
                     "\n",
                     include_str!("html/navigation.js"),
+                    include_str!("html/endpoint-guides.js"),
                     "\n",
                     include_str!("html/overview.js"),
                     "\n",

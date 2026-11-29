@@ -57,8 +57,9 @@ Click a relationship number in the diagram or index, or focus it with Tab and
 press Enter or Space, to select that exact relationship. Its paths, both endpoint
 resources, matching badges and index entry are emphasized together. The selection
 panel provides buttons to navigate to each endpoint. Selection uses the indexed
-relationship identity, preserving parallel relationships, deposed identities and
-equal numbers in different states. Address search continues to select resources.
+relationship identity, preserving parallel relationships, deposed identities and equal numbers in different states.
+Offscreen endpoints of a selected relationship have directional buttons at the diagram edges. Activate a button to select and reveal its resource.
+Address search continues to select resources.
 
 Selection details separate incoming and outgoing rendered edges, undirected
 relationships, Uses/reference targets, inverse references and Logical Component
