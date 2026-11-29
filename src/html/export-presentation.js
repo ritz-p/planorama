@@ -137,7 +137,17 @@ function exportPresentation(context, index, requested, provenanceSeeds, tracedPa
     metadata.textContent = JSON.stringify({ scope: tracedPaths ? 'relationship-path' : 'resource-neighborhood', resources: [...ids], relationships, renderedPaths: pathCount, contextResources: contextCount, description: summary });
     output.prepend(metadata);
     const heading = document.createElementNS(svg.namespaceURI, 'text');
-    heading.setAttribute('x', left + 24); heading.setAttribute('y', top - 52);
+    const headingHeight = pathHeading ? 20 * pathHeading.length + 20 : 80;
+    if (pathHeading) {
+      const measure = document.createElement('canvas').getContext('2d');
+      measure.font = '13px ui-monospace, Consolas, monospace';
+      const headingWidth = Math.max(width, ...pathHeading.map(line => Math.ceil(measure.measureText(line).width) + 48));
+      output.setAttribute('viewBox', [left, top - headingHeight, headingWidth, height + headingHeight].join(' '));
+      background.setAttribute('y', top - headingHeight);
+      background.setAttribute('width', headingWidth);
+      background.setAttribute('height', height + headingHeight);
+    }
+    heading.setAttribute('x', left + 24); heading.setAttribute('y', top - headingHeight + 28);
     heading.setAttribute('font-family', 'ui-monospace, Consolas, monospace'); heading.setAttribute('font-size', '13'); heading.setAttribute('fill', '#0f172a');
     const lines = pathHeading || [`Neighborhood extract: ${count} resources; ${pathCount} paths; ${contextCount} context/provenance.`,
       'Original layout, no repacking. Relationships are not runtime impact.',
