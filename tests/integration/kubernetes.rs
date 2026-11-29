@@ -286,3 +286,78 @@ fn bindings_observe_role_and_subject_scopes() {
         assert!(render(&input, format).contains("data-edge-kind=\"association\""));
     }
 }
+
+#[test]
+fn pinned_schema_types_have_individual_svg_and_html_identities() {
+    let types: Vec<String> =
+        serde_json::from_str(include_str!("../fixtures/kubernetes/2.38.0-types.json")).unwrap();
+    let inventory: BTreeSet<_> = include_str!("../../src/provider/kubernetes/resources.tsv")
+        .lines()
+        .map(|line| {
+            let columns: Vec<_> = line.split('\t').collect();
+            assert_eq!(columns.len(), 5);
+            assert!(matches!(columns[2], "cluster" | "namespaced" | "dynamic"));
+            assert!(matches!(columns[3], "Container" | "Node" | "Connector"));
+            columns[0].to_owned()
+        })
+        .collect();
+    assert_eq!(inventory, types.iter().cloned().collect());
+    for ty in types {
+        let input = plan(vec![resource(
+            ty.strip_prefix("kubernetes_").unwrap(),
+            "sample",
+            "sample",
+            None,
+            json!({}),
+        )]);
+        let attr = format!("data-terraform-address=\"{ty}.sample\"");
+        for format in ["svg", "html"] {
+            assert!(render(&input, format).contains(&attr), "{ty} in {format}");
+        }
+    }
+}
+
+#[test]
+fn combined_workload_has_routing_storage_and_access_relations() {
+    let sample: Value =
+        serde_json::from_str(include_str!("../fixtures/kubernetes/ingress.json")).unwrap();
+    let mut resources = sample["resource_changes"].as_array().unwrap().clone();
+    let api = resources
+        .iter_mut()
+        .find(|r| r["address"] == "kubernetes_deployment_v1.api")
+        .unwrap();
+    api["change"]["after"]["spec"][0]["template"][0]["spec"] =
+        json!([{"service_account_name":"api","image_pull_secrets":[{"name":"creds"}]}]);
+    resources.extend([
+        resource("service_account_v1", "api", "api", Some("app"), json!({})),
+        resource(
+            "secret_v1",
+            "creds",
+            "creds",
+            Some("app"),
+            json!({"data":{"key":"PRIVATE_PAYLOAD"}}),
+        ),
+        resource(
+            "labels",
+            "managed",
+            "api",
+            Some("app"),
+            json!({"api_version":"apps/v1","kind":"Deployment"}),
+        ),
+    ]);
+    let input = plan(resources);
+    let found = edges(&input, "association");
+    assert_eq!(found.len(), 4);
+    for format in ["svg", "html"] {
+        let text = render(&input, format);
+        for expected in [
+            "data-member-owner=\"kubernetes_deployment_v1.api\"",
+            "app=api",
+            "/api",
+            "data-container=",
+        ] {
+            assert!(text.contains(expected), "{expected}");
+        }
+        assert!(!text.contains("PRIVATE_PAYLOAD"));
+    }
+}
