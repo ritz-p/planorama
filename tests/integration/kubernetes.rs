@@ -113,3 +113,29 @@ fn scale_and_budget_select_the_matching_template() {
         assert!(render(&input, format).contains("data-edge-kind=\"association\""));
     }
 }
+
+#[test]
+fn ingress_service_routes_only_to_complete_label_matches() {
+    let input: Value =
+        serde_json::from_str(include_str!("../fixtures/kubernetes/ingress.json")).unwrap();
+    assert_eq!(
+        edges(&input, "association"),
+        [
+            (
+                "kubernetes_ingress_v1.entry".into(),
+                "kubernetes_service_v1.api".into()
+            ),
+            (
+                "kubernetes_service_v1.api".into(),
+                "kubernetes_deployment_v1.api".into()
+            )
+        ]
+        .into()
+    );
+    for format in ["svg", "html"] {
+        let text = render(&input, format);
+        for label in ["/api", "api-service", "app=api", "tier=web"] {
+            assert!(text.contains(label));
+        }
+    }
+}

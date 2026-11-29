@@ -4,6 +4,7 @@ use crate::model::{
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod network;
 mod workloads;
 
 pub(crate) const PROVIDER: &str = "registry.terraform.io/hashicorp/kubernetes";
@@ -37,6 +38,7 @@ pub(crate) fn resource_type(name: &str) -> Option<ResourceType> {
 
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Facts {
+    notes: BTreeSet<(usize, &'static str, String)>,
     links: BTreeSet<(usize, usize, EdgeKind)>,
 }
 
@@ -185,6 +187,7 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
     }
     for object in &inventory.objects {
         workloads::relations(object, &inventory, &mut facts);
+        network::relations(object, &inventory, &mut facts);
         if let Some(parent) = object
             .namespace
             .and_then(|ns| inventory.named(object.cluster, "Namespace", None, ns))
@@ -200,21 +203,34 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
 }
 
 pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
-    if plan.kubernetes.links.is_empty() {
+    if plan.kubernetes.links.is_empty() && plan.kubernetes.notes.is_empty() {
         return;
     }
     let indexes: BTreeMap<_, _> = graph
         .nodes
         .iter()
         .enumerate()
-        .map(|(i, n)| ((n.address.as_str(), n.deposed_key.as_deref()), i))
+        .map(|(i, n)| ((n.address.clone(), n.deposed_key.clone()), i))
         .collect();
+    let locate = |i: usize| indexes.get(&(plan.nodes[i].address.clone(), None)).copied();
+    for (index, label, value) in &plan.kubernetes.notes {
+        if let Some(node) = locate(*index) {
+            graph.nodes[node]
+                .references
+                .push(crate::model::ResourceReference {
+                    kind: crate::model::ReferenceKind::ConfiguredScope(value.clone()),
+                    label,
+                    attribute: label.to_string(),
+                    show_spatial: true,
+                    preserve_spatial: false,
+                    targets: Vec::new(),
+                    complete: true,
+                    dependency: false,
+                    issues: Default::default(),
+                });
+        }
+    }
     for &(source, target, kind) in &plan.kubernetes.links {
-        let locate = |i: usize| {
-            indexes
-                .get(&(plan.nodes[i].address.as_str(), None))
-                .copied()
-        };
         if let (Some(from), Some(to)) = (locate(source), locate(target)) {
             graph.edges.push(Edge {
                 from,
