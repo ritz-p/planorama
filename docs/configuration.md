@@ -201,3 +201,46 @@ parent or endpoint change when exactly one removal and one addition of the
 same kind and direction have a uniquely matched endpoint in common. Ambiguous
 resource matches and unavailable remote-state comparisons have separate
 messages. Use `--anonymize` to replace identifiers throughout the report.
+
+With `--detailed-exitcode`, exit 0 means the snapshots match, 2 means there is
+a confirmed change, and 1 means the comparison is incomplete or execution
+failed. Unknown identities take precedence over confirmed changes. Unresolved
+remote-state evidence also returns 1, including when Markdown can describe the
+problem. Without this option, a successfully written report returns 0.
+
+A GitHub Actions step can append the Markdown report only for confirmed changes:
+
+```yaml
+- shell: bash
+  run: |
+    code=0
+    planorama diff before.json after.json --detailed-exitcode --format markdown -o changes.md || code=$?
+    case "$code" in
+      0) ;;
+      2) cat changes.md >> "$GITHUB_STEP_SUMMARY" ;;
+      *) exit "$code" ;;
+    esac
+```
+
+## Named-state dependency overview
+
+Generate a compact SVG with one node per loaded state, including isolated states:
+
+```sh
+planorama --state-overview \
+  --state app=tests/fixtures/multi/consumer.json \
+  --state network=tests/fixtures/multi/producer.json \
+  --state dns=tests/fixtures/multi/single-region.json \
+  --remote-state app:data.terraform_remote_state.network=network -o overview.svg
+```
+
+The arrow points from the consumer to the provider. Its count is the number of
+distinct (consumer resource, remote-state data source, output name) references
+for that pair. Repeated expressions and multiple resources backing one output
+count once. In the example, app → network has count 2 and dns is isolated.
+
+Missing mappings and outputs without verified source evidence appear below the
+graph, grouped by consumer state and reason. See the [generated example](../examples/state-overview.svg). Omitting the mapping above shows
+two unresolved references. State or output names alone do not establish a link.
+Use `--anonymize` for numbered state labels. The default file is
+`state-overview.svg`; `-o -` writes SVG to stdout.

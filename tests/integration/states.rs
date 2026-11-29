@@ -121,14 +121,22 @@ fn relationship_indexes_fit_inside_each_named_state_and_outer_canvas() {
 
 #[test]
 fn cross_state_resolution_never_substitutes_equal_output_values_for_provenance() {
-    for literal in [false, true] {
+    let subnet = "aws_subnet.app.id";
+    for (expression, complete) in [
+        (serde_json::json!({"references": [subnet]}), true),
+        (
+            serde_json::json!({"constant_value": "PRIVATE_SAME_VALUE"}),
+            false,
+        ),
+        (
+            serde_json::json!({"references": [subnet, "aws_subnet.missing.id"]}),
+            false,
+        ),
+    ] {
         let mut producer: serde_json::Value =
             serde_json::from_str(include_str!("../fixtures/multi/producer.json")).unwrap();
         producer["output_changes"] = serde_json::json!({"subnet":{"actions":["update"],"before":"PRIVATE_SAME_VALUE","after":"PRIVATE_SAME_VALUE"}});
-        if literal {
-            producer["configuration"]["root_module"]["outputs"]["subnet"]["expression"] =
-                serde_json::json!({"constant_value":"PRIVATE_SAME_VALUE"});
-        }
+        producer["configuration"]["root_module"]["outputs"]["subnet"]["expression"] = expression;
         let mut child = cli()
             .args([
                 "--state",
@@ -158,14 +166,14 @@ fn cross_state_resolution_never_substitutes_equal_output_values_for_provenance()
         let diagnostics = String::from_utf8(output.stderr).unwrap();
         assert_eq!(
             svg.matches("data-cross-state=\"true\"").count(),
-            if literal { 2 } else { 3 }
+            if complete { 3 } else { 2 }
         );
         assert_eq!(
             diagnostics.contains("producer output provenance is unresolved"),
-            literal
+            !complete
         );
         assert!(!svg.contains("PRIVATE_SAME_VALUE") && !diagnostics.contains("PRIVATE_SAME_VALUE"));
-        assert_eq!(svg.contains("data-output-action=\"update\""), !literal);
+        assert_eq!(svg.contains("data-output-action=\"update\""), complete);
     }
 }
 
@@ -342,25 +350,33 @@ fn nested_svg_ids_links_icons_and_markers_are_unique_and_local() {
         .unwrap();
     assert!(output.status.success());
     let svg = String::from_utf8(output.stdout).unwrap();
-    let ids: Vec<_> = svg
-        .split(" id=\"")
-        .skip(1)
-        .map(|s| s.split('"').next().unwrap())
-        .collect();
-    let unique: BTreeSet<_> = ids.iter().copied().collect();
-    assert_eq!(ids.len(), unique.len());
-    for section in svg.split("data-state-id=\"").skip(1) {
-        let state = section.split('"').next().unwrap();
-        let prefix = match state {
-            "one" => "state-6f6e65-",
-            "two" => "state-74776f-",
-            _ => unreachable!(),
-        };
-        for token in [" href=\"#", "marker-end=\"url(#"] {
-            for reference in section.split(token).skip(1) {
-                let id = reference.split(['"', ')']).next().unwrap();
-                assert!(unique.contains(id), "missing {id}");
-                assert!(id.starts_with(prefix), "cross-state reference {id}");
+    let document = roxmltree::Document::parse(&svg).unwrap();
+    let mut unique = BTreeSet::new();
+    for id in document.descendants().filter_map(|n| n.attribute("id")) {
+        assert!(unique.insert(id), "duplicate {id}");
+    }
+    for (name, prefix) in [("one", "state-6f6e65-"), ("two", "state-74776f-")] {
+        let state = document
+            .descendants()
+            .find(|n| n.attribute("data-state-id") == Some(name))
+            .unwrap();
+        let ids: BTreeSet<_> = state
+            .descendants()
+            .filter_map(|n| n.attribute("id"))
+            .collect();
+        for (attribute, start, end) in [("href", "#", ""), ("marker-end", "url(#", ")")] {
+            let mut references = state
+                .descendants()
+                .filter_map(|n| n.attribute(attribute))
+                .filter_map(|value| value.strip_prefix(start))
+                .map(|value| value.strip_suffix(end).unwrap())
+                .peekable();
+            assert!(references.peek().is_some(), "missing {attribute} in {name}");
+            for id in references {
+                assert!(
+                    id.starts_with(prefix) && ids.contains(id),
+                    "{attribute} in {name} points to {id}"
+                );
             }
         }
     }
@@ -530,4 +546,66 @@ fn named_svg_keeps_accessible_descriptions_local_to_each_state() {
         }));
     }
     assert!(!svg.contains("terraform_remote_state.network"));
+}
+
+#[test]
+fn state_overview_counts_verified_references_and_preserves_isolated_states() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(fixture("multi/consumer.json")).unwrap())
+            .unwrap();
+    app["configuration"]["root_module"]["resources"][0]["expressions"]["subnet_id"]["references"] =
+        serde_json::json!([
+            "data.terraform_remote_state.network.outputs.subnet",
+            "data.terraform_remote_state.network.outputs.subnet",
+            "data.terraform_remote_state.network.outputs.missing"
+        ]);
+    let app_file = dir.path().join("app.json");
+    std::fs::write(&app_file, app.to_string()).unwrap();
+    let inputs = [
+        format!("app={}", app_file.display()),
+        format!("dns={}", fixture("multi/single-region.json")),
+        format!("network={}", fixture("multi/producer.json")),
+    ];
+    let render = |reverse: bool, anonymous: bool, mapped: bool| {
+        let mut args = vec!["--state-overview", "-o", "-"];
+        if anonymous {
+            args.push("--anonymize");
+        }
+        if mapped {
+            args.extend([
+                "--remote-state",
+                "app:data.terraform_remote_state.network=network",
+            ]);
+        }
+        let mut inputs: Vec<_> = inputs.iter().collect();
+        if reverse {
+            inputs.reverse();
+        }
+        for input in inputs {
+            args.extend(["--state", input]);
+        }
+        let result = cli().args(args).output().unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        String::from_utf8(result.stdout).unwrap()
+    };
+    let svg = render(false, false, true);
+    roxmltree::Document::parse(&svg).unwrap();
+    assert_eq!(svg, render(true, false, true));
+    assert!(svg.contains(">dns</text>"));
+    assert!(svg.contains(">app → network: 2</title>"));
+    assert!(svg.contains("producer output is missing: 1"));
+    assert_eq!(svg.matches("marker-end=").count(), 1);
+    let unmapped = render(false, false, false);
+    assert!(unmapped.contains("unmapped remote state: 3"));
+    assert!(!unmapped.contains("marker-end="));
+    let anonymous = render(false, true, true);
+    for private in ["app", "dns", "network", "aws_", "terraform_remote_state"] {
+        assert!(!anonymous.contains(private));
+    }
+    assert_eq!(anonymous, render(true, true, true));
 }

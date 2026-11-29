@@ -359,17 +359,115 @@ minimized case as a regression when it exposes a distinct product bug.
 ## Targeted Rust mutation tests
 
 Install `cargo-mutants` 25.3.1 with `cargo install --locked cargo-mutants --version 25.3.1`.
-From the development environment, run `sh scripts/rust-mutants.sh` manually.
-The pilot changes one instance-key predicate, one Cloudflare provider-binding
-predicate, and one AWS certificate scope predicate in a temporary source copy.
-It runs the unmodified baseline first and uses the same reference and provider
-library tests for each mutation. The run has a 20-minute limit, with seven
-minutes for each build and 90 seconds for each test phase.
+Run a pilot manually from the repository root:
 
-Inspect `output/rust-mutants/mutants.out/outcomes.json` and its per-mutant logs.
+| Command | Selection and observations | Output directory |
+| --- | --- | --- |
+| `sh scripts/rust-mutants.sh reference` (default) | Three instance-key, Cloudflare provider-binding and AWS certificate predicates. Runs the selected library tests. | `output/rust-mutants` |
+| `sh scripts/rust-mutants.sh diff` | Four mutations in resource matching. Invert unique predecessor count, provider equality and mode equality individually, then change the ambiguous-endpoint filter from AND to OR. Runs `cargo test --locked --all-features --test cli -- diff_`; the integration tests invoke the rebuilt Planorama binary. | `output/rust-mutants/diff` |
+| `sh scripts/rust-mutants.sh input-file` | Invert file-handle equality. The CLI test checks that single and named inputs keep their original bytes when output aliases the input, and that a separate file accepts output. | `output/rust-mutants/input-file` |
+| `sh scripts/rust-mutants.sh sensitive-path` | Require both sensitivity masks on an object key and check the serialized change and replacement paths. | `output/rust-mutants/sensitive-path` |
+| `sh scripts/rust-mutants.sh anonymous-metadata` | Skip anonymization of change metadata. The CLI tests inspect all exported bytes in SVG, HTML and JSON and exercise filtered HTML. | `output/rust-mutants/anonymous-metadata` |
+| `sh scripts/rust-mutants.sh remote-output` | Weaken the completeness check for remote-state output provenance. Compare cross-state edges and unresolved-output diagnostics for explicit mappings. | `output/rust-mutants/remote-output` |
+| `sh scripts/rust-mutants.sh service-scope` | Require both a global role and a matching region. Check service links for matching and mismatched provider scopes. | `output/rust-mutants/service-scope` |
+| `sh scripts/rust-mutants.sh saved-provider` | Weaken the exclusion of deposed objects from saved-plan provider evidence. Compare the verified accounts of current and historical objects. | `output/rust-mutants/saved-provider` |
+| `sh scripts/rust-mutants.sh drift-identity` | Match drift by address or deposed key. Check current and historical drift, planned actions, input order and unmatched diagnostics. | `output/rust-mutants/drift-identity` |
+| `sh scripts/rust-mutants.sh cached-data` | Invert the data-resource check for prior-state fallback. Compare cached ID evidence with explicit nulls and masked ARN values. | `output/rust-mutants/cached-data` |
+| `sh scripts/rust-mutants.sh memory-headroom` | Invert the memory limit comparison. Check exact fit, one-byte excess and checked addition overflow using host-side arithmetic. | `output/rust-mutants/memory-headroom` |
+| `sh scripts/rust-mutants.sh json-budget` | Require both structural limits to be exceeded. Check nesting depth, element count, malformed JSON and the shared budget for named inputs. | `output/rust-mutants/json-budget` |
+| `sh scripts/rust-mutants.sh named-limits` | Reject exactly 64 named inputs. Check input count, combined byte budget and duplicate state names. | `output/rust-mutants/named-limits` |
+| `sh scripts/rust-mutants.sh pseudonym-collision` | Weaken the reserved-name check. Inspect anonymous identifiers and verify that relationship endpoints resolve in the projected graph. | `output/rust-mutants/pseudonym-collision` |
+| `sh scripts/rust-mutants.sh module-instance` | Weaken module name and instance-key matching. Compare unkeyed selections, specific instances and their descendants. | `output/rust-mutants/module-instance` |
+| `sh scripts/rust-mutants.sh focus-depth` | Remove the unseen-neighbor check in focus traversal. Compare CLI selections at successive depths and the ancestors retained for context. | `output/rust-mutants/focus-depth` |
+| `sh scripts/rust-mutants.sh changed-context` | Weaken the check for a selected child with placement evidence. Inspect lowered relationships, cross-state outputs and retained parents under changed-only selection. | `output/rust-mutants/changed-context` |
+| `sh scripts/rust-mutants.sh coverage-scope` | Weaken the managed AWS scope check. Compare coverage denominators and selected resource counts after filtering. | `output/rust-mutants/coverage-scope` |
+| `sh scripts/rust-mutants.sh check-target` | Weaken the mode and type checks on Terraform check targets. Compare instance associations and preserved check statuses. | `output/rust-mutants/check-target` |
+| `sh scripts/rust-mutants.sh plan-action` | Allow either create or delete to trigger replacement. Compare planned action classifications for individual operations and both replacement orders. | `output/rust-mutants/plan-action` |
+| `sh scripts/rust-mutants.sh containment-parent` | Invert the containment edge check. Compare parents, roots and children for dependency-only nodes, nested containers, competing parents and cycles in both edge orders. | `output/rust-mutants/containment-parent` |
+| `sh scripts/rust-mutants.sh generation-slice` | Reject the largest valid generation slice. Compare named SVG, HTML and diagnostics with one-shot output and exercise cancellation and failed generation. | `output/rust-mutants/generation-slice` |
+| `sh scripts/rust-mutants.sh routing-search-budget` | Add each routing search charge to the remaining budget. Check interleaved jobs with budgets of three and four units and the cumulative cost of two named states. | `output/rust-mutants/routing-search-budget` |
+| `sh scripts/rust-mutants.sh state-svg-ids` | Drop state prefixes from nested SVG IDs. Check unique IDs and state-local resolution of fragment links and arrow markers. | `output/rust-mutants/state-svg-ids` |
+| `sh scripts/rust-mutants.sh frame-contact` | Suppress positive straight overlap along frame borders. Compare free crossings and normal endpoint stubs with parallel contacts. | `output/rust-mutants/frame-contact` |
+| `sh scripts/rust-mutants.sh port-collision` | Invert the distinct-edge check for coincident source and target ports. Check node scoping and the final ports of reciprocal connections. | `output/rust-mutants/port-collision` |
+| `sh scripts/rust-mutants.sh route-shortcut` | Relax the conjunction between obstacle avoidance and frame safety. Compare allowed shortcuts with candidates crossing obstacles or frame boundaries. | `output/rust-mutants/route-shortcut` |
+| `sh scripts/rust-mutants.sh packing-window` | Admit candidates satisfying either compactness bound. Compare threshold cases and the packed positions selected using relationship cost. | `output/rust-mutants/packing-window` |
+
+Add or update a pilot in the `pilots` table in `scripts/rust-mutant-filter.cjs`. Each entry selects its production sources, mutation filter and test arguments. A single mutation and the library test target are the defaults.
+
+Each run requires the expected mutant count, executes an unmodified baseline in
+a temporary copy and checks that the baseline ran at least one passing test.
+The mutation run has a 20-minute limit, seven minutes per build and 90 seconds
+per test phase. The pilots are independent of normal PR jobs.
+
+Inspect `mutants.out/outcomes.json` and the logs under the selected output directory.
 For a survivor, confirm the selected tests exercise the affected path and that
 the replacement changes observable behavior. Classify equivalent mutations,
 build failures and timeouts separately. Expand the pilot only if a new,
 non-equivalent survivor identifies a distinct assertion gap within the budget.
 Stop expanding when the results duplicate existing regressions or only produce
 equivalent, unbuildable or timed-out mutants.
+
+## Test inventory
+
+The tab-separated files under `tests/inventory/` are the maintained catalog.
+Each row describes an area, behavior, input or operation, expected observation,
+repository-relative source, case identifier and runner selector. Edit these
+rows when an assertion or fixture changes the contract. Keep input conditions
+and observable results specific enough to compare assertions across layers.
+
+From the repository root, in the development environment:
+
+```sh
+node scripts/test-inventory.cjs list
+node scripts/test-inventory.cjs check
+node scripts/test-inventory.cjs check --cargo
+node scripts/test-inventory.cjs html
+```
+
+`list` prints registered keys for adding or renaming rows. The fast check reads
+Rust declarations, collects Node test registrations without invoking their test
+callbacks, enumerates viewer methods, and reads Wasm and fixture case tables.
+`check --cargo` also compiles the locked, all-feature Cargo test targets and
+compares each executable's libtest discovery output (including source, qualified
+name and ignore status). No test body runs in this step. The pinned toolchain's
+JSON discovery switch is enabled only when listing the compiled executable.
+Use `list --cargo` for exact Rust selectors. In the TSV the first selector segment
+is the Cargo target; the remainder is the libtest name.
+
+Open `output/test-inventory/index.html` locally. The page embeds the TSV data,
+can filter by type, area or terms across behavior, input, observation and case,
+and links to local sources. Rebuild it after editing the TSVs. Scope and counting:
+
+- Unit, integration, property and ignored benchmark registrations have one row per
+  Rust test. An ignored row may still run in a dedicated job. Tables inside one
+  function share the runner selector; follow the function or named fixture to its
+  individual inputs. Seeded property trials share the parameterized property.
+- Node's named registrations include expanded case names. Browser entries cover
+  viewer methods and browser checks. Wasm matrices include fixture, scenario
+  and format where independently selected, including SVG-only cases. A script
+  may also have assertions outside its matrix. Entries include directly runnable
+  suites as well as suites selected by the PR or full CI workflow.
+- Compatibility, layout, emulator, CI and tooling checks have their own tables.
+  Lean proofs, drivers, input generators and support libraries do not count as
+  executable test registrations. Rust consumers of shared Lean case data are
+  included. The Lean commands are in [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+Open **Actions → Workflow tests → Run workflow**, select the branch and leave the PR validation inputs empty. The **mutation-inventory** job also runs on main when the inventory, generator, template or workflow changes. Its summary links the HTML artifact. Download and extract it, then open `index.html` locally to browse all results offline. The report identifies the source commit separately from the revisions tested. Group totals count exact behavior/mutation pairs; each measurement retains its suite and TSV row. Git ancestry determines revision order when available. Conflicting or incomplete evidence is shown separately.
+
+Mutation outcomes are suite-level measurements in `mutation-results.tsv`. A
+missing measurement for a behavior and revision means **not evaluated**. A
+survivor requires a mutant that built and passed the selected tests. The six
+historical rows come from the pre/post-property runs in [PR #1378](https://github.com/ritz-p/planorama/pull/1378);
+the report identifies the two test selections but does not record the tested
+commit SHAs. Their revision is explicitly marked `unrecorded`.
+
+For a new cargo-mutants 25.3.1 run, record the clean tested SHA and the actual
+test selection at execution time. Convert its machine-readable report to TSV
+rows with the following command. Review the behavior labels, then append the
+rows to `tests/inventory/mutation-results.tsv`. Keep the report and logs in the
+run artifact. A baseline failure provides no mutant detection evidence.
+
+```sh
+node scripts/test-inventory/mutation-report.cjs \
+  output/rust-mutants/mutants.out/outcomes.json "$tested_sha" "$test_selection" "$artifact_reference"
+```
