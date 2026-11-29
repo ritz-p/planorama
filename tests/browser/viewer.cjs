@@ -626,6 +626,19 @@ class ViewerTests {
             }
         }
     }
+    test_neighborhood_outside_counts_by_depth() {
+        const names = ['a','b','c'].map(n => 'terraform_data.' + n);
+        this.load('-', {input_plan:{format_version:'1.2', resource_changes:names.map(address => ({address,type:'terraform_data'})),
+            configuration:{root_module:{resources:names.map((address,i) => ({address,expressions:i ? {input:{references:[names[i-1]+'.output']}} : {}}))}}}});
+        this.choose(names[1]);
+        this.driver.execute_script("URL.createObjectURL = blob => { blob.text().then(s => window.countSvg = s); return 'blob:count'; }; HTMLAnchorElement.prototype.click = function() {}");
+        for (const [depth, expected] of [[0, ['2']], [1, []]]) {
+            this.driver.execute_script("window.countSvg = ''; document.getElementById('export-depth').value=arguments[0]", String(depth));
+            this.find('#export-neighborhood').click();
+            wait(() => this.driver.execute_script('return !!window.countSvg'), 'outside counts');
+            this.assertEqual(this.driver.execute_script("const svg=new DOMParser().parseFromString(window.countSvg,'image/svg+xml'); return [...svg.querySelectorAll('[data-outside-relationships]')].map(el=>el.dataset.outsideRelationships)"), expected);
+        }
+    }
     test_neighborhood_cross_state_scope_filtering_and_cancellation() {
         this.load('--state', 'producer=tests/fixtures/multi/producer.json', '--state', 'consumer=tests/fixtures/multi/consumer.json', '--remote-state', 'consumer:data.terraform_remote_state.network=producer');
         this.driver.execute_script(`
