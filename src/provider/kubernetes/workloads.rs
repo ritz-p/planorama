@@ -1,17 +1,46 @@
 use super::{EdgeKind, Facts, Object, Objects, Value};
 
+fn template_path(kind: &str) -> Option<&'static str> {
+    match kind {
+        "Pod" => Some(""),
+        "CronJob" => Some("/spec/0/job_template/0/spec/0/template/0"),
+        "Deployment" | "DaemonSet" | "StatefulSet" | "Job" | "ReplicationController" => {
+            Some("/spec/0/template/0")
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn normalize_labels(data: &mut Value, kind: &str) {
+    if let Some(metadata) = template_path(kind)
+        .and_then(|path| data.pointer_mut(path))
+        .and_then(|template| template.pointer_mut("/metadata/0"))
+        .and_then(Value::as_object_mut)
+    {
+        if metadata.get("labels").is_none_or(Value::is_null) {
+            metadata.insert("labels".into(), Value::Object(Default::default()));
+        }
+    }
+    let selector = match kind {
+        "PodDisruptionBudget" => "/spec/0/selector/0",
+        "NetworkPolicy" => "/spec/0/pod_selector/0",
+        _ => return,
+    };
+    if let Some(selector) = data.pointer_mut(selector).and_then(Value::as_object_mut) {
+        for (key, empty) in [
+            ("match_labels", Value::Object(Default::default())),
+            ("match_expressions", Value::Array(Vec::new())),
+        ] {
+            if selector.get(key).is_some_and(Value::is_null) {
+                selector.insert(key.into(), empty);
+            }
+        }
+    }
+}
+
 impl Object<'_> {
     pub(super) fn pod_template(&self) -> Option<&Value> {
-        let template = match self.kind {
-            "Pod" => self.data,
-            "CronJob" => self
-                .data
-                .pointer("/spec/0/job_template/0/spec/0/template/0")?,
-            "Deployment" | "DaemonSet" | "StatefulSet" | "Job" | "ReplicationController" => {
-                self.data.pointer("/spec/0/template/0")?
-            }
-            _ => return None,
-        };
+        let template = self.data.pointer(template_path(self.kind)?)?;
         template.as_object().map(|_| template)
     }
 }
