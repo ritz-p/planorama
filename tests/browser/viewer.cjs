@@ -127,7 +127,7 @@ class ViewerTests {
         this.assertIsNone(density());
     }
     test_verified_path_between_selections() {
-        const names = ['a', 'b', 'c', 'branch'].map(name => 'terraform_data.' + name);
+        const names = ['a', 'b', 'long_target_'.repeat(24), 'branch'].map(name => 'terraform_data.' + name);
         this.load('-', {input_plan: {format_version: '1.2',
           resource_changes: names.map(address => ({address, type:'terraform_data'})),
           configuration: {root_module: {resources: names.map((address, i) => ({address,
@@ -146,6 +146,17 @@ class ViewerTests {
         const trace = this.driver.execute_script("const doc = new DOMParser().parseFromString(window.tracedSvg, 'image/svg+xml'); return JSON.parse(doc.querySelector('metadata').textContent)");
         this.assertEqual(trace.scope, 'relationship-path');
         this.assertEqual(trace.relationships.length, 2);
+        this.assertEqual(this.driver.execute_script("const doc=new DOMParser().parseFromString(window.tracedSvg,'image/svg+xml'); return [...doc.querySelectorAll('tspan')].filter(t=>/^\\d+\\. /.test(t.textContent) && t.textContent.includes('dependency')).length"),2);
+        this.assertTrue(this.driver.execute_script(`
+            const frame = document.createElement('iframe'); document.body.append(frame);
+            try {
+                frame.contentDocument.body.innerHTML = window.tracedSvg;
+                const svg = frame.contentDocument.querySelector('svg'), box = svg.viewBox.baseVal;
+                const heading = svg.querySelector(':scope > text:last-of-type').getBBox();
+                return heading.x >= box.x && heading.y >= box.y &&
+                    heading.x + heading.width <= box.x + box.width && heading.y + heading.height <= box.y + box.height;
+            } finally { frame.remove(); }
+        `));
         this.assertNotIn(names[3], this.driver.execute_script('return window.tracedSvg'));
         this.assertEqual(this.find('[data-viewer-selected]').get_attribute('id'), selected);
         this.find('#path-clear').click();
@@ -1542,6 +1553,7 @@ class ViewerTests {
             let selected_states = this.driver.execute_script("return Array.from(document.querySelectorAll('[data-viewer-related], [data-viewer-edge]')).map(e=>e.closest('[data-state-id]').dataset.stateId)");
             this.assertTrue(selected_states);
             this.assertEqual(new Set(selected_states), new Set([state]));
+            this.find('#search').send_keys('x');
             const guides = this.driver.find_elements(By.CSS_SELECTOR, '.endpoint-guides button');
             this.assertTrue(guides);
             this.assertTrue(guides.every(button => button.text.includes(state + ':')));
