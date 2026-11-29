@@ -69,3 +69,47 @@ fn namespace_containment_is_provider_scoped() {
         assert!(render(&input, format).contains("data-container="));
     }
 }
+
+#[test]
+fn scale_and_budget_select_the_matching_template() {
+    let input = plan(vec![
+        resource(
+            "deployment_v1",
+            "api",
+            "api",
+            Some("app"),
+            json!({"spec":[{"template":[{"metadata":[{"labels":{"app":"api"}}]}]}]}),
+        ),
+        resource(
+            "deployment",
+            "worker",
+            "worker",
+            Some("app"),
+            json!({"spec":[{"template":[{"metadata":[{"labels":{"app":"worker"}}]}]}]}),
+        ),
+        resource(
+            "horizontal_pod_autoscaler_v2",
+            "scale",
+            "scale",
+            Some("app"),
+            json!({"spec":[{"scale_target_ref":[{"api_version":"apps/v1","kind":"Deployment","name":"api"}]}]}),
+        ),
+        resource(
+            "pod_disruption_budget_v1",
+            "pdb",
+            "pdb",
+            Some("app"),
+            json!({"spec":[{"selector":[{"match_labels":{"app":"api"}}]}]}),
+        ),
+    ]);
+    let found = edges(&input, "association");
+    assert_eq!(found.len(), 2);
+    assert!(
+        found
+            .iter()
+            .all(|(_, to)| to == "kubernetes_deployment_v1.api")
+    );
+    for format in ["svg", "html"] {
+        assert!(render(&input, format).contains("data-edge-kind=\"association\""));
+    }
+}
