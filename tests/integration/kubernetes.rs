@@ -113,3 +113,46 @@ fn scale_and_budget_select_the_matching_template() {
         assert!(render(&input, format).contains("data-edge-kind=\"association\""));
     }
 }
+
+#[test]
+fn bindings_observe_role_and_subject_scopes() {
+    let input = plan(vec![
+        resource(
+            "role_binding_v1",
+            "binding",
+            "binding",
+            Some("app"),
+            json!({"role_ref":[{"api_group":"rbac.authorization.k8s.io","kind":"ClusterRole","name":"read"}],"subject":[{"kind":"ServiceAccount","name":"agent","namespace":"system"},{"kind":"User","name":"agent"}]}),
+        ),
+        resource(
+            "role_binding",
+            "missing",
+            "missing",
+            Some("app"),
+            json!({"role_ref":[{"api_group":"rbac.authorization.k8s.io","kind":"Role","name":"read"}]}),
+        ),
+        resource("cluster_role_v1", "read", "read", None, json!({})),
+        resource("role", "other", "read", Some("other"), json!({})),
+        resource(
+            "service_account_v1",
+            "agent",
+            "agent",
+            Some("system"),
+            json!({}),
+        ),
+        resource(
+            "api_service_v1",
+            "extension",
+            "ext",
+            None,
+            json!({"spec":[{"service":[{"name":"web","namespace":"system"}]}]}),
+        ),
+        resource("service_v1", "web", "web", Some("system"), json!({})),
+    ]);
+    let found = edges(&input, "association");
+    assert_eq!(found.len(), 3);
+    assert!(found.iter().all(|(_, to)| !to.ends_with(".other")));
+    for format in ["svg", "html"] {
+        assert!(render(&input, format).contains("data-edge-kind=\"association\""));
+    }
+}
