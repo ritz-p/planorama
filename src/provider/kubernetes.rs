@@ -141,11 +141,14 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
         let address = node.address.as_str();
         let mut data = if let Some(change) = changes.get(address) {
             let mut after = change["after"].clone();
+            workloads::normalize_labels(&mut after, ty.kind);
             redact(&mut after, &change["after_unknown"]);
             redact(&mut after, &change["after_sensitive"]);
             after
         } else if let Some(resource) = values.get(address) {
-            resource["values"].clone()
+            let mut data = resource["values"].clone();
+            workloads::normalize_labels(&mut data, ty.kind);
+            data
         } else {
             continue;
         };
