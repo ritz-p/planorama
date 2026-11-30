@@ -179,7 +179,11 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
         let metadata = if ty.kind == "Manifest" {
             &data["manifest"]["metadata"]
         } else {
-            &data["metadata"][0]
+            let metadata = &data["metadata"];
+            metadata
+                .as_array()
+                .and_then(|items| items.first())
+                .unwrap_or(metadata)
         };
         let namespace = metadata["namespace"]
             .as_str()

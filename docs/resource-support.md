@@ -29,17 +29,25 @@ not establish data-source support. [AWS contracts](aws.md) define evidence limit
 
 ### Kubernetes
 
-The managed-type inventory for HashiCorp Kubernetes 2.38.0 is in
-`src/provider/kubernetes/resources.tsv`. Each row specifies the Terraform type,
-object kind, scope, diagram role and responsible issue. Namespace membership
-uses a known namespace and matching provider configuration within one input
-state. To check another schema, run Terraform in an initialized provider
-directory and compare the captured keys.
+The [managed-type inventory](../src/provider/kubernetes/resources.tsv) covers
+the union of the verified HashiCorp Kubernetes schemas. Each row specifies
+the Terraform type, object kind, scope, diagram role and responsible issue.
+Namespace membership uses a known namespace and matching provider
+configuration within one input state.
+
+| Provider schema | Managed types | Version-specific coverage |
+| --- | ---: | --- |
+| [2.38.0](../tests/fixtures/kubernetes/2.38.0-types.json) | 82 | Includes `kubernetes_pod_security_policy` and `kubernetes_pod_security_policy_v1beta1`. |
+| [3.5.0](../tests/fixtures/kubernetes/3.5.0-types.json) | 81 | Drops both PodSecurityPolicy types and adds `kubernetes_validating_admission_policy_v1` as a cluster-scoped individual node. |
+
+To verify a snapshot and its inventory coverage, select the pinned provider
+directory and version. For 2.38.0 use `tests/fixtures/kubernetes`.
 
 ```sh
-terraform -chdir=tests/fixtures/kubernetes init -backend=false
-terraform -chdir=tests/fixtures/kubernetes providers schema -json > /tmp/kubernetes-schema.json
-node scripts/check-kubernetes-schema.cjs /tmp/kubernetes-schema.json
+dir=tests/fixtures/kubernetes/3.5.0
+terraform -chdir="$dir" init -backend=false
+terraform -chdir="$dir" providers schema -json > /tmp/kubernetes-schema.json
+node scripts/check-kubernetes-schema.cjs /tmp/kubernetes-schema.json 3.5.0
 ```
 
 Open the [Ingress SVG](../examples/kubernetes/ingress.svg) or download the

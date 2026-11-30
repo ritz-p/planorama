@@ -1,0 +1,114 @@
+{
+  "format_version": "1.2",
+  "configuration": {
+    "provider_config": {
+      "kubernetes": {
+        "full_name": "registry.terraform.io/hashicorp/kubernetes"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "kubernetes_namespace_v1.app",
+          "mode": "managed",
+          "type": "kubernetes_namespace_v1",
+          "provider_config_key": "kubernetes"
+        },
+        {
+          "address": "kubernetes_config_map_v1.settings",
+          "mode": "managed",
+          "type": "kubernetes_config_map_v1",
+          "provider_config_key": "kubernetes"
+        },
+        {
+          "address": "kubernetes_validating_admission_policy_v1.replicas",
+          "mode": "managed",
+          "type": "kubernetes_validating_admission_policy_v1",
+          "provider_config_key": "kubernetes"
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "kubernetes_namespace_v1.app",
+      "mode": "managed",
+      "type": "kubernetes_namespace_v1",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "app"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_config_map_v1.settings",
+      "mode": "managed",
+      "type": "kubernetes_config_map_v1",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "settings",
+              "namespace": "app"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_validating_admission_policy_v1.replicas",
+      "mode": "managed",
+      "type": "kubernetes_validating_admission_policy_v1",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "metadata": {
+            "name": "replicas"
+          },
+          "spec": {
+            "failure_policy": "Fail",
+            "match_constraints": {
+              "resource_rules": [
+                {
+                  "api_groups": [
+                    "apps"
+                  ],
+                  "api_versions": [
+                    "v1"
+                  ],
+                  "operations": [
+                    "CREATE"
+                  ],
+                  "resources": [
+                    "deployments"
+                  ]
+                }
+              ]
+            },
+            "validations": [
+              {
+                "expression": "object.spec.replicas <= 10"
+              }
+            ],
+            "audit_annotations": []
+          }
+        }
+      }
+    }
+  ]
+}
