@@ -115,6 +115,7 @@ jobs:
                   || name.split('/').some(part => ['', '.', '..'].includes(part)))) {
               throw new Error('Invalid generated SVG manifest');
             }
+            if (paths.includes('examples/kubernetes/ingress.svg')) paths.push('examples/kubernetes/ingress.html');
             const readOutput = relative => {
               let current = root;
               const parts = relative.split('/');
@@ -182,7 +183,7 @@ jobs:
               fs.mkdirSync(path.dirname(target), { recursive: true });
               fs.writeFileSync(target, entry.content, 'utf8');
             }
-            await core.summary.addRaw(`Generated ${paths.length} SVGs; ${files.length} changed.\n\n`)
+            await core.summary.addRaw(`Generated ${paths.length} example files; ${files.length} changed.\n\n`)
               .addRaw(files.map(entry => `- \`${entry.path}\``).join('\n')).write();
             core.setOutput('changed', files.length);
       - name: Upload generated SVGs
@@ -213,7 +214,7 @@ jobs:
           path: svg-artifact
           merge-multiple: true
           digest-mismatch: error
-      - name: Commit SVG-only changes and dispatch checks
+      - name: Commit generated examples and dispatch checks
         uses: actions/github-script@v9.0.0
         env:
           SVG_SOURCE_SHA: ${{ needs.generate.outputs.head_sha }}
@@ -276,6 +277,7 @@ jobs:
                   throw new Error('Generated SVG manifest contains an invalid path.');
                 }
               }
+              if (paths.includes('examples/kubernetes/ingress.svg')) paths.push('examples/kubernetes/ingress.html');
               return new Set(paths);
             }
 

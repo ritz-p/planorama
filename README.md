@@ -6,7 +6,7 @@ Terraform plan JSON を、構成の参照関係・AWS の包含・接続が分�
 
 ![Terraform plan から生成した構成図](examples/diagram.svg)
 
-[基本 SVG](examples/diagram.svg) · [HTML ビューアー例](examples/viewer.html) · [大型 AWS 例](examples/multi-account/diagram.svg)
+[基本 SVG](examples/diagram.svg) · [HTML ビューアー例](examples/viewer.html) · [大型 AWS 例](examples/multi-account/diagram.svg) · [Kubernetes Ingress SVG](examples/kubernetes/ingress.svg) / [HTML](examples/kubernetes/ingress.html)
 
 ## 入手・導入
 
