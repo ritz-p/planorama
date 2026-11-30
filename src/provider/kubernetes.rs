@@ -4,6 +4,7 @@ use crate::model::{
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod manifest;
 mod network;
 mod workloads;
 
@@ -38,6 +39,8 @@ pub(crate) fn resource_type(name: &str) -> Option<ResourceType> {
 
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Facts {
+    members: BTreeMap<usize, usize>,
+    containers: BTreeSet<usize>,
     endpoint_services: BTreeSet<(usize, usize)>,
     notes: BTreeSet<(usize, &'static str, String)>,
     links: BTreeSet<(usize, usize, EdgeKind)>,
@@ -135,12 +138,6 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
         let Some(ty) = resource_type(&node.resource_type) else {
             continue;
         };
-        let Some(binding) = node.provider_configuration.as_ref() else {
-            continue;
-        };
-        if plan["configuration"]["provider_config"][&binding.key]["full_name"] != PROVIDER {
-            continue;
-        }
         let address = node.address.as_str();
         let mut data = if let Some(change) = changes.get(address) {
             let mut after = change["after"].clone();
@@ -158,6 +155,18 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
         if let Some(resource) = values.get(address) {
             redact(&mut data, &resource["sensitive_values"]);
         }
+        if ty.kind == "Manifest" {
+            manifest::describe(index, &data, &mut facts);
+            if manifest::native(&data) == Some("Namespace") {
+                facts.containers.insert(index);
+            }
+        }
+        let Some(binding) = node.provider_configuration.as_ref() else {
+            continue;
+        };
+        if plan["configuration"]["provider_config"][&binding.key]["full_name"] != PROVIDER {
+            continue;
+        }
         known.push((index, ty, binding.key.as_str(), data));
     }
     let mut inventory = Objects {
@@ -165,7 +174,11 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
         names: BTreeMap::new(),
     };
     for (index, ty, cluster, data) in &known {
-        let metadata = &data["metadata"][0];
+        let metadata = if ty.kind == "Manifest" {
+            &data["manifest"]["metadata"]
+        } else {
+            &data["metadata"][0]
+        };
         let namespace = metadata["namespace"]
             .as_str()
             .filter(|name| ty.scope != "cluster" && !name.is_empty());
@@ -179,16 +192,23 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
             name: metadata["name"].as_str(),
         };
         if let Some(name) = object.name.filter(|name| !name.is_empty()) {
-            if ty.scope == "cluster" || ty.scope == "namespaced" && namespace.is_some() {
+            let native = manifest::native(data);
+            if ty.scope == "cluster"
+                || ty.scope == "namespaced" && namespace.is_some()
+                || ty.kind == "Manifest"
+                    && native
+                        .is_some_and(|kind| manifest::cluster_kind(kind) == namespace.is_none())
+            {
                 inventory
                     .names
-                    .entry((*cluster, ty.kind, namespace, name))
+                    .entry((*cluster, native.unwrap_or(ty.kind), namespace, name))
                     .and_modify(|id| *id = None)
                     .or_insert(Some(*index));
             }
         }
         inventory.objects.push(object);
     }
+    manifest::members(&inventory, &mut facts);
     for object in &inventory.objects {
         workloads::relations(object, &inventory, &mut facts);
         network::relations(object, &inventory, &mut facts);
@@ -217,6 +237,21 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
         .map(|(i, n)| ((n.address.clone(), n.deposed_key.clone()), i))
         .collect();
     let locate = |i: usize| indexes.get(&(plan.nodes[i].address.clone(), None)).copied();
+    for &index in &plan.kubernetes.containers {
+        if let Some(node) = locate(index) {
+            graph.nodes[node].role = ResourceRole::Container;
+        }
+    }
+    for (&member, &owner) in &plan.kubernetes.members {
+        if let Some(member) = locate(member) {
+            graph.nodes[member].member_owner = Some(crate::model::PresentationOwner {
+                target: (&plan.nodes[owner]).into(),
+                attribute: "metadata",
+                label: "Managed object",
+                section: "Partial management",
+            });
+        }
+    }
     for (index, label, value) in &plan.kubernetes.notes {
         if let Some(node) = locate(*index) {
             graph.nodes[node]

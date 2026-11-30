@@ -40,6 +40,11 @@ pub struct PresentationOwner {
 
 impl Node {
     pub(crate) fn presentation_scope_matches(&self, owner: &Node) -> bool {
+        if self.provider.source() == Some(crate::provider::kubernetes::PROVIDER) {
+            return self.provider == owner.provider
+                && self.provider_configuration.is_some()
+                && self.provider_configuration == owner.provider_configuration;
+        }
         self.provider.source() == owner.provider.source()
             && self.entity.scope == owner.entity.scope
             && self.entity.scope.as_ref().is_some_and(|scope| {

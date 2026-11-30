@@ -141,6 +141,89 @@ fn ingress_service_routes_only_to_complete_label_matches() {
 }
 
 #[test]
+fn manifest_identity_and_partial_management_share_the_target_card() {
+    let input = plan(vec![
+        resource(
+            "manifest",
+            "custom",
+            "unused",
+            None,
+            json!({"manifest":{"apiVersion":"example.org/v1","kind":"Cache","metadata":{"name":"shared","namespace":"app"}}}),
+        ),
+        resource(
+            "labels",
+            "managed",
+            "shared",
+            Some("app"),
+            json!({"api_version":"example.org/v1","kind":"Cache"}),
+        ),
+        resource(
+            "annotations",
+            "missing",
+            "shared",
+            Some("app"),
+            json!({"api_version":"other.org/v1","kind":"Cache"}),
+        ),
+        resource(
+            "manifest",
+            "unknown",
+            "unused",
+            None,
+            json!({"manifest":{"apiVersion":"example.org/v1"}}),
+        ),
+        resource(
+            "manifest",
+            "known",
+            "unused",
+            None,
+            json!({"manifest":{"apiVersion":"v1","kind":"ConfigMap","metadata":{"name":"settings","namespace":"app"}}}),
+        ),
+        resource(
+            "config_map_v1_data",
+            "keys",
+            "settings",
+            Some("app"),
+            json!({}),
+        ),
+    ]);
+    for format in ["svg", "html"] {
+        let text = render(&input, format);
+        for value in [
+            "example.org/v1",
+            "Cache",
+            "kubernetes_manifest.unknown",
+            "kubernetes_annotations.missing",
+            "kubernetes_labels.managed",
+        ] {
+            assert!(text.contains(value), "{value}");
+        }
+        let diagram = text.split("</svg>").next().unwrap();
+        assert_eq!(diagram.matches(" data-member-owner=\"").count(), 2);
+    }
+}
+
+#[test]
+fn unknown_manifest_namespace_cannot_match_unknown_hpa_namespace() {
+    let input = plan(vec![
+        resource(
+            "manifest",
+            "deployment",
+            "unused",
+            None,
+            json!({"manifest":{"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":"api"}}}),
+        ),
+        resource(
+            "horizontal_pod_autoscaler_v2",
+            "scale",
+            "scale",
+            None,
+            json!({"spec":[{"scale_target_ref":[{"kind":"Deployment","api_version":"apps/v1","name":"api"}]}]}),
+        ),
+    ]);
+    assert!(edges(&input, "association").is_empty());
+}
+
+#[test]
 fn endpoint_membership_uses_endpoint_change_and_null_policy_matches() {
     let mut slice = resource("endpoint_slice_v1", "api", "slice", Some("app"), json!({}));
     slice["change"]["after"]["metadata"][0]["labels"] = json!({"kubernetes.io/service-name":"web"});
