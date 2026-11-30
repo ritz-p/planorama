@@ -53,3 +53,28 @@ backend and includes the known host, path, Service name and port. Rules that
 resolve to the same Service share one directed relationship.
 TLS entries reference a uniquely identified managed Secret in the same state,
 provider configuration and namespace. Repeated entries share one edge.
+
+#### Kubernetes data sources
+
+The versioned [2.38.0](../tests/fixtures/kubernetes/data-sources/2.38.0.json)
+and [3.5.0](../tests/fixtures/kubernetes/data-sources/3.5.0.json) inventories
+contain all 26 and 27 data-source types respectively. Version 3.5.0 adds
+`kubernetes_endpoint_slice_v1`. In an initialized Terraform directory pinned
+to either version, check the keys against its snapshot (shown for 3.5.0).
+
+```sh
+terraform -chdir="$provider_dir" providers schema -json > /tmp/kubernetes-schema.json
+node scripts/kubernetes-data-source-types.cjs < /tmp/kubernetes-schema.json | diff -u tests/fixtures/kubernetes/data-sources/3.5.0.json -
+```
+
+Each Terraform read has its own `data.<type>.<name>` address in SVG and HTML.
+The graph retains its data mode and provider source. An explicit expression
+reference connects a read to its consumer. This applies both to an individual
+Namespace and to list queries such as `kubernetes_all_namespaces`,
+`kubernetes_nodes` and `kubernetes_resources`. A list produces one Terraform
+read card. Its returned objects do not become managed resource cards.
+
+Coverage uses recorded provider schemas and synthetic Terraform plans.
+Cluster permissions, live query results and object identity inferred from a
+query have not been verified. Matching a single read to a managed Kubernetes
+object is tracked in [#1854](https://github.com/ritz-p/planorama/issues/1854).

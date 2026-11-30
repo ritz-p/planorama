@@ -732,3 +732,86 @@ fn ingress_tls_resolves_only_unique_scoped_secrets() {
         }
     }
 }
+
+#[test]
+fn pinned_data_sources_preserve_mode_and_explicit_references() {
+    let versions = [
+        include_str!("../fixtures/kubernetes/data-sources/2.38.0.json"),
+        include_str!("../fixtures/kubernetes/data-sources/3.5.0.json"),
+    ];
+    for version in versions {
+        let types: Vec<String> = serde_json::from_str(version).unwrap();
+        let mut resources = Vec::new();
+        for ty in &types {
+            let values = match ty.as_str() {
+                "kubernetes_namespace_v1" => json!({"metadata":[{"name":"shared"}]}),
+                "kubernetes_all_namespaces" => json!({"namespaces":["shared","another"]}),
+                "kubernetes_resources" => {
+                    json!({"kind":"Namespace","api_version":"v1","objects":[{"metadata":{"name":"shared"}}]})
+                }
+                _ => json!({}),
+            };
+            resources.push(json!({"address":format!("data.{ty}.read"),"type":ty,"mode":"data","provider_name":"registry.terraform.io/hashicorp/kubernetes","change":{"actions":["read"],"after":values}}));
+        }
+        resources.push(resource("namespace_v1", "read", "shared", None, json!({})));
+        let foreign = "registry.terraform.io/example/other";
+        let foreign_address = "data.kubernetes_namespace_v1.foreign";
+        resources.push(json!({"address":foreign_address,"type":"kubernetes_namespace_v1","mode":"data","provider_name":foreign,"change":{"actions":["read"],"after":{"metadata":[{"name":"shared"}]}}}));
+        let mut input = plan(resources);
+        input["configuration"]["provider_config"]["foreign"] = json!({"full_name":foreign});
+        for binding in input["configuration"]["root_module"]["resources"]
+            .as_array_mut()
+            .unwrap()
+        {
+            let address = binding["address"].as_str().unwrap().to_owned();
+            if address.starts_with("data.") {
+                binding["mode"] = json!("data");
+            }
+            if address == foreign_address {
+                binding["provider_config_key"] = json!("foreign");
+            }
+            if address == "kubernetes_namespace_v1.read" {
+                binding["expressions"] = json!({"metadata":{"references":["data.kubernetes_namespace_v1.read.id","data.kubernetes_all_namespaces.read.namespaces"]}});
+            }
+        }
+        let expected = [
+            "data.kubernetes_namespace_v1.read",
+            "data.kubernetes_all_namespaces.read",
+        ]
+        .map(|source| (source.to_owned(), "kubernetes_namespace_v1.read".to_owned()))
+        .into();
+        for format in ["svg", "html"] {
+            let text = render(&input, format);
+            assert_eq!(diagram_edges(&text, "dependency"), expected);
+            assert!(diagram_edges(&text, "association").is_empty());
+            for ty in &types {
+                assert!(
+                    text.contains(&format!("data-terraform-address=\"data.{ty}.read\"")),
+                    "{ty} in {format}"
+                );
+            }
+        }
+        let graph: Value = serde_json::from_str(&render(&input, "json")).unwrap();
+        let nodes = graph["resources"].as_array().unwrap();
+        assert_eq!(nodes.len(), types.len() + 2);
+        for node in nodes {
+            let address = node["address"].as_str().unwrap();
+            assert_eq!(
+                node["mode"],
+                if address.starts_with("data.") {
+                    "data"
+                } else {
+                    "managed"
+                }
+            );
+            assert_eq!(
+                node["provider"],
+                if address == foreign_address {
+                    foreign
+                } else {
+                    "registry.terraform.io/hashicorp/kubernetes"
+                }
+            );
+        }
+    }
+}
