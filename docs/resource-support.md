@@ -42,8 +42,14 @@ terraform -chdir=tests/fixtures/kubernetes providers schema -json > /tmp/kuberne
 node scripts/check-kubernetes-schema.cjs /tmp/kubernetes-schema.json
 ```
 
-Generate the Kubernetes routing sample with
-`planorama tests/fixtures/kubernetes/ingress.json --format html -o ingress.html`.
+Open the [Ingress SVG](../examples/kubernetes/ingress.svg) or download the
+[offline HTML viewer](../examples/kubernetes/ingress.html). Both use the
+[canonical plan](../tests/fixtures/kubernetes/ingress.json). Site integrations
+can read this same fixture from their pinned engine checkout. Run
+`sh scripts/render-kubernetes-example.sh /path/to/planorama` at the repository
+root to regenerate both outputs with the default CLI settings. The full
+`sh scripts/update-examples.sh` run includes this pair. The maintained HTML
+omits the build revision so checkout changes alone do not change the sample.
 The Ingress card shows the Service backend for `/api`. The Service card shows
 the complete selector and connects to the matching Deployment template.
 

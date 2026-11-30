@@ -1319,6 +1319,34 @@ class ViewerTests {
         matches[0].click();
         return this.find('#viewport [data-viewer-selected]').get_attribute('id');
     }
+    test_maintained_kubernetes_ingress_example() {
+        const input = 'tests/fixtures/kubernetes/ingress.json';
+        const ingress = 'kubernetes_ingress_v1.entry';
+        const service = 'kubernetes_service_v1.api';
+        const api = 'kubernetes_deployment_v1.api';
+        for (const format of ['svg', 'html']) {
+            const file = join(ROOT, 'examples/kubernetes/ingress.' + format);
+            const output = execFileSync(BINARY, [input, '--format', format, '-o', '-'], {cwd: ROOT, encoding: 'utf8'});
+            const canonical = format === 'svg' ? output : output.replace(/(<script id="viewer-generation" type="application\/json">[^\n]*?"revision":)"[a-f0-9]+(?:-dirty)?"/, '$1null');
+            const saved = readFileSync(file, 'utf8');
+            this.assertTrue(saved === canonical, 'Maintained ' + format + ' must match the CLI');
+            const standalone = join(this.temp, 'ingress.' + format);
+            writeFileSync(standalone, saved);
+            this.driver.get(pathToFileURL(standalone).href);
+            const result = this.driver.execute_script(`
+                const svg = document.querySelector('svg [data-architecture-id]').ownerSVGElement;
+                const nodes = new Map([...svg.querySelectorAll('[data-architecture-id][data-terraform-address]')].map(node => [node.dataset.architectureId, node.dataset.terraformAddress]));
+                const relations = JSON.parse(svg.querySelector('#architecture-relationships').textContent);
+                return {routes: relations.filter(r => r.kind === 'association').map(r => [nodes.get(r.from), nodes.get(r.to), r.directionality]).sort(),
+                    path: svg.textContent.includes('/api'), selector: svg.textContent.includes('app=api')};
+            `);
+            this.assertEqual(result, {routes: [[ingress, service, 'directed'], [service, api, 'directed']], path:true, selector:true});
+            if (format === 'html') {
+                this.choose(api);
+                this.assertEqual(this.find('[data-viewer-selected]').get_attribute('data-terraform-address'), api);
+            }
+        }
+    }
     test_maintained_multi_account_example_search_selection_and_fit() {
         this.driver.get(pathToFileURL(join(ROOT, 'examples/multi-account/diagram.html')).href);
         this.overview_frame();
