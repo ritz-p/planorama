@@ -676,3 +676,59 @@ fn ingress_notes_distinguish_hosts_ports_and_default_backend() {
         }
     }
 }
+
+#[test]
+fn ingress_tls_resolves_only_unique_scoped_secrets() {
+    let ingress = resource(
+        "ingress_v1",
+        "entry",
+        "route",
+        Some("app"),
+        json!({"spec":[{"tls":[{"secret_name":"private-tls"},{"secret_name":"private-tls"},{},{"secret_name":"wrong-namespace"},{"secret_name":"wrong-provider"},{"secret_name":"masked-tls"},{"secret_name":"ambiguous"}]}]}),
+    );
+    let mut native = manifest(
+        "native",
+        "networking.k8s.io/v1",
+        "Ingress",
+        "native",
+        json!({"tls":[{"secretName":"private-tls"},{"secretName":"masked-tls"}]}),
+    );
+    native["change"]["after_unknown"] =
+        json!({"manifest":{"spec":{"tls":[{},{"secretName":true}]}}});
+    let mut typed = ingress;
+    typed["change"]["after_sensitive"] =
+        json!({"spec":[{"tls":[{},{},{},{},{},{"secret_name":true},{}]}]});
+    let secret = |local, name, ns| {
+        resource(
+            "secret_v1",
+            local,
+            name,
+            Some(ns),
+            json!({"data":{"tls.key":"PRIVATE_KEY_SENTINEL","tls.crt":"PRIVATE_CERT_SENTINEL"}}),
+        )
+    };
+    let input = plan(vec![
+        typed,
+        native,
+        secret("cert", "private-tls", "app"),
+        secret("other", "wrong-namespace", "other"),
+        secret("other_cluster", "wrong-provider", "app"),
+        secret("masked", "masked-tls", "app"),
+        secret("duplicate", "ambiguous", "app"),
+        manifest("duplicate", "v1", "Secret", "ambiguous", json!({})),
+    ]);
+    let expected = ["kubernetes_ingress_v1.entry", "kubernetes_manifest.native"]
+        .map(|source| (source.to_owned(), "kubernetes_secret_v1.cert".to_owned()))
+        .into();
+    for format in ["svg", "html"] {
+        let text = render(&input, format);
+        assert_eq!(diagram_edges(&text, "association"), expected);
+        let anonymous = anonymized(&input, format);
+        for value in ["PRIVATE_KEY_SENTINEL", "PRIVATE_CERT_SENTINEL"] {
+            assert!(!text.contains(value) && !anonymous.contains(value));
+        }
+        for value in ["private-tls", "kubernetes_secret_v1.cert", "masked-tls"] {
+            assert!(!anonymous.contains(value));
+        }
+    }
+}

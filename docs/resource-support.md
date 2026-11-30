@@ -51,3 +51,5 @@ Typed resources and native Ingress, Service and Deployment manifests use the
 same routing lookup. Each Ingress backend note identifies a rule or the default
 backend and includes the known host, path, Service name and port. Rules that
 resolve to the same Service share one directed relationship.
+TLS entries reference a uniquely identified managed Secret in the same state,
+provider configuration and namespace. Repeated entries share one edge.

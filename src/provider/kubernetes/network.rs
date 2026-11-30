@@ -85,6 +85,15 @@ pub(super) fn relations(object: &Object, inventory: &Objects, facts: &mut Facts)
     };
     match kind {
         "Ingress" if object.namespace.is_some() => {
+            for tls in spec["tls"].as_array().into_iter().flatten() {
+                facts.named(
+                    object,
+                    inventory,
+                    "Secret",
+                    object.namespace,
+                    shape.field(tls, "secret_name", "secretName"),
+                );
+            }
             facts.named(
                 object,
                 inventory,
