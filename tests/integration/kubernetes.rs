@@ -289,8 +289,10 @@ fn bindings_observe_role_and_subject_scopes() {
 
 #[test]
 fn pinned_schema_types_have_individual_svg_and_html_identities() {
-    let types: Vec<String> =
-        serde_json::from_str(include_str!("../fixtures/kubernetes/2.38.0-types.json")).unwrap();
+    let schemas = [
+        include_str!("../fixtures/kubernetes/2.38.0-types.json"),
+        include_str!("../fixtures/kubernetes/3.5.0-types.json"),
+    ];
     let inventory: BTreeSet<_> = include_str!("../../src/provider/kubernetes/resources.tsv")
         .lines()
         .map(|line| {
@@ -301,7 +303,17 @@ fn pinned_schema_types_have_individual_svg_and_html_identities() {
             columns[0].to_owned()
         })
         .collect();
-    assert_eq!(inventory, types.iter().cloned().collect());
+    let mut types = BTreeSet::new();
+    for schema in schemas {
+        let version: BTreeSet<String> = serde_json::from_str(schema).unwrap();
+        assert!(
+            version.is_subset(&inventory),
+            "Missing types: {:?}",
+            version.difference(&inventory).collect::<Vec<_>>()
+        );
+        types.extend(version);
+    }
+    assert_eq!(inventory, types);
     for ty in types {
         let input = plan(vec![resource(
             ty.strip_prefix("kubernetes_").unwrap(),
@@ -813,5 +825,45 @@ fn pinned_data_sources_preserve_mode_and_explicit_references() {
                 }
             );
         }
+    }
+}
+
+#[test]
+fn admission_policy_is_a_card_outside_the_namespace() {
+    let plan: Value =
+        serde_json::from_str(include_str!("../fixtures/kubernetes/admission-policy.json")).unwrap();
+    let policy = "kubernetes_validating_admission_policy_v1.replicas";
+    let namespace = "kubernetes_namespace_v1.app";
+    let member = "kubernetes_config_map_v1.settings";
+    assert_eq!(
+        edges(&plan, "containment"),
+        [(namespace.to_owned(), member.to_owned())].into()
+    );
+    for format in ["svg", "html"] {
+        let text = render(&plan, format);
+        let svg = &text[text.find("<svg").unwrap()..text.find("</svg>").unwrap() + 6];
+        let doc = roxmltree::Document::parse(svg).unwrap();
+        let card = |address| {
+            doc.descendants()
+                .find(|n| n.attribute("data-terraform-address") == Some(address))
+                .unwrap()
+        };
+        let frame = doc
+            .descendants()
+            .find(|n| {
+                n.attribute("data-container").is_some()
+                    && n.attribute("data-container") == card(namespace).attribute("id")
+            })
+            .unwrap();
+        let rect = |node: roxmltree::Node| {
+            let rect = node.children().find(|n| n.has_tag_name("rect")).unwrap();
+            ["x", "y", "width", "height"]
+                .map(|key| rect.attribute(key).unwrap().parse::<i32>().unwrap())
+        };
+        let [x, y, w, h] = rect(frame);
+        let [px, py, pw, ph] = rect(card(policy));
+        let [mx, my, mw, mh] = rect(card(member));
+        assert!(px + pw <= x || x + w <= px || py + ph <= y || y + h <= py);
+        assert!(mx >= x && my >= y && mx + mw <= x + w && my + mh <= y + h);
     }
 }

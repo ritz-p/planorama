@@ -41,9 +41,9 @@ fn native_group(kind: &str) -> Option<&'static str> {
         "RuntimeClass" => Some("node.k8s.io"),
         "APIService" => Some("apiregistration.k8s.io"),
         "CertificateSigningRequest" => Some("certificates.k8s.io"),
-        "MutatingWebhookConfiguration" | "ValidatingWebhookConfiguration" => {
-            Some("admissionregistration.k8s.io")
-        }
+        "MutatingWebhookConfiguration"
+        | "ValidatingWebhookConfiguration"
+        | "ValidatingAdmissionPolicy" => Some("admissionregistration.k8s.io"),
         _ => None,
     }
 }
@@ -129,6 +129,7 @@ pub(super) fn cluster_kind(kind: &str) -> bool {
             | "RuntimeClass"
             | "MutatingWebhookConfiguration"
             | "ValidatingWebhookConfiguration"
+            | "ValidatingAdmissionPolicy"
             | "CertificateSigningRequest"
             | "PodSecurityPolicy"
     )
