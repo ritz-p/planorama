@@ -31,12 +31,27 @@ function shortestRelationshipPath(graph, start, end) {
   return {steps, multiple: ways.get(end) > 1, limited};
 }
 
-function relationshipPath(context, index, coordinator) {
+function relationshipPath(context, index, coordinator, exporter) {
   const {byId, svg} = context;
   const status = byId('path-status'), origin = byId('path-origin'), steps = byId('path-steps');
-  let start;
+  const download = byId('export-path');
+  let start, trace;
+  download.addEventListener('click', () => {
+    if (!trace) return;
+    try {
+      const presentation = exportPresentation(context, index, new Set(trace.ids), 0, trace.paths);
+      const first = index.label(index.targets.get(trace.ids[0]));
+      const last = index.label(index.targets.get(trace.ids.at(-1)));
+      const summary = 'Traced path from ' + first + ' to ' + last;
+      presentation.annotate(summary, trace.edges, ['Start: ' + first, ...trace.descriptions, 'End: ' + last]);
+      exporter.download(presentation.svg, summary, 'planorama-path.svg');
+    } catch (error) {
+      byId('export-status').textContent = 'Export cancelled: ' + error.message;
+    }
+  });
   function reset() {
     for (const el of svg.querySelectorAll('[data-path-step]')) el.removeAttribute('data-path-step');
+    trace = null; download.disabled = true;
     steps.replaceChildren(); status.textContent = '';
   }
   byId('path-start').addEventListener('click', () => {
@@ -80,6 +95,10 @@ function relationshipPath(context, index, coordinator) {
       }
       steps.append(row);
     }
+    trace = {ids: [start, ...result.steps.map(step => graph.nodes.get(step.next).id)],
+      edges: result.steps.map(step => step.edge), paths: marked,
+      descriptions: [...steps.children].map((row, i) => (i + 1) + ". " + row.textContent)};
+    download.disabled = false;
   });
   return {reset};
 }
