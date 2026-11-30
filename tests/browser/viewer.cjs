@@ -97,6 +97,27 @@ class ViewerTests {
         filter.click();
         this.assertEqual(links(), []);
     }
+    test_inline_svg_id_prefix() {
+        const args = ['tests/fixtures/association-plan.json','-o','-'];
+        const render = prefix => execFileSync(BINARY, [...args,'--svg-id-prefix',prefix], {cwd:ROOT,encoding:'utf8'});
+        const page = join(this.temp,'inline.html');
+        writeFileSync(page, render('before-') + render('after-'));
+        this.driver.get(pathToFileURL(page).href);
+        const valid = () => this.driver.execute_script(`
+          const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
+          return new Set(ids).size===ids.length && [...document.querySelectorAll('svg')].every(svg =>
+            [...svg.querySelectorAll('*'),svg].every(el=>[...el.attributes].every(attr=>{
+              const refs = attr.name === 'href' ? [attr.value.slice(1)] :
+                ['aria-labelledby','aria-describedby'].includes(attr.name) ? attr.value.split(' ') :
+                [...attr.value.matchAll(/url\\(#([^)]*)\\)/g)].map(m=>m[1]);
+              return refs.every(id=>svg.contains(document.getElementById(id)));
+            })));
+        `);
+        this.assertTrue(valid());
+        this.driver.execute_script("document.querySelector('svg').remove()");
+        this.assertTrue(valid());
+        assert.throws(() => render('bad prefix'), /svg-id-prefix/);
+    }
     test_standalone_svg_names_and_keyboard_focus() {
         const output = join(this.temp, 'accessible.svg');
         execFileSync(BINARY, ['tests/fixtures/association-plan.json', '-o', output], {cwd: ROOT});

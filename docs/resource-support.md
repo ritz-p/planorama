@@ -26,3 +26,23 @@ identities receive no Cloudflare semantics. See [Cloudflare evidence and limits]
 The [pinned inventory](aws-inventory.md) defines registered managed types; it does
 not establish data-source support. [AWS contracts](aws.md) define evidence limits;
 [semantic queries](aws-semantic-audit.md) expose type-specific review decisions.
+
+### Kubernetes
+
+The managed-type inventory for HashiCorp Kubernetes 2.38.0 is in
+`src/provider/kubernetes/resources.tsv`. Each row specifies the Terraform type,
+object kind, scope, diagram role and responsible issue. Namespace membership
+uses a known namespace and matching provider configuration within one input
+state. To check another schema, run Terraform in an initialized provider
+directory and compare the captured keys.
+
+```sh
+terraform -chdir=tests/fixtures/kubernetes init -backend=false
+terraform -chdir=tests/fixtures/kubernetes providers schema -json > /tmp/kubernetes-schema.json
+node scripts/check-kubernetes-schema.cjs /tmp/kubernetes-schema.json
+```
+
+Generate the Kubernetes routing sample with
+`planorama tests/fixtures/kubernetes/ingress.json --format html -o ingress.html`.
+The Ingress card shows the Service backend for `/api`. The Service card shows
+the complete selector and connects to the matching Deployment template.

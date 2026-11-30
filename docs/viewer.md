@@ -470,3 +470,5 @@ back without moving infrastructure into the organization hierarchy. The account
 frame is a navigation target, not a searchable Terraform resource, so it does not
 change resource counts or expose a copyable synthetic Terraform address. See
 [the evidence and selection contract](aws-security.md#organizations-member-account-deployment-navigation).
+
+When embedding standalone SVGs inline, pass a distinct literal prefix such as `--svg-id-prefix before-` for each diagram. A prefix starts with an ASCII letter and may contain ASCII letters, digits, underscores and hyphens. Invalid prefixes and non-SVG output produce a CLI error. Omitting the option preserves the original IDs.
