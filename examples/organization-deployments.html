@@ -74,6 +74,15 @@ p { line-height: 1.5; }
 #viewport g[data-path-step] { outline: 3px dashed #5b21b6; outline-offset: 3px; }
 #viewport[data-selection] path[data-path-step] { opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 2px #5b21b6); }
 [data-vpc-hidden] { display: none !important; }
+
+.endpoint-guides { position: absolute; display: flex; gap: 4px; max-width: 96%; pointer-events: none; }
+.endpoint-guides.left, .endpoint-guides.right { top: 50%; transform: translateY(-50%); flex-direction: column; }
+.endpoint-guides.left { left: 4px; }
+.endpoint-guides.right { right: 4px; }
+.endpoint-guides.top, .endpoint-guides.bottom { left: 50%; transform: translateX(-50%); }
+.endpoint-guides.top { top: 4px; }
+.endpoint-guides.bottom { bottom: 4px; }
+.endpoint-guides button { pointer-events: auto; max-width: 36vw; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -719,6 +728,51 @@ function navigation(svg, viewport, byId) {
   }
   return { fit, zoom, reveal, updateView, keydown, resize, center, bounds: () => original.slice(), subscribe: listener => listeners.add(listener), snapshot: () => box.slice(), restore, wasDragged: () => dragged };
 }
+function endpointGuides(context, index, navigation, select) {
+  const { viewport, byId } = context;
+  const sides = new Map();
+  for (const side of ['left', 'right', 'top', 'bottom']) {
+    const group = document.createElement('div');
+    group.className = 'endpoint-guides ' + side;
+    viewport.append(group);
+    sides.set(side, group);
+  }
+  let guides = [];
+  function reset() {
+    for (const {button} of guides) button.remove();
+    guides = [];
+  }
+  function update() {
+    if (!guides.length) return;
+    const frame = viewport.getBoundingClientRect();
+    for (const {button, target, label} of guides) {
+      const bounds = target.getBoundingClientRect();
+      const x = bounds.right < frame.left ? -1 : bounds.left > frame.right ? 1 : 0;
+      const y = bounds.bottom < frame.top ? -1 : bounds.top > frame.bottom ? 1 : 0;
+      if (!x && !y) { button.remove(); continue; }
+      const group = sides.get(y < 0 ? 'top' : y > 0 ? 'bottom' : x < 0 ? 'left' : 'right');
+      const arrow = [['↖','↑','↗'],['←','','→'],['↙','↓','↘']][y + 1][x + 1];
+      button.textContent = arrow + ' ' + label;
+      if (button.parentNode !== group) group.append(button);
+    }
+  }
+  navigation.subscribe(update);
+  new ResizeObserver(update).observe(viewport);
+  return { reset, show(entry) {
+    reset();
+    const ids = new Set([...entry.querySelectorAll('[data-relationship-endpoint]')].map(link => link.getAttribute('href').slice(1)));
+    for (const id of ids) {
+      const target = byId(id), resource = index.targets.get(id);
+      if (!target || !resource) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.addEventListener('pointerdown', event => event.stopPropagation());
+      button.addEventListener('click', () => { select(id); target.focus({preventScroll:true}); });
+      guides.push({button, target, label:index.label(resource)});
+    }
+    update();
+  }};
+}
 
 function overview({ svg, byId }, view) {
   const panel = byId('overview');
@@ -889,6 +943,7 @@ function selection(context, index, navigation, highlights, coordinator) {
     const heading = document.createElement('h2'); heading.textContent = r ? label(r) : title(el);
     details.append(heading);
     if (relationshipEntries.has(id)) {
+      coordinator.showEndpoints(el);
       for (const edge of relationshipEdges(id)) edge.setAttribute('data-viewer-edge', 'relationship');
       for (const link of links.filter(link => link.target === id && link.el.hasAttribute('data-relationship-select'))) link.el.setAttribute('data-viewer-related', 'true');
       section('Relationship endpoints', Array.from(el.querySelectorAll('[data-relationship-endpoint]')).map(link => ({ target: link.getAttribute('href').slice(1), text: link.textContent })));
@@ -1821,6 +1876,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
     clear() {
       coordinator.saveHistory?.();
       coordinator.selected = null;
+      guides.reset();
       adapters.reset();
       highlights.clear();
       details.replaceChildren();
@@ -1828,6 +1884,8 @@ function vpcFolding(context, index, coordinator, renderResults) {
     }
   };
   const { select, button, clearHistory } = selection(context, index, view, highlights, coordinator);
+  const guides = endpointGuides(context, index, view, select);
+  coordinator.showEndpoints = guides.show;
   neighborhoodExport(context, index, coordinator, exporter);
   const clear = () => { clearHistory(); coordinator.clear(); };
   const { renderResults } = searching(context, index, { select, button }, coordinator);
