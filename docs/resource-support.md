@@ -26,3 +26,77 @@ identities receive no Cloudflare semantics. See [Cloudflare evidence and limits]
 The [pinned inventory](aws-inventory.md) defines registered managed types; it does
 not establish data-source support. [AWS contracts](aws.md) define evidence limits;
 [semantic queries](aws-semantic-audit.md) expose type-specific review decisions.
+
+### Kubernetes
+
+The [managed-type inventory](../src/provider/kubernetes/resources.tsv) covers
+the union of the verified HashiCorp Kubernetes schemas. Each row specifies
+the Terraform type, object kind, scope, diagram role and responsible issue.
+Namespace membership uses a known namespace and matching provider
+configuration within one input state.
+
+| Provider schema | Managed types | Version-specific coverage |
+| --- | ---: | --- |
+| [2.38.0](../tests/fixtures/kubernetes/2.38.0-types.json) | 82 | Includes `kubernetes_pod_security_policy` and `kubernetes_pod_security_policy_v1beta1`. |
+| [3.5.0](../tests/fixtures/kubernetes/3.5.0-types.json) | 81 | Drops both PodSecurityPolicy types and adds `kubernetes_validating_admission_policy_v1` as a cluster-scoped individual node. |
+
+To verify a snapshot and its inventory coverage, select the pinned provider
+directory and version. For 2.38.0 use `tests/fixtures/kubernetes`.
+
+```sh
+dir=tests/fixtures/kubernetes/3.5.0
+terraform -chdir="$dir" init -backend=false
+terraform -chdir="$dir" providers schema -json > /tmp/kubernetes-schema.json
+node scripts/check-kubernetes-schema.cjs /tmp/kubernetes-schema.json 3.5.0
+```
+
+Open the [Ingress SVG](../examples/kubernetes/ingress.svg) or download the
+[offline HTML viewer](../examples/kubernetes/ingress.html). Both use the
+[canonical plan](../tests/fixtures/kubernetes/ingress.json). Site integrations
+can read this same fixture from their pinned engine checkout. Run
+`sh scripts/render-kubernetes-example.sh /path/to/planorama` at the repository
+root to regenerate both outputs with the default CLI settings. The full
+`sh scripts/update-examples.sh` run includes this pair. The maintained HTML
+omits the build revision so checkout changes alone do not change the sample.
+The Ingress card shows the Service backend for `/api`. The Service card shows
+the complete selector and connects to the matching Deployment template.
+
+Typed resources and native Ingress, Service and Deployment manifests use the
+same routing lookup. Each Ingress backend note identifies a rule or the default
+backend and includes the known host, path, Service name and port. Rules that
+resolve to the same Service share one directed relationship.
+TLS entries reference a uniquely identified managed Secret in the same state,
+provider configuration and namespace. Repeated entries share one edge.
+
+#### Kubernetes data sources
+
+The versioned [2.38.0](../tests/fixtures/kubernetes/data-sources/2.38.0.json)
+and [3.5.0](../tests/fixtures/kubernetes/data-sources/3.5.0.json) inventories
+contain all 26 and 27 data-source types respectively. Version 3.5.0 adds
+`kubernetes_endpoint_slice_v1`. In an initialized Terraform directory pinned
+to either version, check the keys against its snapshot (shown for 3.5.0).
+
+```sh
+terraform -chdir="$provider_dir" providers schema -json > /tmp/kubernetes-schema.json
+node scripts/kubernetes-data-source-types.cjs < /tmp/kubernetes-schema.json | diff -u tests/fixtures/kubernetes/data-sources/3.5.0.json -
+```
+
+Each Terraform read has its own `data.<type>.<name>` address in SVG and HTML.
+The graph retains its data mode and provider source. An explicit expression
+reference connects a read to its consumer. This applies both to an individual
+Namespace and to list queries such as `kubernetes_all_namespaces`,
+`kubernetes_nodes` and `kubernetes_resources`. A list produces one Terraform
+read card. Its returned objects do not become managed resource cards.
+
+A directed association from a single read to a managed resource identifies the
+Kubernetes object it reads. This applies to typed single-object queries and
+`data.kubernetes_resource`, including queries for namespaced custom manifests.
+The lookup uses the input state's provider configuration, API group, kind,
+namespace and object name. A known cluster-scoped kind uses its cluster scope.
+A unique match is required; unknown or sensitive identity fields and custom
+kinds with unverified cluster scope leave the read unlinked. The association
+uses query fields only. Returned object bodies and Secret payloads do not
+appear on the link. The read keeps its Terraform address and expression edges.
+
+Coverage uses recorded provider schemas and synthetic Terraform plans.
+Live cluster access and permissions are outside this verification.

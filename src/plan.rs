@@ -132,6 +132,7 @@ pub(crate) fn parse_with_provider_bindings(
         true,
     );
     Ok(TerraformPlan {
+        kubernetes: crate::provider::kubernetes::collect(&plan, &nodes),
         configured_value_matches,
         modules: crate::model::modules::Inventory::collect(&plan, &nodes)?,
         remote_references: remote::collect(&plan["configuration"]["root_module"], &nodes),

@@ -57,8 +57,9 @@ Click a relationship number in the diagram or index, or focus it with Tab and
 press Enter or Space, to select that exact relationship. Its paths, both endpoint
 resources, matching badges and index entry are emphasized together. The selection
 panel provides buttons to navigate to each endpoint. Selection uses the indexed
-relationship identity, preserving parallel relationships, deposed identities and
-equal numbers in different states. Address search continues to select resources.
+relationship identity, preserving parallel relationships, deposed identities and equal numbers in different states.
+Offscreen endpoints of a selected relationship have directional buttons at the diagram edges. Activate a button to select and reveal its resource.
+Address search continues to select resources.
 
 Selection details separate incoming and outgoing rendered edges, undirected
 relationships, Uses/reference targets, inverse references and Logical Component
@@ -137,6 +138,8 @@ relationships and 2,000 adjacency entries, retaining at most 200 resources and
 400 relationships. Truncation is explicit. If required context or faithful
 presentation exceeds 200 resources, 400 paths/entries or 100,000 SVG elements,
 export is cancelled visibly rather than saving an incomplete representation.
+
+A linked list below the extract counts recorded relationships that continue to visible resources outside it. Counts use the completed selection including context. Truncated exports omit counts.
 
 The extract preserves resource coordinates, path geometry, nested state offsets,
 clipping and retained annotation frames. It removes unrelated resource rows,
@@ -386,12 +389,14 @@ Run `docker compose exec -T dev node --test tests/browser/webdriver.test.cjs`
 to verify the monitor's failure paths and cleanup.
 Build the CLI with `cargo build --locked` in the same container first.
 
+With 40 or more resources, the HTML viewer keeps scope and container names visible at overview scale. Zoom in to reveal resource addresses and relationship numbers, then type and module details. Selected and keyboard-focused cards retain their labels. SVG exports include all labels.
+
 ## Trace a relationship path
 
 Select a resource and choose **Use selection as start**. Select a destination
 and choose **Trace to selection**. The ordered list follows recorded directions.
 Undirected connections can be followed both ways. A dashed outline marks resources
-on the path. **Clear path** restores the usual selection highlight.
+on the path. **Export traced path SVG** downloads the displayed steps and their context with start and end labels. **Clear path** restores the usual selection highlight.
 
 The viewer shows one shortest verified path and indicates ties found during the
 search. It uses visible endpoints and reference, resource or explicit remote-state
@@ -467,3 +472,5 @@ back without moving infrastructure into the organization hierarchy. The account
 frame is a navigation target, not a searchable Terraform resource, so it does not
 change resource counts or expose a copyable synthetic Terraform address. See
 [the evidence and selection contract](aws-security.md#organizations-member-account-deployment-navigation).
+
+When embedding standalone SVGs inline, pass a distinct literal prefix such as `--svg-id-prefix before-` for each diagram. A prefix starts with an ASCII letter and may contain ASCII letters, digits, underscores and hyphens. Invalid prefixes and non-SVG output produce a CLI error. Omitting the option preserves the original IDs.

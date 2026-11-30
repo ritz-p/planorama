@@ -8,6 +8,9 @@ set --
 
 while IFS= read -r output || [ -n "$output" ]; do
     case "$output" in
+        examples/kubernetes/ingress.svg)
+            sh scripts/render-kubernetes-example.sh "$binary"
+            ;;
         examples/cloudflare-administration.svg)
             "$binary" tests/fixtures/cloudflare-administration-plan.json --cloudflare-groups -o "$output"
             ;;

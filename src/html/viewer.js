@@ -16,6 +16,14 @@ __PLANORAMA_VIEWER_MODULES__
   for (const path of index.edges) path.removeAttribute('tabindex');
   const { resources, label, title, components } = index;
   const view = navigation(svg, viewport, byId);
+  if (resources.length >= 40) {
+    const updateLabels = () => {
+      const scale = svg.getScreenCTM()?.a || 1;
+      viewport.dataset.labelDensity = scale < 0.35 ? 'overview' : scale < 0.7 ? 'intermediate' : 'full';
+    };
+    view.subscribe(updateLabels);
+    new ResizeObserver(updateLabels).observe(viewport);
+  }
   overview(context, view);
   const exporter = diagramExport(context);
   const highlights = highlighting(svg, viewport);
@@ -25,6 +33,7 @@ __PLANORAMA_VIEWER_MODULES__
     clear() {
       coordinator.saveHistory?.();
       coordinator.selected = null;
+      guides.reset();
       adapters.reset();
       highlights.clear();
       details.replaceChildren();
@@ -32,6 +41,8 @@ __PLANORAMA_VIEWER_MODULES__
     }
   };
   const { select, button, clearHistory } = selection(context, index, view, highlights, coordinator);
+  const guides = endpointGuides(context, index, view, select);
+  coordinator.showEndpoints = guides.show;
   neighborhoodExport(context, index, coordinator, exporter);
   const clear = () => { clearHistory(); coordinator.clear(); };
   const { renderResults } = searching(context, index, { select, button }, coordinator);
@@ -39,7 +50,7 @@ __PLANORAMA_VIEWER_MODULES__
   adapters.register(semanticDiagnostics(context, index, { select, button }, coordinator));
   const impactView = impact(context, index, { select, button }, coordinator);
   adapters.register(impactView);
-  adapters.register(relationshipPath(context, index, coordinator));
+  adapters.register(relationshipPath(context, index, coordinator, exporter));
   const redrawVpcs = vpcFolding(context, index, coordinator, renderResults);
   actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); renderResults(); });
   search.addEventListener('input', () => adapters.reset());

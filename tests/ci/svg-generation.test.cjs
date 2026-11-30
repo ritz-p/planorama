@@ -86,7 +86,7 @@ async function writeback(options = {}) {
       else if (resource === 'actions/artifacts/7') data = {expired: false, workflow_run: {id: 9}};
       else if (resource === 'contents/scripts/generated-svgs.txt') {
         assert.equal(args.ref, sha);
-        data = {type: 'file', encoding: 'base64', content: readFileSync(path.join(__dirname, '../../scripts/generated-svgs.txt')).toString('base64')};
+        data = {type: 'file', encoding: 'base64', content: Buffer.from(options.manifest ?? readFileSync(path.join(__dirname, '../../scripts/generated-svgs.txt'))).toString('base64')};
       } else if (resource === `git/commits/${sha}`) data = {tree: {sha: 'old-tree'},
         message: options.repair ? `chore: regenerate SVG examples [skip ci]\n\nPlanorama-SVG-Source: ${generated}` : 'source change'};
       else if (resource === 'git/trees') data = {sha: options.sameTree ? 'old-tree' : 'new-tree'};
@@ -112,7 +112,7 @@ async function writeback(options = {}) {
     },
   };
   const invoke = () => new AsyncFunction('github', 'context', 'core', 'process', 'require',
-    scriptAfter('- name: Commit SVG-only changes and dispatch checks'))(
+    scriptAfter('- name: Commit generated examples and dispatch checks'))(
     github, {repo: {owner: 'owner', repo: 'repo'}, runId: 9},
     {summary: summary(), info() {}, warning() {}},
     {env: {SVG_SOURCE_SHA: sha, SVG_PULL_REQUEST: '405', SVG_ARTIFACT_ID: '7'}},
@@ -163,3 +163,43 @@ for (const bundle of [{source_sha: generated}, {pull_request: 406},
     assert.ok(env.calls.every(call => !call.resource.startsWith('git/')));
   });
 }
+
+test('packages and commits an HTML-only change for the declared Kubernetes sample', async t => {
+  const fs = require('node:fs');
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'planorama-kubernetes-artifact-'));
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  const svg = 'examples/kubernetes/ingress.svg';
+  const html = 'examples/kubernetes/ingress.html';
+  const content = '<!doctype html><title>Ingress</title>';
+  const source = path.join(root, 'source');
+  fs.mkdirSync(path.join(source, 'scripts'), {recursive: true});
+  fs.mkdirSync(path.join(source, 'examples/kubernetes'), {recursive: true});
+  fs.writeFileSync(path.join(source, 'scripts/generated-svgs.txt'), svg + '\n');
+  fs.writeFileSync(path.join(source, svg), '<svg/>');
+  fs.writeFileSync(path.join(source, html), content);
+  const git = (command, args) => {
+    assert.equal(command, 'git');
+    switch (args[2]) {
+      case 'rev-parse': return Buffer.from(sha);
+      case 'ls-tree': return Buffer.from(args.at(-1) === svg ? `100644 blob ${generated}\t${svg}\0` : '');
+      case 'cat-file': return Buffer.from('<svg/>');
+      default: throw new Error('Unexpected Git operation ' + args[2]);
+    }
+  };
+  await new AsyncFunction('core', 'process', 'require', scriptAfter('- name: Package complete output and patch'))(
+    {summary: summary(), setOutput() {}}, {env: {GITHUB_WORKSPACE:root, SVG_SOURCE_SHA:sha, SVG_PULL_REQUEST:'405'}},
+    name => name === 'node:child_process' ? {execFileSync:git} : require(name));
+  const artifact = path.join(root, 'svg-artifact');
+  const bundle = JSON.parse(fs.readFileSync(path.join(artifact, 'updates.json')));
+  assert.deepEqual(bundle.files, [{path:html, content}]);
+  assert.equal(fs.readFileSync(path.join(artifact,'svgs',html),'utf8'),content);
+  assert.ok(fs.readFileSync(path.join(artifact,'updates.patch'),'utf8').includes('+++ b/' + html));
+  const env = await writeback({bundle});
+  await env.invoke();
+  assert.deepEqual(env.calls.find(c => c.resource === 'git/trees').args.tree,
+    [{path:html, mode:'100644', type:'blob', content}]);
+  const absent = await writeback({bundle, manifest:'examples/diagram.svg\n'});
+  await assert.rejects(absent.invoke(), /undeclared/);
+  const unrelated = await writeback({bundle:{files:[{path:'examples/viewer.html',content}]}});
+  await assert.rejects(unrelated.invoke(), /undeclared/);
+});

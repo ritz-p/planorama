@@ -190,8 +190,9 @@ The [manifest](../scripts/generated-svgs.txt) is the generation/writeback author
 Adding an example may also require its input command in the script.
 
 PR creation/push does not regenerate all SVGs. The local script also refreshes
-examples/coverage.md; manual writeback covers only listed SVGs. HTML remains an
-explicit generation step. The combined multi-account example uses release mode;
+`examples/coverage.md`. Manual writeback includes the listed SVGs and the exact
+`examples/kubernetes/ingress.html` companion when its SVG is listed. Other HTML
+examples have their own generation steps. The combined multi-account example uses release mode;
 its expensive full snapshot is opt-in, with fast topology coverage on ordinary PRs.
 
 ### Ordinary snapshot coverage
@@ -213,7 +214,7 @@ source. Rerunning may capture a newer head: verify the summary. Manual workflows
 must exist on the default branch. Generation uploads `svgs/examples/`,
 `updates.patch` and revision-bound `updates.json` for 14 days.
 
-Writable same-repository branches receive a single SVG-only bot commit and
+Writable same-repository branches receive a single generated-example bot commit and
 explicit validation dispatch. No diff means no commit. Failures publish no partial
 changes. For a fork or restricted branch, apply the artifact on its matching source:
 

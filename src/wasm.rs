@@ -207,6 +207,7 @@ impl Generation {
 
 #[wasm_bindgen]
 pub fn compare_plans(before: &str, after: &str, anonymize: bool) -> Result<String, JsValue> {
-    let result = crate::compare_plans(before, after, anonymize).map_err(error)?;
-    serde_json::to_string(&result).map_err(|_| error(crate::Error::GenerationFailed))
+    let value = crate::diff::comparison(before, after, anonymize).map_err(error)?;
+    crate::diff::encode_comparison(&value, crate::generation::MAX_BROWSER_OUTPUT_BYTES)
+        .map_err(error)
 }
