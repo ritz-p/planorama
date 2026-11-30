@@ -1,0 +1,473 @@
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
+
+fn resource(ty: &str, local: &str, name: &str, namespace: Option<&str>, fields: Value) -> Value {
+    let mut after = fields;
+    after["metadata"] = json!([{"name":name,"namespace":namespace}]);
+    json!({"address":format!("kubernetes_{ty}.{local}"),"type":format!("kubernetes_{ty}"),"provider_name":"registry.terraform.io/hashicorp/kubernetes","change":{"actions":["create"],"after":after}})
+}
+
+fn plan(resources: Vec<Value>) -> Value {
+    let bindings: Vec<_> = resources.iter().map(|r| {
+        let key = if r["address"].as_str().unwrap().ends_with(".other_cluster") {"other"} else {"primary"};
+        json!({"address":r["address"],"type":r["type"],"mode":"managed","provider_config_key":key})
+    }).collect();
+    let provider = json!({"full_name":"registry.terraform.io/hashicorp/kubernetes"});
+    json!({"format_version":"1.2","resource_changes":resources,"configuration":{"provider_config":{"primary":provider,"other":provider},"root_module":{"resources":bindings}}})
+}
+
+fn render(plan: &Value, format: &str) -> String {
+    let output =
+        super::support::run_with_args(&serde_json::to_vec(plan).unwrap(), &["--format", format]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn edges(plan: &Value, kind: &str) -> BTreeSet<(String, String)> {
+    let exported: Value = serde_json::from_str(&render(plan, "json")).unwrap();
+    let address = |id: &Value| {
+        exported["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["identity"] == *id)
+            .unwrap()["address"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    exported["relationships"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["kind"] == kind)
+        .map(|r| (address(&r["from"]), address(&r["to"])))
+        .collect()
+}
+
+#[test]
+fn namespace_containment_is_provider_scoped() {
+    let input = plan(vec![
+        resource("namespace_v1", "app", "app", None, json!({})),
+        resource("pod_v1", "app", "api", Some("app"), json!({})),
+        resource("pod", "other_cluster", "api", Some("app"), json!({})),
+        resource("cluster_role_v1", "global", "app", None, json!({})),
+    ]);
+    assert_eq!(
+        edges(&input, "containment"),
+        [(
+            "kubernetes_namespace_v1.app".into(),
+            "kubernetes_pod_v1.app".into()
+        )]
+        .into()
+    );
+    for format in ["svg", "html"] {
+        assert!(render(&input, format).contains("data-container="));
+    }
+}
+
+#[test]
+fn scale_and_budget_select_the_matching_template() {
+    let input = plan(vec![
+        resource(
+            "deployment_v1",
+            "api",
+            "api",
+            Some("app"),
+            json!({"spec":[{"template":[{"metadata":[{"labels":{"app":"api"}}]}]}]}),
+        ),
+        resource(
+            "deployment",
+            "worker",
+            "worker",
+            Some("app"),
+            json!({"spec":[{"template":[{"metadata":[{"labels":{"app":"worker"}}]}]}]}),
+        ),
+        resource(
+            "horizontal_pod_autoscaler_v2",
+            "scale",
+            "scale",
+            Some("app"),
+            json!({"spec":[{"scale_target_ref":[{"api_version":"apps/v1","kind":"Deployment","name":"api"}]}]}),
+        ),
+        resource(
+            "pod_disruption_budget_v1",
+            "pdb",
+            "pdb",
+            Some("app"),
+            json!({"spec":[{"selector":[{"match_labels":{"app":"api"}}]}]}),
+        ),
+    ]);
+    let found = edges(&input, "association");
+    assert_eq!(found.len(), 2);
+    assert!(
+        found
+            .iter()
+            .all(|(_, to)| to == "kubernetes_deployment_v1.api")
+    );
+    for format in ["svg", "html"] {
+        assert!(render(&input, format).contains("data-edge-kind=\"association\""));
+    }
+}
+
+#[test]
+fn ingress_service_routes_only_to_complete_label_matches() {
+    let input: Value =
+        serde_json::from_str(include_str!("../fixtures/kubernetes/ingress.json")).unwrap();
+    assert_eq!(
+        edges(&input, "association"),
+        [
+            (
+                "kubernetes_ingress_v1.entry".into(),
+                "kubernetes_service_v1.api".into()
+            ),
+            (
+                "kubernetes_service_v1.api".into(),
+                "kubernetes_deployment_v1.api".into()
+            )
+        ]
+        .into()
+    );
+    for format in ["svg", "html"] {
+        let text = render(&input, format);
+        for label in ["/api", "api-service", "app=api", "tier=web"] {
+            assert!(text.contains(label));
+        }
+    }
+}
+
+#[test]
+fn manifest_identity_and_partial_management_share_the_target_card() {
+    let input = plan(vec![
+        resource(
+            "manifest",
+            "custom",
+            "unused",
+            None,
+            json!({"manifest":{"apiVersion":"example.org/v1","kind":"Cache","metadata":{"name":"shared","namespace":"app"}}}),
+        ),
+        resource(
+            "labels",
+            "managed",
+            "shared",
+            Some("app"),
+            json!({"api_version":"example.org/v1","kind":"Cache"}),
+        ),
+        resource(
+            "annotations",
+            "missing",
+            "shared",
+            Some("app"),
+            json!({"api_version":"other.org/v1","kind":"Cache"}),
+        ),
+        resource(
+            "manifest",
+            "unknown",
+            "unused",
+            None,
+            json!({"manifest":{"apiVersion":"example.org/v1"}}),
+        ),
+        resource(
+            "manifest",
+            "known",
+            "unused",
+            None,
+            json!({"manifest":{"apiVersion":"v1","kind":"ConfigMap","metadata":{"name":"settings","namespace":"app"}}}),
+        ),
+        resource(
+            "config_map_v1_data",
+            "keys",
+            "settings",
+            Some("app"),
+            json!({}),
+        ),
+    ]);
+    for format in ["svg", "html"] {
+        let text = render(&input, format);
+        for value in [
+            "example.org/v1",
+            "Cache",
+            "kubernetes_manifest.unknown",
+            "kubernetes_annotations.missing",
+            "kubernetes_labels.managed",
+        ] {
+            assert!(text.contains(value), "{value}");
+        }
+        let diagram = text.split("</svg>").next().unwrap();
+        assert_eq!(diagram.matches(" data-member-owner=\"").count(), 2);
+    }
+}
+
+#[test]
+fn pod_storage_resolves_explicit_names_without_secret_contents() {
+    let input = plan(vec![
+        resource(
+            "pod_v1",
+            "api",
+            "api",
+            Some("app"),
+            json!({"spec":[{"image_pull_secrets":[{"name":"creds"}],"container":[{"env_from":[{"config_map_ref":[{"name":"settings"}]}]}],"volume":[{"persistent_volume_claim":[{"claim_name":"disk"}]}]}]}),
+        ),
+        resource(
+            "secret_v1",
+            "creds",
+            "creds",
+            Some("app"),
+            json!({"data":{"password":"NEVER_SHOW_THIS_VALUE"}}),
+        ),
+        resource("secret", "other", "creds", Some("other"), json!({})),
+        resource(
+            "config_map_v1",
+            "settings",
+            "settings",
+            Some("app"),
+            json!({}),
+        ),
+        resource(
+            "persistent_volume_claim_v1",
+            "disk",
+            "disk",
+            Some("app"),
+            json!({"spec":[{"volume_name":"missing","storage_class_name":"fast"}]}),
+        ),
+        resource("storage_class_v1", "fast", "fast", None, json!({})),
+    ]);
+    let found = edges(&input, "association");
+    assert_eq!(found.len(), 4);
+    assert!(found.iter().all(|(_, to)| !to.ends_with(".other")));
+    for format in ["svg", "html"] {
+        assert!(!render(&input, format).contains("NEVER_SHOW_THIS_VALUE"));
+    }
+}
+
+#[test]
+fn bindings_observe_role_and_subject_scopes() {
+    let input = plan(vec![
+        resource(
+            "role_binding_v1",
+            "binding",
+            "binding",
+            Some("app"),
+            json!({"role_ref":[{"api_group":"rbac.authorization.k8s.io","kind":"ClusterRole","name":"read"}],"subject":[{"kind":"ServiceAccount","name":"agent","namespace":"system"},{"kind":"User","name":"agent"}]}),
+        ),
+        resource(
+            "role_binding",
+            "missing",
+            "missing",
+            Some("app"),
+            json!({"role_ref":[{"api_group":"rbac.authorization.k8s.io","kind":"Role","name":"read"}]}),
+        ),
+        resource("cluster_role_v1", "read", "read", None, json!({})),
+        resource("role", "other", "read", Some("other"), json!({})),
+        resource(
+            "service_account_v1",
+            "agent",
+            "agent",
+            Some("system"),
+            json!({}),
+        ),
+        resource(
+            "api_service_v1",
+            "extension",
+            "ext",
+            None,
+            json!({"spec":[{"service":[{"name":"web","namespace":"system"}]}]}),
+        ),
+        resource("service_v1", "web", "web", Some("system"), json!({})),
+    ]);
+    let found = edges(&input, "association");
+    assert_eq!(found.len(), 3);
+    assert!(found.iter().all(|(_, to)| !to.ends_with(".other")));
+    for format in ["svg", "html"] {
+        assert!(render(&input, format).contains("data-edge-kind=\"association\""));
+    }
+}
+
+#[test]
+fn pinned_schema_types_have_individual_svg_and_html_identities() {
+    let types: Vec<String> =
+        serde_json::from_str(include_str!("../fixtures/kubernetes/2.38.0-types.json")).unwrap();
+    let inventory: BTreeSet<_> = include_str!("../../src/provider/kubernetes/resources.tsv")
+        .lines()
+        .map(|line| {
+            let columns: Vec<_> = line.split('\t').collect();
+            assert_eq!(columns.len(), 5);
+            assert!(matches!(columns[2], "cluster" | "namespaced" | "dynamic"));
+            assert!(matches!(columns[3], "Container" | "Node" | "Connector"));
+            columns[0].to_owned()
+        })
+        .collect();
+    assert_eq!(inventory, types.iter().cloned().collect());
+    for ty in types {
+        let input = plan(vec![resource(
+            ty.strip_prefix("kubernetes_").unwrap(),
+            "sample",
+            "sample",
+            None,
+            json!({}),
+        )]);
+        let attr = format!("data-terraform-address=\"{ty}.sample\"");
+        for format in ["svg", "html"] {
+            assert!(render(&input, format).contains(&attr), "{ty} in {format}");
+        }
+    }
+}
+
+#[test]
+fn combined_workload_has_routing_storage_and_access_relations() {
+    let sample: Value =
+        serde_json::from_str(include_str!("../fixtures/kubernetes/ingress.json")).unwrap();
+    let mut resources = sample["resource_changes"].as_array().unwrap().clone();
+    let api = resources
+        .iter_mut()
+        .find(|r| r["address"] == "kubernetes_deployment_v1.api")
+        .unwrap();
+    api["change"]["after"]["spec"][0]["template"][0]["spec"] =
+        json!([{"service_account_name":"api","image_pull_secrets":[{"name":"creds"}]}]);
+    resources.extend([
+        resource("service_account_v1", "api", "api", Some("app"), json!({})),
+        resource(
+            "secret_v1",
+            "creds",
+            "creds",
+            Some("app"),
+            json!({"data":{"key":"PRIVATE_PAYLOAD"}}),
+        ),
+        resource(
+            "labels",
+            "managed",
+            "api",
+            Some("app"),
+            json!({"api_version":"apps/v1","kind":"Deployment"}),
+        ),
+    ]);
+    let input = plan(resources);
+    let found = edges(&input, "association");
+    assert_eq!(found.len(), 4);
+    for format in ["svg", "html"] {
+        let text = render(&input, format);
+        for expected in [
+            "data-member-owner=\"kubernetes_deployment_v1.api\"",
+            "app=api",
+            "/api",
+            "data-container=",
+        ] {
+            assert!(text.contains(expected), "{expected}");
+        }
+        assert!(!text.contains("PRIVATE_PAYLOAD"));
+    }
+}
+
+#[test]
+fn unknown_manifest_namespace_cannot_match_unknown_hpa_namespace() {
+    let input = plan(vec![
+        resource(
+            "manifest",
+            "deployment",
+            "unused",
+            None,
+            json!({"manifest":{"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":"api"}}}),
+        ),
+        resource(
+            "horizontal_pod_autoscaler_v2",
+            "scale",
+            "scale",
+            None,
+            json!({"spec":[{"scale_target_ref":[{"kind":"Deployment","api_version":"apps/v1","name":"api"}]}]}),
+        ),
+    ]);
+    assert!(edges(&input, "association").is_empty());
+}
+
+#[test]
+fn endpoint_membership_uses_endpoint_change_and_null_policy_matches() {
+    let mut slice = resource("endpoint_slice_v1", "api", "slice", Some("app"), json!({}));
+    slice["change"]["after"]["metadata"][0]["labels"] = json!({"kubernetes.io/service-name":"web"});
+    let mut service = resource("service_v1", "web", "web", Some("app"), json!({}));
+    service["change"]["actions"] = json!(["no-op"]);
+    let input = plan(vec![
+        slice,
+        service,
+        resource("pod_v1", "pod", "pod", Some("app"), json!({})),
+        resource(
+            "network_policy_v1",
+            "policy",
+            "all",
+            Some("app"),
+            json!({"spec":[{"pod_selector":[{"match_labels":null,"match_expressions":null}]}]}),
+        ),
+    ]);
+    assert_eq!(edges(&input, "association").len(), 2);
+    let svg = render(&input, "svg");
+    let doc = roxmltree::Document::parse(&svg).unwrap();
+    let metadata = doc
+        .descendants()
+        .find(|n| n.attribute("id") == Some("architecture-relationships"))
+        .unwrap();
+    let relations: Value = serde_json::from_str(metadata.text().unwrap()).unwrap();
+    assert!(
+        relations
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(
+                |r| r["provenance"][0]["address"] == "kubernetes_endpoint_slice_v1.api"
+                    && r["provenance"][0]["action"] == "create"
+            )
+    );
+}
+
+#[test]
+fn nullable_selectors_distinguish_absent_and_unknown_labels() {
+    let mut pod = resource("pod", "unknown", "unknown", Some("app"), json!({}));
+    pod["change"]["after_unknown"] = json!({"metadata":[{"labels":true}]});
+    let mut pdb = resource(
+        "pod_disruption_budget_v1",
+        "unknown",
+        "unknown",
+        Some("app"),
+        json!({"spec":[{"selector":[{"match_labels":null}]}]}),
+    );
+    pdb["change"]["after_unknown"] = json!({"spec":[{"selector":[{"match_labels":true}]}]});
+    let input = plan(vec![
+        pod,
+        pdb,
+        resource("pod_v1", "empty", "empty", Some("app"), json!({})),
+        resource(
+            "pod_disruption_budget_v1",
+            "all",
+            "all",
+            Some("app"),
+            json!({"spec":[{"selector":[{"match_labels":null,"match_expressions":null}]}]}),
+        ),
+        resource(
+            "pod_disruption_budget_v1",
+            "negative",
+            "negative",
+            Some("app"),
+            json!({"spec":[{"selector":[{"match_labels":null,"match_expressions":[{"key":"app","operator":"NotIn","values":["web"]},{"key":"zone","operator":"DoesNotExist"}]}]}]}),
+        ),
+    ]);
+    assert_eq!(
+        edges(&input, "association"),
+        [
+            (
+                "kubernetes_pod_disruption_budget_v1.all".into(),
+                "kubernetes_pod.unknown".into()
+            ),
+            (
+                "kubernetes_pod_disruption_budget_v1.all".into(),
+                "kubernetes_pod_v1.empty".into()
+            ),
+            (
+                "kubernetes_pod_disruption_budget_v1.negative".into(),
+                "kubernetes_pod_v1.empty".into()
+            ),
+        ]
+        .into()
+    );
+}
