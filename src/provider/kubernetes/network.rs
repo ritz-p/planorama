@@ -1,16 +1,19 @@
 use super::{EdgeKind, Facts, Object, Objects, Value, workloads::matches_selector};
 
+mod input;
+use input::{Input, Shape};
+
 fn backend(
     object: &Object,
     inventory: &Objects,
     facts: &mut Facts,
+    shape: Shape,
     backend: &Value,
     path: Option<&str>,
 ) {
-    let name = backend
-        .pointer("/service/0/name")
-        .or_else(|| backend.get("service_name"))
-        .and_then(Value::as_str);
+    let name = shape.block(&backend["service"])["name"]
+        .as_str()
+        .or_else(|| shape.field(backend, "service_name", "serviceName").as_str());
     if let Some(service) =
         name.and_then(|name| inventory.named(object.cluster, "Service", object.namespace, name))
     {
@@ -28,42 +31,75 @@ fn backend(
 }
 
 pub(super) fn relations(object: &Object, inventory: &Objects, facts: &mut Facts) {
-    let spec = &object.data["spec"][0];
-    match object.kind {
-        "Ingress" => {
+    let Some(Input { kind, shape, spec }) = Input::read(object) else {
+        return;
+    };
+    match kind {
+        "Ingress" if object.namespace.is_some() => {
             facts.named(
                 object,
                 inventory,
                 "IngressClass",
                 None,
-                &spec["ingress_class_name"],
+                shape.field(spec, "ingress_class_name", "ingressClassName"),
             );
-            for field in ["backend", "default_backend"] {
-                backend(object, inventory, facts, &spec[field][0], Some("default"));
+            for value in [
+                &spec["backend"],
+                shape.field(spec, "default_backend", "defaultBackend"),
+            ] {
+                backend(
+                    object,
+                    inventory,
+                    facts,
+                    shape,
+                    shape.block(value),
+                    Some("default"),
+                );
             }
-            for rule in spec["rule"].as_array().into_iter().flatten() {
-                for path in rule["http"][0]["path"].as_array().into_iter().flatten() {
+            for rule in shape
+                .field(spec, "rule", "rules")
+                .as_array()
+                .into_iter()
+                .flatten()
+            {
+                for path in shape
+                    .field(shape.block(&rule["http"]), "path", "paths")
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                {
                     backend(
                         object,
                         inventory,
                         facts,
-                        &path["backend"][0],
+                        shape,
+                        shape.block(&path["backend"]),
                         path["path"].as_str(),
                     );
                 }
             }
         }
         "Service" | "NetworkPolicy" if object.namespace.is_some() => {
-            let service = object.kind == "Service";
+            let service = kind == "Service";
             let selector = &spec["selector"];
             for candidate in &inventory.objects {
                 if candidate.cluster != object.cluster || candidate.namespace != object.namespace {
                     continue;
                 }
-                let Some(template) = candidate.pod_template() else {
+                let Some(input) = Input::read(candidate) else {
                     continue;
                 };
-                let labels = &template["metadata"][0]["labels"];
+                if candidate.name.is_some_and(|name| {
+                    inventory
+                        .names
+                        .get(&(candidate.cluster, input.kind, candidate.namespace, name))
+                        == Some(&None)
+                }) {
+                    continue;
+                }
+                let Some(labels) = input.labels(candidate) else {
+                    continue;
+                };
                 let matches = if service {
                     selector.as_object().is_some_and(|entries| {
                         !entries.is_empty()

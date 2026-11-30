@@ -471,3 +471,135 @@ fn nullable_selectors_distinguish_absent_and_unknown_labels() {
         .into()
     );
 }
+
+fn diagram_edges(text: &str, kind: &str) -> BTreeSet<(String, String)> {
+    let svg = &text[text.find("<svg").unwrap()..text.find("</svg>").unwrap() + 6];
+    let doc = roxmltree::Document::parse(svg).unwrap();
+    let metadata = doc
+        .descendants()
+        .find(|node| node.attribute("id") == Some("architecture-relationships"))
+        .unwrap();
+    let relations: Value = serde_json::from_str(metadata.text().unwrap()).unwrap();
+    let address = |id: &Value| {
+        doc.descendants()
+            .find(|node| node.attribute("data-architecture-id") == id.as_str())
+            .unwrap()
+            .attribute("data-terraform-address")
+            .unwrap()
+            .to_owned()
+    };
+    relations
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["kind"] == kind)
+        .map(|r| {
+            assert_eq!(r["directionality"], "directed");
+            (address(&r["from"]), address(&r["to"]))
+        })
+        .collect()
+}
+
+fn manifest(local: &str, version: &str, kind: &str, name: &str, spec: Value) -> Value {
+    resource(
+        "manifest",
+        local,
+        "",
+        None,
+        json!({"manifest":{"apiVersion":version,"kind":kind,"metadata":{"name":name,"namespace":"app"},"spec":spec}}),
+    )
+}
+
+#[test]
+fn manifest_and_typed_ingress_routes_share_scoped_endpoints() {
+    let sample: Value =
+        serde_json::from_str(include_str!("../fixtures/kubernetes/ingress.json")).unwrap();
+    let typed = |address: &str| {
+        sample["resource_changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["address"] == address)
+            .unwrap()
+            .clone()
+    };
+    let ingress = manifest(
+        "entry",
+        "networking.k8s.io/v1",
+        "Ingress",
+        "entry",
+        json!({"rules":[{"http":{"paths":[{"path":"/api","backend":{"service":{"name":"api-service"}}}]}}]}),
+    );
+    let service = manifest(
+        "service",
+        "v1",
+        "Service",
+        "api-service",
+        json!({"selector":{"app":"api","tier":"web"}}),
+    );
+    let deployment = manifest(
+        "deployment",
+        "apps/v1",
+        "Deployment",
+        "api",
+        json!({"template":{"metadata":{"labels":{"app":"api","tier":"web"}}}}),
+    );
+    let mut hidden = deployment.clone();
+    hidden["address"] = json!("kubernetes_manifest.hidden");
+    hidden["change"]["after"]["manifest"]["metadata"]["name"] = json!("hidden");
+    hidden["change"]["after_sensitive"] =
+        json!({"manifest":{"spec":{"template":{"metadata":{"labels":{"tier":true}}}}}});
+    let mut unknown = hidden.clone();
+    unknown["address"] = json!("kubernetes_manifest.unknown");
+    unknown["change"]["after"]["manifest"]["metadata"]["name"] = json!("unknown");
+    unknown["change"]["after_sensitive"] = json!({});
+    unknown["change"]["after_unknown"] = json!({"manifest":{"metadata":{"namespace":true}}});
+    for mask in 0..8 {
+        let entry = if mask & 1 == 0 {
+            typed("kubernetes_ingress_v1.entry")
+        } else {
+            ingress.clone()
+        };
+        let svc = if mask & 2 == 0 {
+            typed("kubernetes_service_v1.api")
+        } else {
+            service.clone()
+        };
+        let pod = if mask & 4 == 0 {
+            typed("kubernetes_deployment_v1.api")
+        } else {
+            deployment.clone()
+        };
+        let address = |r: &Value| r["address"].as_str().unwrap().to_owned();
+        let expected = [
+            (address(&entry), address(&svc)),
+            (address(&svc), address(&pod)),
+        ]
+        .into();
+        let input = plan(vec![
+            entry,
+            svc,
+            pod,
+            hidden.clone(),
+            unknown.clone(),
+            typed("kubernetes_deployment_v1.worker"),
+            manifest(
+                "custom",
+                "custom.example/v1",
+                "Deployment",
+                "custom",
+                deployment["change"]["after"]["manifest"]["spec"].clone(),
+            ),
+            manifest("other_cluster", "v1", "Service", "api-service", json!({})),
+        ]);
+        for format in ["svg", "html"] {
+            assert_eq!(
+                diagram_edges(&render(&input, format), "association"),
+                expected,
+                "{mask} in {format}"
+            );
+        }
+    }
+    let ambiguous = plan(vec![ingress, service, typed("kubernetes_service_v1.api")]);
+    assert!(edges(&ambiguous, "association").is_empty());
+}
