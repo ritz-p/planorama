@@ -203,6 +203,166 @@ fn manifest_identity_and_partial_management_share_the_target_card() {
 }
 
 #[test]
+fn pod_storage_resolves_explicit_names_without_secret_contents() {
+    let input = plan(vec![
+        resource(
+            "pod_v1",
+            "api",
+            "api",
+            Some("app"),
+            json!({"spec":[{"image_pull_secrets":[{"name":"creds"}],"container":[{"env_from":[{"config_map_ref":[{"name":"settings"}]}]}],"volume":[{"persistent_volume_claim":[{"claim_name":"disk"}]}]}]}),
+        ),
+        resource(
+            "secret_v1",
+            "creds",
+            "creds",
+            Some("app"),
+            json!({"data":{"password":"NEVER_SHOW_THIS_VALUE"}}),
+        ),
+        resource("secret", "other", "creds", Some("other"), json!({})),
+        resource(
+            "config_map_v1",
+            "settings",
+            "settings",
+            Some("app"),
+            json!({}),
+        ),
+        resource(
+            "persistent_volume_claim_v1",
+            "disk",
+            "disk",
+            Some("app"),
+            json!({"spec":[{"volume_name":"missing","storage_class_name":"fast"}]}),
+        ),
+        resource("storage_class_v1", "fast", "fast", None, json!({})),
+    ]);
+    let found = edges(&input, "association");
+    assert_eq!(found.len(), 4);
+    assert!(found.iter().all(|(_, to)| !to.ends_with(".other")));
+    for format in ["svg", "html"] {
+        assert!(!render(&input, format).contains("NEVER_SHOW_THIS_VALUE"));
+    }
+}
+
+#[test]
+fn bindings_observe_role_and_subject_scopes() {
+    let input = plan(vec![
+        resource(
+            "role_binding_v1",
+            "binding",
+            "binding",
+            Some("app"),
+            json!({"role_ref":[{"api_group":"rbac.authorization.k8s.io","kind":"ClusterRole","name":"read"}],"subject":[{"kind":"ServiceAccount","name":"agent","namespace":"system"},{"kind":"User","name":"agent"}]}),
+        ),
+        resource(
+            "role_binding",
+            "missing",
+            "missing",
+            Some("app"),
+            json!({"role_ref":[{"api_group":"rbac.authorization.k8s.io","kind":"Role","name":"read"}]}),
+        ),
+        resource("cluster_role_v1", "read", "read", None, json!({})),
+        resource("role", "other", "read", Some("other"), json!({})),
+        resource(
+            "service_account_v1",
+            "agent",
+            "agent",
+            Some("system"),
+            json!({}),
+        ),
+        resource(
+            "api_service_v1",
+            "extension",
+            "ext",
+            None,
+            json!({"spec":[{"service":[{"name":"web","namespace":"system"}]}]}),
+        ),
+        resource("service_v1", "web", "web", Some("system"), json!({})),
+    ]);
+    let found = edges(&input, "association");
+    assert_eq!(found.len(), 3);
+    assert!(found.iter().all(|(_, to)| !to.ends_with(".other")));
+    for format in ["svg", "html"] {
+        assert!(render(&input, format).contains("data-edge-kind=\"association\""));
+    }
+}
+
+#[test]
+fn pinned_schema_types_have_individual_svg_and_html_identities() {
+    let types: Vec<String> =
+        serde_json::from_str(include_str!("../fixtures/kubernetes/2.38.0-types.json")).unwrap();
+    let inventory: BTreeSet<_> = include_str!("../../src/provider/kubernetes/resources.tsv")
+        .lines()
+        .map(|line| {
+            let columns: Vec<_> = line.split('\t').collect();
+            assert_eq!(columns.len(), 5);
+            assert!(matches!(columns[2], "cluster" | "namespaced" | "dynamic"));
+            assert!(matches!(columns[3], "Container" | "Node" | "Connector"));
+            columns[0].to_owned()
+        })
+        .collect();
+    assert_eq!(inventory, types.iter().cloned().collect());
+    for ty in types {
+        let input = plan(vec![resource(
+            ty.strip_prefix("kubernetes_").unwrap(),
+            "sample",
+            "sample",
+            None,
+            json!({}),
+        )]);
+        let attr = format!("data-terraform-address=\"{ty}.sample\"");
+        for format in ["svg", "html"] {
+            assert!(render(&input, format).contains(&attr), "{ty} in {format}");
+        }
+    }
+}
+
+#[test]
+fn combined_workload_has_routing_storage_and_access_relations() {
+    let sample: Value =
+        serde_json::from_str(include_str!("../fixtures/kubernetes/ingress.json")).unwrap();
+    let mut resources = sample["resource_changes"].as_array().unwrap().clone();
+    let api = resources
+        .iter_mut()
+        .find(|r| r["address"] == "kubernetes_deployment_v1.api")
+        .unwrap();
+    api["change"]["after"]["spec"][0]["template"][0]["spec"] =
+        json!([{"service_account_name":"api","image_pull_secrets":[{"name":"creds"}]}]);
+    resources.extend([
+        resource("service_account_v1", "api", "api", Some("app"), json!({})),
+        resource(
+            "secret_v1",
+            "creds",
+            "creds",
+            Some("app"),
+            json!({"data":{"key":"PRIVATE_PAYLOAD"}}),
+        ),
+        resource(
+            "labels",
+            "managed",
+            "api",
+            Some("app"),
+            json!({"api_version":"apps/v1","kind":"Deployment"}),
+        ),
+    ]);
+    let input = plan(resources);
+    let found = edges(&input, "association");
+    assert_eq!(found.len(), 4);
+    for format in ["svg", "html"] {
+        let text = render(&input, format);
+        for expected in [
+            "data-member-owner=\"kubernetes_deployment_v1.api\"",
+            "app=api",
+            "/api",
+            "data-container=",
+        ] {
+            assert!(text.contains(expected), "{expected}");
+        }
+        assert!(!text.contains("PRIVATE_PAYLOAD"));
+    }
+}
+
+#[test]
 fn unknown_manifest_namespace_cannot_match_unknown_hpa_namespace() {
     let input = plan(vec![
         resource(
