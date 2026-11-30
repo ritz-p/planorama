@@ -4,6 +4,8 @@ use crate::model::{
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod workloads;
+
 pub(crate) const PROVIDER: &str = "registry.terraform.io/hashicorp/kubernetes";
 
 pub(crate) struct ResourceType {
@@ -39,6 +41,8 @@ pub(crate) struct Facts {
 }
 
 struct Object<'a> {
+    ty: &'a str,
+    data: &'a Value,
     index: usize,
     cluster: &'a str,
     kind: &'a str,
@@ -137,11 +141,14 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
         let address = node.address.as_str();
         let mut data = if let Some(change) = changes.get(address) {
             let mut after = change["after"].clone();
+            workloads::normalize_labels(&mut after, ty.kind);
             redact(&mut after, &change["after_unknown"]);
             redact(&mut after, &change["after_sensitive"]);
             after
         } else if let Some(resource) = values.get(address) {
-            resource["values"].clone()
+            let mut data = resource["values"].clone();
+            workloads::normalize_labels(&mut data, ty.kind);
+            data
         } else {
             continue;
         };
@@ -160,6 +167,8 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
             .as_str()
             .filter(|name| ty.scope != "cluster" && !name.is_empty());
         let object = Object {
+            ty: &nodes[*index].resource_type,
+            data,
             index: *index,
             cluster,
             kind: ty.kind,
@@ -178,6 +187,7 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
         inventory.objects.push(object);
     }
     for object in &inventory.objects {
+        workloads::relations(object, &inventory, &mut facts);
         if let Some(parent) = object
             .namespace
             .and_then(|ns| inventory.named(object.cluster, "Namespace", None, ns))
@@ -213,7 +223,13 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
                 from,
                 to,
                 kind,
-                change: None,
+                change: (kind == EdgeKind::Association).then(|| crate::model::EdgeChange {
+                    directionality: crate::model::Directionality::Directed,
+                    address: plan.nodes[source].address.clone(),
+                    previous_address: plan.nodes[source].previous_address.clone(),
+                    metadata: plan.nodes[source].metadata.clone(),
+                    action: plan.nodes[source].action,
+                }),
             });
         }
     }
