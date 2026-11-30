@@ -139,6 +139,8 @@ relationships and 2,000 adjacency entries, retaining at most 200 resources and
 presentation exceeds 200 resources, 400 paths/entries or 100,000 SVG elements,
 export is cancelled visibly rather than saving an incomplete representation.
 
+A linked list below the extract counts recorded relationships that continue to visible resources outside it. Counts use the completed selection including context. Truncated exports omit counts.
+
 The extract preserves resource coordinates, path geometry, nested state offsets,
 clipping and retained annotation frames. It removes unrelated resource rows,
 cards, paths and mask occluders, without repacking. Empty space can remain inside
