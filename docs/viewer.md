@@ -387,6 +387,8 @@ Run `docker compose exec -T dev node --test tests/browser/webdriver.test.cjs`
 to verify the monitor's failure paths and cleanup.
 Build the CLI with `cargo build --locked` in the same container first.
 
+With 40 or more resources, the HTML viewer keeps scope and container names visible at overview scale. Zoom in to reveal resource addresses and relationship numbers, then type and module details. Selected and keyboard-focused cards retain their labels. SVG exports include all labels.
+
 ## Trace a relationship path
 
 Select a resource and choose **Use selection as start**. Select a destination

@@ -68,6 +68,13 @@ p { line-height: 1.5; }
 #viewport[data-selection] path[data-path-step] { opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 2px #5b21b6); }
 [data-vpc-hidden] { display: none !important; }
 
+#viewport:is([data-label-density="overview"], [data-label-density="intermediate"])
+  [data-terraform-address]:not([data-viewer-selected], :focus-within) > :is([data-resource-type-heading], text[font-size="10"]),
+#viewport[data-label-density="overview"]
+  [data-terraform-address]:not([data-presentation-header], [data-viewer-selected], :focus-within) text,
+#viewport[data-label-density="overview"] [data-relationship-marker] a:not([data-viewer-related], :focus) text {
+  opacity: 0;
+}
 .endpoint-guides { position: absolute; display: flex; gap: 4px; max-width: 96%; pointer-events: none; }
 .endpoint-guides.left, .endpoint-guides.right { top: 50%; transform: translateY(-50%); flex-direction: column; }
 .endpoint-guides.left { left: 4px; }

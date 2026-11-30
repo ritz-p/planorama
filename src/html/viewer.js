@@ -16,6 +16,14 @@ __PLANORAMA_VIEWER_MODULES__
   for (const path of index.edges) path.removeAttribute('tabindex');
   const { resources, label, title, components } = index;
   const view = navigation(svg, viewport, byId);
+  if (resources.length >= 40) {
+    const updateLabels = () => {
+      const scale = svg.getScreenCTM()?.a || 1;
+      viewport.dataset.labelDensity = scale < 0.35 ? 'overview' : scale < 0.7 ? 'intermediate' : 'full';
+    };
+    view.subscribe(updateLabels);
+    new ResizeObserver(updateLabels).observe(viewport);
+  }
   overview(context, view);
   const exporter = diagramExport(context);
   const highlights = highlighting(svg, viewport);

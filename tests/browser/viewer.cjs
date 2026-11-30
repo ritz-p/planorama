@@ -132,6 +132,21 @@ class ViewerTests {
         path.send_keys('\uE004');
         this.assertFalse(this.driver.execute_script('return document.activeElement === arguments[0]', path));
     }
+    test_zoom_label_density() {
+        this.load(...['one', 'two', 'three', 'four', 'five'].flatMap(state => ['--state', state + '=tests/fixtures/logical-actions-plan.json']));
+        const density = () => this.find('#viewport').get_attribute('data-label-density');
+        this.assertEqual(density(), 'overview');
+        const address = '[data-terraform-address]:not([data-presentation-header]) text:not([data-resource-type-heading])';
+        const opacity = () => this.driver.execute_script('return getComputedStyle(document.querySelector(arguments[0])).opacity', address);
+        this.assertEqual(opacity(), '0');
+        for (const level of ['intermediate', 'full']) {
+            for (let i = 0; i < 20 && density() !== level; i++) this.find('#zoom-in').click();
+            this.assertEqual(density(), level);
+            this.assertEqual(opacity(), '1');
+        }
+        this.load('tests/fixtures/association-plan.json');
+        this.assertIsNone(density());
+    }
     test_verified_path_between_selections() {
         const names = ['a', 'b', 'long_target_'.repeat(24), 'branch'].map(name => 'terraform_data.' + name);
         this.load('-', {input_plan: {format_version: '1.2',
