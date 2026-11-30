@@ -46,3 +46,8 @@ Generate the Kubernetes routing sample with
 `planorama tests/fixtures/kubernetes/ingress.json --format html -o ingress.html`.
 The Ingress card shows the Service backend for `/api`. The Service card shows
 the complete selector and connects to the matching Deployment template.
+
+Typed resources and native Ingress, Service and Deployment manifests use the
+same routing lookup. Each Ingress backend note identifies a rule or the default
+backend and includes the known host, path, Service name and port. Rules that
+resolve to the same Service share one directed relationship.

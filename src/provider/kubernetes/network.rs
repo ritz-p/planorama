@@ -3,30 +3,79 @@ use super::{EdgeKind, Facts, Object, Objects, Value, workloads::matches_selector
 mod input;
 use input::{Input, Shape};
 
+enum Route<'a> {
+    Default,
+    Rule {
+        host: Option<&'a str>,
+        path: Option<&'a str>,
+    },
+}
+
+impl Route<'_> {
+    fn description(&self) -> String {
+        match self {
+            Self::Default => "default".to_owned(),
+            Self::Rule { host, path } => ["rule"]
+                .into_iter()
+                .chain(host.iter().chain(path).copied().filter(|s| !s.is_empty()))
+                .collect::<Vec<_>>()
+                .join(" "),
+        }
+    }
+}
+
 fn backend(
     object: &Object,
     inventory: &Objects,
     facts: &mut Facts,
     shape: Shape,
     backend: &Value,
-    path: Option<&str>,
+    route: Route,
 ) {
-    let name = shape.block(&backend["service"])["name"]
+    if !backend.is_object() {
+        return;
+    }
+    let service = shape.block(&backend["service"]);
+    let name = service["name"]
         .as_str()
-        .or_else(|| shape.field(backend, "service_name", "serviceName").as_str());
-    if let Some(service) =
-        name.and_then(|name| inventory.named(object.cluster, "Service", object.namespace, name))
-    {
-        facts
-            .links
-            .insert((object.index, service, EdgeKind::Association));
-        if let Some(path) = path {
-            facts.notes.insert((
-                object.index,
-                "Backend",
-                format!("{path} → {}", name.unwrap_or_default()),
-            ));
+        .or_else(|| shape.field(backend, "service_name", "serviceName").as_str())
+        .filter(|name| !name.is_empty());
+    let modern = shape.block(&service["port"]);
+    let legacy = shape.field(backend, "service_port", "servicePort");
+    let port = modern["name"]
+        .as_str()
+        .or_else(|| legacy.as_str())
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            modern["number"]
+                .as_u64()
+                .or_else(|| legacy.as_u64())
+                .filter(|n| *n > 0)
+                .map(|n| n.to_string())
+        });
+    if let Some(name) = name {
+        if let Some(target) = inventory.named(object.cluster, "Service", object.namespace, name) {
+            facts
+                .links
+                .insert((object.index, target, EdgeKind::Association));
         }
+    }
+    if service.is_object()
+        || !shape
+            .field(backend, "service_name", "serviceName")
+            .is_null()
+    {
+        let mut note = route.description();
+        if let Some(name) = name {
+            note.push_str(" → ");
+            note.push_str(name);
+        }
+        if let Some(port) = port {
+            note.push_str(" port ");
+            note.push_str(&port);
+        }
+        facts.notes.insert((object.index, "Backend", note));
     }
 }
 
@@ -53,7 +102,7 @@ pub(super) fn relations(object: &Object, inventory: &Objects, facts: &mut Facts)
                     facts,
                     shape,
                     shape.block(value),
-                    Some("default"),
+                    Route::Default,
                 );
             }
             for rule in shape
@@ -74,7 +123,10 @@ pub(super) fn relations(object: &Object, inventory: &Objects, facts: &mut Facts)
                         facts,
                         shape,
                         shape.block(&path["backend"]),
-                        path["path"].as_str(),
+                        Route::Rule {
+                            host: rule["host"].as_str(),
+                            path: path["path"].as_str(),
+                        },
                     );
                 }
             }

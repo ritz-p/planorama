@@ -603,3 +603,76 @@ fn manifest_and_typed_ingress_routes_share_scoped_endpoints() {
     let ambiguous = plan(vec![ingress, service, typed("kubernetes_service_v1.api")]);
     assert!(edges(&ambiguous, "association").is_empty());
 }
+
+fn anonymized(input: &Value, format: &str) -> String {
+    let output = super::support::run_with_args(
+        &serde_json::to_vec(input).unwrap(),
+        &["--format", format, "--anonymize"],
+    );
+    assert!(output.status.success());
+    String::from_utf8(output.stdout).unwrap()
+}
+
+#[test]
+fn ingress_notes_distinguish_hosts_ports_and_default_backend() {
+    let backend = |port: Value| json!({"service":{"name":"private-backend","port":port}});
+    let rule = |host: Value, port: Value| json!({"host":host,"http":{"paths":[{"path":"/private-route","backend":backend(port)}]}});
+    let ingress = manifest(
+        "entry",
+        "networking.k8s.io/v1",
+        "Ingress",
+        "entry",
+        json!({
+            "defaultBackend":backend(json!({"number":8443})),
+            "rules":[rule(json!("first.private"),json!({"name":"private-port"})),rule(json!("second.private"),json!({"number":8443})),rule(Value::Null,json!({"number":8081}))]
+        }),
+    );
+    let mut typed = resource(
+        "ingress_v1",
+        "typed",
+        "typed",
+        Some("app"),
+        json!({"spec":[{"rule":[{"host":"hidden.private","http":[{"path":[{"path":"/private-route","backend":[{"service":[{"name":"private-backend","port":[{"name":"private-port"}]}]}]}]}]}]}]}),
+    );
+    typed["change"]["after_unknown"] = json!({"spec":[{"rule":[{"host":true}]}]});
+    let input = plan(vec![
+        ingress,
+        typed,
+        resource(
+            "service_v1",
+            "svc",
+            "private-backend",
+            Some("app"),
+            json!({}),
+        ),
+    ]);
+    for format in ["svg", "html"] {
+        let text = render(&input, format);
+        assert_eq!(diagram_edges(&text, "association").len(), 2);
+        for note in [
+            "default → private-backend port 8443",
+            "first.private /private-route → private-backend port private-port",
+            "second.private /private-route → private-backend port 8443",
+            "rule /private-route → private-backend port 8081",
+            "rule /private-route → private-backend port private-port",
+        ] {
+            assert!(text.contains(note), "{note} in {format}");
+        }
+        assert!(!text.contains("hidden.private"));
+        let anonymous = anonymized(&input, format);
+        for private in [
+            "first.private",
+            "second.private",
+            "hidden.private",
+            "private-route",
+            "private-backend",
+            "private-port",
+            "8443",
+        ] {
+            assert!(
+                !anonymous.contains(private),
+                "{private} in anonymous {format}"
+            );
+        }
+    }
+}
