@@ -1,7 +1,7 @@
 use super::{Facts, Object, Objects, Value};
 use std::collections::BTreeMap;
 
-fn api_group(version: &str) -> Option<&str> {
+pub(super) fn api_group(version: &str) -> Option<&str> {
     if version == "v1" {
         Some("")
     } else {
@@ -12,7 +12,7 @@ fn api_group(version: &str) -> Option<&str> {
     }
 }
 
-fn native_group(kind: &str) -> Option<&'static str> {
+pub(super) fn native_group(kind: &str) -> Option<&'static str> {
     match kind {
         "Node"
         | "Namespace"
@@ -62,7 +62,21 @@ pub(super) fn describe(index: usize, data: &Value, facts: &mut Facts) {
     }
 }
 
-type Key<'a> = (&'a str, &'a str, &'a str, Option<&'a str>, &'a str);
+pub(super) type Key<'a> = (&'a str, &'a str, &'a str, Option<&'a str>, &'a str);
+
+pub(super) fn key<'a>(
+    cluster: &'a str,
+    group: &'a str,
+    kind: &'a str,
+    namespace: Option<&'a str>,
+    name: &'a str,
+) -> Option<Key<'a>> {
+    let cluster_scoped = native_group(kind) == Some(group) && cluster_kind(kind);
+    if kind.is_empty() || name.is_empty() || cluster_scoped != namespace.is_none() {
+        return None;
+    }
+    Some((cluster, group, kind, namespace, name))
+}
 
 fn identity<'a>(object: &'a Object, partial: bool) -> Option<Key<'a>> {
     let data = object.data;
@@ -81,13 +95,14 @@ fn identity<'a>(object: &'a Object, partial: bool) -> Option<Key<'a>> {
         (kind, false) => (native_group(kind)?, kind),
         _ => return None,
     };
-    if object.namespace.is_none() && !(native_group(kind) == Some(group) && cluster_kind(kind)) {
-        return None;
-    }
-    Some((object.cluster, group, kind, object.namespace, object.name?))
+    key(object.cluster, group, kind, object.namespace, object.name?)
 }
 
-pub(super) fn members(inventory: &Objects, facts: &mut Facts) {
+pub(super) fn resolve_identities(
+    inventory: &Objects,
+    reads: &[(usize, Key<'_>)],
+    facts: &mut Facts,
+) {
     let mut targets = BTreeMap::new();
     for object in &inventory.objects {
         if let Some(key) = identity(object, false) {
@@ -95,6 +110,13 @@ pub(super) fn members(inventory: &Objects, facts: &mut Facts) {
                 .entry(key)
                 .and_modify(|id| *id = None)
                 .or_insert(Some(object.index));
+        }
+    }
+    for (index, key) in reads {
+        if let Some(Some(target)) = targets.get(key) {
+            facts
+                .links
+                .insert((*index, *target, super::EdgeKind::Association));
         }
     }
     for object in &inventory.objects {

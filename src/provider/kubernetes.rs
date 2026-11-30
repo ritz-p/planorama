@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod access;
 mod manifest;
 mod network;
+mod reads;
 mod storage;
 mod workloads;
 
@@ -130,17 +131,32 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
         .filter_map(|change| Some((change["address"].as_str()?, &change["change"])))
         .collect();
     let mut known = Vec::new();
+    let mut reads = Vec::new();
     for (index, node) in nodes.iter().enumerate() {
-        if node.provider.source() != Some(PROVIDER)
-            || node.mode != EntityMode::Managed
-            || node.deposed_key.is_some()
-        {
+        if node.provider.source() != Some(PROVIDER) || node.deposed_key.is_some() {
+            continue;
+        }
+        let binding = node
+            .provider_configuration
+            .as_ref()
+            .filter(|b| plan["configuration"]["provider_config"][&b.key]["full_name"] == PROVIDER);
+        let address = node.address.as_str();
+        if node.mode == EntityMode::Data {
+            if let Some(key) = binding.and_then(|b| {
+                reads::identity(
+                    &node.resource_type,
+                    &b.key,
+                    changes.get(address).copied(),
+                    values.get(address).copied(),
+                )
+            }) {
+                reads.push((index, key));
+            }
             continue;
         }
         let Some(ty) = resource_type(&node.resource_type) else {
             continue;
         };
-        let address = node.address.as_str();
         let mut data = if let Some(change) = changes.get(address) {
             let mut after = change["after"].clone();
             workloads::normalize_labels(&mut after, ty.kind);
@@ -163,12 +179,9 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
                 facts.containers.insert(index);
             }
         }
-        let Some(binding) = node.provider_configuration.as_ref() else {
+        let Some(binding) = binding else {
             continue;
         };
-        if plan["configuration"]["provider_config"][&binding.key]["full_name"] != PROVIDER {
-            continue;
-        }
         known.push((index, ty, binding.key.as_str(), data));
     }
     let mut inventory = Objects {
@@ -214,7 +227,7 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
         }
         inventory.objects.push(object);
     }
-    manifest::members(&inventory, &mut facts);
+    manifest::resolve_identities(&inventory, &reads, &mut facts);
     for object in &inventory.objects {
         storage::relations(object, &inventory, &mut facts);
         workloads::relations(object, &inventory, &mut facts);
