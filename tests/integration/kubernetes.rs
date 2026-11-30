@@ -115,6 +115,70 @@ fn scale_and_budget_select_the_matching_template() {
 }
 
 #[test]
+fn ingress_service_routes_only_to_complete_label_matches() {
+    let input: Value =
+        serde_json::from_str(include_str!("../fixtures/kubernetes/ingress.json")).unwrap();
+    assert_eq!(
+        edges(&input, "association"),
+        [
+            (
+                "kubernetes_ingress_v1.entry".into(),
+                "kubernetes_service_v1.api".into()
+            ),
+            (
+                "kubernetes_service_v1.api".into(),
+                "kubernetes_deployment_v1.api".into()
+            )
+        ]
+        .into()
+    );
+    for format in ["svg", "html"] {
+        let text = render(&input, format);
+        for label in ["/api", "api-service", "app=api", "tier=web"] {
+            assert!(text.contains(label));
+        }
+    }
+}
+
+#[test]
+fn endpoint_membership_uses_endpoint_change_and_null_policy_matches() {
+    let mut slice = resource("endpoint_slice_v1", "api", "slice", Some("app"), json!({}));
+    slice["change"]["after"]["metadata"][0]["labels"] = json!({"kubernetes.io/service-name":"web"});
+    let mut service = resource("service_v1", "web", "web", Some("app"), json!({}));
+    service["change"]["actions"] = json!(["no-op"]);
+    let input = plan(vec![
+        slice,
+        service,
+        resource("pod_v1", "pod", "pod", Some("app"), json!({})),
+        resource(
+            "network_policy_v1",
+            "policy",
+            "all",
+            Some("app"),
+            json!({"spec":[{"pod_selector":[{"match_labels":null,"match_expressions":null}]}]}),
+        ),
+    ]);
+    assert_eq!(edges(&input, "association").len(), 2);
+    let svg = render(&input, "svg");
+    let doc = roxmltree::Document::parse(&svg).unwrap();
+    let metadata = doc
+        .descendants()
+        .find(|n| n.attribute("id") == Some("architecture-relationships"))
+        .unwrap();
+    let relations: Value = serde_json::from_str(metadata.text().unwrap()).unwrap();
+    assert!(
+        relations
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(
+                |r| r["provenance"][0]["address"] == "kubernetes_endpoint_slice_v1.api"
+                    && r["provenance"][0]["action"] == "create"
+            )
+    );
+}
+
+#[test]
 fn nullable_selectors_distinguish_absent_and_unknown_labels() {
     let mut pod = resource("pod", "unknown", "unknown", Some("app"), json!({}));
     pod["change"]["after_unknown"] = json!({"metadata":[{"labels":true}]});
