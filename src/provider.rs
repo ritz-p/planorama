@@ -1,5 +1,6 @@
 pub(crate) mod aws;
 pub(crate) mod cloudflare;
+pub(crate) mod kubernetes;
 pub(crate) mod terraform;
 
 pub(crate) fn has_indexed_service_references(
@@ -379,7 +380,12 @@ pub(crate) fn scope(
 }
 
 pub(crate) fn entity_placement(entity: &crate::model::TerraformEntity) -> crate::model::Placement {
-    if entity.provider.is_cloudflare() {
+    if entity.mode == crate::model::EntityMode::Managed
+        && entity.provider.source() == Some(kubernetes::PROVIDER)
+        && kubernetes::resource_type(&entity.resource_type).is_some()
+    {
+        crate::model::Placement::Spatial
+    } else if entity.provider.is_cloudflare() {
         cloudflare::placement(&entity.resource_type, entity.mode)
     } else if entity.provider.is_aws() && entity.mode == crate::model::EntityMode::Data {
         aws::data_placement(&entity.resource_type)

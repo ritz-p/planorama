@@ -1,0 +1,220 @@
+use crate::model::{
+    Edge, EdgeKind, EntityMode, Graph, ResourceRole, TerraformEntity, TerraformPlan,
+};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(crate) const PROVIDER: &str = "registry.terraform.io/hashicorp/kubernetes";
+
+pub(crate) struct ResourceType {
+    kind: &'static str,
+    scope: &'static str,
+    pub role: ResourceRole,
+}
+
+pub(crate) fn resource_type(name: &str) -> Option<ResourceType> {
+    include_str!("kubernetes/resources.tsv")
+        .lines()
+        .find_map(|row| {
+            let mut cells = row.split('\t');
+            if cells.next()? != name {
+                return None;
+            }
+            Some(ResourceType {
+                kind: cells.next()?,
+                scope: cells.next()?,
+                role: match cells.next()? {
+                    "Container" => ResourceRole::Container,
+                    "Connector" => ResourceRole::Connector,
+                    "Node" => ResourceRole::Node,
+                    _ => return None,
+                },
+            })
+        })
+}
+
+#[derive(Default, Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Facts {
+    links: BTreeSet<(usize, usize, EdgeKind)>,
+}
+
+struct Object<'a> {
+    index: usize,
+    cluster: &'a str,
+    kind: &'a str,
+    namespace: Option<&'a str>,
+    name: Option<&'a str>,
+}
+
+type Identity<'a> = (&'a str, &'a str, Option<&'a str>, &'a str);
+
+struct Objects<'a> {
+    objects: Vec<Object<'a>>,
+    names: BTreeMap<Identity<'a>, Option<usize>>,
+}
+
+impl Objects<'_> {
+    fn named(
+        &self,
+        cluster: &str,
+        kind: &str,
+        namespace: Option<&str>,
+        name: &str,
+    ) -> Option<usize> {
+        self.names
+            .get(&(cluster, kind, namespace, name))
+            .copied()
+            .flatten()
+    }
+}
+
+fn planned<'a>(module: &'a Value, values: &mut BTreeMap<&'a str, &'a Value>) {
+    for resource in module["resources"].as_array().into_iter().flatten() {
+        if let Some(address) = resource["address"].as_str() {
+            values.insert(address, resource);
+        }
+    }
+    for child in module["child_modules"].as_array().into_iter().flatten() {
+        planned(child, values);
+    }
+}
+
+fn redact(value: &mut Value, mask: &Value) {
+    match mask {
+        Value::Bool(true) => *value = Value::Null,
+        Value::Object(fields) => {
+            if let Some(object) = value.as_object_mut() {
+                for (key, mask) in fields {
+                    redact(object.entry(key).or_insert(Value::Null), mask);
+                }
+            }
+        }
+        Value::Array(fields) => {
+            if let Some(array) = value.as_array_mut() {
+                for (item, mask) in array.iter_mut().zip(fields) {
+                    redact(item, mask);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
+    let mut facts = Facts::default();
+    if !nodes
+        .iter()
+        .any(|node| node.provider.source() == Some(PROVIDER))
+    {
+        return facts;
+    }
+    let mut values = BTreeMap::new();
+    planned(&plan["planned_values"]["root_module"], &mut values);
+    let changes: BTreeMap<_, _> = plan["resource_changes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|change| change["deposed"].is_null())
+        .filter_map(|change| Some((change["address"].as_str()?, &change["change"])))
+        .collect();
+    let mut known = Vec::new();
+    for (index, node) in nodes.iter().enumerate() {
+        if node.provider.source() != Some(PROVIDER)
+            || node.mode != EntityMode::Managed
+            || node.deposed_key.is_some()
+        {
+            continue;
+        }
+        let Some(ty) = resource_type(&node.resource_type) else {
+            continue;
+        };
+        let Some(binding) = node.provider_configuration.as_ref() else {
+            continue;
+        };
+        if plan["configuration"]["provider_config"][&binding.key]["full_name"] != PROVIDER {
+            continue;
+        }
+        let address = node.address.as_str();
+        let mut data = if let Some(change) = changes.get(address) {
+            let mut after = change["after"].clone();
+            redact(&mut after, &change["after_unknown"]);
+            redact(&mut after, &change["after_sensitive"]);
+            after
+        } else if let Some(resource) = values.get(address) {
+            resource["values"].clone()
+        } else {
+            continue;
+        };
+        if let Some(resource) = values.get(address) {
+            redact(&mut data, &resource["sensitive_values"]);
+        }
+        known.push((index, ty, binding.key.as_str(), data));
+    }
+    let mut inventory = Objects {
+        objects: Vec::new(),
+        names: BTreeMap::new(),
+    };
+    for (index, ty, cluster, data) in &known {
+        let metadata = &data["metadata"][0];
+        let namespace = metadata["namespace"]
+            .as_str()
+            .filter(|name| ty.scope != "cluster" && !name.is_empty());
+        let object = Object {
+            index: *index,
+            cluster,
+            kind: ty.kind,
+            namespace,
+            name: metadata["name"].as_str(),
+        };
+        if let Some(name) = object.name.filter(|name| !name.is_empty()) {
+            if ty.scope == "cluster" || ty.scope == "namespaced" && namespace.is_some() {
+                inventory
+                    .names
+                    .entry((*cluster, ty.kind, namespace, name))
+                    .and_modify(|id| *id = None)
+                    .or_insert(Some(*index));
+            }
+        }
+        inventory.objects.push(object);
+    }
+    for object in &inventory.objects {
+        if let Some(parent) = object
+            .namespace
+            .and_then(|ns| inventory.named(object.cluster, "Namespace", None, ns))
+        {
+            if parent != object.index && object.kind != "Namespace" {
+                facts
+                    .links
+                    .insert((parent, object.index, EdgeKind::Containment));
+            }
+        }
+    }
+    facts
+}
+
+pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
+    if plan.kubernetes.links.is_empty() {
+        return;
+    }
+    let indexes: BTreeMap<_, _> = graph
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| ((n.address.as_str(), n.deposed_key.as_deref()), i))
+        .collect();
+    for &(source, target, kind) in &plan.kubernetes.links {
+        let locate = |i: usize| {
+            indexes
+                .get(&(plan.nodes[i].address.as_str(), None))
+                .copied()
+        };
+        if let (Some(from), Some(to)) = (locate(source), locate(target)) {
+            graph.edges.push(Edge {
+                from,
+                to,
+                kind,
+                change: None,
+            });
+        }
+    }
+}
