@@ -10,7 +10,7 @@ fn resource(ty: &str, local: &str, name: &str, namespace: Option<&str>, fields: 
 fn plan(resources: Vec<Value>) -> Value {
     let bindings: Vec<_> = resources.iter().map(|r| {
         let key = if r["address"].as_str().unwrap().ends_with(".other_cluster") {"other"} else {"primary"};
-        json!({"address":r["address"],"type":r["type"],"mode":"managed","provider_config_key":key})
+        json!({"address":r["address"],"type":r["type"],"mode":r["mode"].as_str().unwrap_or("managed"),"provider_config_key":key})
     }).collect();
     let provider = json!({"full_name":"registry.terraform.io/hashicorp/kubernetes"});
     json!({"format_version":"1.2","resource_changes":resources,"configuration":{"provider_config":{"primary":provider,"other":provider},"root_module":{"resources":bindings}}})
@@ -776,9 +776,6 @@ fn pinned_data_sources_preserve_mode_and_explicit_references() {
             .unwrap()
         {
             let address = binding["address"].as_str().unwrap().to_owned();
-            if address.starts_with("data.") {
-                binding["mode"] = json!("data");
-            }
             if address == foreign_address {
                 binding["provider_config_key"] = json!("foreign");
             }
@@ -795,7 +792,14 @@ fn pinned_data_sources_preserve_mode_and_explicit_references() {
         for format in ["svg", "html"] {
             let text = render(&input, format);
             assert_eq!(diagram_edges(&text, "dependency"), expected);
-            assert!(diagram_edges(&text, "association").is_empty());
+            assert_eq!(
+                diagram_edges(&text, "association"),
+                [(
+                    "data.kubernetes_namespace_v1.read".into(),
+                    "kubernetes_namespace_v1.read".into()
+                )]
+                .into()
+            );
             for ty in &types {
                 assert!(
                     text.contains(&format!("data-terraform-address=\"data.{ty}.read\"")),
@@ -866,4 +870,186 @@ fn admission_policy_is_a_card_outside_the_namespace() {
         assert!(px + pw <= x || x + w <= px || py + ph <= y || y + h <= py);
         assert!(mx >= x && my >= y && mx + mw <= x + w && my + mh <= y + h);
     }
+}
+
+fn data_read(ty: &str, local: &str, after: Value) -> Value {
+    json!({"address":format!("data.kubernetes_{ty}.{local}"),"type":format!("kubernetes_{ty}"),"provider_name":"registry.terraform.io/hashicorp/kubernetes","mode":"data","change":{"actions":["read"],"after":after}})
+}
+
+#[test]
+fn single_reads_match_only_complete_unique_managed_identities() {
+    let query = |local, version, kind, name, namespace| {
+        data_read(
+            "resource",
+            local,
+            json!({"api_version":version,"kind":kind,"metadata":[{"name":name,"namespace":namespace}],"object":{"marker":"PRIVATE_RESPONSE_BODY","data":{"token":"PRIVATE_RETURNED_SECRET"}}}),
+        )
+    };
+    let custom = manifest(
+        "cache",
+        "example.org/v1",
+        "Cache",
+        "shared",
+        json!({"marker":"PRIVATE_MANIFEST_BODY"}),
+    );
+    let secret = resource(
+        "secret_v1",
+        "owned",
+        "shared",
+        Some("app"),
+        json!({"data":{"key":"PRIVATE_MANAGED_SECRET"}}),
+    );
+    let mut masked = query("masked", "v1", "Secret", "shared", Some("app"));
+    masked["change"]["after_sensitive"] = json!({"metadata":[{"name":true}]});
+    let mut unknown = query("unknown", "example.org/v1", "Cache", "shared", Some("app"));
+    unknown["change"]["after_unknown"] = json!({"api_version":true});
+    let mut returned_only = query("returned_only", "v1", "Secret", "shared", Some("app"));
+    returned_only["change"]["after"]["metadata"] = json!([]);
+    returned_only["change"]["after"]["object"] =
+        json!({"apiVersion":"v1","kind":"Secret","metadata":{"namespace":"app","name":"shared"}});
+    let typed = data_read(
+        "secret_v1",
+        "lookup",
+        json!({"metadata":[{"name":"shared","namespace":"app"}],"data":{"token":"PRIVATE_TYPED_SECRET"}}),
+    );
+    let mut plan = plan(vec![
+        custom,
+        secret,
+        typed,
+        masked,
+        unknown,
+        returned_only,
+        query("custom", "example.org/v2", "Cache", "shared", Some("app")),
+        query("secret", "v1", "Secret", "shared", Some("app")),
+        query(
+            "foreign_group",
+            "other.org/v1",
+            "Cache",
+            "shared",
+            Some("app"),
+        ),
+        query("other_cluster", "v1", "Secret", "shared", Some("app")),
+        query("other_namespace", "v1", "Secret", "shared", Some("other")),
+        query("no_namespace", "v1", "Secret", "shared", None),
+        data_read(
+            "resources",
+            "list",
+            json!({"api_version":"v1","kind":"Secret","objects":[{"metadata":{"name":"shared","namespace":"app"}}]}),
+        ),
+        resource(
+            "config_map_v1",
+            "first",
+            "duplicate",
+            Some("app"),
+            json!({}),
+        ),
+        manifest("second", "v1", "ConfigMap", "duplicate", json!({})),
+        query("ambiguous", "v1", "ConfigMap", "duplicate", Some("app")),
+        resource(
+            "validating_admission_policy_v1",
+            "policy",
+            "unused",
+            None,
+            json!({}),
+        ),
+        query(
+            "policy",
+            "admissionregistration.k8s.io/v1",
+            "ValidatingAdmissionPolicy",
+            "policy",
+            Some(""),
+        ),
+    ]);
+    let changes = plan["resource_changes"].as_array_mut().unwrap();
+    changes
+        .iter_mut()
+        .find(|r| r["address"] == "kubernetes_validating_admission_policy_v1.policy")
+        .unwrap()["change"]["after"]["metadata"] = json!({"name":"policy"});
+    let expected = [
+        (
+            "data.kubernetes_resource.custom",
+            "kubernetes_manifest.cache",
+        ),
+        (
+            "data.kubernetes_resource.secret",
+            "kubernetes_secret_v1.owned",
+        ),
+        (
+            "data.kubernetes_secret_v1.lookup",
+            "kubernetes_secret_v1.owned",
+        ),
+        (
+            "data.kubernetes_resource.policy",
+            "kubernetes_validating_admission_policy_v1.policy",
+        ),
+    ]
+    .map(|(a, b)| (a.into(), b.into()))
+    .into();
+    for format in ["svg", "html"] {
+        let text = render(&plan, format);
+        assert_eq!(diagram_edges(&text, "association"), expected);
+        let anonymous = anonymized(&plan, format);
+        for secret in [
+            "PRIVATE_RESPONSE_BODY",
+            "PRIVATE_RETURNED_SECRET",
+            "PRIVATE_MANAGED_SECRET",
+            "PRIVATE_MANIFEST_BODY",
+            "PRIVATE_TYPED_SECRET",
+        ] {
+            assert!(!text.contains(secret) && !anonymous.contains(secret));
+        }
+        assert!(!anonymous.contains("data.kubernetes_resource.custom"));
+    }
+}
+
+#[test]
+fn planned_reads_respect_masks_and_state_boundaries() {
+    let read = data_read(
+        "config_map_v1",
+        "known",
+        json!({"metadata":[{"name":"settings","namespace":"app"}]}),
+    );
+    let managed = resource(
+        "config_map_v1",
+        "managed",
+        "settings",
+        Some("app"),
+        json!({}),
+    );
+    let mut masked = read.clone();
+    masked["address"] = json!("data.kubernetes_config_map_v1.masked");
+    let mut input = plan(vec![read.clone(), masked, managed.clone()]);
+    let resources = input["resource_changes"].as_array().unwrap().iter().map(|r| {
+        let mask = if r["address"]=="data.kubernetes_config_map_v1.masked" {json!({"metadata":[{"namespace":true}]})} else {json!({})};
+        json!({"address":r["address"],"mode":r["mode"].as_str().unwrap_or("managed"),"type":r["type"],"provider_name":r["provider_name"],"values":r["change"]["after"],"sensitive_values":mask})
+    }).collect::<Vec<_>>();
+    input["resource_changes"] = json!([]);
+    input["planned_values"] = json!({"root_module":{"resources":resources}});
+    let expected = [(
+        "data.kubernetes_config_map_v1.known".into(),
+        "kubernetes_config_map_v1.managed".into(),
+    )]
+    .into();
+    for format in ["svg", "html"] {
+        assert_eq!(
+            diagram_edges(&render(&input, format), "association"),
+            expected
+        );
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let mut cli = std::process::Command::new(env!("CARGO_BIN_EXE_planorama"));
+    for (state, value) in [("reader", read), ("owner", managed)] {
+        let file = dir.path().join(state);
+        std::fs::write(&file, serde_json::to_vec(&plan(vec![value])).unwrap()).unwrap();
+        cli.args(["--state", &format!("{state}={}", file.display())]);
+    }
+    let output = cli.args(["--format", "json", "-o", "-"]).output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let graph: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(graph["resources"].as_array().unwrap().len(), 2);
+    assert!(graph["relationships"].as_array().unwrap().is_empty());
 }

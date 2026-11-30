@@ -88,7 +88,15 @@ Namespace and to list queries such as `kubernetes_all_namespaces`,
 `kubernetes_nodes` and `kubernetes_resources`. A list produces one Terraform
 read card. Its returned objects do not become managed resource cards.
 
+A directed association from a single read to a managed resource identifies the
+Kubernetes object it reads. This applies to typed single-object queries and
+`data.kubernetes_resource`, including queries for namespaced custom manifests.
+The lookup uses the input state's provider configuration, API group, kind,
+namespace and object name. A known cluster-scoped kind uses its cluster scope.
+A unique match is required; unknown or sensitive identity fields and custom
+kinds with unverified cluster scope leave the read unlinked. The association
+uses query fields only. Returned object bodies and Secret payloads do not
+appear on the link. The read keeps its Terraform address and expression edges.
+
 Coverage uses recorded provider schemas and synthetic Terraform plans.
-Cluster permissions, live query results and object identity inferred from a
-query have not been verified. Matching a single read to a managed Kubernetes
-object is tracked in [#1854](https://github.com/ritz-p/planorama/issues/1854).
+Live cluster access and permissions are outside this verification.
