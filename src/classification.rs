@@ -1,6 +1,12 @@
 use crate::model::ResourceRole;
 
 pub(crate) fn classify_entity(entity: &crate::model::TerraformEntity) -> ResourceRole {
+    if entity.mode == crate::model::EntityMode::Managed
+        && entity.provider.source() == Some(crate::provider::kubernetes::PROVIDER)
+    {
+        return crate::provider::kubernetes::resource_type(&entity.resource_type)
+            .map_or(ResourceRole::Unknown, |ty| ty.role);
+    }
     if entity.provider.is_cloudflare() {
         crate::provider::cloudflare::classify(&entity.resource_type, entity.mode)
     } else if crate::provider::aws::organizations::unsupported_data(
