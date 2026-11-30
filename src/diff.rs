@@ -603,6 +603,16 @@ pub fn compare_plans(
     after: &str,
     anonymize: bool,
 ) -> Result<serde_json::Value, crate::Error> {
+    let value = comparison(before, after, anonymize)?;
+    encode_comparison(&value, crate::generation::MAX_BROWSER_OUTPUT_BYTES)?;
+    Ok(value)
+}
+
+pub(crate) fn comparison(
+    before: &str,
+    after: &str,
+    anonymize: bool,
+) -> Result<serde_json::Value, crate::Error> {
     use crate::generation::{MAX_BROWSER_EDGES, MAX_BROWSER_INPUT_BYTES, MAX_BROWSER_NODES};
     if before.len().max(after.len()) > MAX_BROWSER_INPUT_BYTES {
         return Err(crate::Error::ResourceLimit);
@@ -638,9 +648,20 @@ pub fn compare_plans(
     let after = snapshot(after)?;
     let diff = compare(&before, &after);
     let names = anonymize.then(|| diff.pseudonyms(&before, &after));
-    let result = diff.json(&names);
-    if result.to_string().len() > crate::generation::MAX_BROWSER_OUTPUT_BYTES {
+    Ok(diff.json(&names))
+}
+
+pub(crate) fn encode_comparison(
+    value: &serde_json::Value,
+    limit: usize,
+) -> Result<String, crate::Error> {
+    let encoded = serde_json::to_string(value).map_err(|_| crate::Error::GenerationFailed)?;
+    if encoded.len() > limit {
         return Err(crate::Error::ResourceLimit);
     }
-    Ok(result)
+    Ok(encoded)
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/diff_output.rs"]
+mod output_tests;

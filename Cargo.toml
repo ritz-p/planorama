@@ -41,6 +41,7 @@ wasm-profile = []
 wasm-bindgen = "=0.2.100"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+roxmltree = "0.21.1"
 hcl-rs = "0.19.8"
 same-file = "1.0.6"
 toml = "0.8.23"
@@ -49,7 +50,6 @@ zip = { version = "2.4.2", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 proc-macro2 = "1"
-roxmltree = "0.21.1"
 syn = { version = "3", features = ["full", "visit"] }
 
 [[test]]

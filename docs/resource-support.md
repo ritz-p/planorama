@@ -41,3 +41,8 @@ terraform -chdir=tests/fixtures/kubernetes init -backend=false
 terraform -chdir=tests/fixtures/kubernetes providers schema -json > /tmp/kubernetes-schema.json
 node scripts/check-kubernetes-schema.cjs /tmp/kubernetes-schema.json
 ```
+
+Generate the Kubernetes routing sample with
+`planorama tests/fixtures/kubernetes/ingress.json --format html -o ingress.html`.
+The Ingress card shows the Service backend for `/api`. The Service card shows
+the complete selector and connects to the matching Deployment template.
