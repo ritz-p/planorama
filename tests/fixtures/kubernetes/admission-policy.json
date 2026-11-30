@@ -1,5 +1,6 @@
 {
   "format_version": "1.2",
+  "terraform_version": "1.9.8",
   "configuration": {
     "provider_config": {
       "kubernetes": {
@@ -9,21 +10,21 @@
     "root_module": {
       "resources": [
         {
-          "address": "kubernetes_namespace_v1.app",
+          "address": "kubernetes_config_map_v1.settings",
+          "type": "kubernetes_config_map_v1",
           "mode": "managed",
-          "type": "kubernetes_namespace_v1",
           "provider_config_key": "kubernetes"
         },
         {
-          "address": "kubernetes_config_map_v1.settings",
+          "address": "kubernetes_namespace_v1.app",
+          "type": "kubernetes_namespace_v1",
           "mode": "managed",
-          "type": "kubernetes_config_map_v1",
           "provider_config_key": "kubernetes"
         },
         {
           "address": "kubernetes_validating_admission_policy_v1.replicas",
-          "mode": "managed",
           "type": "kubernetes_validating_admission_policy_v1",
+          "mode": "managed",
           "provider_config_key": "kubernetes"
         }
       ]
@@ -31,38 +32,85 @@
   },
   "resource_changes": [
     {
-      "address": "kubernetes_namespace_v1.app",
+      "address": "kubernetes_config_map_v1.settings",
       "mode": "managed",
-      "type": "kubernetes_namespace_v1",
+      "type": "kubernetes_config_map_v1",
+      "name": "settings",
       "provider_name": "registry.terraform.io/hashicorp/kubernetes",
       "change": {
         "actions": [
           "create"
         ],
+        "before": null,
         "after": {
+          "binary_data": null,
+          "data": null,
+          "immutable": null,
           "metadata": [
             {
-              "name": "app"
+              "annotations": null,
+              "generate_name": null,
+              "labels": null,
+              "name": "settings",
+              "namespace": "app"
             }
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "metadata": [
+            {
+              "generation": true,
+              "resource_version": true,
+              "uid": true
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "metadata": [
+            {}
           ]
         }
       }
     },
     {
-      "address": "kubernetes_config_map_v1.settings",
+      "address": "kubernetes_namespace_v1.app",
       "mode": "managed",
-      "type": "kubernetes_config_map_v1",
+      "type": "kubernetes_namespace_v1",
+      "name": "app",
       "provider_name": "registry.terraform.io/hashicorp/kubernetes",
       "change": {
         "actions": [
           "create"
         ],
+        "before": null,
         "after": {
           "metadata": [
             {
-              "name": "settings",
-              "namespace": "app"
+              "annotations": null,
+              "generate_name": null,
+              "labels": null,
+              "name": "app"
             }
+          ],
+          "timeouts": null,
+          "wait_for_default_service_account": false
+        },
+        "after_unknown": {
+          "id": true,
+          "metadata": [
+            {
+              "generation": true,
+              "resource_version": true,
+              "uid": true
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "metadata": [
+            {}
           ]
         }
       }
@@ -71,18 +119,30 @@
       "address": "kubernetes_validating_admission_policy_v1.replicas",
       "mode": "managed",
       "type": "kubernetes_validating_admission_policy_v1",
+      "name": "replicas",
       "provider_name": "registry.terraform.io/hashicorp/kubernetes",
       "change": {
         "actions": [
           "create"
         ],
+        "before": null,
         "after": {
           "metadata": {
-            "name": "replicas"
+            "annotations": null,
+            "generate_name": null,
+            "labels": null,
+            "name": "replicas",
+            "namespace": null
           },
           "spec": {
+            "audit_annotations": [],
             "failure_policy": "Fail",
+            "match_conditions": null,
             "match_constraints": {
+              "exclude_resource_rules": null,
+              "match_policy": null,
+              "namespace_selector": null,
+              "object_selector": null,
               "resource_rules": [
                 {
                   "api_groups": [
@@ -94,18 +154,85 @@
                   "operations": [
                     "CREATE"
                   ],
+                  "resource_names": null,
                   "resources": [
                     "deployments"
+                  ],
+                  "scope": null
+                }
+              ]
+            },
+            "param_kind": null,
+            "validations": [
+              {
+                "expression": "object.spec.replicas <= 10",
+                "message": "At most ten replicas",
+                "message_expression": null,
+                "reason": null
+              }
+            ],
+            "variables": null
+          },
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true,
+          "metadata": {
+            "generation": true,
+            "resource_version": true,
+            "uid": true
+          },
+          "spec": {
+            "audit_annotations": [],
+            "match_constraints": {
+              "resource_rules": [
+                {
+                  "api_groups": [
+                    false
+                  ],
+                  "api_versions": [
+                    false
+                  ],
+                  "operations": [
+                    false
+                  ],
+                  "resources": [
+                    false
                   ]
                 }
               ]
             },
             "validations": [
-              {
-                "expression": "object.spec.replicas <= 10"
-              }
-            ],
-            "audit_annotations": []
+              {}
+            ]
+          }
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "metadata": {},
+          "spec": {
+            "audit_annotations": [],
+            "match_constraints": {
+              "resource_rules": [
+                {
+                  "api_groups": [
+                    false
+                  ],
+                  "api_versions": [
+                    false
+                  ],
+                  "operations": [
+                    false
+                  ],
+                  "resources": [
+                    false
+                  ]
+                }
+              ]
+            },
+            "validations": [
+              {}
+            ]
           }
         }
       }
