@@ -8,7 +8,7 @@ pub(super) fn run(
     inputs: (BTreeMap<StateId, String>, &super::provider_plan::Options),
     output: &Path,
     format: svg::Options,
-    output_format: super::OutputFormat,
+    output_options: (super::OutputFormat, Option<&str>),
     diagnostics: (
         bool,
         &super::layout_diagnostics::Options,
@@ -17,6 +17,7 @@ pub(super) fn run(
     mappings: &[crate::model::cross_state::Mapping],
     filter: &crate::view::Options,
 ) -> Result<(), String> {
+    let (output_format, svg_prefix) = output_options;
     let (inputs, provider_plan) = inputs;
     let (diagnostics, layout_diagnostics, coverage_report) = diagnostics;
     let inputs = read_inputs(inputs, output)?;
@@ -143,6 +144,7 @@ pub(super) fn run(
             })
             .collect(),
     );
+    let image = super::svg_ids::apply(image, svg_prefix)?;
     let _timing = crate::timing::span("output_io", &[("output_bytes", image.len())]);
     layout_diagnostics.write(&report, output)?;
     coverage_report.write(
@@ -232,11 +234,13 @@ pub(super) fn overview(
     output: &Path,
     mappings: &[crate::model::cross_state::Mapping],
     anonymous: bool,
+    svg_prefix: Option<&str>,
 ) -> Result<(), String> {
     let inputs = read_inputs(inputs, output)?;
     let plans = plan::parse_inputs_with(inputs, |_, json| plan::parse(json))?;
     let resolved = semantic::cross_state::resolve(&plans, mappings);
     let image = super::state_overview::render(&plans, &resolved, anonymous);
+    let image = super::svg_ids::apply(image, svg_prefix)?;
     if output == Path::new("-") {
         io::stdout().lock().write_all(image.as_bytes())
     } else {
