@@ -69,6 +69,8 @@ keep their positions as the Service association switches targets. The public
 selector change from the kind scenario with synthetic values. Regenerate the
 shared layout with `sh scripts/render-kubernetes-selector.sh target/release/planorama`.
 
+Open the RBAC [SVG](../examples/kubernetes/rbac.svg) or [HTML viewer](../examples/kubernetes/rbac.html). Select the RoleBinding in `app` to follow its roleRef to the cluster-wide ClusterRole and its subject to the ServiceAccount in `system`. Regenerate the [input](../tests/fixtures/kubernetes/rbac.json) with `sh scripts/render-kubernetes-example.sh target/release/planorama rbac`.
+
 Typed resources and native Ingress, Service and Deployment manifests use the
 same routing lookup. Each Ingress backend note identifies a rule or the default
 backend and includes the known host, path, Service name and port. Rules that

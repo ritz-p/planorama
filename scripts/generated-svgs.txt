@@ -1,5 +1,6 @@
 examples/association.svg
 examples/kubernetes/ingress.svg
+examples/kubernetes/rbac.svg
 examples/kubernetes/selector/before.svg
 examples/kubernetes/selector/after.svg
 examples/relationship-scopes.svg
