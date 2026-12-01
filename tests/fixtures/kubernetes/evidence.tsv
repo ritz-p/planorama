@@ -20,7 +20,7 @@ managed	kubernetes_daemonset	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_default_service_account	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_default_service_account_v1	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_deployment	2.38.0,3.5.0	-	-	scale_and_budget_select_the_matching_template
-managed	kubernetes_deployment_v1	2.38.0,3.5.0	-	ingress,selector	scale_and_budget_select_the_matching_template
+managed	kubernetes_deployment_v1	2.38.0,3.5.0	-	ingress,selector,refresh	scale_and_budget_select_the_matching_template
 managed	kubernetes_endpoint_slice_v1	2.38.0,3.5.0	-	-	endpoint_membership_uses_endpoint_change_and_null_policy_matches
 managed	kubernetes_endpoints	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_endpoints_v1	2.38.0,3.5.0	-	-	unverified
@@ -32,7 +32,7 @@ managed	kubernetes_horizontal_pod_autoscaler_v2beta2	2.38.0,3.5.0	autoscaling/v2
 managed	kubernetes_ingress	2.38.0,3.5.0	extensions/v1beta1	-	unverified
 managed	kubernetes_ingress_class	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_ingress_class_v1	2.38.0,3.5.0	-	-	unverified
-managed	kubernetes_ingress_v1	2.38.0,3.5.0	-	ingress,selector	ingress_service_routes_only_to_complete_label_matches
+managed	kubernetes_ingress_v1	2.38.0,3.5.0	-	ingress,selector,refresh	ingress_service_routes_only_to_complete_label_matches
 managed	kubernetes_job	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_job_v1	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_labels	2.38.0,3.5.0	-	-	unverified
@@ -42,7 +42,7 @@ managed	kubernetes_manifest	2.38.0,3.5.0	-	-	manifest_and_typed_ingress_routes_s
 managed	kubernetes_mutating_webhook_configuration	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_mutating_webhook_configuration_v1	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_namespace	2.38.0,3.5.0	-	-	unverified
-managed	kubernetes_namespace_v1	2.38.0,3.5.0	-	ingress,selector	namespace_containment_is_provider_scoped
+managed	kubernetes_namespace_v1	2.38.0,3.5.0	-	ingress,selector,refresh	namespace_containment_is_provider_scoped
 managed	kubernetes_network_policy	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_network_policy_v1	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_node_taint	2.38.0,3.5.0	-	-	unverified
@@ -73,7 +73,7 @@ managed	kubernetes_secret_v1_data	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_service	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_service_account	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_service_account_v1	2.38.0,3.5.0	-	-	bindings_observe_role_and_subject_scopes
-managed	kubernetes_service_v1	2.38.0,3.5.0	-	ingress,selector	ingress_service_routes_only_to_complete_label_matches
+managed	kubernetes_service_v1	2.38.0,3.5.0	-	ingress,selector,refresh	ingress_service_routes_only_to_complete_label_matches
 managed	kubernetes_stateful_set	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_stateful_set_v1	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_storage_class	2.38.0,3.5.0	-	-	unverified
