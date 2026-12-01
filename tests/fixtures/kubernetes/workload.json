@@ -1,0 +1,192 @@
+{
+  "format_version": "1.2",
+  "configuration": {
+    "provider_config": {
+      "primary": {
+        "full_name": "registry.terraform.io/hashicorp/kubernetes"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "kubernetes_namespace_v1.app",
+          "type": "kubernetes_namespace_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_deployment_v1.api",
+          "type": "kubernetes_deployment_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_deployment_v1.worker",
+          "type": "kubernetes_deployment_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_horizontal_pod_autoscaler_v2.scale",
+          "type": "kubernetes_horizontal_pod_autoscaler_v2",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_pod_disruption_budget_v1.budget",
+          "type": "kubernetes_pod_disruption_budget_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "kubernetes_namespace_v1.app",
+      "type": "kubernetes_namespace_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "app"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_deployment_v1.api",
+      "type": "kubernetes_deployment_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "api",
+              "namespace": "app"
+            }
+          ],
+          "spec": [
+            {
+              "template": [
+                {
+                  "metadata": [
+                    {
+                      "labels": {
+                        "app": "api"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_deployment_v1.worker",
+      "type": "kubernetes_deployment_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "worker",
+              "namespace": "app"
+            }
+          ],
+          "spec": [
+            {
+              "template": [
+                {
+                  "metadata": [
+                    {
+                      "labels": {
+                        "app": "worker"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_horizontal_pod_autoscaler_v2.scale",
+      "type": "kubernetes_horizontal_pod_autoscaler_v2",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "scale",
+              "namespace": "app"
+            }
+          ],
+          "spec": [
+            {
+              "scale_target_ref": [
+                {
+                  "api_version": "apps/v1",
+                  "kind": "Deployment",
+                  "name": "api"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_pod_disruption_budget_v1.budget",
+      "type": "kubernetes_pod_disruption_budget_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "budget",
+              "namespace": "app"
+            }
+          ],
+          "spec": [
+            {
+              "selector": [
+                {
+                  "match_labels": {
+                    "app": "api"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
