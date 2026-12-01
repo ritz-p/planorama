@@ -73,6 +73,8 @@ Open the RBAC [SVG](../examples/kubernetes/rbac.svg) or [HTML viewer](../example
 
 In the Pod storage [SVG](../examples/kubernetes/pod-storage.svg) and [HTML viewer](../examples/kubernetes/pod-storage.html), follow the Pod to its envFrom ConfigMap, image pull Secret and mounted claim. The claim points to the cluster-wide StorageClass. Regenerate the [synthetic input](../tests/fixtures/kubernetes/pod-storage.json) with `sh scripts/render-kubernetes-example.sh target/release/planorama pod-storage`.
 
+In the workload [SVG](../examples/kubernetes/workload.svg) and [HTML viewer](../examples/kubernetes/workload.html), the HPA names the api Deployment in its scaleTargetRef. The PDB selects the same Deployment by its Pod template labels. The worker matches neither. Regenerate the [input](../tests/fixtures/kubernetes/workload.json) with `sh scripts/render-kubernetes-example.sh target/release/planorama workload`.
+
 Typed resources and native Ingress, Service and Deployment manifests use the
 same routing lookup. Each Ingress backend note identifies a rule or the default
 backend and includes the known host, path, Service name and port. Rules that
