@@ -58,8 +58,8 @@ can read this same fixture from their pinned engine checkout. Run
 root to regenerate both outputs with the default CLI settings. The full
 `sh scripts/update-examples.sh` run includes this pair. The maintained HTML
 omits the build revision so checkout changes alone do not change the sample.
-The Ingress card shows the Service backend for `/api`. The Service card shows
-the complete selector and connects to the matching Deployment template.
+The Ingress card shows `api.example.test /api → api-service port http` and links the TLS Secret in `app`. The Service card shows
+the complete selector and connects to the matching api Deployment template. The worker and partial label match stay unlinked, as do the empty and partly unknown selectors.
 
 Compare the Service selector [before (blue)](../examples/kubernetes/selector/before.svg)
 and [after (green)](../examples/kubernetes/selector/after.svg). Both Deployments

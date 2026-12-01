@@ -123,6 +123,10 @@ fn ingress_service_routes_only_to_complete_label_matches() {
         [
             (
                 "kubernetes_ingress_v1.entry".into(),
+                "kubernetes_secret_v1.tls".into()
+            ),
+            (
+                "kubernetes_ingress_v1.entry".into(),
                 "kubernetes_service_v1.api".into()
             ),
             (
@@ -134,7 +138,11 @@ fn ingress_service_routes_only_to_complete_label_matches() {
     );
     for format in ["svg", "html"] {
         let text = render(&input, format);
-        for label in ["/api", "api-service", "app=api", "tier=web"] {
+        for label in [
+            "api.example.test /api → api-service port http",
+            "app=api",
+            "tier=web",
+        ] {
             assert!(text.contains(label));
         }
     }
@@ -359,7 +367,7 @@ fn combined_workload_has_routing_storage_and_access_relations() {
     ]);
     let input = plan(resources);
     let found = edges(&input, "association");
-    assert_eq!(found.len(), 4);
+    assert_eq!(found.len(), 5);
     for format in ["svg", "html"] {
         let text = render(&input, format);
         for expected in [

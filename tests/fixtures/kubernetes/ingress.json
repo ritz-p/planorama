@@ -61,6 +61,12 @@
           "type": "kubernetes_deployment_v1",
           "mode": "managed",
           "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_secret_v1.tls",
+          "type": "kubernetes_secret_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
         }
       ]
     }
@@ -113,7 +119,12 @@
                             {
                               "service": [
                                 {
-                                  "name": "api-service"
+                                  "name": "api-service",
+                                  "port": [
+                                    {
+                                      "name": "http"
+                                    }
+                                  ]
                                 }
                               ]
                             }
@@ -121,7 +132,16 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "host": "api.example.test"
+                }
+              ],
+              "tls": [
+                {
+                  "hosts": [
+                    "api.example.test"
+                  ],
+                  "secret_name": "api-tls"
                 }
               ]
             }
@@ -150,7 +170,13 @@
               "selector": {
                 "app": "api",
                 "tier": "web"
-              }
+              },
+              "port": [
+                {
+                  "name": "http",
+                  "port": 80
+                }
+              ]
             }
           ]
         }
@@ -333,6 +359,25 @@
                   ]
                 }
               ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_secret_v1.tls",
+      "type": "kubernetes_secret_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "api-tls",
+              "namespace": "app"
             }
           ]
         }
