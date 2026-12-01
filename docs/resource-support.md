@@ -98,5 +98,11 @@ kinds with unverified cluster scope leave the read unlinked. The association
 uses query fields only. Returned object bodies and Secret payloads do not
 appear on the link. The read keeps its Terraform address and expression edges.
 
-Coverage uses recorded provider schemas and synthetic Terraform plans.
-Live cluster access and permissions are outside this verification.
+For a live routing check, install kind v0.30.0, Docker, kubectl, Terraform
+1.9.8 and Node.js. From the repository root run `cargo build --locked` then
+`sh tests/kind/run.sh ingress`. The runner creates a dedicated Kubernetes
+v1.34.0 cluster, uses the locked 3.5.0 provider, renders the saved plan in
+both formats and removes the cluster, kubeconfig, plans and state on exit.
+If interrupted before cleanup, use `kind get clusters` and delete the run
+with `kind delete cluster --name <planorama-kind-name>`, then remove its
+corresponding temporary directory.
