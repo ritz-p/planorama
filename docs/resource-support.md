@@ -106,3 +106,16 @@ both formats and removes the cluster, kubeconfig, plans and state on exit.
 If interrupted before cleanup, use `kind get clusters` and delete the run
 with `kind delete cluster --name <planorama-kind-name>`, then remove its
 corresponding temporary directory.
+
+The [type evidence table](../tests/fixtures/kubernetes/evidence.tsv) indexes
+the pinned schemas above by Terraform mode, type and provider version. A named
+live scenario uses provider 3.5.0 and can be replayed with
+`sh tests/kind/run.sh <scenario>`. A dash in the live column marks a pending
+capture. Current API types remain candidates for live coverage. A named
+removed API explains why its type uses the pinned synthetic card fixture only.
+Run `pinned_schema_types_have_individual_svg_and_html_identities` for managed
+card coverage and `pinned_data_sources_preserve_mode_and_explicit_references`
+for data cards. The last column names a focused Kubernetes integration test,
+or records an unverified relationship. For list and server information reads,
+single-object matching is inapplicable. Check the table against both schema
+snapshots with `node --test tests/ci/kubernetes-evidence.test.cjs`.
