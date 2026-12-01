@@ -1,4 +1,5 @@
 variable "workloads" {
+  type    = list(string)
   default = ["api", "worker"]
 }
 
