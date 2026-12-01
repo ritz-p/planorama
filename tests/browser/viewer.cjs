@@ -1338,9 +1338,9 @@ class ViewerTests {
                 const nodes = new Map([...svg.querySelectorAll('[data-architecture-id][data-terraform-address]')].map(node => [node.dataset.architectureId, node.dataset.terraformAddress]));
                 const relations = JSON.parse(svg.querySelector('#architecture-relationships').textContent);
                 return {routes: relations.filter(r => r.kind === 'association').map(r => [nodes.get(r.from), nodes.get(r.to), r.directionality]).sort(),
-                    path: svg.textContent.includes('/api'), selector: svg.textContent.includes('app=api')};
+                    path: svg.textContent.includes('api.example.test /api → api-service port http'), selector: svg.textContent.includes('app=api')};
             `);
-            this.assertEqual(result, {routes: [[ingress, service, 'directed'], [service, api, 'directed']], path:true, selector:true});
+            this.assertEqual(result, {routes: [[ingress, 'kubernetes_secret_v1.tls', 'directed'], [ingress, service, 'directed'], [service, api, 'directed']], path:true, selector:true});
             if (format === 'html') {
                 this.choose(api);
                 this.assertEqual(this.find('[data-viewer-selected]').get_attribute('data-terraform-address'), api);
