@@ -1,0 +1,205 @@
+{
+  "format_version": "1.2",
+  "configuration": {
+    "provider_config": {
+      "primary": {
+        "full_name": "registry.terraform.io/hashicorp/kubernetes"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "kubernetes_namespace_v1.app",
+          "type": "kubernetes_namespace_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_pod_v1.api",
+          "type": "kubernetes_pod_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_config_map_v1.settings",
+          "type": "kubernetes_config_map_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_secret_v1.registry",
+          "type": "kubernetes_secret_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_persistent_volume_claim_v1.disk",
+          "type": "kubernetes_persistent_volume_claim_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_storage_class_v1.fast",
+          "type": "kubernetes_storage_class_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "kubernetes_namespace_v1.app",
+      "type": "kubernetes_namespace_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "app"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_pod_v1.api",
+      "type": "kubernetes_pod_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "api",
+              "namespace": "app"
+            }
+          ],
+          "spec": [
+            {
+              "image_pull_secrets": [
+                {
+                  "name": "registry"
+                }
+              ],
+              "container": [
+                {
+                  "name": "api",
+                  "env_from": [
+                    {
+                      "config_map_ref": [
+                        {
+                          "name": "settings"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "volume": [
+                {
+                  "name": "data",
+                  "persistent_volume_claim": [
+                    {
+                      "claim_name": "disk"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_config_map_v1.settings",
+      "type": "kubernetes_config_map_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "settings",
+              "namespace": "app"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_secret_v1.registry",
+      "type": "kubernetes_secret_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "registry",
+              "namespace": "app"
+            }
+          ],
+          "data": {
+            "token": "FICTIONAL_REGISTRY_TOKEN"
+          }
+        }
+      }
+    },
+    {
+      "address": "kubernetes_persistent_volume_claim_v1.disk",
+      "type": "kubernetes_persistent_volume_claim_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "disk",
+              "namespace": "app"
+            }
+          ],
+          "spec": [
+            {
+              "storage_class_name": "fast"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_storage_class_v1.fast",
+      "type": "kubernetes_storage_class_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "fast"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
