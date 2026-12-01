@@ -14,8 +14,9 @@ while IFS= read -r output || [ -n "$output" ]; do
         examples/kubernetes/selector/after.svg)
             test -s "$output"
             ;;
-        examples/kubernetes/ingress.svg)
-            sh scripts/render-kubernetes-example.sh "$binary"
+        examples/kubernetes/*.svg)
+            name=${output##*/}
+            sh scripts/render-kubernetes-example.sh "$binary" "${name%.svg}"
             ;;
         examples/cloudflare-administration.svg)
             "$binary" tests/fixtures/cloudflare-administration-plan.json --cloudflare-groups -o "$output"
