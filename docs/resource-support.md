@@ -61,6 +61,14 @@ omits the build revision so checkout changes alone do not change the sample.
 The Ingress card shows the Service backend for `/api`. The Service card shows
 the complete selector and connects to the matching Deployment template.
 
+Compare the Service selector [before (blue)](../examples/kubernetes/selector/before.svg)
+and [after (green)](../examples/kubernetes/selector/after.svg). Both Deployments
+keep their positions as the Service association switches targets. The public
+[before](../tests/fixtures/kubernetes/selector-before.json) and
+[after](../tests/fixtures/kubernetes/selector-after.json) inputs reproduce the
+selector change from the kind scenario with synthetic values. Regenerate the
+shared layout with `sh scripts/render-kubernetes-selector.sh target/release/planorama`.
+
 Typed resources and native Ingress, Service and Deployment manifests use the
 same routing lookup. Each Ingress backend note identifies a rule or the default
 backend and includes the known host, path, Service name and port. Rules that
