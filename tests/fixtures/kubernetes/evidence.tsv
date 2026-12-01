@@ -9,7 +9,7 @@ managed	kubernetes_cluster_role_binding	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_cluster_role_binding_v1	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_cluster_role_v1	2.38.0,3.5.0	-	-	bindings_observe_role_and_subject_scopes
 managed	kubernetes_config_map	2.38.0,3.5.0	-	-	unverified
-managed	kubernetes_config_map_v1	2.38.0,3.5.0	-	-	pod_storage_resolves_explicit_names_without_secret_contents
+managed	kubernetes_config_map_v1	2.38.0,3.5.0	-	configmap	pod_storage_resolves_explicit_names_without_secret_contents
 managed	kubernetes_config_map_v1_data	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_cron_job	2.38.0,3.5.0	batch/v1beta1	-	unverified
 managed	kubernetes_cron_job_v1	2.38.0,3.5.0	-	-	unverified
@@ -42,7 +42,7 @@ managed	kubernetes_manifest	2.38.0,3.5.0	-	-	manifest_and_typed_ingress_routes_s
 managed	kubernetes_mutating_webhook_configuration	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_mutating_webhook_configuration_v1	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_namespace	2.38.0,3.5.0	-	-	unverified
-managed	kubernetes_namespace_v1	2.38.0,3.5.0	-	ingress,selector,refresh	namespace_containment_is_provider_scoped
+managed	kubernetes_namespace_v1	2.38.0,3.5.0	-	ingress,selector,refresh,configmap	namespace_containment_is_provider_scoped
 managed	kubernetes_network_policy	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_network_policy_v1	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_node_taint	2.38.0,3.5.0	-	-	unverified
@@ -84,7 +84,7 @@ managed	kubernetes_validating_webhook_configuration	2.38.0,3.5.0	-	-	unverified
 managed	kubernetes_validating_webhook_configuration_v1	2.38.0,3.5.0	-	-	unverified
 data	kubernetes_all_namespaces	2.38.0,3.5.0	-	-	not-applicable
 data	kubernetes_config_map	2.38.0,3.5.0	-	-	unverified
-data	kubernetes_config_map_v1	2.38.0,3.5.0	-	-	unverified
+data	kubernetes_config_map_v1	2.38.0,3.5.0	-	configmap	kind:configmap
 data	kubernetes_endpoint_slice_v1	3.5.0	-	-	unverified
 data	kubernetes_endpoints_v1	2.38.0,3.5.0	-	-	unverified
 data	kubernetes_ingress	2.38.0,3.5.0	extensions/v1beta1	-	unverified
