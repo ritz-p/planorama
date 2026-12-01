@@ -8,6 +8,12 @@ set --
 
 while IFS= read -r output || [ -n "$output" ]; do
     case "$output" in
+        examples/kubernetes/selector/before.svg)
+            sh scripts/render-kubernetes-selector.sh "$binary"
+            ;;
+        examples/kubernetes/selector/after.svg)
+            test -s "$output"
+            ;;
         examples/kubernetes/ingress.svg)
             sh scripts/render-kubernetes-example.sh "$binary"
             ;;
