@@ -115,7 +115,7 @@ capture. Current API types remain candidates for live coverage. A named
 removed API explains why its type uses the pinned synthetic card fixture only.
 Run `pinned_schema_types_have_individual_svg_and_html_identities` for managed
 card coverage and `pinned_data_sources_preserve_mode_and_explicit_references`
-for data cards. The last column names a focused Kubernetes integration test,
+for data cards. The last column names a focused Kubernetes integration test or a `kind:` scenario,
 or records an unverified relationship. For list and server information reads,
 single-object matching is inapplicable. Check the table against both schema
 snapshots with `node --test tests/ci/kubernetes-evidence.test.cjs`.

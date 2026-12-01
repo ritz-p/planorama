@@ -5,7 +5,8 @@ suite=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$suite/../.." && pwd)
 case ${1:-} in
     ingress|selector|refresh) configuration=routing ;;
-    *) echo 'Expected scenario: ingress, selector or refresh' >&2; exit 2 ;;
+    configmap) configuration=configmap ;;
+    *) echo 'Expected scenario: ingress, selector, refresh or configmap' >&2; exit 2 ;;
 esac
 scenario=$1
 binary=$(realpath "${PLANORAMA:-${CARGO_TARGET_DIR:-target}/debug/planorama}")

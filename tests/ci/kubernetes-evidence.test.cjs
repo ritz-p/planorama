@@ -32,7 +32,9 @@ test('Kubernetes evidence classifies every pinned type and mode', () => {
         assert.ok(fs.existsSync(path.join(__dirname, '../kind', scenario + '.sh')), scenario);
       }
     }
-    if (!['unverified', 'not-applicable'].includes(relation)) {
+    if (relation.startsWith('kind:')) {
+      assert.ok(live.split(',').includes(relation.slice(5)), relation);
+    } else if (!['unverified', 'not-applicable'].includes(relation)) {
       assert.ok(cases.includes('fn ' + relation + '()'), relation);
     }
   }
