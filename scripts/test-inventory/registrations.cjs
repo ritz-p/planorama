@@ -130,6 +130,9 @@ function matrixCases() {
       'Check normalized '+scenario+'.json against capture metadata and the provider lock',
       'Plan is complete and normalized with the recorded Terraform version, format 1.2 and Cloudflare provider 5.28.1');
   }
+  for (const scenario of files('tests/kind').filter(source => source.endsWith('.sh') && !source.endsWith('/run.sh'))) {
+    cases.push({kind: 'emulator', source: scenario, id: path.basename(scenario, '.sh')});
+  }
   for (const mode of ['pr','full']) {
     const full = mode === 'full';
     add('emulator','scripts/aws-emulator/check-samples.sh',mode,'Reproduce AWS emulator samples',
