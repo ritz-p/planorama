@@ -81,6 +81,8 @@ In the selectorless Service [SVG](../examples/kubernetes/endpoint-slice.svg) and
 
 In the partial management [SVG](../examples/kubernetes/manifest-labels.svg) and [offline HTML](../examples/kubernetes/manifest-labels.html), `kubernetes_manifest.api` defines the `apps/v1` Deployment named `api` in Namespace `apps`. Its card includes `kubernetes_labels.ownership`, which manages the additional `team=platform` label on that Deployment. See the two Terraform addresses in the [input](../tests/fixtures/kubernetes/manifest-labels.json).
 
+The admission webhook [SVG](../examples/kubernetes/admission-webhook.svg) and [offline HTML](../examples/kubernetes/admission-webhook.html) show two lookups. The cluster-scoped ValidatingWebhookConfiguration names the `validator` Service in Namespace `admission`; that Service selects the Deployment labeled `app=validator`. A second Service named `validator` in `other` shows the namespace boundary. Inspect the [plan](../tests/fixtures/kubernetes/admission-webhook.json) for the webhook client configuration and selector.
+
 Typed resources and native Ingress, Service and Deployment manifests use the
 same routing lookup. Each Ingress backend note identifies a rule or the default
 backend and includes the known host, path, Service name and port. Rules that
