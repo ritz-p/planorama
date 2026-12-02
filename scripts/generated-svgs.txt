@@ -7,6 +7,8 @@ examples/kubernetes/provider-aliases.svg
 examples/kubernetes/endpoint-slice.svg
 examples/kubernetes/manifest-labels.svg
 examples/kubernetes/admission-webhook.svg
+examples/kubernetes/network-policy-backend.svg
+examples/kubernetes/network-policy-all.svg
 examples/kubernetes/selector/before.svg
 examples/kubernetes/selector/after.svg
 examples/relationship-scopes.svg

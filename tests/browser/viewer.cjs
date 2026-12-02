@@ -1382,6 +1382,16 @@ class ViewerTests {
             this.assertIn(deployment, this.find('#selection').text);
         });
     }
+    test_kubernetes_network_policy_example() {
+        const policy = 'kubernetes_network_policy_v1.ingress';
+        for (const [scope, targets] of [['backend', ['backend']], ['all', ['backend', 'frontend']]]) {
+            const edges = targets.map(target => [policy, 'kubernetes_deployment_v1.' + target]);
+            this.check_kubernetes_example('network-policy-' + scope, edges, () => {
+                this.choose(policy);
+                for (const [, deployment] of edges) this.assertIn(deployment, this.find('#selection').text);
+            });
+        }
+    }
     test_maintained_kubernetes_ingress_example() {
         const input = 'tests/fixtures/kubernetes/ingress.json';
         const ingress = 'kubernetes_ingress_v1.entry';
