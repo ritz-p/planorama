@@ -290,16 +290,8 @@ impl Index {
     fn cover(&self, occluder: &Occluder) -> Option<(Rectangle, f64)> {
         if occluder.step == 2 {
             let padding = geometry::MASK_PADDING;
-            let b = occluder.bounds;
             Some((
-                Rectangle::from(Bounds {
-                    origin: Point {
-                        x: b.origin.x.saturating_sub(padding),
-                        y: b.origin.y.saturating_sub(padding),
-                    },
-                    width: b.width + 2 * padding,
-                    height: b.height + 2 * padding,
-                }),
+                Rectangle::from(occluder.bounds.container_mask()),
                 (geometry::CONTAINER_RADIUS + padding) as f64,
             ))
         } else if occluder.step == 1 && occluder.cost == 2 {
