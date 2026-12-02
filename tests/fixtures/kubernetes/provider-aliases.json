@@ -1,0 +1,283 @@
+{
+  "format_version": "1.2",
+  "configuration": {
+    "provider_config": {
+      "kubernetes.east": {
+        "name": "kubernetes",
+        "full_name": "registry.terraform.io/hashicorp/kubernetes",
+        "alias": "east"
+      },
+      "kubernetes.west": {
+        "name": "kubernetes",
+        "full_name": "registry.terraform.io/hashicorp/kubernetes",
+        "alias": "west"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "kubernetes_namespace_v1.east",
+          "mode": "managed",
+          "type": "kubernetes_namespace_v1",
+          "name": "east",
+          "provider_config_key": "kubernetes.east"
+        },
+        {
+          "address": "kubernetes_service_v1.east",
+          "mode": "managed",
+          "type": "kubernetes_service_v1",
+          "name": "east",
+          "provider_config_key": "kubernetes.east"
+        },
+        {
+          "address": "kubernetes_deployment_v1.east",
+          "mode": "managed",
+          "type": "kubernetes_deployment_v1",
+          "name": "east",
+          "provider_config_key": "kubernetes.east"
+        },
+        {
+          "address": "kubernetes_namespace_v1.west",
+          "mode": "managed",
+          "type": "kubernetes_namespace_v1",
+          "name": "west",
+          "provider_config_key": "kubernetes.west"
+        },
+        {
+          "address": "kubernetes_service_v1.west",
+          "mode": "managed",
+          "type": "kubernetes_service_v1",
+          "name": "west",
+          "provider_config_key": "kubernetes.west"
+        },
+        {
+          "address": "kubernetes_deployment_v1.west",
+          "mode": "managed",
+          "type": "kubernetes_deployment_v1",
+          "name": "west",
+          "provider_config_key": "kubernetes.west"
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "kubernetes_namespace_v1.east",
+      "mode": "managed",
+      "type": "kubernetes_namespace_v1",
+      "name": "east",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "apps"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_service_v1.east",
+      "mode": "managed",
+      "type": "kubernetes_service_v1",
+      "name": "east",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "api",
+              "namespace": "apps"
+            }
+          ],
+          "spec": [
+            {
+              "port": [
+                {
+                  "name": "http",
+                  "port": 80,
+                  "target_port": "8080"
+                }
+              ],
+              "selector": {
+                "app": "api"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_deployment_v1.east",
+      "mode": "managed",
+      "type": "kubernetes_deployment_v1",
+      "name": "east",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "api",
+              "namespace": "apps"
+            }
+          ],
+          "spec": [
+            {
+              "replicas": 1,
+              "selector": [
+                {
+                  "match_labels": {
+                    "app": "api"
+                  }
+                }
+              ],
+              "template": [
+                {
+                  "metadata": [
+                    {
+                      "labels": {
+                        "app": "api"
+                      }
+                    }
+                  ],
+                  "spec": [
+                    {
+                      "container": [
+                        {
+                          "name": "api",
+                          "image": "registry.example.test/api:1"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_namespace_v1.west",
+      "mode": "managed",
+      "type": "kubernetes_namespace_v1",
+      "name": "west",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "apps"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_service_v1.west",
+      "mode": "managed",
+      "type": "kubernetes_service_v1",
+      "name": "west",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "api",
+              "namespace": "apps"
+            }
+          ],
+          "spec": [
+            {
+              "port": [
+                {
+                  "name": "http",
+                  "port": 80,
+                  "target_port": "8080"
+                }
+              ],
+              "selector": {
+                "app": "api"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_deployment_v1.west",
+      "mode": "managed",
+      "type": "kubernetes_deployment_v1",
+      "name": "west",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "api",
+              "namespace": "apps"
+            }
+          ],
+          "spec": [
+            {
+              "replicas": 1,
+              "selector": [
+                {
+                  "match_labels": {
+                    "app": "api"
+                  }
+                }
+              ],
+              "template": [
+                {
+                  "metadata": [
+                    {
+                      "labels": {
+                        "app": "api"
+                      }
+                    }
+                  ],
+                  "spec": [
+                    {
+                      "container": [
+                        {
+                          "name": "api",
+                          "image": "registry.example.test/api:1"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

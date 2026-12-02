@@ -1319,6 +1319,32 @@ class ViewerTests {
         matches[0].click();
         return this.find('#viewport [data-viewer-selected]').get_attribute('id');
     }
+    check_kubernetes_example(name, associations, inspect) {
+        for (const format of ['svg', 'html']) {
+            const file = join(ROOT, 'examples/kubernetes', name + '.' + format);
+            this.driver.get(pathToFileURL(file).href);
+            const edges = this.driver.execute_script(`
+                const svg = document.querySelector('[data-architecture-id]').ownerSVGElement;
+                const address = id => document.getElementById(id).getAttribute('data-terraform-address');
+                return [...svg.querySelectorAll('path[data-edge-kind="association"]')].map(path =>
+                    [address(path.dataset.source), address(path.dataset.target)]);
+            `);
+            this.assertEqual(edges.sort(), [...associations].sort());
+            if (format === 'html') inspect();
+        }
+    }
+    test_kubernetes_provider_aliases_example() {
+        const scopes = ['east', 'west'];
+        const routes = scopes.map(alias => ['kubernetes_service_v1.' + alias, 'kubernetes_deployment_v1.' + alias]);
+        this.check_kubernetes_example('provider-aliases', routes, () => {
+            for (const [service, deployment] of routes) {
+                this.choose(service);
+                this.assertIn(deployment, this.find('#selection').text);
+                this.choose(deployment);
+                this.assertIn(service, this.find('#selection').text);
+            }
+        });
+    }
     test_maintained_kubernetes_ingress_example() {
         const input = 'tests/fixtures/kubernetes/ingress.json';
         const ingress = 'kubernetes_ingress_v1.entry';
