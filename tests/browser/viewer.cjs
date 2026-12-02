@@ -1372,6 +1372,16 @@ class ViewerTests {
             }
         }
     }
+    test_kubernetes_admission_webhook_example() {
+        const webhook = 'kubernetes_validating_webhook_configuration_v1.validation';
+        const service = 'kubernetes_service_v1.admission', deployment = 'kubernetes_deployment_v1.validator';
+        this.check_kubernetes_example('admission-webhook', [[webhook, service], [service, deployment]], () => {
+            this.choose(webhook);
+            this.assertIn(service, this.find('#selection').text);
+            this.choose(service);
+            this.assertIn(deployment, this.find('#selection').text);
+        });
+    }
     test_maintained_kubernetes_ingress_example() {
         const input = 'tests/fixtures/kubernetes/ingress.json';
         const ingress = 'kubernetes_ingress_v1.entry';
