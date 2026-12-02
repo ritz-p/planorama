@@ -4,6 +4,7 @@ examples/kubernetes/rbac.svg
 examples/kubernetes/pod-storage.svg
 examples/kubernetes/workload.svg
 examples/kubernetes/provider-aliases.svg
+examples/kubernetes/endpoint-slice.svg
 examples/kubernetes/selector/before.svg
 examples/kubernetes/selector/after.svg
 examples/relationship-scopes.svg

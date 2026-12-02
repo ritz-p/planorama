@@ -115,7 +115,7 @@ jobs:
                   || name.split('/').some(part => ['', '.', '..'].includes(part)))) {
               throw new Error('Invalid generated SVG manifest');
             }
-            for (const name of ['ingress', 'rbac', 'pod-storage', 'workload', 'provider-aliases']) {
+            for (const name of ['ingress', 'rbac', 'pod-storage', 'workload', 'provider-aliases', 'endpoint-slice']) {
               if (paths.includes(`examples/kubernetes/${name}.svg`)) paths.push(`examples/kubernetes/${name}.html`);
             }
             const readOutput = relative => {
@@ -279,7 +279,7 @@ jobs:
                   throw new Error('Generated SVG manifest contains an invalid path.');
                 }
               }
-              for (const name of ['ingress', 'rbac', 'pod-storage', 'workload', 'provider-aliases']) {
+              for (const name of ['ingress', 'rbac', 'pod-storage', 'workload', 'provider-aliases', 'endpoint-slice']) {
                 if (paths.includes(`examples/kubernetes/${name}.svg`)) paths.push(`examples/kubernetes/${name}.html`);
               }
               return new Set(paths);

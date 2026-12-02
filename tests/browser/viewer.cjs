@@ -1345,6 +1345,15 @@ class ViewerTests {
             }
         });
     }
+    test_kubernetes_endpoint_slice_example() {
+        const service = 'kubernetes_service_v1.catalog', endpoint = 'kubernetes_endpoint_slice_v1.manual';
+        this.check_kubernetes_example('endpoint-slice', [[service, endpoint]], () => {
+            this.choose(service);
+            this.assertIn(endpoint, this.find('#selection').text);
+            this.choose('kubernetes_deployment_v1.catalog');
+            this.assertNotIn(service, this.find('#selection').text);
+        });
+    }
     test_maintained_kubernetes_ingress_example() {
         const input = 'tests/fixtures/kubernetes/ingress.json';
         const ingress = 'kubernetes_ingress_v1.entry';

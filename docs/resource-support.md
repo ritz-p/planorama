@@ -77,6 +77,8 @@ In the workload [SVG](../examples/kubernetes/workload.svg) and [HTML viewer](../
 
 The two-cluster [SVG](../examples/kubernetes/provider-aliases.svg) and [offline HTML](../examples/kubernetes/provider-aliases.html) show two copies of the `apps` Namespace. Both Services are named `api` and use `app=api`. Select `kubernetes_service_v1.east` or `kubernetes_service_v1.west` to follow its edge to the Deployment with the same provider alias. The [plan](../tests/fixtures/kubernetes/provider-aliases.json) binds each address to its cluster.
 
+In the selectorless Service [SVG](../examples/kubernetes/endpoint-slice.svg) and [offline HTML](../examples/kubernetes/endpoint-slice.html), `kubernetes.io/service-name=catalog` on the manually managed EndpointSlice identifies the Service it belongs to. The Service has no selector, so the catalog Deployment has no Service association. Compare the [input](../tests/fixtures/kubernetes/endpoint-slice.json) with the [blue](../examples/kubernetes/selector/before.svg) and [green](../examples/kubernetes/selector/after.svg) selector diagrams.
+
 Typed resources and native Ingress, Service and Deployment manifests use the
 same routing lookup. Each Ingress backend note identifies a rule or the default
 backend and includes the known host, path, Service name and port. Rules that
