@@ -1354,6 +1354,24 @@ class ViewerTests {
             this.assertNotIn(service, this.find('#selection').text);
         });
     }
+    test_kubernetes_manifest_labels_example() {
+        const manifest = 'kubernetes_manifest.api', labels = 'kubernetes_labels.ownership';
+        for (const format of ['svg', 'html']) {
+            const file = join(ROOT, 'examples/kubernetes/manifest-labels.' + format);
+            this.driver.get(pathToFileURL(file).href);
+            const owner = '[data-terraform-address="' + manifest + '"]';
+            const member = '[data-terraform-address="' + labels + '"]';
+            this.assertEqual(this.driver.find_elements(By.CSS_SELECTOR, member).length, 1);
+            this.assertEqual(this.find(owner + ' ' + member).get_attribute('data-member-owner'), manifest);
+            this.assertIn('Partial management', this.find(owner).text);
+            if (format === 'html') {
+                this.choose(manifest);
+                this.find(owner + ' ' + member).send_keys(Keys.ENTER);
+                this.assertEqual(this.find('[data-viewer-selected]').get_attribute('data-terraform-address'), labels);
+                this.assertIn(labels, this.find('#selection').text);
+            }
+        }
+    }
     test_maintained_kubernetes_ingress_example() {
         const input = 'tests/fixtures/kubernetes/ingress.json';
         const ingress = 'kubernetes_ingress_v1.entry';
