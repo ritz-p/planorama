@@ -75,6 +75,8 @@ In the Pod storage [SVG](../examples/kubernetes/pod-storage.svg) and [HTML viewe
 
 In the workload [SVG](../examples/kubernetes/workload.svg) and [HTML viewer](../examples/kubernetes/workload.html), the HPA names the api Deployment in its scaleTargetRef. The PDB selects the same Deployment by its Pod template labels. The worker matches neither. Regenerate the [input](../tests/fixtures/kubernetes/workload.json) with `sh scripts/render-kubernetes-example.sh target/release/planorama workload`.
 
+The two-cluster [SVG](../examples/kubernetes/provider-aliases.svg) and [offline HTML](../examples/kubernetes/provider-aliases.html) show two copies of the `apps` Namespace. Both Services are named `api` and use `app=api`. Select `kubernetes_service_v1.east` or `kubernetes_service_v1.west` to follow its edge to the Deployment with the same provider alias. The [plan](../tests/fixtures/kubernetes/provider-aliases.json) binds each address to its cluster.
+
 Typed resources and native Ingress, Service and Deployment manifests use the
 same routing lookup. Each Ingress backend note identifies a rule or the default
 backend and includes the known host, path, Service name and port. Rules that
