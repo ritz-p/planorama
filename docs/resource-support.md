@@ -83,6 +83,8 @@ In the partial management [SVG](../examples/kubernetes/manifest-labels.svg) and 
 
 The admission webhook [SVG](../examples/kubernetes/admission-webhook.svg) and [offline HTML](../examples/kubernetes/admission-webhook.html) show two lookups. The cluster-scoped ValidatingWebhookConfiguration names the `validator` Service in Namespace `admission`; that Service selects the Deployment labeled `app=validator`. A second Service named `validator` in `other` shows the namespace boundary. Inspect the [plan](../tests/fixtures/kubernetes/admission-webhook.json) for the webhook client configuration and selector.
 
+Compare the same NetworkPolicy with two Pod selectors. In the backend-only [SVG](../examples/kubernetes/network-policy-backend.svg), [offline HTML](../examples/kubernetes/network-policy-backend.html) and [plan](../tests/fixtures/kubernetes/network-policy-backend.json), `app=backend` matches the backend Pod template. With an empty `podSelector: {}`, the [SVG](../examples/kubernetes/network-policy-all.svg), [offline HTML](../examples/kubernetes/network-policy-all.html) and [plan](../tests/fixtures/kubernetes/network-policy-all.json) show both workloads in `apps`. Each line identifies a workload whose Pods the policy applies to. Determining traffic permissions requires evaluating the applicable policies and rules.
+
 Typed resources and native Ingress, Service and Deployment manifests use the
 same routing lookup. Each Ingress backend note identifies a rule or the default
 backend and includes the known host, path, Service name and port. Rules that
