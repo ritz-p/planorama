@@ -135,10 +135,10 @@ fn pair_metrics(a: &Route, b: &Route, sa: &[Segment], sb: &[Segment]) -> [usize;
     metrics
 }
 
-pub(in crate::layout) fn preserves_visible_pairs(
+pub(in crate::layout) fn preserves_visible_pairs<const N: usize>(
     graph: &Graph,
     layout: &Layout<'_>,
-    changed: [usize; 2],
+    changed: [usize; N],
     replacements: &[Vec<Point>],
 ) -> bool {
     let index = borders::Index::new(borders::frames(graph, layout));
@@ -170,7 +170,7 @@ pub(in crate::layout) fn preserves_visible_pairs(
         .collect();
     for (position, a) in changed.into_iter().enumerate() {
         for b in 0..old.len() {
-            if a == b || (position == 1 && b == changed[0]) {
+            if a == b || changed[..position].contains(&b) {
                 continue;
             }
             let peer = changed

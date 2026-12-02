@@ -78,6 +78,18 @@ impl Bounds {
         self.origin.x + self.width
     }
 
+    pub(crate) fn container_mask(self) -> Self {
+        let padding = crate::view::geometry::MASK_PADDING;
+        Self {
+            origin: Point {
+                x: self.origin.x.saturating_sub(padding),
+                y: self.origin.y.saturating_sub(padding),
+            },
+            width: self.width + 2 * padding,
+            height: self.height + 2 * padding,
+        }
+    }
+
     pub fn header(self, height: usize) -> Self {
         Self { height, ..self }
     }

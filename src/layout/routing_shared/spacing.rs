@@ -308,6 +308,8 @@ mod quality;
 mod reroute;
 pub(in crate::layout) use quality::Shape;
 
+pub(in crate::layout) use reroute::clear_occluded_routes_step;
+
 #[cfg(test)]
 pub(in crate::layout) fn refine(graph: &Graph, layout: &mut Layout<'_>) -> Statistics {
     crate::work::complete(refine_step(graph, layout))
