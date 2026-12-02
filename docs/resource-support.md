@@ -79,6 +79,8 @@ The two-cluster [SVG](../examples/kubernetes/provider-aliases.svg) and [offline 
 
 In the selectorless Service [SVG](../examples/kubernetes/endpoint-slice.svg) and [offline HTML](../examples/kubernetes/endpoint-slice.html), `kubernetes.io/service-name=catalog` on the manually managed EndpointSlice identifies the Service it belongs to. The Service has no selector, so the catalog Deployment has no Service association. Compare the [input](../tests/fixtures/kubernetes/endpoint-slice.json) with the [blue](../examples/kubernetes/selector/before.svg) and [green](../examples/kubernetes/selector/after.svg) selector diagrams.
 
+In the partial management [SVG](../examples/kubernetes/manifest-labels.svg) and [offline HTML](../examples/kubernetes/manifest-labels.html), `kubernetes_manifest.api` defines the `apps/v1` Deployment named `api` in Namespace `apps`. Its card includes `kubernetes_labels.ownership`, which manages the additional `team=platform` label on that Deployment. See the two Terraform addresses in the [input](../tests/fixtures/kubernetes/manifest-labels.json).
+
 Typed resources and native Ingress, Service and Deployment manifests use the
 same routing lookup. Each Ingress backend note identifies a rule or the default
 backend and includes the known host, path, Service name and port. Rules that
