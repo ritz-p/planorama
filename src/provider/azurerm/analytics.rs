@@ -87,10 +87,13 @@ pub(super) fn collect<'a>(
                     }
                 }
                 for field in ["inputs", "outputs"] {
+                    let lookup = (field == "inputs" && activity["type"] == "Lookup")
+                        .then(|| &properties["dataset"]);
                     for reference in activity[field]
                         .as_array()
                         .into_iter()
                         .flatten()
+                        .chain(lookup)
                         .filter(|r| r["type"] == "DatasetReference")
                     {
                         let Some(name) = reference["referenceName"]
