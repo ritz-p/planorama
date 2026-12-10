@@ -1,0 +1,19 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const fs = require('node:fs');
+const { audit, extract } = require('../../scripts/check-azurerm-schema.cjs');
+
+test('AzureRM inventory detects a missing managed type even when a data source shares its name', () => {
+  const versions = ['4.81.0', '5.16.0'];
+  const snapshots = versions.map(version => require('../fixtures/azurerm/' + version + '-types.json'));
+  const union = new Set(snapshots.flatMap(schema => schema.managed));
+  const rows = fs.readFileSync(require.resolve('../../src/provider/azurerm/resources.tsv'), 'utf8')
+    .trimEnd().split('\n').slice(1).map(line => line.split('\t'));
+  assert.deepEqual(audit(rows, union), []);
+  const type = 'azurerm_resource_group';
+  const schema = { provider_schemas: { 'registry.terraform.io/hashicorp/azurerm': {
+    resource_schemas: {}, data_source_schemas: { [type]: {} },
+  } } };
+  assert.deepEqual(extract(schema), { managed: [], data: [type] });
+  assert.deepEqual(audit(rows.filter(row => row[0] !== type), union), ['catalog missing ' + type]);
+});
