@@ -141,7 +141,11 @@ pub(super) fn collect<'a>(
             let Some(planned) = reference_value(v, &r.attribute, &r.indexed_block_lengths) else {
                 continue;
             };
-            if known_null(Some(v), m[1], &r.attribute, !m[1].is_null()) {
+            if [m[0], m[2]]
+                .iter()
+                .any(|mask| super::sensitive_path(mask, &r.attribute))
+                || known_null(Some(v), m[1], &r.attribute, !m[1].is_null())
+            {
                 continue;
             }
             let plural = path.ends_with("_ids")
@@ -210,6 +214,12 @@ pub(super) fn collect<'a>(
                 }
 
                 let (target, target_masks) = values(*p);
+                if [target_masks[0], target_masks[2]]
+                    .iter()
+                    .any(|mask| super::sensitive_path(mask, field))
+                {
+                    continue;
+                }
                 if field == "name"
                     && (n.provider_configuration.is_none()
                         || n.provider_configuration != nodes[*p].provider_configuration

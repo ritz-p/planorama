@@ -123,6 +123,27 @@ pub(crate) struct Facts {
     notes: Vec<(usize, &'static str, &'static str, String)>,
 }
 
+fn sensitive_path(mask: &Value, path: &str) -> bool {
+    if mask == true {
+        return true;
+    }
+    if path.is_empty() {
+        return match mask {
+            Value::Array(items) => items.iter().any(|m| sensitive_path(m, "")),
+            Value::Object(fields) => fields.values().any(|m| sensitive_path(m, "")),
+            _ => false,
+        };
+    }
+    let (key, rest) = path.split_once('.').unwrap_or((path, ""));
+    if let Some(rows) = mask.as_array() {
+        return match key.parse::<usize>() {
+            Ok(index) => rows.get(index).is_some_and(|m| sensitive_path(m, rest)),
+            Err(_) => rows.iter().any(|m| sensitive_path(m, path)),
+        };
+    }
+    mask.get(key).is_some_and(|m| sensitive_path(m, rest))
+}
+
 fn unique_matching(candidates: &[usize], mut accepts: impl FnMut(usize) -> bool) -> Option<usize> {
     let mut matches = candidates.iter().copied().filter(|p| accepts(*p));
     let first = matches.next()?;
@@ -151,25 +172,44 @@ pub(crate) fn collect(
             ))
         })
         .collect();
-    let value_at = |i: usize, key: &str, delete: bool| {
+    let values_at = |i: usize, before: bool| {
         let n = &nodes[i];
-        let r = planned.get(n.address.as_str());
-        let visible = |mask: &Value| {
-            !mask.as_bool().unwrap_or(false) && !mask[key].as_bool().unwrap_or(false)
-        };
+        let r = planned
+            .get(n.address.as_str())
+            .copied()
+            .unwrap_or(&Value::Null);
         if let Some(c) = changes.get(&(n.address.as_str(), n.deposed_key.as_deref())) {
-            let prefix = if delete { "before" } else { "after" };
-            if !visible(&c[format!("{prefix}_sensitive")])
-                || (!delete && !visible(&c["after_unknown"]))
-            {
-                return None;
+            if before {
+                (
+                    &c["before"],
+                    [&c["before_sensitive"], &Value::Null, &Value::Null],
+                )
+            } else {
+                (
+                    &c["after"],
+                    [
+                        &c["after_sensitive"],
+                        &c["after_unknown"],
+                        &r["sensitive_values"],
+                    ],
+                )
             }
-            if !delete && r.is_some_and(|r| !visible(&r["sensitive_values"])) {
-                return None;
-            }
-            c[prefix][key].as_str()
         } else {
-            r.filter(|r| visible(&r["sensitive_values"]))?["values"][key].as_str()
+            (
+                &r["values"],
+                [&r["sensitive_values"], &Value::Null, &Value::Null],
+            )
+        }
+    };
+    let value_at = |i, key: &str, before| {
+        let (v, masks) = values_at(i, before);
+        if masks
+            .iter()
+            .any(|mask| mask == &&Value::Bool(true) || mask[key] == true)
+        {
+            None
+        } else {
+            v[key].as_str()
         }
     };
     let value = |i: usize, key: &str| value_at(i, key, nodes[i].action == Action::Delete);
@@ -202,7 +242,7 @@ pub(crate) fn collect(
                 id
             }
         };
-        if n.action == Action::Update {
+        if matches!(n.action, Action::Update | Action::Replace) {
             if let Some(previous) = identity(true) {
                 ids.entry((previous, true)).or_default().push(i);
             }
@@ -286,6 +326,17 @@ pub(crate) fn collect(
             "subscription_id" => ("azurerm_subscription", "subscription_id"),
             _ => continue,
         };
+        let (_, target_masks) = values_at(r.target, false);
+        let (_, source_masks) = values_at(*p, false);
+        if [target_masks[0], target_masks[2]]
+            .iter()
+            .any(|m| sensitive_path(m, &r.attribute))
+            || [source_masks[0], source_masks[2]]
+                .iter()
+                .any(|m| sensitive_path(m, attr))
+        {
+            continue;
+        }
         if nodes[*p].resource_type != ty
             || !r.source_attributes.iter().eq([attr])
             || value(r.target, &r.attribute).is_some_and(|a| match value(*p, attr) {
@@ -317,41 +368,7 @@ pub(crate) fn collect(
         }
         facts.links.insert((*p, r.target, kind));
     }
-    links::collect(
-        nodes,
-        references,
-        &ids,
-        |i, before| {
-            let n = &nodes[i];
-            let r = planned
-                .get(n.address.as_str())
-                .copied()
-                .unwrap_or(&Value::Null);
-            if let Some(c) = changes.get(&(n.address.as_str(), n.deposed_key.as_deref())) {
-                if before {
-                    (
-                        &c["before"],
-                        [&c["before_sensitive"], &Value::Null, &Value::Null],
-                    )
-                } else {
-                    (
-                        &c["after"],
-                        [
-                            &c["after_sensitive"],
-                            &c["after_unknown"],
-                            &r["sensitive_values"],
-                        ],
-                    )
-                }
-            } else {
-                (
-                    &r["values"],
-                    [&r["sensitive_values"], &Value::Null, &Value::Null],
-                )
-            }
-        },
-        &mut facts,
-    );
+    links::collect(nodes, references, &ids, values_at, &mut facts);
     facts
 }
 
