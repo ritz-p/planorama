@@ -238,4 +238,5 @@ pub(super) fn collect<'a>(
             }
         }
     }
+    super::analytics::collect(nodes, &values, resolver.facts);
 }

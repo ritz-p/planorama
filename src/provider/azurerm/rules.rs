@@ -15,6 +15,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1905" => storage(resource, path, target),
         "1906" => databases(resource, path, target),
         "1907" => messaging(resource, path, target),
+        "1908" => analytics(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -201,6 +202,27 @@ fn messaging(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "azure_function_endpoint.function_id",
             _,
         ) => Some(EdgeKind::EventTarget),
+        _ => None,
+    }
+}
+
+fn analytics(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (_, "data_factory_id", "data_factory") => Some(EdgeKind::Containment),
+        (_, "machine_learning_workspace_id", "machine_learning_workspace") => {
+            Some(EdgeKind::Containment)
+        }
+        (_, "cognitive_account_id", "cognitive_account") => Some(EdgeKind::Containment),
+        (
+            _,
+            "workspace_id",
+            "synapse_workspace" | "databricks_workspace" | "machine_learning_workspace",
+        ) => Some(EdgeKind::Containment),
+        (_, "iothub_name", "iothub") => Some(EdgeKind::Containment),
+        (_, "synapse_workspace_id", "synapse_workspace") => Some(EdgeKind::Containment),
+        (_, "data_factory_name", "data_factory") => Some(EdgeKind::Containment),
+        (_, "iothub_id", "iothub") => Some(EdgeKind::Containment),
+        (_, "linked_service_id", _) => Some(EdgeKind::Connection),
         _ => None,
     }
 }

@@ -1,0 +1,109 @@
+{
+  "resources": [
+    {
+      "address": "azurerm_storage_account.shared",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/shared"
+      }
+    },
+    {
+      "address": "azurerm_machine_learning_workspace.one",
+      "values": {
+        "storage_account_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/shared"
+      }
+    },
+    {
+      "address": "azurerm_machine_learning_workspace.two",
+      "values": {
+        "storage_account_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/shared"
+      }
+    },
+    {
+      "address": "azurerm_data_factory.one",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.DataFactory/factories/main"
+      }
+    },
+    {
+      "address": "azurerm_data_factory.two",
+      "values": {
+        "id": "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/prod/providers/Microsoft.DataFactory/factories/main"
+      }
+    },
+    {
+      "address": "azurerm_data_factory_dataset_json.a",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.DataFactory/factories/main/datasets/shared",
+        "data_factory_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.DataFactory/factories/main",
+        "name": "shared"
+      }
+    },
+    {
+      "address": "azurerm_data_factory_dataset_json.b",
+      "values": {
+        "id": "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/prod/providers/Microsoft.DataFactory/factories/main/datasets/shared",
+        "data_factory_id": "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/prod/providers/Microsoft.DataFactory/factories/main",
+        "name": "shared"
+      }
+    },
+    {
+      "address": "azurerm_data_factory_pipeline.flow",
+      "values": {
+        "data_factory_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.DataFactory/factories/main",
+        "activities_json": "[{\"name\":\"copy\",\"inputs\":[{\"type\":\"DatasetReference\",\"referenceName\":\"shared\"}],\"outputs\":[{\"type\":\"DatasetReference\",\"referenceName\":\"@private-pipeline-expression\"}],\"description\":\"untrusted-pipeline-value shared\"}]"
+      }
+    },
+    {
+      "address": "azurerm_cognitive_account.ai",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.CognitiveServices/accounts/ai"
+      }
+    },
+    {
+      "address": "azurerm_cognitive_deployment.model",
+      "values": {
+        "cognitive_account_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.CognitiveServices/accounts/ai"
+      }
+    }
+  ],
+  "relationships": [
+    [
+      "azurerm_storage_account.shared",
+      "azurerm_machine_learning_workspace.one",
+      "connection"
+    ],
+    [
+      "azurerm_storage_account.shared",
+      "azurerm_machine_learning_workspace.two",
+      "connection"
+    ],
+    [
+      "azurerm_data_factory.one",
+      "azurerm_data_factory_dataset_json.a",
+      "containment"
+    ],
+    [
+      "azurerm_data_factory.two",
+      "azurerm_data_factory_dataset_json.b",
+      "containment"
+    ],
+    [
+      "azurerm_data_factory.one",
+      "azurerm_data_factory_pipeline.flow",
+      "containment"
+    ],
+    [
+      "azurerm_cognitive_account.ai",
+      "azurerm_cognitive_deployment.model",
+      "containment"
+    ],
+    [
+      "azurerm_data_factory_dataset_json.a",
+      "azurerm_data_factory_pipeline.flow",
+      "event-source"
+    ]
+  ],
+  "private": [
+    "untrusted-pipeline-value"
+  ]
+}

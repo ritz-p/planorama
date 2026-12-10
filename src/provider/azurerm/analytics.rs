@@ -1,0 +1,120 @@
+use super::{Facts, arm, role};
+use crate::model::{Action, EdgeKind, TerraformEntity};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+fn visible(masks: [&Value; 3], field: &str) -> bool {
+    masks
+        .iter()
+        .all(|m| m != &&Value::Bool(true) && m[field] != true)
+}
+
+pub(super) fn collect<'a>(
+    nodes: &[TerraformEntity],
+    values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
+    facts: &mut Facts,
+) {
+    let mut endpoints = BTreeMap::new();
+    let mut hubs = BTreeMap::new();
+    let mut datasets = BTreeMap::new();
+    for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
+        let (v, m) = values(i);
+        let deleted = n.action == Action::Delete;
+        if !visible(m, "name") {
+            continue;
+        }
+        let Some(name) = v["name"].as_str() else {
+            continue;
+        };
+        if n.resource_type == "azurerm_iothub" && visible(m, "id") {
+            if let Some(id) = v["id"].as_str().and_then(arm) {
+                hubs.insert(i, id);
+            }
+        }
+        let (map, parent) = if n.resource_type.starts_with("azurerm_iothub_endpoint_") {
+            (&mut endpoints, "iothub_id")
+        } else if n.resource_type.starts_with("azurerm_data_factory_dataset_") {
+            (&mut datasets, "data_factory_id")
+        } else {
+            continue;
+        };
+        if visible(m, parent) {
+            if let Some(id) = v[parent].as_str().and_then(arm) {
+                map.entry((id, name.to_ascii_lowercase(), deleted))
+                    .and_modify(|idx| *idx = None)
+                    .or_insert(Some(i));
+            }
+        }
+    }
+    for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
+        let (v, m) = values(i);
+        let deleted = n.action == Action::Delete;
+        if n.resource_type == "azurerm_data_factory_pipeline"
+            && visible(m, "activities_json")
+            && visible(m, "data_factory_id")
+        {
+            let Some(factory) = v["data_factory_id"].as_str().and_then(arm) else {
+                continue;
+            };
+            let Some(activities) = v["activities_json"]
+                .as_str()
+                .and_then(|s| serde_json::from_str::<Vec<Value>>(s).ok())
+            else {
+                continue;
+            };
+            for activity in activities {
+                for field in ["inputs", "outputs"] {
+                    for reference in activity[field]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter(|r| r["type"] == "DatasetReference")
+                    {
+                        let Some(name) = reference["referenceName"]
+                            .as_str()
+                            .filter(|s| !s.starts_with('@'))
+                        else {
+                            continue;
+                        };
+                        if let Some(Some(target)) =
+                            datasets.get(&(factory.clone(), name.to_ascii_lowercase(), deleted))
+                        {
+                            let link = if field == "inputs" {
+                                (*target, i, EdgeKind::EventSource)
+                            } else {
+                                (i, *target, EdgeKind::EventTarget)
+                            };
+                            facts.links.insert(link);
+                        }
+                    }
+                }
+            }
+        }
+        if n.resource_type == "azurerm_iothub_route" && visible(m, "endpoint_names") {
+            let mut parents = facts
+                .links
+                .iter()
+                .filter(|(_, c, k)| *c == i && *k == EdgeKind::Containment)
+                .filter_map(|(p, _, _)| hubs.get(p));
+            let Some(parent) = parents.next().filter(|_| parents.next().is_none()) else {
+                continue;
+            };
+            for (j, name) in v["endpoint_names"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .enumerate()
+            {
+                if m.iter().any(|m| m["endpoint_names"][j] == true) {
+                    continue;
+                }
+                if let Some(Some(to)) = name
+                    .as_str()
+                    .and_then(|s| endpoints.get(&(parent.clone(), s.to_ascii_lowercase(), deleted)))
+                {
+                    facts.links.insert((i, *to, EdgeKind::EventTarget));
+                }
+            }
+        }
+    }
+}

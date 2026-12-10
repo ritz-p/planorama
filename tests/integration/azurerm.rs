@@ -426,3 +426,9 @@ fn messaging_distinguishes_source_forwarding_and_external_webhooks() {
     assert_domain_cards("1907");
     verify_domain_case(include_str!("../fixtures/azurerm/messaging.json"));
 }
+
+#[test]
+fn analytics_preserves_factory_boundaries_and_shared_storage() {
+    assert_domain_cards("1908");
+    verify_domain_case(include_str!("../fixtures/azurerm/analytics.json"));
+}
