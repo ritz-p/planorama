@@ -118,6 +118,15 @@ pub(super) fn frontend(
     }
 }
 
+pub(super) fn has_pool(parent: (&Value, [&Value; 3]), name: &str) -> bool {
+    Block {
+        value: parent.0,
+        masks: parent.1,
+    }
+    .named("backend_address_pool", name)
+    .is_some()
+}
+
 pub(super) fn frontend_reference(attr: &str) -> bool {
     attr.strip_prefix("frontend_ip_configuration[")
         .and_then(|s| s.strip_suffix("].id"))

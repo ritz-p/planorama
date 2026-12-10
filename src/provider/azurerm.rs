@@ -134,6 +134,12 @@ pub(crate) struct Facts {
     notes: Vec<(usize, &'static str, &'static str, String)>,
 }
 
+fn unique_matching(candidates: &[usize], mut accepts: impl FnMut(usize) -> bool) -> Option<usize> {
+    let mut matches = candidates.iter().copied().filter(|p| accepts(*p));
+    let first = matches.next()?;
+    matches.next().is_none().then_some(first)
+}
+
 pub(crate) fn collect(
     plan: &Value,
     nodes: &[TerraformEntity],
@@ -190,7 +196,7 @@ pub(crate) fn collect(
                 .push((i, "location", "Azure location", location.to_owned()));
         }
     }
-    let mut ids = BTreeMap::new();
+    let mut ids: BTreeMap<_, Vec<usize>> = BTreeMap::new();
     let mut own = BTreeMap::new();
     for (i, n) in nodes
         .iter()
@@ -209,19 +215,15 @@ pub(crate) fn collect(
         };
         if n.action == Action::Update {
             if let Some(previous) = identity(true) {
-                ids.entry((previous, true))
-                    .and_modify(|p| *p = None)
-                    .or_insert(Some(i));
+                ids.entry((previous, true)).or_default().push(i);
             }
         }
         if let Some(id) = identity(n.action == Action::Delete) {
             ids.entry((id.clone(), n.action == Action::Delete))
-                .and_modify(|v| *v = None)
-                .or_insert(Some(i));
+                .or_default()
+                .push(i);
             if n.action == Action::Unchanged {
-                ids.entry((id.clone(), true))
-                    .and_modify(|p| *p = None)
-                    .or_insert(Some(i));
+                ids.entry((id.clone(), true)).or_default().push(i);
             }
             own.insert(i, id);
         }
@@ -232,13 +234,14 @@ pub(crate) fn collect(
             path = prefix;
             if let Some(parent) = ids.get(&(prefix.to_owned(), nodes[*i].action == Action::Delete))
             {
-                if let Some(parent) =
-                    parent.filter(|p| role(&nodes[*p]) == Some(ResourceRole::Container))
-                {
-                    facts.links.insert((parent, *i, EdgeKind::Containment));
-                    break;
-                }
-                if parent.is_none() {
+                let mut containers = parent
+                    .iter()
+                    .copied()
+                    .filter(|p| role(&nodes[*p]) == Some(ResourceRole::Container));
+                if let Some(parent) = containers.next() {
+                    if containers.next().is_none() {
+                        facts.links.insert((parent, *i, EdgeKind::Containment));
+                    }
                     break;
                 }
             }
@@ -251,14 +254,19 @@ pub(crate) fn collect(
             ("subscription_id", "azurerm_subscription"),
         ] {
             if let Some(id) = value(i, field).and_then(|s| arm(s).or_else(|| subscription(s))) {
-                if let Some(Some(p)) = ids.get(&(id, n.action == Action::Delete)) {
-                    if *p != i && nodes[*p].resource_type == ty {
+                if let Some(p) = ids
+                    .get(&(id, n.action == Action::Delete))
+                    .and_then(|candidates| {
+                        unique_matching(candidates, |p| nodes[p].resource_type == ty)
+                    })
+                {
+                    if p != i {
                         let kind = if n.resource_type.ends_with("_association") {
                             EdgeKind::Connection
                         } else {
                             EdgeKind::Containment
                         };
-                        facts.links.insert((*p, i, kind));
+                        facts.links.insert((p, i, kind));
                     }
                 }
             }
