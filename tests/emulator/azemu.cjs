@@ -23,6 +23,16 @@ for (const [phase, actions] of Object.entries(expected)) {
   assert.ok(config.get(network).resource_group_name.references.includes(group + '.name'));
   for (const ext of ['svg','html']) {
     const rendered = fs.readFileSync(path.join(directory, phase + '.' + ext), 'utf8');
-    for (const address of [group,network,subnet]) assert.ok(rendered.includes(address));
+    const svg = rendered.slice(rendered.indexOf('<svg '), rendered.indexOf('</svg>'));
+    const nodes = [...svg.matchAll(/data-terraform-address="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(nodes.sort(), [group, network, subnet].sort(), phase + ' ' + ext);
+    const id = address => 'resource-' + Buffer.from(address).toString('hex') + '-current';
+    const expectedEdges = [
+      ['containment', group, network], ['containment', network, subnet],
+      ['dependency', group, network], ['dependency', group, subnet], ['dependency', network, subnet],
+    ].map(([kind, from, to]) => [kind, id(from), id(to)].join(' '));
+    const edges = [...svg.matchAll(/<[^>]*data-edge-kind="[^"]+"[^>]*>/g)].map(([tag]) =>
+      ['edge-kind', 'source', 'target'].map(key => tag.match(new RegExp('data-' + key + '="([^"]+)"'))[1]).join(' '));
+    assert.deepEqual(edges.sort(), expectedEdges.sort(), phase + ' ' + ext);
   }
 }

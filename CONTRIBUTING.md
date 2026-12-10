@@ -188,6 +188,17 @@ The verified sequence creates a Resource Group, VNet and Subnet, refreshes with
 zero changes, changes the Subnet prefix, applies the update, and destroys all
 three resources. This measures those operations for these three types.
 
+The Terraform emulator samples workflow runs this same lifecycle every Tuesday at
+04:17 UTC. For a manual run use `gh workflow run emulator_samples.yml -f provider=azurerm`.
+The job uses a read-only checkout and a temporary filesystem in a container
+with only loopback networking. Only the failed phase or the success summary is
+printed. The CI compares operations and endpoints by Terraform address so a new
+runtime ID does not invalidate the result. Other types, including NICs and VMs,
+have synthetic coverage only because this lifecycle does not provision them.
+To update the pins, update the download versions and SHA-256 values in
+`scripts/azemu/prepare.sh`, the fixture constraints and lock file, then repeat
+the four phases and inspect the allowlisted projection before replacing it.
+
 Only the allowlisted projection of the create plan is maintained. Reproduce
 it with `node scripts/azemu/create-snapshot.cjs <private-directory>/create.json <output-file>`
 and compare it to [the fixture](tests/fixtures/azemu/create.json). The projection
