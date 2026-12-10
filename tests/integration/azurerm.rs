@@ -413,3 +413,79 @@ fn storage_ownership_keeps_shared_names_and_protection_targets_separate() {
     assert_domain_cards("1905");
     verify_domain_case(include_str!("../fixtures/azurerm/storage.json"));
 }
+
+#[test]
+fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
+    let cases: Value =
+        serde_json::from_str(include_str!("../fixtures/azurerm/reference-cases.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let mut changes = Vec::new();
+        let mut config = Vec::new();
+        for row in case["resources"].as_array().unwrap() {
+            let address = row["address"].as_str().unwrap();
+            let mut change = resource(address, row["values"].clone());
+            if let Some(actions) = row["actions"].as_array() {
+                change["change"]["actions"] = json!(actions);
+                change["change"]["before"] = row["values"].clone();
+                if actions == &[json!("delete")] {
+                    change["change"]["after"] = Value::Null;
+                }
+            }
+            config.push(json!({"address":address,"type":change["type"],"mode":"managed","provider_config_key":"azure","expressions":row["expressions"]}));
+            changes.push(change);
+        }
+        let plan = json!({"format_version":"1.2","resource_changes":changes,"configuration":{"provider_config":{"azure":{"full_name":SOURCE}},"root_module":{"resources":config}}});
+        let graph: Value = serde_json::from_str(&render(&plan, "json")).unwrap();
+        let address = |id: &Value| {
+            graph["resources"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|n| &n["identity"] == id)
+                .unwrap()["address"]
+                .as_str()
+                .unwrap()
+        };
+        let mut actual = graph["relationships"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["kind"] != "dependency")
+            .map(|e| {
+                [
+                    address(&e["from"]),
+                    address(&e["to"]),
+                    e["kind"].as_str().unwrap(),
+                ]
+            })
+            .collect::<Vec<_>>();
+        let mut expected = case["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| {
+                [
+                    e[0].as_str().unwrap(),
+                    e[1].as_str().unwrap(),
+                    e[2].as_str().unwrap(),
+                ]
+            })
+            .collect::<Vec<_>>();
+        actual.sort();
+        expected.sort();
+        assert_eq!(actual, expected, "{}", case["name"]);
+        if let Some(notes) = case["notes"].as_array() {
+            let svg = render(&plan, "svg");
+            for note in notes {
+                assert!(
+                    svg.contains(&format!(
+                        "Load balancer frontend: {}",
+                        note.as_str().unwrap()
+                    )),
+                    "{}",
+                    case["name"]
+                );
+            }
+        }
+    }
+}
