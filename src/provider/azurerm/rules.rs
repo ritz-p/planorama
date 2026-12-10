@@ -28,6 +28,11 @@ fn edge(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         "firewall_policy_id" if resource == "firewall_policy_rule_collection_group" => {
             "firewall_policy"
         }
+        "private_dns_zone_id"
+            if resource.starts_with("private_dns_") && resource.ends_with("_record") =>
+        {
+            "private_dns_zone"
+        }
         "private_dns_zone_name" => "private_dns_zone",
         "zone_name" if resource.starts_with("dns_") => "dns_zone",
         "zone_name" if resource.starts_with("private_dns_") => "private_dns_zone",
