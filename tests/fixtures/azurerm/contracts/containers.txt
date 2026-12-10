@@ -83,6 +83,8 @@ servicebus_namespace
 servicebus_topic
 shared_image
 shared_image_gallery
+spring_cloud_service
+static_web_app
 storage_account
 storage_container
 storage_share
