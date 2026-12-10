@@ -298,9 +298,10 @@ pub(crate) fn collect(
         };
         if nodes[*p].resource_type != ty
             || !r.source_attributes.iter().eq([attr])
-            || value(r.target, &r.attribute)
-                .zip(value(*p, attr))
-                .is_some_and(|(a, b)| !a.eq_ignore_ascii_case(b))
+            || value(r.target, &r.attribute).is_some_and(|a| match value(*p, attr) {
+                Some(b) => !a.eq_ignore_ascii_case(b),
+                None => attr == "name",
+            })
         {
             continue;
         }
@@ -330,14 +331,14 @@ pub(crate) fn collect(
         nodes,
         references,
         &ids,
-        |i| {
+        |i, before| {
             let n = &nodes[i];
             let r = planned
                 .get(n.address.as_str())
                 .copied()
                 .unwrap_or(&Value::Null);
             if let Some(c) = changes.get(&(n.address.as_str(), n.deposed_key.as_deref())) {
-                if n.action == Action::Delete {
+                if before {
                     (
                         &c["before"],
                         [&c["before_sensitive"], &Value::Null, &Value::Null],
