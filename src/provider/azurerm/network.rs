@@ -56,9 +56,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         (_, "network_security_perimeter_profile_id") => {
             ("network_security_perimeter_profile", EdgeKind::Containment)
         }
-        (_, "backend_address_pool_id")
-            if matches!(target, "lb_backend_address_pool" | "application_gateway") =>
-        {
+        (_, "backend_address_pool_id") if target == "lb_backend_address_pool" => {
             (target, EdgeKind::Connection)
         }
         (_, "nat_rule_id") => ("lb_nat_rule", EdgeKind::Connection),
