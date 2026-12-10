@@ -108,6 +108,24 @@ pub(super) fn collect<'a>(
             };
             let plural = path.ends_with("_ids")
                 || matches!(path, "databases" | "scopes" | "action.action_groups");
+            if plural {
+                let mut known = std::collections::BTreeSet::new();
+                if let Some(slots) = unknown_id_slots(v, m, path, &mut known) {
+                    if slots == 0
+                        || r.sources
+                            .iter()
+                            .filter(|p| {
+                                text(values(**p), "id")
+                                    .and_then(arm)
+                                    .is_none_or(|id| !known.contains(&id))
+                            })
+                            .count()
+                            > slots
+                    {
+                        continue;
+                    }
+                }
+            }
             if (!plural && r.sources.len() != 1) || (r.sources.len() > 1 && !r.instances_explicit) {
                 continue;
             }
@@ -248,4 +266,38 @@ fn reference_value<'a>(mut value: &'a Value, path: &str, lengths: &[usize]) -> O
         }
     }
     Some(value)
+}
+
+fn unknown_id_slots(
+    value: &Value,
+    masks: [&Value; 3],
+    path: &str,
+    known: &mut std::collections::BTreeSet<String>,
+) -> Option<usize> {
+    if masks.contains(&&Value::Bool(true)) {
+        return None;
+    }
+    if let Some(rows) = value.as_array() {
+        if path.is_empty() {
+            let mut unknown = 0;
+            for (i, item) in rows.iter().enumerate() {
+                if item.is_null() || masks.iter().any(|m| m[i] == true) {
+                    unknown += 1;
+                } else if let Some(id) = item.as_str().and_then(arm) {
+                    known.insert(id);
+                }
+            }
+            return Some(unknown);
+        }
+        return rows
+            .iter()
+            .enumerate()
+            .map(|(i, row)| unknown_id_slots(row, masks.map(|m| &m[i]), path, known))
+            .sum();
+    }
+    let (key, rest) = path.split_once('.').unwrap_or((path, ""));
+    if key.is_empty() {
+        return None;
+    }
+    unknown_id_slots(&value[key], masks.map(|m| &m[key]), rest, known)
 }
