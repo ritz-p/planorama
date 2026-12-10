@@ -86,9 +86,10 @@ pub(super) fn collect<'a>(
     nodes: &[TerraformEntity],
     references: &[AttributeReference],
     ids: &BTreeMap<(String, bool), Vec<usize>>,
-    values: impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
+    values_at: impl Fn(usize, bool) -> (&'a Value, [&'a Value; 3]),
     facts: &mut Facts,
 ) {
+    let values = |i: usize| values_at(i, nodes[i].action == Action::Delete);
     let mut resolver = Resolver { nodes, ids, facts };
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
@@ -105,7 +106,15 @@ pub(super) fn collect<'a>(
                                 nodes[p].resource_type == "azurerm_application_gateway"
                             })
                         });
-                    if let Some(p) = parent.filter(|p| super::gateway::has_pool(values(*p), pool)) {
+                    if let Some(p) = parent.filter(|p| {
+                        super::gateway::has_pool(
+                            values_at(
+                                *p,
+                                n.action == Action::Delete && nodes[*p].action != Action::Unchanged,
+                            ),
+                            pool,
+                        )
+                    }) {
                         resolver.facts.links.insert((p, i, EdgeKind::Connection));
                     }
                 }
@@ -225,7 +234,8 @@ pub(super) fn collect<'a>(
                     && nodes[*p].resource_type == "azurerm_lb"
                     && !attrs.is_empty()
                     && attrs.iter().all(|a| super::gateway::frontend_reference(a));
-                if !nested_frontend && !attrs.iter().eq([field]) {
+                let output_id = field == "id" && attrs.is_empty() && r.ids_only;
+                if !nested_frontend && !output_id && !attrs.iter().eq([field]) {
                     continue;
                 }
                 if path == "load_balancer_frontend_ip_configuration_ids" && !nested_frontend {
@@ -252,7 +262,7 @@ pub(super) fn collect<'a>(
                         }
                     }
                 }
-                if field == "id"
+                if matches!(field, "id" | "name")
                     && planned.is_string()
                     && text((target, target_masks), field).is_none()
                 {
