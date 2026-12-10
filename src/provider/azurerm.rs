@@ -400,18 +400,38 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
     }
 }
 
-pub(super) fn indexed_reference(resource: &str, path: &str) -> Option<&'static str> {
-    let mut parts = path.split('.');
+pub(super) fn repeated_paths(resource: &str) -> &'static [&'static str] {
     match resource {
-        "azurerm_network_interface" if parts.next()? == "ip_configuration" => {
-            parts.next()?.parse::<usize>().ok()?;
-            match (parts.next()?, parts.next()) {
-                ("subnet_id", None) => Some("ip_configuration.subnet_id"),
-                ("public_ip_address_id", None) => Some("ip_configuration.public_ip_address_id"),
-                _ => None,
+        "azurerm_network_interface" => &[
+            "ip_configuration.subnet_id",
+            "ip_configuration.public_ip_address_id",
+        ],
+        "azurerm_lb" | "azurerm_application_gateway" => &[
+            "frontend_ip_configuration.public_ip_address_id",
+            "frontend_ip_configuration.subnet_id",
+        ],
+        "azurerm_container_app" => &["registry.identity"],
+        _ => &[],
+    }
+}
+
+pub(super) fn indexed_reference(resource: &str, path: &str) -> Option<&'static str> {
+    repeated_paths(resource).iter().copied().find(|expected| {
+        let mut actual = path.split('.');
+        let mut fields = expected.split('.').peekable();
+        while let Some(field) = fields.next() {
+            if actual.next() != Some(field) {
+                return false;
+            }
+            if fields.peek().is_some()
+                && actual
+                    .next()
+                    .and_then(|index| index.parse::<usize>().ok())
+                    .is_none()
+            {
+                return false;
             }
         }
-
-        _ => None,
-    }
+        actual.next().is_none()
+    })
 }
