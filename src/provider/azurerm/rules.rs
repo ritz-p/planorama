@@ -91,6 +91,9 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        ("kubernetes_fleet_member", "kubernetes_fleet_id", "kubernetes_fleet_manager") => {
+            Some(EdgeKind::Containment)
+        }
         ("kubernetes_fleet_member", "kubernetes_cluster_id", "kubernetes_cluster") => {
             Some(EdgeKind::Connection)
         }
@@ -119,7 +122,11 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "app_service"
             | "function_app",
         ) => Some(EdgeKind::Containment),
-        ("app_service_slot", "app_service_name", "app_service")
+        (
+            "app_service_slot" | "app_service_custom_hostname_binding",
+            "app_service_name",
+            "app_service",
+        )
         | ("function_app_slot", "function_app_name", "function_app") => Some(EdgeKind::Containment),
         (_, "container_registry_name", "container_registry") => Some(EdgeKind::Containment),
         (_, "identity.identity_ids", "user_assigned_identity") => Some(EdgeKind::Connection),
@@ -134,6 +141,9 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        ("storage_table_entity", "storage_table_id", "storage_table") => {
+            Some(EdgeKind::Containment)
+        }
         (
             "storage_blob",
             "storage_container_id" | "storage_container_name",

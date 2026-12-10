@@ -129,6 +129,9 @@ pub(super) fn collect<'a>(
             let Some(planned) = reference_value(v, &r.attribute, &r.indexed_block_lengths) else {
                 continue;
             };
+            if known_null(Some(v), m[1], &r.attribute, !m[1].is_null()) {
+                continue;
+            }
             let plural = path.ends_with("_ids")
                 || matches!(path, "databases" | "scopes" | "action.action_groups");
             if plural {
@@ -354,4 +357,40 @@ fn unknown_id_slots(
         return None;
     }
     unknown_id_slots(&value[key], masks.map(|m| &m[key]), rest, known)
+}
+
+fn known_null(value: Option<&Value>, unknown: &Value, path: &str, complete_mask: bool) -> bool {
+    if unknown == true {
+        return false;
+    }
+    if path.is_empty() {
+        return value.map_or(complete_mask, Value::is_null);
+    }
+    let (key, rest) = path.split_once('.').unwrap_or((path, ""));
+    if let Ok(index) = key.parse::<usize>() {
+        return known_null(
+            value.and_then(|v| v.get(index)),
+            &unknown[index],
+            rest,
+            complete_mask,
+        );
+    }
+    if value.is_some_and(Value::is_array) || unknown.is_array() {
+        let rows = value.and_then(Value::as_array).map_or(0, Vec::len);
+        let masks = unknown.as_array().map_or(0, Vec::len);
+        return (0..rows.max(masks)).all(|idx| {
+            known_null(
+                value.and_then(|v| v.get(idx)),
+                &unknown[idx],
+                path,
+                complete_mask,
+            )
+        });
+    }
+    known_null(
+        value.and_then(|v| v.get(key)),
+        &unknown[key],
+        rest,
+        complete_mask,
+    )
 }
