@@ -11,6 +11,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
     let built_in = match descriptor.owner {
         "1902" => edge(resource, path, target),
         "1903" => compute(resource, path, target),
+        "1904" => apps(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -78,6 +79,43 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         ("shared_image_version", "image_name", "shared_image") => Some(EdgeKind::Containment),
         (_, "network_interface.ip_configuration.subnet_id", "subnet") => Some(EdgeKind::Connection),
         (_, "storage_data_disk.managed_disk_id", "managed_disk") => Some(EdgeKind::Connection),
+        _ => None,
+    }
+}
+
+fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (_, "kubernetes_cluster_id", "kubernetes_cluster") => Some(EdgeKind::Containment),
+        (_, "container_app_environment_id", "container_app_environment") => {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "linux_web_app"
+            | "windows_web_app"
+            | "linux_function_app"
+            | "windows_function_app"
+            | "app_service"
+            | "function_app",
+            "service_plan_id" | "app_service_plan_id",
+            "service_plan" | "app_service_plan",
+        ) => Some(EdgeKind::Containment),
+        (
+            _,
+            "app_service_id" | "function_app_id",
+            "windows_web_app"
+            | "linux_web_app"
+            | "windows_function_app"
+            | "linux_function_app"
+            | "app_service"
+            | "function_app",
+        ) => Some(EdgeKind::Containment),
+        (_, "container_registry_name", "container_registry") => Some(EdgeKind::Containment),
+        (_, "identity.identity_ids", "user_assigned_identity") => Some(EdgeKind::Connection),
+        (_, "default_node_pool.vnet_subnet_id" | "default_node_pool.pod_subnet_id", "subnet") => {
+            Some(EdgeKind::Connection)
+        }
+        (_, "registry.identity", "user_assigned_identity") => Some(EdgeKind::Connection),
+        (_, "storage_account_name", "storage_account") => Some(EdgeKind::Connection),
         _ => None,
     }
 }

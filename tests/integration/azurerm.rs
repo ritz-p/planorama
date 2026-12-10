@@ -401,3 +401,9 @@ fn compute_attachments_preserve_independent_scopes() {
     assert_domain_cards("1903");
     verify_domain_case(include_str!("../fixtures/azurerm/compute.json"));
 }
+
+#[test]
+fn application_hosts_pools_and_slots_follow_verified_parents() {
+    assert_domain_cards("1904");
+    verify_domain_case(include_str!("../fixtures/azurerm/apps.json"));
+}
