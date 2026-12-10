@@ -100,6 +100,9 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        ("app_service_slot_custom_hostname_binding", "app_service_slot_id", "app_service_slot") => {
+            Some(EdgeKind::Containment)
+        }
         ("kubernetes_fleet_member", "kubernetes_fleet_id", "kubernetes_fleet_manager") => {
             Some(EdgeKind::Containment)
         }
@@ -401,7 +404,12 @@ fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         ("dashboard_grafana_managed_private_endpoint", "grafana_id", "dashboard_grafana") => {
             Some(EdgeKind::Containment)
         }
-        ("monitor_smart_detector_alert_rule", "action_group.ids", "monitor_action_group") => {
+        (
+            "monitor_alert_prometheus_rule_group",
+            "rule.action.action_group_id",
+            "monitor_action_group",
+        )
+        | ("monitor_smart_detector_alert_rule", "action_group.ids", "monitor_action_group") => {
             Some(EdgeKind::Connection)
         }
         ("application_insights", "workspace_id", "log_analytics_workspace") => {
@@ -414,6 +422,9 @@ fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         }
         (
             "monitor_metric_alert"
+            | "monitor_alert_prometheus_rule_group"
+            | "monitor_alert_processing_rule_action_group"
+            | "monitor_alert_processing_rule_suppression"
             | "monitor_scheduled_query_rules_alert_v2"
             | "monitor_activity_log_alert",
             "scopes",
@@ -435,6 +446,16 @@ fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn governance(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (
+            "automation_connection_certificate",
+            "automation_certificate_name",
+            "automation_certificate",
+        )
+        | (
+            "automation_connection_classic_certificate",
+            "certificate_asset_name",
+            "automation_certificate",
+        ) => Some(EdgeKind::Connection),
         (_, "management_group_id", "management_group") | (_, "subscription_id", "subscription") => {
             Some(if resource.ends_with("_association") {
                 EdgeKind::Connection

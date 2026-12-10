@@ -15,28 +15,14 @@ enum OwnerScope {
     Arm(String),
 }
 
-fn register_name<S: Clone + Ord>(
-    map: &mut BTreeMap<(S, String, bool), Option<usize>>,
-    scope: S,
-    name: &str,
-    action: Action,
-    index: usize,
-) {
-    for before in [false, true] {
-        if action != Action::Unchanged && before != (action == Action::Delete) {
-            continue;
-        }
-        map.entry((scope.clone(), name.to_ascii_lowercase(), before))
-            .and_modify(|idx| *idx = None)
-            .or_insert(Some(index));
-    }
-}
-
 pub(super) fn collect<'a>(
     nodes: &[TerraformEntity],
-    values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
+    values_at: &impl Fn(usize, bool) -> (&'a Value, [&'a Value; 3]),
+    ids: &BTreeMap<(String, bool), Vec<usize>>,
     facts: &mut Facts,
 ) {
+    let values =
+        |idx: usize, before| values_at(idx, before && nodes[idx].action != Action::Unchanged);
     let mut owners = BTreeMap::new();
     for &(parent, child, kind) in &facts.links {
         if kind == EdgeKind::Containment
@@ -51,47 +37,65 @@ pub(super) fn collect<'a>(
                 .or_insert(Some(parent));
         }
     }
-    let owner_scope = |idx: usize, ty: &str, field: &str| {
-        let (v, m) = values(idx);
+    let owner_scope = |idx: usize, ty: &str, field: &str, before: bool| {
+        let (v, m) = values(idx, before);
         if !visible([m[0], &Value::Null, m[2]], field) {
             return None;
         }
-        if let Some(owner) = owners.get(&(idx, ty)) {
-            return owner.map(OwnerScope::Managed);
+        if field.ends_with("_id") && visible(m, field) {
+            if let Some(id) = v[field].as_str().and_then(arm) {
+                if let Some(candidates) = ids.get(&(id.clone(), before)) {
+                    return super::unique_matching(candidates, |p| nodes[p].resource_type == ty)
+                        .map(OwnerScope::Managed);
+                }
+                return Some(OwnerScope::Arm(id));
+            }
         }
-        if !field.ends_with("_id") || !visible(m, field) {
+        if before && nodes[idx].action == Action::Update {
             return None;
         }
-        v[field].as_str().and_then(arm).map(OwnerScope::Arm)
+        owners
+            .get(&(idx, ty))
+            .copied()
+            .flatten()
+            .map(OwnerScope::Managed)
     };
     let mut endpoints = BTreeMap::new();
     let mut datasets = BTreeMap::new();
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
-        let (v, m) = values(i);
-
-        if !visible(m, "name") {
-            continue;
-        }
-        let Some(name) = v["name"].as_str() else {
-            continue;
-        };
-        if n.resource_type.starts_with("azurerm_iothub_endpoint_") {
-            if let Some(id) = owner_scope(i, "azurerm_iothub", "iothub_id") {
-                register_name(&mut endpoints, id, name, n.action, i);
-            }
+        let (names, ty, field) = if n.resource_type.starts_with("azurerm_iothub_endpoint_") {
+            (&mut endpoints, "azurerm_iothub", "iothub_id")
         } else if n.resource_type.starts_with("azurerm_data_factory_dataset_")
             || n.resource_type == "azurerm_data_factory_custom_dataset"
         {
-            if let Some(scope) = owner_scope(i, "azurerm_data_factory", "data_factory_id") {
-                register_name(&mut datasets, scope, name, n.action, i);
+            (&mut datasets, "azurerm_data_factory", "data_factory_id")
+        } else {
+            continue;
+        };
+        for before in [false, true] {
+            if !matches!(n.action, Action::Unchanged | Action::Update)
+                && before != (n.action == Action::Delete)
+            {
+                continue;
+            }
+            let (v, m) = values(i, before);
+            let Some(name) = v["name"].as_str().filter(|_| visible(m, "name")) else {
+                continue;
+            };
+            if let Some(scope) = owner_scope(i, ty, field, before) {
+                names
+                    .entry((scope, name.to_ascii_lowercase(), before))
+                    .and_modify(|target| *target = None)
+                    .or_insert(Some(i));
             }
         }
     }
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
-        let (v, m) = values(i);
         let deleted = n.action == Action::Delete;
+        let (v, m) = values(i, deleted);
         if n.resource_type == "azurerm_data_factory_pipeline" && visible(m, "activities_json") {
-            let Some(factory) = owner_scope(i, "azurerm_data_factory", "data_factory_id") else {
+            let Some(factory) = owner_scope(i, "azurerm_data_factory", "data_factory_id", deleted)
+            else {
                 continue;
             };
             let Some(activities) = v["activities_json"]
@@ -148,7 +152,7 @@ pub(super) fn collect<'a>(
             }
         }
         if n.resource_type == "azurerm_iothub_route" && visible(m, "endpoint_names") {
-            let Some(parent) = owner_scope(i, "azurerm_iothub", "iothub_name") else {
+            let Some(parent) = owner_scope(i, "azurerm_iothub", "iothub_name", deleted) else {
                 continue;
             };
             for (j, name) in v["endpoint_names"]
