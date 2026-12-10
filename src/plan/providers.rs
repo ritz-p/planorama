@@ -95,8 +95,10 @@ pub(super) fn enrich(plan: &Value, nodes: &mut [TerraformEntity]) {
             if *verified_version && node.action == Action::Delete {
                 node.has_region_override = true;
             }
-            if node.provider.source() == Some(crate::provider::kubernetes::PROVIDER)
-                && (*ambiguous || node.provider != *provider)
+            if matches!(
+                node.provider.source(),
+                Some(crate::provider::kubernetes::PROVIDER | crate::provider::azurerm::PROVIDER)
+            ) && (*ambiguous || node.provider != *provider)
             {
                 continue;
             }

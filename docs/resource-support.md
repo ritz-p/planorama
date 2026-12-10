@@ -33,6 +33,13 @@ The [catalog](../src/provider/azurerm/resources.tsv) assigns each managed type t
 
 Terraform 1.17.3 produced the pinned [5.16.0 schema inventory](../tests/fixtures/azurerm/5.16.0-types.json) (1,115 managed types) and [4.81.0 inventory](../tests/fixtures/azurerm/4.81.0-types.json) (1,141). Version 5.16.0 was the stable release checked on 2026-12-11. The second pin covers the v4 line used by azemu. Each inventory includes 399 data source types in a separate list. The union contains 1,153 managed types.
 
+Azure management groups, subscriptions and resource groups are containers.
+Resource group location describes the group itself, including when members run
+elsewhere. Full ARM IDs resolve in one state and lifecycle phase. An explicit
+group-name reference requires the same provider configuration; a management
+group ID reference can cross provider aliases. Ambiguous ID matches leave
+the relationship unresolved.
+
 Run the offline inventory check with `node scripts/check-azurerm-schema.cjs`. To compare with the signed provider binaries, run the following from the repository root with Terraform 1.17.3:
 
 ```sh
