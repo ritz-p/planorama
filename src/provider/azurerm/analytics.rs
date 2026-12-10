@@ -33,7 +33,9 @@ pub(super) fn collect<'a>(
         }
         let (map, parent) = if n.resource_type.starts_with("azurerm_iothub_endpoint_") {
             (&mut endpoints, "iothub_id")
-        } else if n.resource_type.starts_with("azurerm_data_factory_dataset_") {
+        } else if n.resource_type.starts_with("azurerm_data_factory_dataset_")
+            || n.resource_type == "azurerm_data_factory_custom_dataset"
+        {
             (&mut datasets, "data_factory_id")
         } else {
             continue;

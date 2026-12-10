@@ -25,3 +25,14 @@ test('AzureRM rendering audit identifies the missing directed endpoint', () => {
   assert.throws(() => checkDrawing(svg,{address,links:[[address,'azurerm_virtual_network.remote','association']]}),
     /azurerm_virtual_network_peering.sample missing association.*azurerm_virtual_network.remote/);
 });
+
+test('AzureRM rendering audit rejects duplicate endpoint paths', () => {
+  const {checkDrawing} = require('../../scripts/azurerm-support.cjs');
+  const address = 'azurerm_virtual_network_peering.sample';
+  const target = 'azurerm_virtual_network.remote';
+  const id = name => 'resource-' + Buffer.from(name).toString('hex') + '-current';
+  const edge = '<path data-edge-kind="association" data-source="' + id(address) +
+    '" data-target="' + id(target) + '" data-directionality="directed"/>';
+  const svg = '<g data-terraform-address="' + address + '"><rect data-service-badge="true"/></g>' + edge + edge;
+  assert.throws(() => checkDrawing(svg, {address, links:[[address, target, 'association']]}), /duplicate association/);
+});
