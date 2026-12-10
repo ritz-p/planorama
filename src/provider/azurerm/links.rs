@@ -90,25 +90,22 @@ pub(super) fn collect<'a>(
             .iter()
             .filter(|r| r.target == i && r.complete && r.issues.is_empty())
         {
-            let indexed = super::nic_subnet_index(&r.attribute);
-            let path = if indexed.is_some() {
-                "ip_configuration.subnet_id"
-            } else {
-                r.attribute.as_str()
+            let indexed = super::indexed_reference(&n.resource_type, &r.attribute);
+            let path = indexed.unwrap_or(&r.attribute);
+            let repeated = match n.resource_type.as_str() {
+                "azurerm_network_interface" => matches!(
+                    path,
+                    "ip_configuration.subnet_id" | "ip_configuration.public_ip_address_id"
+                ),
+
+                _ => false,
             };
-            if n.resource_type == "azurerm_network_interface"
-                && path == "ip_configuration.subnet_id"
-                && indexed.is_none()
-            {
+            if repeated && indexed.is_none() {
                 continue;
             }
-            if let Some(index) = indexed {
-                if v["ip_configuration"].as_array().is_some_and(|rows| {
-                    index >= rows.len() || r.indexed_block_lengths != [rows.len()]
-                }) {
-                    continue;
-                }
-            }
+            let Some(planned) = reference_value(v, &r.attribute, &r.indexed_block_lengths) else {
+                continue;
+            };
             let plural = path.ends_with("_ids")
                 || matches!(path, "databases" | "scopes" | "action.action_groups");
             if (!plural && r.sources.len() != 1) || (r.sources.len() > 1 && !r.instances_explicit) {
@@ -116,7 +113,7 @@ pub(super) fn collect<'a>(
             }
             let field = if path.ends_with("_name") {
                 "name"
-            } else if path.ends_with("_id") {
+            } else if path.ends_with("_id") || path.ends_with("_ids") {
                 "id"
             } else {
                 continue;
@@ -154,12 +151,8 @@ pub(super) fn collect<'a>(
                         }
                     }
                 }
-                let value = if let Some(j) = indexed {
-                    v["ip_configuration"][j]["subnet_id"].as_str()
-                } else {
-                    v[path].as_str()
-                };
-                if value
+                if planned
+                    .as_str()
                     .zip(target[field].as_str())
                     .is_some_and(|(a, b)| !a.eq_ignore_ascii_case(b))
                 {
@@ -239,4 +232,20 @@ fn conflicting_groups(a: (&Value, [&Value; 3]), b: (&Value, [&Value; 3])) -> boo
             .or_else(|| group(values).map(|(_, name)| name))
     };
     name(a).zip(name(b)).is_some_and(|(a, b)| a != b)
+}
+
+fn reference_value<'a>(mut value: &'a Value, path: &str, lengths: &[usize]) -> Option<&'a Value> {
+    let mut lengths = lengths.iter();
+    for part in path.split('.') {
+        if let Ok(index) = part.parse::<usize>() {
+            let length = *lengths.next()?;
+            if index >= length || value.as_array().is_some_and(|rows| rows.len() != length) {
+                return None;
+            }
+            value = &value[index];
+        } else {
+            value = &value[part];
+        }
+    }
+    Some(value)
 }

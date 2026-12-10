@@ -390,9 +390,18 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
     }
 }
 
-pub(super) fn nic_subnet_index(path: &str) -> Option<usize> {
-    path.strip_prefix("ip_configuration.")?
-        .strip_suffix(".subnet_id")?
-        .parse()
-        .ok()
+pub(super) fn indexed_reference(resource: &str, path: &str) -> Option<&'static str> {
+    let mut parts = path.split('.');
+    match resource {
+        "azurerm_network_interface" if parts.next()? == "ip_configuration" => {
+            parts.next()?.parse::<usize>().ok()?;
+            match (parts.next()?, parts.next()) {
+                ("subnet_id", None) => Some("ip_configuration.subnet_id"),
+                ("public_ip_address_id", None) => Some("ip_configuration.public_ip_address_id"),
+                _ => None,
+            }
+        }
+
+        _ => None,
+    }
 }
