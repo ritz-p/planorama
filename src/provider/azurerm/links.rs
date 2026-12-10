@@ -31,7 +31,7 @@ impl Resolver<'_> {
                     || self.nodes[parent].resource_type != "azurerm_resource_group"
             });
         }
-        let (from, to) = if kind == EdgeKind::Association {
+        let (from, to) = if matches!(kind, EdgeKind::Association | EdgeKind::EventTarget) {
             (i, p)
         } else {
             (p, i)
@@ -43,7 +43,7 @@ impl Resolver<'_> {
             return;
         }
         match v {
-            Value::String(s) if path.ends_with("_id") || path.ends_with("_ids") => {
+            Value::String(s) if s.starts_with('/') => {
                 if let Some(p) = arm(s)
                     .and_then(|id| self.ids.get(&(id, self.nodes[i].action == Action::Delete)))
                     .copied()
@@ -83,6 +83,54 @@ pub(super) fn collect<'a>(
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
         resolver.walk(i, "", v, m);
+        if matches!(
+            n.resource_type.as_str(),
+            "azurerm_servicebus_subscription" | "azurerm_servicebus_queue"
+        ) {
+            for key in ["forward_to", "forward_dead_lettered_messages_to"] {
+                if m.iter()
+                    .any(|x| x == &&Value::Bool(true) || x[key] == true || x["id"] == true)
+                {
+                    continue;
+                }
+                let Some(name) = v[key]
+                    .as_str()
+                    .filter(|s| !s.is_empty() && !s.contains(['/', '?', '#']))
+                else {
+                    continue;
+                };
+                let Some(id) = v["id"].as_str().and_then(super::arm) else {
+                    continue;
+                };
+                let Some((namespace, _)) = id
+                    .split_once("/topics/")
+                    .or_else(|| id.split_once("/queues/"))
+                else {
+                    continue;
+                };
+                let mut candidates = ["queues", "topics"].into_iter().filter_map(|kind| {
+                    ids.get(&(
+                        format!("{namespace}/{kind}/{}", name.to_ascii_lowercase()),
+                        n.action == Action::Delete,
+                    ))
+                });
+                if let Some(Some(target)) =
+                    candidates.next().filter(|_| candidates.next().is_none())
+                {
+                    if i != *target
+                        && matches!(
+                            nodes[*target].resource_type.as_str(),
+                            "azurerm_servicebus_queue" | "azurerm_servicebus_topic"
+                        )
+                    {
+                        resolver
+                            .facts
+                            .links
+                            .insert((i, *target, EdgeKind::EventTarget));
+                    }
+                }
+            }
+        }
         if n.resource_type == "azurerm_application_gateway" {
             super::gateway::routes(i, v, m, resolver.facts);
         }
@@ -101,7 +149,10 @@ pub(super) fn collect<'a>(
             }
             let field = if r.attribute.ends_with("_name") {
                 "name"
-            } else if r.attribute.ends_with("_id") || r.attribute.ends_with("_ids") {
+            } else if r.attribute.ends_with("_id")
+                || r.attribute.ends_with("_ids")
+                || matches!(r.attribute.as_str(), "scope" | "scopes" | "databases")
+            {
                 "id"
             } else {
                 continue;

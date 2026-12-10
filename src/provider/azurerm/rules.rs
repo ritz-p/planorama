@@ -14,6 +14,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1904" => apps(resource, path, target),
         "1905" => storage(resource, path, target),
         "1906" => databases(resource, path, target),
+        "1907" => messaging(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -176,6 +177,30 @@ fn databases(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         }
         (_, "partner_server.id", "mssql_server") => Some(EdgeKind::Connection),
         ("mssql_failover_group", "databases", "mssql_database") => Some(EdgeKind::Connection),
+        _ => None,
+    }
+}
+
+fn messaging(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (_, "namespace_id", "servicebus_namespace" | "eventhub_namespace") => {
+            Some(EdgeKind::Containment)
+        }
+        ("servicebus_subscription", "topic_id", "servicebus_topic") => Some(EdgeKind::Containment),
+        ("eventhub_consumer_group", "eventhub_name", "eventhub") => Some(EdgeKind::Containment),
+        (_, "api_management_name", "api_management") => Some(EdgeKind::Containment),
+        ("api_management_api_operation", "api_name", "api_management_api") => {
+            Some(EdgeKind::Containment)
+        }
+        ("eventgrid_event_subscription", "scope", _) => Some(EdgeKind::EventSource),
+        (
+            "eventgrid_event_subscription" | "eventgrid_system_topic_event_subscription",
+            "eventhub_id"
+            | "service_bus_queue_id"
+            | "service_bus_topic_id"
+            | "azure_function_endpoint.function_id",
+            _,
+        ) => Some(EdgeKind::EventTarget),
         _ => None,
     }
 }
