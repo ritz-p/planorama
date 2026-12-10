@@ -102,6 +102,7 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "windows_web_app"
             | "linux_function_app"
             | "windows_function_app"
+            | "function_app_flex_consumption"
             | "app_service"
             | "function_app",
             "service_plan_id" | "app_service_plan_id",
@@ -117,6 +118,8 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "app_service"
             | "function_app",
         ) => Some(EdgeKind::Containment),
+        ("app_service_slot", "app_service_name", "app_service")
+        | ("function_app_slot", "function_app_name", "function_app") => Some(EdgeKind::Containment),
         (_, "container_registry_name", "container_registry") => Some(EdgeKind::Containment),
         (_, "identity.identity_ids", "user_assigned_identity") => Some(EdgeKind::Connection),
         (_, "default_node_pool.vnet_subnet_id" | "default_node_pool.pod_subnet_id", "subnet") => {
