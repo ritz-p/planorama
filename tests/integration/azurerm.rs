@@ -332,3 +332,72 @@ fn gateway_routes_stay_local_and_private_endpoints_use_resource_ids() {
     }
     assert_domain_cards("1902");
 }
+
+fn verify_domain_case(fixture: &str) {
+    let case: Value = serde_json::from_str(fixture).unwrap();
+    let changes: Vec<_> = case["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| resource(r["address"].as_str().unwrap(), r["values"].clone()))
+        .collect();
+    let input = json!({"format_version":"1.2","resource_changes":changes});
+    let diagram: Value = serde_json::from_str(&render(&input, "json")).unwrap();
+    let address = |id: &Value| {
+        diagram["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["identity"] == *id)
+            .unwrap()["address"]
+            .as_str()
+            .unwrap()
+    };
+    let relationships: std::collections::BTreeSet<_> = diagram["relationships"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["kind"] != "dependency")
+        .map(|r| {
+            (
+                address(&r["from"]),
+                address(&r["to"]),
+                r["kind"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    let expected: std::collections::BTreeSet<_> = case["relationships"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            (
+                r[0].as_str().unwrap(),
+                r[1].as_str().unwrap(),
+                r[2].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(relationships, expected);
+    for format in ["svg", "html"] {
+        let out = render(&input, format);
+        for row in &changes {
+            assert!(out.contains(&format!(
+                "data-terraform-address=\"{}\"",
+                row["address"].as_str().unwrap()
+            )));
+        }
+        for &(_, _, kind) in &expected {
+            assert!(out.contains(&format!("data-edge-kind=\"{kind}\"")));
+        }
+        for value in case["private"].as_array().into_iter().flatten() {
+            assert!(!out.contains(value.as_str().unwrap()));
+        }
+    }
+}
+
+#[test]
+fn compute_attachments_preserve_independent_scopes() {
+    assert_domain_cards("1903");
+    verify_domain_case(include_str!("../fixtures/azurerm/compute.json"));
+}

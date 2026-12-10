@@ -10,6 +10,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
     let target = target.strip_prefix("azurerm_")?;
     let built_in = match descriptor.owner {
         "1902" => edge(resource, path, target),
+        "1903" => compute(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -52,6 +53,31 @@ fn edge(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         | ("application_gateway" | "lb", "frontend_ip_configuration.subnet_id", "subnet") => {
             Some(EdgeKind::Connection)
         }
+        _ => None,
+    }
+}
+
+fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (
+            "virtual_machine_extension",
+            "virtual_machine_id",
+            "virtual_machine" | "linux_virtual_machine" | "windows_virtual_machine",
+        ) => Some(EdgeKind::Containment),
+        (
+            "virtual_machine_scale_set_extension",
+            "virtual_machine_scale_set_id",
+            "virtual_machine_scale_set"
+            | "linux_virtual_machine_scale_set"
+            | "windows_virtual_machine_scale_set",
+        ) => Some(EdgeKind::Containment),
+        (_, "virtual_machine_scale_set_id", "orchestrated_virtual_machine_scale_set") => {
+            Some(EdgeKind::Containment)
+        }
+        (_, "gallery_name", "shared_image_gallery") => Some(EdgeKind::Containment),
+        ("shared_image_version", "image_name", "shared_image") => Some(EdgeKind::Containment),
+        (_, "network_interface.ip_configuration.subnet_id", "subnet") => Some(EdgeKind::Connection),
+        (_, "storage_data_disk.managed_disk_id", "managed_disk") => Some(EdgeKind::Connection),
         _ => None,
     }
 }
