@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 struct Resolver<'a> {
     nodes: &'a [TerraformEntity],
-    ids: &'a BTreeMap<(String, bool), Option<usize>>,
+    ids: &'a BTreeMap<(String, bool), Vec<usize>>,
     facts: &'a mut Facts,
 }
 
@@ -46,8 +46,16 @@ impl Resolver<'_> {
             Value::String(s) if s.starts_with('/') => {
                 if let Some(p) = arm(s)
                     .and_then(|id| self.ids.get(&(id, self.nodes[i].action == Action::Delete)))
-                    .copied()
-                    .flatten()
+                    .and_then(|candidates| {
+                        super::unique_matching(candidates, |p| {
+                            rules::relation(
+                                &self.nodes[i].resource_type,
+                                path,
+                                &self.nodes[p].resource_type,
+                            )
+                            .is_some()
+                        })
+                    })
                 {
                     if path != "load_balancer_frontend_ip_configuration_ids" {
                         self.connect(i, path, p);
@@ -77,7 +85,7 @@ impl Resolver<'_> {
 pub(super) fn collect<'a>(
     nodes: &[TerraformEntity],
     references: &[AttributeReference],
-    ids: &BTreeMap<(String, bool), Option<usize>>,
+    ids: &BTreeMap<(String, bool), Vec<usize>>,
     values: impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
     facts: &mut Facts,
 ) {
@@ -85,6 +93,24 @@ pub(super) fn collect<'a>(
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
         resolver.walk(i, "", v, m);
+        if n.resource_type
+            == "azurerm_network_interface_application_gateway_backend_address_pool_association"
+        {
+            if let Some(id) = text((v, m), "backend_address_pool_id").and_then(arm) {
+                if let Some((gateway, pool)) = id.rsplit_once("/backendaddresspools/") {
+                    let parent = ids
+                        .get(&(gateway.to_owned(), n.action == Action::Delete))
+                        .and_then(|c| {
+                            super::unique_matching(c, |p| {
+                                nodes[p].resource_type == "azurerm_application_gateway"
+                            })
+                        });
+                    if let Some(p) = parent.filter(|p| super::gateway::has_pool(values(*p), pool)) {
+                        resolver.facts.links.insert((p, i, EdgeKind::Connection));
+                    }
+                }
+            }
+        }
         if n.resource_type == "azurerm_private_link_service" {
             let key = "load_balancer_frontend_ip_configuration_ids";
             if !m
@@ -101,11 +127,14 @@ pub(super) fn collect<'a>(
                     let Some((lb, name)) = id.rsplit_once("/frontendipconfigurations/") else {
                         continue;
                     };
-                    if let Some(Some(p)) = ids.get(&(lb.to_owned(), n.action == Action::Delete)) {
-                        if nodes[*p].resource_type == "azurerm_lb"
-                            && super::gateway::has_frontend(values(*p), name)
-                        {
-                            resolver.connect(i, key, *p);
+                    if let Some(p) = ids
+                        .get(&(lb.to_owned(), n.action == Action::Delete))
+                        .and_then(|c| {
+                            super::unique_matching(c, |p| nodes[p].resource_type == "azurerm_lb")
+                        })
+                    {
+                        if super::gateway::has_frontend(values(p), name) {
+                            resolver.connect(i, key, p);
                         }
                     }
                 }
@@ -134,20 +163,23 @@ pub(super) fn collect<'a>(
                         format!("{namespace}/{kind}/{}", name.to_ascii_lowercase()),
                         n.action == Action::Delete,
                     ))
+                    .map(|c| {
+                        super::unique_matching(c, |p| {
+                            matches!(
+                                nodes[p].resource_type.as_str(),
+                                "azurerm_servicebus_queue" | "azurerm_servicebus_topic"
+                            )
+                        })
+                    })
                 });
                 if let Some(Some(target)) =
                     candidates.next().filter(|_| candidates.next().is_none())
                 {
-                    if i != *target
-                        && matches!(
-                            nodes[*target].resource_type.as_str(),
-                            "azurerm_servicebus_queue" | "azurerm_servicebus_topic"
-                        )
-                    {
+                    if i != target {
                         resolver
                             .facts
                             .links
-                            .insert((i, *target, EdgeKind::EventTarget));
+                            .insert((i, target, EdgeKind::EventTarget));
                     }
                 }
             }
@@ -217,6 +249,28 @@ pub(super) fn collect<'a>(
                 let Some(attrs) = r.source_attributes_by_instance.get(p) else {
                     continue;
                 };
+                if n.resource_type
+                    == "azurerm_network_interface_application_gateway_backend_address_pool_association"
+                    && path == "backend_address_pool_id"
+                    && nodes[*p].resource_type == "azurerm_application_gateway"
+                {
+                    let (_, masks) = values(*p);
+                    if planned.is_null()
+                        && nodes[*p].mode == EntityMode::Managed
+                        && nodes[*p].provider.source() == Some(PROVIDER)
+                        && [masks[0], masks[2]].iter().all(|mask| {
+                            mask != &&Value::Bool(true) && mask["backend_address_pool"] != true
+                        })
+                        && !attrs.is_empty()
+                        && attrs.iter().all(|a| pool_reference(a))
+                        && [m[0], m[2]]
+                            .iter()
+                            .all(|mask| mask != &&Value::Bool(true) && mask[path] != true)
+                    {
+                        resolver.facts.links.insert((*p, i, EdgeKind::Connection));
+                    }
+                    continue;
+                }
                 let nested_frontend = path == "load_balancer_frontend_ip_configuration_ids"
                     && n.resource_type == "azurerm_private_link_service"
                     && nodes[*p].resource_type == "azurerm_lb"
@@ -262,6 +316,12 @@ pub(super) fn collect<'a>(
                             continue;
                         }
                     }
+                }
+                if field == "id"
+                    && planned.is_string()
+                    && text((target, target_masks), field).is_none()
+                {
+                    continue;
                 }
                 if planned
                     .as_str()
@@ -346,6 +406,18 @@ fn text<'a>((v, m): (&'a Value, [&Value; 3]), key: &str) -> Option<&'a str> {
     v[key].as_str()
 }
 
+fn pool_reference(attr: &str) -> bool {
+    if attr == "backend_address_pool" {
+        return true;
+    }
+    attr.strip_prefix("backend_address_pool[")
+        .and_then(|s| s.strip_suffix("].id"))
+        .or_else(|| {
+            attr.strip_prefix("backend_address_pool.")
+                .and_then(|s| s.strip_suffix(".id"))
+        })
+        .is_some_and(|index| index.parse::<usize>().is_ok())
+}
 fn conflicting_groups(a: (&Value, [&Value; 3]), b: (&Value, [&Value; 3])) -> bool {
     let group = |values| {
         text(values, "id").and_then(arm).and_then(|id| {
@@ -478,6 +550,17 @@ fn scoped_name_matches<'a>(
     let parent = &nodes[parent_index];
     let (left_name, right_name, owner_type, collection, direct) =
         match (path, parent.resource_type.as_str()) {
+            ("storage_container_name", "azurerm_storage_container")
+                if child.resource_type == "azurerm_storage_blob" =>
+            {
+                (
+                    "storage_account_name",
+                    "storage_account_name",
+                    "azurerm_storage_account",
+                    "/providers/microsoft.storage/storageaccounts/",
+                    true,
+                )
+            }
             ("database_name", t)
                 if child.resource_type.starts_with("azurerm_cosmosdb_")
                     && t.starts_with("azurerm_cosmosdb_") =>
@@ -522,7 +605,7 @@ fn scoped_name_matches<'a>(
         }
     }
     let scope_id = |values| {
-        ["id", "namespace_id", "eventhub_id"]
+        ["id", "namespace_id", "eventhub_id", "storage_account_id"]
             .iter()
             .find_map(|key| {
                 let id = text(values, key).and_then(arm)?;
@@ -554,13 +637,15 @@ fn scoped_name_matches<'a>(
             .find(|r| {
                 r.target == idx
                     && (r.attribute == field
+                        || (owner_type == "azurerm_storage_account"
+                            && r.attribute == "storage_account_id")
                         || (owner_type == "azurerm_eventhub_namespace"
                             && r.attribute == "namespace_id"))
                     && r.complete
                     && r.issues.is_empty()
                     && r.source_attributes
                         .iter()
-                        .eq([if r.attribute == "namespace_id" {
+                        .eq([if r.attribute.ends_with("_id") {
                             "id"
                         } else {
                             "name"
