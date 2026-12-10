@@ -18,6 +18,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1908" => analytics(resource, path, target),
         "1909" => security(resource, path, target),
         "1910" => monitoring(resource, path, target),
+        "1911" => governance(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -275,6 +276,30 @@ fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             "destinations.log_analytics.workspace_resource_id",
             "log_analytics_workspace",
         ) => Some(EdgeKind::Connection),
+        _ => None,
+    }
+}
+
+fn governance(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        ("resource_group_policy_assignment", "resource_group_id", "resource_group") => {
+            Some(EdgeKind::Containment)
+        }
+        (_, "automation_account_name", "automation_account") => Some(EdgeKind::Containment),
+        ("automation_job_schedule", "runbook_name", "automation_runbook") => {
+            Some(EdgeKind::Connection)
+        }
+        ("automation_job_schedule", "schedule_name", "automation_schedule") => {
+            Some(EdgeKind::Connection)
+        }
+        (_, "scope", _) => Some(EdgeKind::Connection),
+        (
+            "policy_set_definition",
+            "policy_definition_reference.policy_definition_id",
+            "policy_definition",
+        ) => Some(EdgeKind::Connection),
+        (_, "dev_center_id", "dev_center") => Some(EdgeKind::Containment),
+        (_, "lab_name", "dev_test_lab") => Some(EdgeKind::Containment),
         _ => None,
     }
 }

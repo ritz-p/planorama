@@ -444,3 +444,9 @@ fn monitoring_distinguishes_sources_destinations_and_alert_actions() {
     assert_domain_cards("1910");
     verify_domain_case(include_str!("../fixtures/azurerm/monitoring.json"));
 }
+
+#[test]
+fn governance_targets_scopes_without_expanding_template_contents() {
+    assert_domain_cards("1911");
+    verify_domain_case(include_str!("../fixtures/azurerm/governance.json"));
+}
