@@ -432,3 +432,9 @@ fn analytics_preserves_factory_boundaries_and_shared_storage() {
     assert_domain_cards("1908");
     verify_domain_case(include_str!("../fixtures/azurerm/analytics.json"));
 }
+
+#[test]
+fn rbac_preserves_principal_role_scope_and_secret_boundaries() {
+    assert_domain_cards("1909");
+    verify_domain_case(include_str!("../fixtures/azurerm/security.json"));
+}

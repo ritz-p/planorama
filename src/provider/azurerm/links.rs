@@ -80,9 +80,41 @@ pub(super) fn collect<'a>(
     facts: &mut Facts,
 ) {
     let mut resolver = Resolver { nodes, ids, facts };
+    let mut principals = BTreeMap::new();
+    for (i, n) in nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| n.resource_type == "azurerm_user_assigned_identity" && role(n).is_some())
+    {
+        let (v, m) = values(i);
+        if let Some(id) = known_principal(v, m, "principal_id") {
+            principals
+                .entry((id, n.action == Action::Delete))
+                .and_modify(|p| *p = None)
+                .or_insert(Some(i));
+        }
+    }
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
         resolver.walk(i, "", v, m);
+        if matches!(
+            n.resource_type.as_str(),
+            "azurerm_role_assignment"
+                | "azurerm_pim_active_role_assignment"
+                | "azurerm_pim_eligible_role_assignment"
+                | "azurerm_key_vault_access_policy"
+        ) {
+            let key = if n.resource_type == "azurerm_key_vault_access_policy" {
+                "object_id"
+            } else {
+                "principal_id"
+            };
+            if let Some(Some(p)) = known_principal(v, m, key)
+                .and_then(|id| principals.get(&(id, n.action == Action::Delete)))
+            {
+                resolver.connect(i, key, *p);
+            }
+        }
         if matches!(
             n.resource_type.as_str(),
             "azurerm_servicebus_subscription" | "azurerm_servicebus_queue"
@@ -239,4 +271,16 @@ pub(super) fn collect<'a>(
         }
     }
     super::analytics::collect(nodes, &values, resolver.facts);
+}
+
+fn known_principal(v: &Value, masks: [&Value; 3], key: &str) -> Option<String> {
+    if masks
+        .iter()
+        .any(|mask| mask == &&Value::Bool(true) || mask[key] == true)
+    {
+        return None;
+    }
+    let id = v[key].as_str()?;
+    super::subscription(id)?;
+    Some(id.to_ascii_lowercase())
 }

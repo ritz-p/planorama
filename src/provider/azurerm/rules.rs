@@ -16,6 +16,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1906" => databases(resource, path, target),
         "1907" => messaging(resource, path, target),
         "1908" => analytics(resource, path, target),
+        "1909" => security(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -223,6 +224,25 @@ fn analytics(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         (_, "data_factory_name", "data_factory") => Some(EdgeKind::Containment),
         (_, "iothub_id", "iothub") => Some(EdgeKind::Containment),
         (_, "linked_service_id", _) => Some(EdgeKind::Connection),
+        _ => None,
+    }
+}
+
+fn security(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (_, "key_vault_id", "key_vault") => Some(EdgeKind::Containment),
+        ("key_vault_access_policy", "object_id", "user_assigned_identity") => {
+            Some(EdgeKind::Connection)
+        }
+        (
+            "role_assignment" | "pim_active_role_assignment" | "pim_eligible_role_assignment",
+            "scope",
+            _,
+        ) => Some(EdgeKind::Connection),
+        (_, "principal_id", "user_assigned_identity") => Some(EdgeKind::Connection),
+        ("federated_identity_credential", "parent_id", "user_assigned_identity") => {
+            Some(EdgeKind::Containment)
+        }
         _ => None,
     }
 }
