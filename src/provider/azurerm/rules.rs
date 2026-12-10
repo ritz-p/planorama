@@ -127,7 +127,14 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             "app_service",
         )
         | ("function_app_slot", "function_app_name", "function_app") => Some(EdgeKind::Containment),
-        (_, "container_registry_name", "container_registry") => Some(EdgeKind::Containment),
+        (
+            "container_registry_task"
+            | "container_registry_cache_rule"
+            | "container_registry_credential_set",
+            "container_registry_id",
+            "container_registry",
+        )
+        | (_, "container_registry_name", "container_registry") => Some(EdgeKind::Containment),
         (_, "identity.identity_ids", "user_assigned_identity") => Some(EdgeKind::Connection),
         (_, "default_node_pool.vnet_subnet_id" | "default_node_pool.pod_subnet_id", "subnet") => {
             Some(EdgeKind::Connection)
