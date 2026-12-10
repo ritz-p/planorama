@@ -103,6 +103,7 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "windows_web_app"
             | "linux_function_app"
             | "windows_function_app"
+            | "function_app_flex_consumption"
             | "app_service"
             | "function_app",
             "service_plan_id" | "app_service_plan_id",
@@ -118,6 +119,8 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "app_service"
             | "function_app",
         ) => Some(EdgeKind::Containment),
+        ("app_service_slot", "app_service_name", "app_service")
+        | ("function_app_slot", "function_app_name", "function_app") => Some(EdgeKind::Containment),
         (_, "container_registry_name", "container_registry") => Some(EdgeKind::Containment),
         (_, "identity.identity_ids", "user_assigned_identity") => Some(EdgeKind::Connection),
         (_, "default_node_pool.vnet_subnet_id" | "default_node_pool.pod_subnet_id", "subnet") => {
@@ -157,6 +160,11 @@ fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             Some(EdgeKind::Containment)
         }
         (_, "recovery_vault_name", "recovery_services_vault") => Some(EdgeKind::Containment),
+        (
+            "storage_sync_cloud_endpoint" | "storage_sync_server_endpoint",
+            "storage_sync_group_id",
+            "storage_sync_group",
+        ) => Some(EdgeKind::Containment),
         (_, "storage_sync_id", "storage_sync") => Some(EdgeKind::Containment),
         ("netapp_pool", "account_name", "netapp_account") => Some(EdgeKind::Containment),
         ("netapp_volume", "pool_name", "netapp_pool") => Some(EdgeKind::Containment),
