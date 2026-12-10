@@ -174,6 +174,11 @@ pub(crate) fn collect(
             ids.entry((id.clone(), n.action == Action::Delete))
                 .and_modify(|v| *v = None)
                 .or_insert(Some(i));
+            if n.action == Action::Unchanged {
+                ids.entry((id.clone(), true))
+                    .and_modify(|p| *p = None)
+                    .or_insert(Some(i));
+            }
             own.insert(i, id);
         }
     }
@@ -187,8 +192,11 @@ pub(crate) fn collect(
                     parent.filter(|p| role(&nodes[*p]) == Some(ResourceRole::Container))
                 {
                     facts.links.insert((parent, *i, EdgeKind::Containment));
+                    break;
                 }
-                break;
+                if parent.is_none() {
+                    break;
+                }
             }
         }
     }
@@ -257,7 +265,7 @@ pub(crate) fn collect(
             EdgeKind::Containment
         };
         if kind == EdgeKind::Containment
-            && (own.contains_key(&r.target)
+            && ((own.contains_key(&r.target) && r.attribute != "parent_management_group_id")
                 || facts
                     .links
                     .iter()
