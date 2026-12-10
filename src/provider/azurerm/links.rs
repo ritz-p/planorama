@@ -170,6 +170,9 @@ pub(super) fn collect<'a>(
             let Some(planned) = reference_value(v, &r.attribute, &r.indexed_block_lengths) else {
                 continue;
             };
+            if known_null(Some(v), m[1], &r.attribute, !m[1].is_null()) {
+                continue;
+            }
             let plural = path.ends_with("_ids")
                 || matches!(path, "databases" | "scopes" | "action.action_groups");
             if plural {
@@ -238,17 +241,7 @@ pub(super) fn collect<'a>(
                 {
                     continue;
                 }
-                if n.resource_type == "azurerm_eventhub_consumer_group"
-                    && path == "eventhub_name"
-                    && !same_eventhub_namespace(
-                        (v, m),
-                        (target, target_masks),
-                        i,
-                        *p,
-                        nodes,
-                        references,
-                    )
-                {
+                if !scoped_name_matches(path, i, *p, nodes, &values, references) {
                     continue;
                 }
                 if field == "name"
@@ -483,38 +476,132 @@ fn unknown_id_slots(
     unknown_id_slots(&value[key], masks.map(|m| &m[key]), rest, known)
 }
 
-fn same_eventhub_namespace(
-    a: (&Value, [&Value; 3]),
-    b: (&Value, [&Value; 3]),
-    child: usize,
-    hub: usize,
+fn known_null(value: Option<&Value>, unknown: &Value, path: &str, complete_mask: bool) -> bool {
+    if unknown == true {
+        return false;
+    }
+    if path.is_empty() {
+        return value.map_or(complete_mask, Value::is_null);
+    }
+    let (key, rest) = path.split_once('.').unwrap_or((path, ""));
+    if let Ok(index) = key.parse::<usize>() {
+        return known_null(
+            value.and_then(|v| v.get(index)),
+            &unknown[index],
+            rest,
+            complete_mask,
+        );
+    }
+    if value.is_some_and(Value::is_array) || unknown.is_array() {
+        let rows = value.and_then(Value::as_array).map_or(0, Vec::len);
+        let masks = unknown.as_array().map_or(0, Vec::len);
+        return (0..rows.max(masks)).all(|idx| {
+            known_null(
+                value.and_then(|v| v.get(idx)),
+                &unknown[idx],
+                path,
+                complete_mask,
+            )
+        });
+    }
+    known_null(
+        value.and_then(|v| v.get(key)),
+        &unknown[key],
+        rest,
+        complete_mask,
+    )
+}
+
+fn scoped_name_matches<'a>(
+    path: &str,
+    child_index: usize,
+    parent_index: usize,
     nodes: &[TerraformEntity],
+    values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
     references: &[AttributeReference],
 ) -> bool {
-    let namespace = |values| {
-        owner_arm(
-            values,
-            &["namespace_id", "eventhub_id", "id"],
-            "/providers/microsoft.eventhub/namespaces/",
-        )
-    };
-    if let (Some(a), Some(b)) = (namespace(a), namespace(b)) {
-        return a == b;
+    let child = &nodes[child_index];
+    let parent = &nodes[parent_index];
+    let (left_name, right_name, owner_type, collection, direct) =
+        match (path, parent.resource_type.as_str()) {
+            ("database_name", t)
+                if child.resource_type.starts_with("azurerm_cosmosdb_")
+                    && t.starts_with("azurerm_cosmosdb_") =>
+            {
+                (
+                    "account_name",
+                    "account_name",
+                    "azurerm_cosmosdb_account",
+                    "/providers/microsoft.documentdb/databaseaccounts/",
+                    true,
+                )
+            }
+            ("api_name", "azurerm_api_management_api") => (
+                "api_management_name",
+                "api_management_name",
+                "azurerm_api_management",
+                "/providers/microsoft.apimanagement/service/",
+                true,
+            ),
+            ("eventhub_name", "azurerm_eventhub")
+                if child.resource_type == "azurerm_eventhub_consumer_group" =>
+            {
+                (
+                    "namespace_name",
+                    "namespace_name",
+                    "azurerm_eventhub_namespace",
+                    "/providers/microsoft.eventhub/namespaces/",
+                    true,
+                )
+            }
+            _ => return true,
+        };
+    let (a, am) = values(child_index);
+    let (b, bm) = values(parent_index);
+    let child_id = text((a, am), "id").and_then(arm);
+    let parent_id = text((b, bm), "id").and_then(arm);
+    if direct {
+        if let (Some(c), Some(p)) = (&child_id, &parent_id) {
+            if !c.strip_prefix(p).is_some_and(|s| s.starts_with('/')) {
+                return false;
+            }
+        }
     }
-    let name = |values| {
-        text(values, "namespace_name")
+    let scope_id = |values| {
+        ["id", "namespace_id", "eventhub_id"]
+            .iter()
+            .find_map(|key| {
+                let id = text(values, key).and_then(arm)?;
+                let (root, rest) = id.split_once(collection)?;
+                Some(format!("{root}{collection}{}", rest.split('/').next()?))
+            })
+    };
+    let left = scope_id((a, am));
+    let right = scope_id((b, bm));
+    if let (Some(a), Some(b)) = (&left, &right) {
+        if a != b {
+            return false;
+        }
+    }
+    let name = |values, field, scope: Option<String>| {
+        text(values, field)
             .map(str::to_ascii_lowercase)
-            .or_else(|| namespace(values)?.rsplit('/').next().map(str::to_owned))
+            .or_else(|| scope?.rsplit('/').next().map(str::to_owned))
     };
-    if let (Some(a), Some(b)) = (name(a), name(b)) {
+    if let (Some(a), Some(b)) = (
+        name((a, am), left_name, left),
+        name((b, bm), right_name, right),
+    ) {
         return a == b;
     }
-    let owner = |idx| {
+    let owner = |idx, field| {
         references
             .iter()
             .find(|r| {
                 r.target == idx
-                    && matches!(r.attribute.as_str(), "namespace_name" | "namespace_id")
+                    && (r.attribute == field
+                        || (owner_type == "azurerm_eventhub_namespace"
+                            && r.attribute == "namespace_id"))
                     && r.complete
                     && r.issues.is_empty()
                     && r.source_attributes
@@ -526,15 +613,16 @@ fn same_eventhub_namespace(
                         }])
             })
             .and_then(|r| match r.sources.as_slice() {
-                [source]
-                    if nodes[*source].resource_type == "azurerm_eventhub_namespace"
-                        && nodes[*source].provider.source() == Some(PROVIDER)
-                        && nodes[*source].mode == EntityMode::Managed =>
+                [p] if nodes[*p].resource_type == owner_type
+                    && nodes[*p].mode == EntityMode::Managed
+                    && nodes[*p].provider.source() == Some(PROVIDER) =>
                 {
-                    Some(*source)
+                    Some(*p)
                 }
                 _ => None,
             })
     };
-    owner(child).zip(owner(hub)).is_some_and(|(a, b)| a == b)
+    owner(child_index, left_name)
+        .zip(owner(parent_index, right_name))
+        .is_some_and(|(a, b)| a == b)
 }
