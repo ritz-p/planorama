@@ -413,3 +413,9 @@ fn storage_ownership_keeps_shared_names_and_protection_targets_separate() {
     assert_domain_cards("1905");
     verify_domain_case(include_str!("../fixtures/azurerm/storage.json"));
 }
+
+#[test]
+fn databases_keep_server_scope_and_cosmos_api_identity() {
+    assert_domain_cards("1906");
+    verify_domain_case(include_str!("../fixtures/azurerm/databases.json"));
+}
