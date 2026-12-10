@@ -438,3 +438,9 @@ fn rbac_preserves_principal_role_scope_and_secret_boundaries() {
     assert_domain_cards("1909");
     verify_domain_case(include_str!("../fixtures/azurerm/security.json"));
 }
+
+#[test]
+fn monitoring_distinguishes_sources_destinations_and_alert_actions() {
+    assert_domain_cards("1910");
+    verify_domain_case(include_str!("../fixtures/azurerm/monitoring.json"));
+}

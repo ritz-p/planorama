@@ -17,6 +17,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1907" => messaging(resource, path, target),
         "1908" => analytics(resource, path, target),
         "1909" => security(resource, path, target),
+        "1910" => monitoring(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -243,6 +244,37 @@ fn security(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         ("federated_identity_credential", "parent_id", "user_assigned_identity") => {
             Some(EdgeKind::Containment)
         }
+        _ => None,
+    }
+}
+
+fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        ("monitor_diagnostic_setting", "target_resource_id", _) => Some(EdgeKind::EventSource),
+        (
+            "monitor_diagnostic_setting",
+            "log_analytics_workspace_id"
+            | "storage_account_id"
+            | "eventhub_authorization_rule_id"
+            | "partner_solution_id",
+            _,
+        ) => Some(EdgeKind::EventTarget),
+        (_, "workspace_id", "log_analytics_workspace" | "monitor_workspace") => {
+            Some(EdgeKind::Containment)
+        }
+        ("monitor_metric_alert" | "monitor_scheduled_query_rules_alert_v2", "scopes", _) => {
+            Some(EdgeKind::Connection)
+        }
+        (
+            _,
+            "action.action_group_id" | "action.action_groups" | "action_group.id",
+            "monitor_action_group",
+        ) => Some(EdgeKind::Connection),
+        (
+            "monitor_data_collection_rule",
+            "destinations.log_analytics.workspace_resource_id",
+            "log_analytics_workspace",
+        ) => Some(EdgeKind::Connection),
         _ => None,
     }
 }
