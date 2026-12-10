@@ -50,6 +50,9 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         (_, "network_security_perimeter_id") => {
             ("network_security_perimeter", EdgeKind::Containment)
         }
+        ("network_security_perimeter_association", "network_security_perimeter_profile_id") => {
+            ("network_security_perimeter_profile", EdgeKind::Connection)
+        }
         (_, "network_security_perimeter_profile_id") => {
             ("network_security_perimeter_profile", EdgeKind::Containment)
         }
