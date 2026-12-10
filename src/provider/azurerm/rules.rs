@@ -129,7 +129,14 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             "app_service",
         )
         | ("function_app_slot", "function_app_name", "function_app") => Some(EdgeKind::Containment),
-        (_, "container_registry_name", "container_registry") => Some(EdgeKind::Containment),
+        (
+            "container_registry_task"
+            | "container_registry_cache_rule"
+            | "container_registry_credential_set",
+            "container_registry_id",
+            "container_registry",
+        )
+        | (_, "container_registry_name", "container_registry") => Some(EdgeKind::Containment),
         (_, "identity.identity_ids", "user_assigned_identity") => Some(EdgeKind::Connection),
         (_, "default_node_pool.vnet_subnet_id" | "default_node_pool.pod_subnet_id", "subnet") => {
             Some(EdgeKind::Connection)
@@ -188,7 +195,14 @@ fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             "storage_sync_group",
         ) => Some(EdgeKind::Containment),
         (_, "storage_sync_id", "storage_sync") => Some(EdgeKind::Containment),
-        ("netapp_pool", "account_name", "netapp_account") => Some(EdgeKind::Containment),
+        (
+            "netapp_pool"
+            | "netapp_backup_policy"
+            | "netapp_snapshot_policy"
+            | "netapp_backup_vault",
+            "account_name",
+            "netapp_account",
+        ) => Some(EdgeKind::Containment),
         ("netapp_volume", "pool_name", "netapp_pool") => Some(EdgeKind::Containment),
         (_, "target_storage_account_id" | "source_storage_account_id", "storage_account") => {
             Some(EdgeKind::Connection)
