@@ -125,17 +125,7 @@ pub(super) fn collect<'a>(
                 else {
                     continue;
                 };
-                let namespace = ["id", "topic_id", "namespace_id"]
-                    .into_iter()
-                    .find_map(|key| {
-                        let id = text((v, m), key).and_then(arm)?;
-                        let (root, tail) =
-                            id.split_once("/providers/microsoft.servicebus/namespaces/")?;
-                        let name = tail.split('/').next()?;
-                        Some(format!(
-                            "{root}/providers/microsoft.servicebus/namespaces/{name}"
-                        ))
-                    });
+                let namespace = servicebus_namespace((v, m));
                 let Some(namespace) = namespace else {
                     continue;
                 };
@@ -172,31 +162,32 @@ pub(super) fn collect<'a>(
             .iter()
             .filter(|r| r.target == i && r.complete && r.issues.is_empty())
         {
-            let indexed = super::nic_subnet_index(&r.attribute);
-            let path = if indexed.is_some() {
-                "ip_configuration.subnet_id"
-            } else {
-                r.attribute.as_str()
+            let indexed = super::indexed_reference(&n.resource_type, &r.attribute);
+            let path = indexed.unwrap_or(&r.attribute);
+            let repeated = match n.resource_type.as_str() {
+                "azurerm_network_interface" => matches!(
+                    path,
+                    "ip_configuration.subnet_id" | "ip_configuration.public_ip_address_id"
+                ),
+
+                _ => false,
             };
-            if n.resource_type == "azurerm_network_interface"
-                && path == "ip_configuration.subnet_id"
-                && indexed.is_none()
-            {
+            if repeated && indexed.is_none() {
                 continue;
             }
-            if let Some(index) = indexed {
-                if v["ip_configuration"].as_array().is_some_and(|rows| {
-                    index >= rows.len() || r.indexed_block_lengths != [rows.len()]
-                }) {
-                    continue;
-                }
-            }
+            let Some(planned) = reference_value(v, &r.attribute, &r.indexed_block_lengths) else {
+                continue;
+            };
             let plural = path.ends_with("_ids")
                 || matches!(path, "databases" | "scopes" | "action.action_groups");
+            if plural && known_id_list(v, m, path) {
+                continue;
+            }
             if (!plural && r.sources.len() != 1) || (r.sources.len() > 1 && !r.instances_explicit) {
                 continue;
             }
-            let field = if path.ends_with("_name") {
+            let forwarding = matches!(path, "forward_to" | "forward_dead_lettered_messages_to");
+            let field = if path.ends_with("_name") || forwarding {
                 "name"
             } else if path.ends_with("_id")
                 || path.ends_with("_ids")
@@ -228,6 +219,18 @@ pub(super) fn collect<'a>(
                     continue;
                 }
                 let (target, target_masks) = values(*p);
+                if path == "linked_service_name"
+                    && !same_factory((v, m), (target, target_masks), i, *p, nodes, references)
+                {
+                    continue;
+                }
+                if forwarding
+                    && servicebus_namespace((v, m))
+                        .zip(servicebus_namespace((target, target_masks)))
+                        .is_none_or(|(a, b)| a != b)
+                {
+                    continue;
+                }
                 if field == "name"
                     && (n.provider_configuration.is_none()
                         || n.provider_configuration != nodes[*p].provider_configuration
@@ -248,12 +251,8 @@ pub(super) fn collect<'a>(
                         }
                     }
                 }
-                let value = if let Some(j) = indexed {
-                    v["ip_configuration"][j]["subnet_id"].as_str()
-                } else {
-                    v[path].as_str()
-                };
-                if value
+                if planned
+                    .as_str()
                     .zip(target[field].as_str())
                     .is_some_and(|(a, b)| !a.eq_ignore_ascii_case(b))
                 {
@@ -352,4 +351,99 @@ fn conflicting_groups(a: (&Value, [&Value; 3]), b: (&Value, [&Value; 3])) -> boo
             .or_else(|| group(values).map(|(_, name)| name))
     };
     name(a).zip(name(b)).is_some_and(|(a, b)| a != b)
+}
+
+fn reference_value<'a>(mut value: &'a Value, path: &str, lengths: &[usize]) -> Option<&'a Value> {
+    let mut lengths = lengths.iter();
+    for part in path.split('.') {
+        if let Ok(index) = part.parse::<usize>() {
+            let length = *lengths.next()?;
+            if index >= length || value.as_array().is_some_and(|rows| rows.len() != length) {
+                return None;
+            }
+            value = &value[index];
+        } else {
+            value = &value[part];
+        }
+    }
+    Some(value)
+}
+
+fn known_id_list(value: &Value, masks: [&Value; 3], path: &str) -> bool {
+    if masks.contains(&&Value::Bool(true)) {
+        return false;
+    }
+    if let Some(rows) = value.as_array() {
+        if path.is_empty() {
+            return rows.iter().enumerate().all(|(i, item)| {
+                !masks.iter().any(|m| m[i] == true) && item.as_str().and_then(arm).is_some()
+            });
+        }
+        return !rows.is_empty()
+            && rows
+                .iter()
+                .enumerate()
+                .all(|(i, row)| known_id_list(row, masks.map(|m| &m[i]), path));
+    }
+    if path.is_empty() {
+        return false;
+    }
+    let (key, rest) = path.split_once('.').unwrap_or((path, ""));
+    known_id_list(&value[key], masks.map(|m| &m[key]), rest)
+}
+
+fn owner_arm(values: (&Value, [&Value; 3]), keys: &[&str], prefix: &str) -> Option<String> {
+    keys.iter().find_map(|key| {
+        let id = text(values, key).and_then(arm)?;
+        let (root, tail) = id.split_once(prefix)?;
+        Some(format!("{root}{prefix}{}", tail.split('/').next()?))
+    })
+}
+
+fn servicebus_namespace(values: (&Value, [&Value; 3])) -> Option<String> {
+    owner_arm(
+        values,
+        &["id", "topic_id", "namespace_id"],
+        "/providers/microsoft.servicebus/namespaces/",
+    )
+}
+
+fn same_factory(
+    a: (&Value, [&Value; 3]),
+    b: (&Value, [&Value; 3]),
+    child: usize,
+    service: usize,
+    nodes: &[TerraformEntity],
+    references: &[AttributeReference],
+) -> bool {
+    let factory = |values| {
+        owner_arm(
+            values,
+            &["data_factory_id", "id"],
+            "/providers/microsoft.datafactory/factories/",
+        )
+    };
+    if let (Some(a), Some(b)) = (factory(a), factory(b)) {
+        return a == b;
+    }
+    let owner = |index| {
+        let r = references.iter().find(|r| {
+            r.target == index
+                && r.attribute == "data_factory_id"
+                && r.complete
+                && r.issues.is_empty()
+                && r.source_attributes.iter().eq(["id"])
+        })?;
+        match r.sources.as_slice() {
+            [p] if nodes[*p].resource_type == "azurerm_data_factory"
+                && nodes[*p].provider.source() == Some(PROVIDER) =>
+            {
+                Some(*p)
+            }
+            _ => None,
+        }
+    };
+    owner(child)
+        .zip(owner(service))
+        .is_some_and(|(a, b)| a == b)
 }
