@@ -12,6 +12,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1902" => edge(resource, path, target),
         "1903" => compute(resource, path, target),
         "1904" => apps(resource, path, target),
+        "1905" => storage(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -116,6 +117,38 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         }
         (_, "registry.identity", "user_assigned_identity") => Some(EdgeKind::Connection),
         (_, "storage_account_name", "storage_account") => Some(EdgeKind::Connection),
+        _ => None,
+    }
+}
+
+fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (
+            "storage_blob",
+            "storage_container_id" | "storage_container_name",
+            "storage_container",
+        ) => Some(EdgeKind::Containment),
+        (
+            "storage_container"
+            | "storage_share"
+            | "storage_queue"
+            | "storage_table"
+            | "storage_file_share"
+            | "storage_management_policy",
+            "storage_account_id" | "storage_account_name",
+            "storage_account",
+        ) => Some(EdgeKind::Containment),
+        (_, "storage_share_id" | "storage_share_name", "storage_share") => {
+            Some(EdgeKind::Containment)
+        }
+        (_, "vault_id", "data_protection_backup_vault") => Some(EdgeKind::Containment),
+        (_, "recovery_vault_name", "recovery_services_vault") => Some(EdgeKind::Containment),
+        (_, "storage_sync_id", "storage_sync") => Some(EdgeKind::Containment),
+        (_, "account_name", "netapp_account") => Some(EdgeKind::Containment),
+        ("netapp_volume", "pool_name", "netapp_pool") => Some(EdgeKind::Containment),
+        (_, "target_storage_account_id" | "source_storage_account_id", "storage_account") => {
+            Some(EdgeKind::Connection)
+        }
         _ => None,
     }
 }

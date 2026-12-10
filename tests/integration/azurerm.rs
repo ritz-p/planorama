@@ -407,3 +407,9 @@ fn application_hosts_pools_and_slots_follow_verified_parents() {
     assert_domain_cards("1904");
     verify_domain_case(include_str!("../fixtures/azurerm/apps.json"));
 }
+
+#[test]
+fn storage_ownership_keeps_shared_names_and_protection_targets_separate() {
+    assert_domain_cards("1905");
+    verify_domain_case(include_str!("../fixtures/azurerm/storage.json"));
+}
