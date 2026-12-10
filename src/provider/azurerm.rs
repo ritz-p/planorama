@@ -6,37 +6,55 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
+mod links;
+mod network;
+
 pub(crate) const PROVIDER: &str = "registry.terraform.io/hashicorp/azurerm";
+
+pub(crate) fn service_name(name: &str) -> Option<&'static str> {
+    match name {
+        "azurerm_management_group" => Some("Management Group"),
+        "azurerm_resource_group" => Some("Resource Group"),
+        "azurerm_subscription" => Some("Subscription"),
+        "azurerm_management_group_subscription_association" => Some("Subscription Association"),
+        _ => catalog().get(name).map(|(service, _)| *service),
+    }
+}
 
 pub(crate) fn role(entity: &TerraformEntity) -> Option<ResourceRole> {
     if entity.mode != EntityMode::Managed || entity.provider.source() != Some(PROVIDER) {
         return None;
     }
-    static TYPES: OnceLock<BTreeMap<&str, ResourceRole>> = OnceLock::new();
-    TYPES
-        .get_or_init(|| {
-            include_str!("azurerm/resources.tsv")
-                .lines()
-                .skip(1)
-                .filter_map(|row| {
-                    let fields: Vec<_> = row.split('\t').collect();
-                    if fields[6] != "implemented" {
-                        return None;
-                    }
-                    Some((
-                        fields[0],
+    catalog()
+        .get(entity.resource_type.as_str())
+        .map(|(_, role)| *role)
+}
+fn catalog() -> &'static BTreeMap<&'static str, (&'static str, ResourceRole)> {
+    static TYPES: OnceLock<BTreeMap<&str, (&str, ResourceRole)>> = OnceLock::new();
+    TYPES.get_or_init(|| {
+        include_str!("azurerm/resources.tsv")
+            .lines()
+            .skip(1)
+            .filter_map(|row| {
+                let fields: Vec<_> = row.split('\t').collect();
+                if fields[6] != "implemented" {
+                    return None;
+                }
+                Some((
+                    fields[0],
+                    (
+                        fields[1],
                         match fields[4] {
                             "container" => ResourceRole::Container,
                             "connection" => ResourceRole::Connector,
                             "individual" => ResourceRole::Node,
                             _ => return None,
                         },
-                    ))
-                })
-                .collect()
-        })
-        .get(entity.resource_type.as_str())
-        .copied()
+                    ),
+                ))
+            })
+            .collect()
+    })
 }
 
 fn subscription(value: &str) -> Option<String> {
@@ -102,7 +120,7 @@ fn modules<'a>(module: &'a Value, values: &mut BTreeMap<&'a str, &'a Value>) {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Facts {
     links: BTreeSet<(usize, usize, EdgeKind)>,
-    locations: Vec<(usize, String)>,
+    notes: Vec<(usize, &'static str, &'static str, String)>,
 }
 
 pub(crate) fn collect(
@@ -156,7 +174,9 @@ pub(crate) fn collect(
                 && s.bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b == b' ' || b == b'-')
         }) {
-            facts.locations.push((i, location.to_owned()));
+            facts
+                .notes
+                .push((i, "location", "Azure location", location.to_owned()));
         }
     }
     let mut ids = BTreeMap::new();
@@ -267,11 +287,46 @@ pub(crate) fn collect(
         }
         facts.links.insert((*p, r.target, kind));
     }
+    links::collect(
+        nodes,
+        references,
+        &ids,
+        |i| {
+            let n = &nodes[i];
+            let r = planned
+                .get(n.address.as_str())
+                .copied()
+                .unwrap_or(&Value::Null);
+            if let Some(c) = changes.get(&(n.address.as_str(), n.deposed_key.as_deref())) {
+                if n.action == Action::Delete {
+                    (
+                        &c["before"],
+                        [&c["before_sensitive"], &Value::Null, &Value::Null],
+                    )
+                } else {
+                    (
+                        &c["after"],
+                        [
+                            &c["after_sensitive"],
+                            &c["after_unknown"],
+                            &r["sensitive_values"],
+                        ],
+                    )
+                }
+            } else {
+                (
+                    &r["values"],
+                    [&r["sensitive_values"], &Value::Null, &Value::Null],
+                )
+            }
+        },
+        &mut facts,
+    );
     facts
 }
 
 pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
-    if plan.azurerm.links.is_empty() && plan.azurerm.locations.is_empty() {
+    if plan.azurerm.links.is_empty() && plan.azurerm.notes.is_empty() {
         return;
     }
     let index: BTreeMap<_, _> = graph
@@ -288,11 +343,11 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
             ))
             .copied()
     };
-    let locations: Vec<_> = plan
+    let notes: Vec<_> = plan
         .azurerm
-        .locations
+        .notes
         .iter()
-        .filter_map(|(i, location)| Some((lookup(*i)?, location)))
+        .filter_map(|(i, attribute, label, value)| Some((lookup(*i)?, *attribute, *label, value)))
         .collect();
     for &(p, c, kind) in &plan.azurerm.links {
         if let (Some(from), Some(to)) = (lookup(p), lookup(c)) {
@@ -300,19 +355,25 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
                 from,
                 to,
                 kind,
-                change: None,
+                change: (kind == EdgeKind::Association).then(|| crate::model::EdgeChange {
+                    directionality: crate::model::Directionality::Directed,
+                    address: plan.nodes[p].address.clone(),
+                    previous_address: plan.nodes[p].previous_address.clone(),
+                    metadata: plan.nodes[p].metadata.clone(),
+                    action: plan.nodes[p].action,
+                }),
             });
         }
     }
-    for (node, location) in locations {
+    for (node, attribute, label, value) in notes {
         graph.nodes[node]
             .references
             .push(crate::model::ResourceReference {
-                kind: crate::model::ReferenceKind::ConfiguredScope(location.clone()),
+                kind: crate::model::ReferenceKind::ConfiguredScope(value.clone()),
                 preserve_spatial: false,
                 show_spatial: true,
-                attribute: "location".into(),
-                label: "Azure location",
+                attribute: attribute.into(),
+                label,
                 targets: Vec::new(),
                 complete: true,
                 dependency: false,
