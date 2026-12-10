@@ -965,7 +965,7 @@ azurerm_spring_cloud_gateway_custom_domain	Spring Cloud	1904	resource-group	indi
 azurerm_spring_cloud_gateway_route_config	Spring Cloud	1904	resource-group	individual	spring_cloud_app_id,spring_cloud_gateway_id	implemented
 azurerm_spring_cloud_java_deployment	Spring Cloud	1904	resource-group	individual	spring_cloud_app_id	implemented
 azurerm_spring_cloud_new_relic_application_performance_monitoring	Spring Cloud	1904	resource-group	individual	app_name,spring_cloud_service_id	implemented
-azurerm_spring_cloud_service	Spring Cloud	1904	resource-group	individual	managed_environment_id,resource_group_name,sku_name	implemented
+azurerm_spring_cloud_service	Spring Cloud	1904	resource-group	container	managed_environment_id,resource_group_name,sku_name	implemented
 azurerm_spring_cloud_storage	Spring Cloud	1904	resource-group	individual	spring_cloud_service_id,storage_account_name	implemented
 azurerm_ssh_public_key	Compute	1903	resource-group	individual	resource_group_name	implemented
 azurerm_stack_hci_cluster	Azure Stack HCI	1911	resource-group	individual	automanage_configuration_id,client_id,resource_group_name,tenant_id	planned
@@ -978,7 +978,7 @@ azurerm_stack_hci_storage_path	Azure Stack HCI	1911	resource-group	individual	cu
 azurerm_stack_hci_virtual_hard_disk	Azure Stack HCI	1911	resource-group	individual	custom_location_id,resource_group_name,storage_path_id	planned
 azurerm_static_site	App Service (Web Apps)	1904	resource-group	individual	resource_group_name	implemented
 azurerm_static_site_custom_domain	App Service (Web Apps)	1904	resource-group	individual	domain_name,static_site_id	implemented
-azurerm_static_web_app	App Service (Web Apps)	1904	resource-group	individual	resource_group_name	implemented
+azurerm_static_web_app	App Service (Web Apps)	1904	resource-group	container	resource_group_name	implemented
 azurerm_static_web_app_custom_domain	App Service (Web Apps)	1904	resource-group	individual	domain_name,static_web_app_id	implemented
 azurerm_static_web_app_function_app_registration	App Service (Web Apps)	1904	resource-group	individual	function_app_id,static_web_app_id	implemented
 azurerm_storage_account	Storage	1905	resource-group	container	resource_group_name	implemented

@@ -167,7 +167,11 @@ pub(super) fn collect<'a>(
             let Some(planned) = reference_value(v, &r.attribute, &r.indexed_block_lengths) else {
                 continue;
             };
-            if known_null(Some(v), m[1], &r.attribute, !m[1].is_null()) {
+            if [m[0], m[2]]
+                .iter()
+                .any(|mask| super::sensitive_path(mask, &r.attribute))
+                || known_null(Some(v), m[1], &r.attribute, !m[1].is_null())
+            {
                 continue;
             }
             let plural = path.ends_with("_ids")
@@ -240,6 +244,15 @@ pub(super) fn collect<'a>(
                     && nodes[*p].resource_type == "azurerm_lb"
                     && !attrs.is_empty()
                     && attrs.iter().all(|a| super::gateway::frontend_reference(a));
+                let field = if path == "storage_container_resource_manager_id"
+                    && n.resource_type == "azurerm_storage_container_immutability_policy"
+                    && nodes[*p].resource_type == "azurerm_storage_container"
+                    && attrs.iter().eq(["resource_manager_id"])
+                {
+                    "resource_manager_id"
+                } else {
+                    field
+                };
                 let output_id = field == "id" && attrs.is_empty() && r.ids_only;
                 if !nested_frontend && !output_id && !attrs.iter().eq([field]) {
                     continue;
@@ -248,6 +261,12 @@ pub(super) fn collect<'a>(
                     continue;
                 }
                 let (target, target_masks) = values(*p);
+                if [target_masks[0], target_masks[2]]
+                    .iter()
+                    .any(|mask| super::sensitive_path(mask, field))
+                {
+                    continue;
+                }
                 if !scoped_name_matches(path, i, *p, nodes, &values, references) {
                     continue;
                 }
@@ -275,7 +294,7 @@ pub(super) fn collect<'a>(
                         }
                     }
                 }
-                if matches!(field, "id" | "name")
+                if matches!(field, "id" | "name" | "resource_manager_id")
                     && planned.is_string()
                     && text((target, target_masks), field).is_none()
                 {

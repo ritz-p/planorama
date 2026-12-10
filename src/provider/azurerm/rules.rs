@@ -92,6 +92,23 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (
+            "app_service_custom_hostname_binding",
+            "app_service_name",
+            "linux_web_app" | "windows_web_app",
+        )
+        | ("static_web_app_function_app_registration", "static_web_app_id", "static_web_app")
+        | ("spring_cloud_app", "service_name", "spring_cloud_service") => {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "static_web_app_function_app_registration",
+            "function_app_id",
+            "linux_function_app"
+            | "windows_function_app"
+            | "function_app"
+            | "function_app_flex_consumption",
+        ) => Some(EdgeKind::Connection),
         ("app_service_slot_custom_hostname_binding", "app_service_slot_id", "app_service_slot") => {
             Some(EdgeKind::Containment)
         }
@@ -152,6 +169,11 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (
+            "storage_container_immutability_policy",
+            "storage_container_resource_manager_id",
+            "storage_container",
+        ) => Some(EdgeKind::Containment),
         ("storage_table_entity", "storage_table_id", "storage_table") => {
             Some(EdgeKind::Containment)
         }
