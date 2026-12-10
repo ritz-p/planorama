@@ -200,7 +200,8 @@ pub(super) fn collect<'a>(
                 else {
                     continue;
                 };
-                let namespace = servicebus_namespace((v, m));
+                let namespace = forwarding_scope_node(i, nodes, &values, references)
+                    .and_then(|p| servicebus_namespace(values(p)));
                 let Some(namespace) = namespace else {
                     continue;
                 };
@@ -248,7 +249,11 @@ pub(super) fn collect<'a>(
             let Some(planned) = reference_value(v, &r.attribute, &r.indexed_block_lengths) else {
                 continue;
             };
-            if known_null(Some(v), m[1], &r.attribute, !m[1].is_null()) {
+            if [m[0], m[2]]
+                .iter()
+                .any(|mask| super::sensitive_path(mask, &r.attribute))
+                || known_null(Some(v), m[1], &r.attribute, !m[1].is_null())
+            {
                 continue;
             }
             let plural = path.ends_with("_ids")
@@ -324,6 +329,15 @@ pub(super) fn collect<'a>(
                     && nodes[*p].resource_type == "azurerm_lb"
                     && !attrs.is_empty()
                     && attrs.iter().all(|a| super::gateway::frontend_reference(a));
+                let field = if path == "storage_container_resource_manager_id"
+                    && n.resource_type == "azurerm_storage_container_immutability_policy"
+                    && nodes[*p].resource_type == "azurerm_storage_container"
+                    && attrs.iter().eq(["resource_manager_id"])
+                {
+                    "resource_manager_id"
+                } else {
+                    field
+                };
                 let output_id = field == "id" && attrs.is_empty() && r.ids_only;
                 if !nested_frontend && !output_id && !attrs.iter().eq([field]) {
                     continue;
@@ -332,6 +346,12 @@ pub(super) fn collect<'a>(
                     continue;
                 }
                 let (target, target_masks) = values(*p);
+                if [target_masks[0], target_masks[2]]
+                    .iter()
+                    .any(|mask| super::sensitive_path(mask, field))
+                {
+                    continue;
+                }
                 if path == "linked_service_name"
                     && !same_factory((v, m), (target, target_masks), i, *p, nodes, references)
                 {
@@ -365,7 +385,7 @@ pub(super) fn collect<'a>(
                         }
                     }
                 }
-                if matches!(field, "id" | "name")
+                if matches!(field, "id" | "name" | "resource_manager_id")
                     && planned.is_string()
                     && text((target, target_masks), field).is_none()
                 {
@@ -521,6 +541,57 @@ fn owner_arm(values: (&Value, [&Value; 3]), keys: &[&str], prefix: &str) -> Opti
     })
 }
 
+fn forwarding_scope_node<'a>(
+    idx: usize,
+    nodes: &[TerraformEntity],
+    values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
+    references: &[AttributeReference],
+) -> Option<usize> {
+    let (v, m) = values(idx);
+    if nodes[idx].resource_type != "azurerm_servicebus_subscription"
+        || servicebus_namespace((v, m)).is_some()
+    {
+        return Some(idx);
+    }
+    if nodes[idx].action == Action::Delete
+        || [m[0], m[2]]
+            .iter()
+            .any(|mask| super::sensitive_path(mask, "topic_id"))
+        || known_null(Some(v), m[1], "topic_id", !m[1].is_null())
+    {
+        return None;
+    }
+    let r = references.iter().find(|r| {
+        r.target == idx
+            && r.attribute == "topic_id"
+            && r.complete
+            && r.issues.is_empty()
+            && r.ids_only
+    })?;
+    let [p] = r.sources.as_slice() else {
+        return None;
+    };
+    let parent = &nodes[*p];
+    if parent.resource_type != "azurerm_servicebus_topic"
+        || parent.mode != EntityMode::Managed
+        || parent.provider.source() != Some(PROVIDER)
+        || parent.action == Action::Delete
+    {
+        return None;
+    }
+    let (topic, masks) = values(*p);
+    if [masks[0], masks[2]]
+        .iter()
+        .any(|mask| super::sensitive_path(mask, "id"))
+        || v["topic_id"].as_str().is_some_and(|id| {
+            text((topic, masks), "id").is_none_or(|actual| !actual.eq_ignore_ascii_case(id))
+        })
+    {
+        return None;
+    }
+    Some(*p)
+}
+
 fn servicebus_namespace(values: (&Value, [&Value; 3])) -> Option<String> {
     owner_arm(
         values,
@@ -647,6 +718,14 @@ fn scoped_name_matches<'a>(
     values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
     references: &[AttributeReference],
 ) -> bool {
+    let child_index = if matches!(path, "forward_to" | "forward_dead_lettered_messages_to") {
+        let Some(p) = forwarding_scope_node(child_index, nodes, values, references) else {
+            return false;
+        };
+        p
+    } else {
+        child_index
+    };
     let child = &nodes[child_index];
     let parent = &nodes[parent_index];
     let (left_name, right_name, owner_type, collection, direct) =
