@@ -484,7 +484,7 @@ fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
             .get("root_module")
             .cloned()
             .unwrap_or_else(|| json!({"resources":config}));
-        let plan = json!({"format_version":"1.2","resource_changes":changes,"configuration":{"provider_config":{"azure":{"full_name":SOURCE}},"root_module":root}});
+        let plan = json!({"format_version":"1.2","resource_changes":changes,"planned_values":case["planned_values"],"configuration":{"provider_config":{"azure":{"full_name":SOURCE}},"root_module":root}});
         let graph: Value = serde_json::from_str(&render(&plan, "json")).unwrap();
         let address = |id: &Value| {
             graph["resources"]
