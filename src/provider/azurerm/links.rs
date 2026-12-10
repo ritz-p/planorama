@@ -86,9 +86,10 @@ pub(super) fn collect<'a>(
     nodes: &[TerraformEntity],
     references: &[AttributeReference],
     ids: &BTreeMap<(String, bool), Vec<usize>>,
-    values: impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
+    values_at: impl Fn(usize, bool) -> (&'a Value, [&'a Value; 3]),
     facts: &mut Facts,
 ) {
+    let values = |i: usize| values_at(i, nodes[i].action == Action::Delete);
     let mut resolver = Resolver { nodes, ids, facts };
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
@@ -105,7 +106,15 @@ pub(super) fn collect<'a>(
                                 nodes[p].resource_type == "azurerm_application_gateway"
                             })
                         });
-                    if let Some(p) = parent.filter(|p| super::gateway::has_pool(values(*p), pool)) {
+                    if let Some(p) = parent.filter(|p| {
+                        super::gateway::has_pool(
+                            values_at(
+                                *p,
+                                n.action == Action::Delete && nodes[*p].action != Action::Unchanged,
+                            ),
+                            pool,
+                        )
+                    }) {
                         resolver.facts.links.insert((p, i, EdgeKind::Connection));
                     }
                 }
@@ -276,7 +285,8 @@ pub(super) fn collect<'a>(
                     && nodes[*p].resource_type == "azurerm_lb"
                     && !attrs.is_empty()
                     && attrs.iter().all(|a| super::gateway::frontend_reference(a));
-                if !nested_frontend && !attrs.iter().eq([field]) {
+                let output_id = field == "id" && attrs.is_empty() && r.ids_only;
+                if !nested_frontend && !output_id && !attrs.iter().eq([field]) {
                     continue;
                 }
                 if path == "load_balancer_frontend_ip_configuration_ids" && !nested_frontend {
@@ -288,13 +298,7 @@ pub(super) fn collect<'a>(
                 {
                     continue;
                 }
-                if forwarding
-                    && servicebus_namespace((v, m))
-                        .zip(servicebus_namespace((target, target_masks)))
-                        .is_none_or(|(a, b)| a != b)
-                {
-                    continue;
-                }
+
                 if !scoped_name_matches(path, i, *p, nodes, &values, references) {
                     continue;
                 }
@@ -322,7 +326,7 @@ pub(super) fn collect<'a>(
                         }
                     }
                 }
-                if field == "id"
+                if matches!(field, "id" | "name")
                     && planned.is_string()
                     && text((target, target_masks), field).is_none()
                 {
@@ -400,7 +404,7 @@ pub(super) fn collect<'a>(
             }
         }
     }
-    super::analytics::collect(nodes, &values, resolver.facts);
+    super::analytics::collect(nodes, &values_at, ids, resolver.facts);
 }
 
 fn text<'a>((v, m): (&'a Value, [&Value; 3]), key: &str) -> Option<&'a str> {
@@ -596,6 +600,27 @@ fn scoped_name_matches<'a>(
     let parent = &nodes[parent_index];
     let (left_name, right_name, owner_type, collection, direct) =
         match (path, parent.resource_type.as_str()) {
+            (
+                "forward_to" | "forward_dead_lettered_messages_to",
+                "azurerm_servicebus_queue" | "azurerm_servicebus_topic",
+            ) => (
+                "namespace_id",
+                "namespace_id",
+                "azurerm_servicebus_namespace",
+                "/providers/microsoft.servicebus/namespaces/",
+                false,
+            ),
+            ("pool_name", "azurerm_netapp_pool")
+                if child.resource_type == "azurerm_netapp_volume" =>
+            {
+                (
+                    "account_name",
+                    "account_name",
+                    "azurerm_netapp_account",
+                    "/providers/microsoft.netapp/netappaccounts/",
+                    true,
+                )
+            }
             ("storage_container_name", "azurerm_storage_container")
                 if child.resource_type == "azurerm_storage_blob" =>
             {
@@ -651,13 +676,19 @@ fn scoped_name_matches<'a>(
         }
     }
     let scope_id = |values| {
-        ["id", "namespace_id", "eventhub_id", "storage_account_id"]
-            .iter()
-            .find_map(|key| {
-                let id = text(values, key).and_then(arm)?;
-                let (root, rest) = id.split_once(collection)?;
-                Some(format!("{root}{collection}{}", rest.split('/').next()?))
-            })
+        [
+            "id",
+            "namespace_id",
+            "topic_id",
+            "eventhub_id",
+            "storage_account_id",
+        ]
+        .iter()
+        .find_map(|key| {
+            let id = text(values, key).and_then(arm)?;
+            let (root, rest) = id.split_once(collection)?;
+            Some(format!("{root}{collection}{}", rest.split('/').next()?))
+        })
     };
     let left = scope_id((a, am));
     let right = scope_id((b, bm));
@@ -666,7 +697,10 @@ fn scoped_name_matches<'a>(
             return false;
         }
     }
-    let name = |values, field, scope: Option<String>| {
+    let name = |values, field: &str, scope: Option<String>| {
+        if field.ends_with("_id") {
+            return scope;
+        }
         text(values, field)
             .map(str::to_ascii_lowercase)
             .or_else(|| scope?.rsplit('/').next().map(str::to_owned))
