@@ -67,16 +67,32 @@ function scenario(name) {
 }
 
 const identity = address => 'resource-'+Buffer.from(address).toString('hex')+'-current';
-function checkDrawing(svg,{address,links}) {
+function checkDrawing(svg, {address, links, plan}) {
   const tags = svg.match(/<(?:g|path|rect)\b[^>]*>/g) ?? [];
-  assert.equal(tags.filter(t=>t.includes('data-terraform-address="'+address+'"')).length,1,address+' card count');
-  assert.ok(tags.some(t=>t.includes('data-service-badge="true"')),address+' service label');
-  assert.ok(!tags.some(t=>t.includes('data-placement="logical"')&&t.includes('data-terraform-address="'+address+'"')),address+' spatial card');
-  for (const [from,to,kind] of links) {
-    const tag=tags.find(t=>t.includes('data-edge-kind="'+kind+'"') && t.includes('data-source="'+identity(from)+'"') && t.includes('data-target="'+identity(to)+'"'));
-    assert.ok(tag,address+' missing '+kind+' '+from+' → '+to);
-    if (kind==='containment') assert.ok(tags.some(t=>t.includes('data-container="'+identity(from)+'"')),address+' visible parent');
-    if (kind==='association'||kind==='connection') assert.ok(tag.includes('data-directionality="'+(kind==='association'?'directed':'undirected')+'"'), address+' direction');
+  const addresses = plan?.resource_changes.map(resource => resource.address) ?? [address];
+  for (const resource of addresses) {
+    const cards = tags.filter(tag => tag.includes('data-terraform-address="' + resource + '"'));
+    assert.equal(cards.length, 1, resource + ' card count');
+    const card = cards[0];
+    const start = svg.indexOf(card);
+    const end = svg.indexOf('</g>', start);
+    assert.ok(svg.slice(start, end).includes('data-service-badge="true"'), resource + ' service label');
+    assert.ok(!card.includes('data-placement="logical"'), resource + ' spatial card');
+  }
+  for (const [from, to, kind] of links) {
+    const matches = tags.filter(tag =>
+      tag.includes('data-edge-kind="' + kind + '"') &&
+      tag.includes('data-source="' + identity(from) + '"') &&
+      tag.includes('data-target="' + identity(to) + '"'));
+    const label = kind + ' ' + from + ' → ' + to;
+    assert.ok(matches.length, address + ' missing ' + label);
+    assert.equal(matches.length, 1, address + ' duplicate ' + label);
+    if (kind === 'containment') {
+      assert.ok(tags.some(tag => tag.includes('data-container="' + identity(from) + '"')), address + ' visible parent');
+    } else if (kind === 'association' || kind === 'connection') {
+      const direction = kind === 'association' ? 'directed' : 'undirected';
+      assert.ok(matches[0].includes('data-directionality="' + direction + '"'), address + ' direction');
+    }
   }
 }
 
@@ -88,20 +104,20 @@ function run(binary,prefix) {
   for (const [type,service,owner,,shape,,status] of catalog) {
     if (!type.startsWith(prefix)) continue;
     try {
-    const name=type.slice(8);
-    const expected=containers.has(name)?'container':connectors.has(name)?'connection':'individual';
-    assert.equal(shape,expected,type+' class');
-    assert.equal(status,'implemented',type+' implementation');
-    const test=scenario(name);
-    for(const format of ['svg','html']){
-      const r=spawnSync(binary,['-','-o','-','--format',format],{input:JSON.stringify(test.plan),encoding:'utf8',maxBuffer:8*1024*1024});
-      if(r.error) throw r.error;
-      assert.equal(r.status,0,type+' '+format+' '+r.stderr);
-      const start=r.stdout.indexOf('<svg '), end=r.stdout.indexOf('</svg>',start);
-      assert.ok(start>=0 && end>start,type+' embedded SVG');
-      checkDrawing(r.stdout.slice(start,end+6),test);
-    }
-    report.push([type,service,owner,versions.filter((_,i)=>inventories[i].managed.includes(type)).join(','),shape,status,'SVG+HTML',captured.has(type)?'create/refreshed/update/destroy':'none',test.links.length?'endpoints checked':'card checked'].join('\t'));
+      const name=type.slice(8);
+      const expected=containers.has(name)?'container':connectors.has(name)?'connection':'individual';
+      assert.equal(shape,expected,type+' class');
+      assert.equal(status,'implemented',type+' implementation');
+      const test=scenario(name);
+      for(const format of ['svg','html']){
+        const r=spawnSync(binary,['-','-o','-','--format',format],{input:JSON.stringify(test.plan),encoding:'utf8',maxBuffer:8*1024*1024});
+        if(r.error) throw r.error;
+        assert.equal(r.status,0,type+' '+format+' '+r.stderr);
+        const start=r.stdout.indexOf('<svg '), end=r.stdout.indexOf('</svg>',start);
+        assert.ok(start>=0 && end>start,type+' embedded SVG');
+        checkDrawing(r.stdout.slice(start,end+6),test);
+      }
+      report.push([type,service,owner,versions.filter((_,i)=>inventories[i].managed.includes(type)).join(','),shape,status,'SVG+HTML',captured.has(type)?'create/refreshed/update/destroy':'none',test.links.length?'endpoints checked':'card checked'].join('\t'));
     } catch(error) {failures.push(type+': '+error.message);}
   }
   if (failures.length) throw Error(failures.join('\n'));
