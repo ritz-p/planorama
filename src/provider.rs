@@ -9,7 +9,7 @@ pub(crate) fn has_indexed_service_references(
     resource: &str,
 ) -> bool {
     if provider.source() == Some(azurerm::PROVIDER) {
-        return resource == "azurerm_network_interface";
+        return !azurerm::repeated_paths(resource).is_empty();
     }
     provider.is_aws()
         && (resource == "aws_dsql_cluster"
