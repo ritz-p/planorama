@@ -147,7 +147,13 @@ fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "storage_queue"
             | "storage_table"
             | "storage_file_share"
-            | "storage_management_policy",
+            | "storage_management_policy"
+            | "storage_account_customer_managed_key"
+            | "storage_account_local_user"
+            | "storage_account_network_rules"
+            | "storage_account_queue_properties"
+            | "storage_account_static_website"
+            | "storage_account_table_properties",
             "storage_account_id" | "storage_account_name",
             "storage_account",
         ) => Some(EdgeKind::Containment),
@@ -161,6 +167,11 @@ fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         {
             Some(EdgeKind::Containment)
         }
+        (
+            "site_recovery_hyperv_replication_policy" | "site_recovery_vmware_replication_policy",
+            "recovery_vault_id",
+            "recovery_services_vault",
+        ) => Some(EdgeKind::Containment),
         (_, "recovery_vault_name", "recovery_services_vault") => Some(EdgeKind::Containment),
         (
             "storage_sync_cloud_endpoint" | "storage_sync_server_endpoint",
@@ -193,14 +204,19 @@ fn databases(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         (_, "account_name", "cosmosdb_account")
             if !matches!(
                 resource,
-                "cosmosdb_sql_container" | "cosmosdb_mongo_collection" | "cosmosdb_gremlin_graph"
+                "cosmosdb_sql_stored_procedure"
+                    | "cosmosdb_sql_container"
+                    | "cosmosdb_mongo_collection"
+                    | "cosmosdb_gremlin_graph"
             ) =>
         {
             Some(EdgeKind::Containment)
         }
-        ("cosmosdb_sql_container", "database_name", "cosmosdb_sql_database") => {
-            Some(EdgeKind::Containment)
-        }
+        (
+            "cosmosdb_sql_container" | "cosmosdb_sql_stored_procedure",
+            "database_name",
+            "cosmosdb_sql_database",
+        ) => Some(EdgeKind::Containment),
         ("cosmosdb_gremlin_graph", "database_name", "cosmosdb_gremlin_database") => {
             Some(EdgeKind::Containment)
         }
