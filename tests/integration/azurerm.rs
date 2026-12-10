@@ -302,3 +302,33 @@ fn assert_domain_cards(owner: &str) {
 fn core_network_types_have_named_cards_in_both_formats() {
     assert_domain_cards("1901");
 }
+
+#[test]
+fn gateway_routes_stay_local_and_private_endpoints_use_resource_ids() {
+    let gateway = |name: &str, pool: &str| {
+        resource(
+            name,
+            json!({
+                "frontend_ip_configuration":[{"name":"front"}],
+                "http_listener":[{"name":"listener","frontend_ip_configuration_name":"front"}],
+                "request_routing_rule":[{"name":"web","http_listener_name":"listener","backend_address_pool_name":"pool"}],
+                "backend_address_pool":[{"name":pool}]
+            }),
+        )
+    };
+    let zone =
+        format!("{SUB}/resourceGroups/d/providers/Microsoft.Network/privateDnsZones/private.test");
+    let ip = format!("{SUB}/resourceGroups/d/providers/Microsoft.Network/publicIPAddresses/ip");
+    let input = json!({"format_version":"1.2","resource_changes":[gateway("azurerm_application_gateway.active","pool"),gateway("azurerm_application_gateway.partial","different"),
+        resource("azurerm_private_dns_zone.zone",json!({"id":zone})),resource("azurerm_public_ip.ip",json!({"id":ip})),
+        resource("azurerm_private_endpoint.endpoint",json!({"private_service_connection":[{"private_connection_resource_id":ip}],
+            "private_dns_zone_group":[{"private_dns_zone_ids":[zone]}]}))]});
+    for format in ["svg", "html"] {
+        let out = render(&input, format);
+        assert!(out.contains("front → listener → web → pool"));
+        assert!(!out.contains("front → listener → web → different"));
+        assert!(out.contains("data-edge-kind=\"association\""));
+        assert!(out.contains("data-edge-kind=\"connection\""));
+    }
+    assert_domain_cards("1902");
+}

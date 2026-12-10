@@ -1,4 +1,4 @@
-use super::{Facts, PROVIDER, arm, network, role};
+use super::{Facts, PROVIDER, arm, role, rules};
 use crate::model::{Action, AttributeReference, EdgeKind, EntityMode, TerraformEntity};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -17,7 +17,7 @@ impl Resolver<'_> {
         {
             return;
         }
-        let Some(kind) = network::relation(
+        let Some(kind) = rules::relation(
             &self.nodes[i].resource_type,
             path,
             &self.nodes[p].resource_type,
@@ -83,6 +83,9 @@ pub(super) fn collect<'a>(
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
         resolver.walk(i, "", v, m);
+        if n.resource_type == "azurerm_application_gateway" {
+            super::gateway::routes(i, v, m, resolver.facts);
+        }
         if n.action == Action::Delete {
             continue;
         }
@@ -98,7 +101,7 @@ pub(super) fn collect<'a>(
             }
             let field = if r.attribute.ends_with("_name") {
                 "name"
-            } else if r.attribute.ends_with("_id") {
+            } else if r.attribute.ends_with("_id") || r.attribute.ends_with("_ids") {
                 "id"
             } else {
                 continue;
@@ -121,6 +124,24 @@ pub(super) fn collect<'a>(
                 continue;
             }
             resolver.connect(i, &r.attribute, *p);
+        }
+    }
+    for (i, _) in nodes.iter().enumerate().filter(|(_, n)| {
+        matches!(
+            n.resource_type.as_str(),
+            "azurerm_lb_rule" | "azurerm_lb_nat_rule" | "azurerm_lb_outbound_rule"
+        ) && role(n).is_some()
+    }) {
+        let mut owners = resolver
+            .facts
+            .links
+            .iter()
+            .filter(|(p, c, k)| {
+                *c == i && *k == EdgeKind::Containment && nodes[*p].resource_type == "azurerm_lb"
+            })
+            .map(|(p, _, _)| *p);
+        if let Some(owner) = owners.next().filter(|_| owners.next().is_none()) {
+            super::gateway::frontend(i, values(i), values(owner), resolver.facts);
         }
     }
     for (i, _) in nodes

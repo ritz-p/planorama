@@ -6,8 +6,10 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
+mod gateway;
 mod links;
 mod network;
+mod rules;
 
 pub(crate) const PROVIDER: &str = "registry.terraform.io/hashicorp/azurerm";
 
@@ -17,7 +19,7 @@ pub(crate) fn service_name(name: &str) -> Option<&'static str> {
         "azurerm_resource_group" => Some("Resource Group"),
         "azurerm_subscription" => Some("Subscription"),
         "azurerm_management_group_subscription_association" => Some("Subscription Association"),
-        _ => catalog().get(name).map(|(service, _)| *service),
+        _ => catalog().get(name).map(|ty| ty.service),
     }
 }
 
@@ -27,10 +29,16 @@ pub(crate) fn role(entity: &TerraformEntity) -> Option<ResourceRole> {
     }
     catalog()
         .get(entity.resource_type.as_str())
-        .map(|(_, role)| *role)
+        .map(|ty| ty.role)
 }
-fn catalog() -> &'static BTreeMap<&'static str, (&'static str, ResourceRole)> {
-    static TYPES: OnceLock<BTreeMap<&str, (&str, ResourceRole)>> = OnceLock::new();
+struct ResourceType {
+    service: &'static str,
+    owner: &'static str,
+    fields: &'static str,
+    role: ResourceRole,
+}
+fn catalog() -> &'static BTreeMap<&'static str, ResourceType> {
+    static TYPES: OnceLock<BTreeMap<&str, ResourceType>> = OnceLock::new();
     TYPES.get_or_init(|| {
         include_str!("azurerm/resources.tsv")
             .lines()
@@ -42,15 +50,17 @@ fn catalog() -> &'static BTreeMap<&'static str, (&'static str, ResourceRole)> {
                 }
                 Some((
                     fields[0],
-                    (
-                        fields[1],
-                        match fields[4] {
+                    ResourceType {
+                        service: fields[1],
+                        owner: fields[2],
+                        fields: fields[5],
+                        role: match fields[4] {
                             "container" => ResourceRole::Container,
                             "connection" => ResourceRole::Connector,
                             "individual" => ResourceRole::Node,
                             _ => return None,
                         },
-                    ),
+                    },
                 ))
             })
             .collect()
