@@ -101,15 +101,37 @@ pub(super) fn frontend(
         value: parent.0,
         masks: parent.1,
     };
-    let Some(name) = rule.text("frontend_ip_configuration_name") else {
-        return;
-    };
-    if lb.named("frontend_ip_configuration", name).is_some() {
-        facts.notes.push((
-            i,
-            "frontend_ip_configuration_name",
-            "Load balancer frontend",
-            name.to_owned(),
-        ));
+    let blocks = rule.rows("frontend_ip_configuration");
+    let names = rule
+        .text("frontend_ip_configuration_name")
+        .into_iter()
+        .chain(blocks.iter().filter_map(|row| row.text("name")));
+    for name in names {
+        if lb.named("frontend_ip_configuration", name).is_some() {
+            facts.notes.push((
+                i,
+                "frontend_ip_configuration_name",
+                "Load balancer frontend",
+                name.to_owned(),
+            ));
+        }
     }
+}
+
+pub(super) fn frontend_reference(attr: &str) -> bool {
+    attr.strip_prefix("frontend_ip_configuration[")
+        .and_then(|s| s.strip_suffix("].id"))
+        .or_else(|| {
+            attr.strip_prefix("frontend_ip_configuration.")
+                .and_then(|s| s.strip_suffix(".id"))
+        })
+        .is_some_and(|index| index.parse::<usize>().is_ok())
+}
+pub(super) fn has_frontend(parent: (&Value, [&Value; 3]), name: &str) -> bool {
+    Block {
+        value: parent.0,
+        masks: parent.1,
+    }
+    .named("frontend_ip_configuration", name)
+    .is_some()
 }
