@@ -115,6 +115,9 @@ jobs:
                   || name.split('/').some(part => ['', '.', '..'].includes(part)))) {
               throw new Error('Invalid generated SVG manifest');
             }
+            for (const name of ['captured', 'network']) {
+              if (paths.includes(`examples/azurerm/${name}.svg`)) paths.push(`examples/azurerm/${name}.html`);
+            }
             for (const name of ['ingress', 'rbac', 'pod-storage', 'workload', 'provider-aliases', 'endpoint-slice', 'manifest-labels', 'admission-webhook', 'network-policy-backend', 'network-policy-all']) {
               if (paths.includes(`examples/kubernetes/${name}.svg`)) paths.push(`examples/kubernetes/${name}.html`);
             }
@@ -278,6 +281,9 @@ jobs:
                     || path.split('/').some(part => ['', '.', '..'].includes(part))) {
                   throw new Error('Generated SVG manifest contains an invalid path.');
                 }
+              }
+              for (const name of ['captured', 'network']) {
+                if (paths.includes(`examples/azurerm/${name}.svg`)) paths.push(`examples/azurerm/${name}.html`);
               }
               for (const name of ['ingress', 'rbac', 'pod-storage', 'workload', 'provider-aliases', 'endpoint-slice', 'manifest-labels', 'admission-webhook', 'network-policy-backend', 'network-policy-all']) {
                 if (paths.includes(`examples/kubernetes/${name}.svg`)) paths.push(`examples/kubernetes/${name}.html`);

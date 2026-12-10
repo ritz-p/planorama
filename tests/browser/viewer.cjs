@@ -1319,6 +1319,33 @@ class ViewerTests {
         matches[0].click();
         return this.find('#viewport [data-viewer-selected]').get_attribute('id');
     }
+    test_azurerm_examples_offline() {
+        const subnet = 'azurerm_subnet.workload';
+        const nic = 'azurerm_network_interface.web';
+        const vm = 'azurerm_linux_virtual_machine.web';
+        for (const name of ['network', 'captured']) {
+            for (const format of ['svg', 'html']) {
+                this.driver.get(pathToFileURL(join(ROOT, 'examples/azurerm', name + '.' + format)).href);
+                const kind = name === 'network' ? 'connection' : 'containment';
+                const edges = this.driver.execute_script(`
+                    const address = id => document.getElementById(id).dataset.terraformAddress;
+                    return [...document.querySelectorAll('[data-edge-kind="' + arguments[0] + '"]')]
+                        .map(edge => [address(edge.dataset.source), address(edge.dataset.target)]);
+                `, kind);
+                const expected = name === 'network' ? [[subnet,nic],[nic,vm]] : [
+                    ['azurerm_resource_group.demo','azurerm_virtual_network.demo'],
+                    ['azurerm_virtual_network.demo','azurerm_subnet.demo'],
+                ];
+                this.assertEqual(edges.sort(), expected.sort());
+                if (format === 'html') {
+                    const address = name === 'network' ? nic : 'azurerm_subnet.demo';
+                    this.choose(address);
+                    this.assertEqual(this.find('#viewport [data-viewer-selected]').get_attribute('data-terraform-address'), address);
+                }
+                this.check_logs();
+            }
+        }
+    }
     check_kubernetes_example(name, associations, inspect) {
         for (const format of ['svg', 'html']) {
             const file = join(ROOT, 'examples/kubernetes', name + '.' + format);

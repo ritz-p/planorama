@@ -8,6 +8,10 @@ set --
 
 while IFS= read -r output || [ -n "$output" ]; do
     case "$output" in
+        examples/azurerm/*.svg)
+            name=${output##*/}
+            sh scripts/render-azurerm-example.sh "$binary" "${name%.svg}"
+            ;;
         examples/kubernetes/selector/before.svg)
             sh scripts/render-kubernetes-selector.sh "$binary"
             ;;
