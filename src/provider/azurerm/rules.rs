@@ -30,6 +30,8 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
 
 fn edge(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     let parent = match path {
+        "application_load_balancer_id" => "application_load_balancer",
+        "express_route_circuit_name" => "express_route_circuit",
         "loadbalancer_id" => "lb",
         "cdn_frontdoor_profile_id" => "cdn_frontdoor_profile",
         "private_dns_resolver_id" => "private_dns_resolver",

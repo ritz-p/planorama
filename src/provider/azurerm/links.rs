@@ -97,6 +97,26 @@ pub(super) fn collect<'a>(
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
         resolver.walk(i, "", v, m);
+        if n.resource_type
+            == "azurerm_network_interface_application_gateway_backend_address_pool_association"
+            && m.iter()
+                .all(|mask| mask != &&Value::Bool(true) && mask["backend_address_pool_id"] != true)
+        {
+            if let Some((parent, pool)) = v["backend_address_pool_id"]
+                .as_str()
+                .and_then(arm)
+                .as_deref()
+                .and_then(|id| id.rsplit_once("/backendaddresspools/"))
+            {
+                if let Some(Some(idx)) = ids.get(&(parent.to_owned(), n.action == Action::Delete)) {
+                    if nodes[*idx].resource_type == "azurerm_application_gateway"
+                        && super::gateway::has_pool(values(*idx), pool)
+                    {
+                        resolver.facts.links.insert((*idx, i, EdgeKind::Connection));
+                    }
+                }
+            }
+        }
         if matches!(
             n.resource_type.as_str(),
             "azurerm_role_assignment"

@@ -450,3 +450,76 @@ fn governance_targets_scopes_without_expanding_template_contents() {
     assert_domain_cards("1911");
     verify_domain_case(include_str!("../fixtures/azurerm/governance.json"));
 }
+
+#[test]
+fn mixed_states_filters_and_anonymization_preserve_azure_boundaries() {
+    let dir = tempfile::tempdir().unwrap();
+    let group_id = format!("{SUB}/resourceGroups/hidden");
+    let mut group = resource(
+        "azurerm_resource_group.private_group",
+        json!({"id":group_id}),
+    );
+    group["change"]["actions"] = json!(["no-op"]);
+    let child = resource(
+        "azurerm_virtual_network.private_network",
+        json!({"id":format!("{group_id}/providers/Microsoft.Network/virtualNetworks/secret")}),
+    );
+    let mut unchanged = resource("azurerm_virtual_network.unrelated", json!({}));
+    unchanged["change"]["actions"] = json!(["no-op"]);
+    let mut changes = vec![group, child, unchanged];
+    for (ty, provider) in [
+        ("aws_s3_bucket", "hashicorp/aws"),
+        ("kubernetes_namespace_v1", "hashicorp/kubernetes"),
+        ("cloudflare_zone", "cloudflare/cloudflare"),
+    ] {
+        let mut r = resource(&format!("{ty}.mixed"), json!({}));
+        r["provider_name"] = json!(format!("registry.terraform.io/{provider}"));
+        changes.push(r);
+    }
+    let mixed = json!({"format_version":"1.2","resource_changes":changes});
+    let secondary = json!({"format_version":"1.2","resource_changes":[resource("azurerm_resource_group.other_state",json!({"id":group_id}))]});
+    for (file, plan) in [("main", &mixed), ("other", &secondary)] {
+        std::fs::write(dir.path().join(file), serde_json::to_vec(plan).unwrap()).unwrap();
+    }
+    for format in ["svg", "html"] {
+        let call = |extra: &[&str]| {
+            let out = std::process::Command::new(env!("CARGO_BIN_EXE_planorama"))
+                .args([
+                    "--state",
+                    &format!("one={}", dir.path().join("main").display()),
+                    "--state",
+                    &format!("two={}", dir.path().join("other").display()),
+                    "--format",
+                    format,
+                    "-o",
+                    "-",
+                ])
+                .args(extra)
+                .output()
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            String::from_utf8(out.stdout).unwrap()
+        };
+        let full = call(&[]);
+        assert!(full.contains("azurerm_resource_group.other_state"));
+        for ty in [
+            "aws_s3_bucket",
+            "kubernetes_namespace_v1",
+            "cloudflare_zone",
+        ] {
+            assert!(full.contains(&format!("{ty}.mixed")));
+        }
+        assert_eq!(full.matches("data-edge-kind=\"containment\"").count(), 1);
+        let changed = call(&["--changed-only"]);
+        assert!(
+            changed.contains("data-terraform-address=\"azurerm_virtual_network.private_network\"")
+        );
+        assert!(!changed.contains("data-terraform-address=\"azurerm_virtual_network.unrelated\""));
+        let anonymous = call(&["--anonymize"]);
+        assert!(!anonymous.contains("private_network") && !anonymous.contains("private_group"));
+    }
+}

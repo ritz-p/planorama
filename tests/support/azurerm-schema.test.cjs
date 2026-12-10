@@ -17,3 +17,11 @@ test('AzureRM inventory detects a missing managed type even when a data source s
   assert.deepEqual(extract(schema), { managed: [], data: [type] });
   assert.deepEqual(audit(rows.filter(row => row[0] !== type), union), ['catalog missing ' + type]);
 });
+
+test('AzureRM rendering audit identifies the missing directed endpoint', () => {
+  const {checkDrawing} = require('../../scripts/azurerm-support.cjs');
+  const address = 'azurerm_virtual_network_peering.sample';
+  const svg = '<g data-terraform-address="'+address+'"><rect data-service-badge="true"/></g>';
+  assert.throws(() => checkDrawing(svg,{address,links:[[address,'azurerm_virtual_network.remote','association']]}),
+    /azurerm_virtual_network_peering.sample missing association.*azurerm_virtual_network.remote/);
+});

@@ -29,7 +29,7 @@ not establish data-source support. [AWS contracts](aws.md) define evidence limit
 
 ### AzureRM
 
-The [catalog](../src/provider/azurerm/resources.tsv) assigns each managed type to a service and issue. Scope describes the typical ARM or data-plane context. The drawing class and candidate reference fields describe planned behavior. A name field requires a scoped identity or an explicit Terraform reference. Registration and implementation are counted separately.
+The [catalog](../src/provider/azurerm/resources.tsv) assigns each managed type to a service and issue. Scope describes the typical ARM or data-plane context. The drawing class and reference fields describe the implementation. A name field requires a scoped identity or an explicit Terraform reference. Run `sh scripts/update-resource-support.sh azurerm_` to render each managed type in both SVG and HTML against independently maintained container and endpoint expectations. The resulting `output/resource-support/azurerm.tsv` lists schema versions, owning issue, implementation, checked relationships and azemu lifecycle coverage per type. The offline synthetic checks cover all 1,153 managed types. The captured lifecycle covers resource groups, virtual networks and subnets.
 
 Terraform 1.17.3 produced the pinned [5.16.0 schema inventory](../tests/fixtures/azurerm/5.16.0-types.json) (1,115 managed types) and [4.81.0 inventory](../tests/fixtures/azurerm/4.81.0-types.json) (1,141). Version 5.16.0 was the stable release checked on 2026-12-11. The second pin covers the v4 line used by azemu. Each inventory includes 399 data source types in a separate list. The union contains 1,153 managed types.
 
