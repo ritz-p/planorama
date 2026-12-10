@@ -123,15 +123,7 @@ pub(super) fn collect<'a>(
         {
             let indexed = super::indexed_reference(&n.resource_type, &r.attribute);
             let path = indexed.unwrap_or(&r.attribute);
-            let repeated = match n.resource_type.as_str() {
-                "azurerm_network_interface" => matches!(
-                    path,
-                    "ip_configuration.subnet_id" | "ip_configuration.public_ip_address_id"
-                ),
-
-                _ => false,
-            };
-            if repeated && indexed.is_none() {
+            if indexed.is_none() && super::repeated_paths(&n.resource_type).contains(&path) {
                 continue;
             }
             let Some(planned) = reference_value(v, &r.attribute, &r.indexed_block_lengths) else {
@@ -139,8 +131,23 @@ pub(super) fn collect<'a>(
             };
             let plural = path.ends_with("_ids")
                 || matches!(path, "databases" | "scopes" | "action.action_groups");
-            if plural && known_id_list(v, m, path) {
-                continue;
+            if plural {
+                let mut known = std::collections::BTreeSet::new();
+                if let Some(slots) = unknown_id_slots(v, m, path, &mut known) {
+                    if slots == 0
+                        || r.sources
+                            .iter()
+                            .filter(|p| {
+                                text(values(**p), "id")
+                                    .and_then(arm)
+                                    .is_none_or(|id| !known.contains(&id))
+                            })
+                            .count()
+                            > slots
+                    {
+                        continue;
+                    }
+                }
             }
             if (!plural && r.sources.len() != 1) || (r.sources.len() > 1 && !r.instances_explicit) {
                 continue;
@@ -308,25 +315,36 @@ fn reference_value<'a>(mut value: &'a Value, path: &str, lengths: &[usize]) -> O
     Some(value)
 }
 
-fn known_id_list(value: &Value, masks: [&Value; 3], path: &str) -> bool {
+fn unknown_id_slots(
+    value: &Value,
+    masks: [&Value; 3],
+    path: &str,
+    known: &mut std::collections::BTreeSet<String>,
+) -> Option<usize> {
     if masks.contains(&&Value::Bool(true)) {
-        return false;
+        return None;
     }
     if let Some(rows) = value.as_array() {
         if path.is_empty() {
-            return rows.iter().enumerate().all(|(i, item)| {
-                !masks.iter().any(|m| m[i] == true) && item.as_str().and_then(arm).is_some()
-            });
+            let mut unknown = 0;
+            for (i, item) in rows.iter().enumerate() {
+                if item.is_null() || masks.iter().any(|m| m[i] == true) {
+                    unknown += 1;
+                } else if let Some(id) = item.as_str().and_then(arm) {
+                    known.insert(id);
+                }
+            }
+            return Some(unknown);
         }
-        return !rows.is_empty()
-            && rows
-                .iter()
-                .enumerate()
-                .all(|(i, row)| known_id_list(row, masks.map(|m| &m[i]), path));
-    }
-    if path.is_empty() {
-        return false;
+        return rows
+            .iter()
+            .enumerate()
+            .map(|(i, row)| unknown_id_slots(row, masks.map(|m| &m[i]), path, known))
+            .sum();
     }
     let (key, rest) = path.split_once('.').unwrap_or((path, ""));
-    known_id_list(&value[key], masks.map(|m| &m[key]), rest)
+    if key.is_empty() {
+        return None;
+    }
+    unknown_id_slots(&value[key], masks.map(|m| &m[key]), rest, known)
 }
