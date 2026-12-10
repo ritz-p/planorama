@@ -164,15 +164,7 @@ pub(super) fn collect<'a>(
         {
             let indexed = super::indexed_reference(&n.resource_type, &r.attribute);
             let path = indexed.unwrap_or(&r.attribute);
-            let repeated = match n.resource_type.as_str() {
-                "azurerm_network_interface" => matches!(
-                    path,
-                    "ip_configuration.subnet_id" | "ip_configuration.public_ip_address_id"
-                ),
-
-                _ => false,
-            };
-            if repeated && indexed.is_none() {
+            if indexed.is_none() && super::repeated_paths(&n.resource_type).contains(&path) {
                 continue;
             }
             let Some(planned) = reference_value(v, &r.attribute, &r.indexed_block_lengths) else {
@@ -180,8 +172,23 @@ pub(super) fn collect<'a>(
             };
             let plural = path.ends_with("_ids")
                 || matches!(path, "databases" | "scopes" | "action.action_groups");
-            if plural && known_id_list(v, m, path) {
-                continue;
+            if plural {
+                let mut known = std::collections::BTreeSet::new();
+                if let Some(slots) = unknown_id_slots(v, m, path, &mut known) {
+                    if slots == 0
+                        || r.sources
+                            .iter()
+                            .filter(|p| {
+                                text(values(**p), "id")
+                                    .and_then(arm)
+                                    .is_none_or(|id| !known.contains(&id))
+                            })
+                            .count()
+                            > slots
+                    {
+                        continue;
+                    }
+                }
             }
             if (!plural && r.sources.len() != 1) || (r.sources.len() > 1 && !r.instances_explicit) {
                 continue;
@@ -231,10 +238,27 @@ pub(super) fn collect<'a>(
                 {
                     continue;
                 }
+                if n.resource_type == "azurerm_eventhub_consumer_group"
+                    && path == "eventhub_name"
+                    && !same_eventhub_namespace(
+                        (v, m),
+                        (target, target_masks),
+                        i,
+                        *p,
+                        nodes,
+                        references,
+                    )
+                {
+                    continue;
+                }
                 if field == "name"
                     && (n.provider_configuration.is_none()
                         || n.provider_configuration != nodes[*p].provider_configuration
-                        || conflicting_groups((v, m), (target, target_masks)))
+                        || (!(path == "storage_account_name"
+                            && nodes[*p].resource_type == "azurerm_storage_account"
+                            && rules::relation(&n.resource_type, path, &nodes[*p].resource_type)
+                                == Some(EdgeKind::Connection))
+                            && conflicting_groups((v, m), (target, target_masks))))
                 {
                     continue;
                 }
@@ -369,29 +393,6 @@ fn reference_value<'a>(mut value: &'a Value, path: &str, lengths: &[usize]) -> O
     Some(value)
 }
 
-fn known_id_list(value: &Value, masks: [&Value; 3], path: &str) -> bool {
-    if masks.contains(&&Value::Bool(true)) {
-        return false;
-    }
-    if let Some(rows) = value.as_array() {
-        if path.is_empty() {
-            return rows.iter().enumerate().all(|(i, item)| {
-                !masks.iter().any(|m| m[i] == true) && item.as_str().and_then(arm).is_some()
-            });
-        }
-        return !rows.is_empty()
-            && rows
-                .iter()
-                .enumerate()
-                .all(|(i, row)| known_id_list(row, masks.map(|m| &m[i]), path));
-    }
-    if path.is_empty() {
-        return false;
-    }
-    let (key, rest) = path.split_once('.').unwrap_or((path, ""));
-    known_id_list(&value[key], masks.map(|m| &m[key]), rest)
-}
-
 fn owner_arm(values: (&Value, [&Value; 3]), keys: &[&str], prefix: &str) -> Option<String> {
     keys.iter().find_map(|key| {
         let id = text(values, key).and_then(arm)?;
@@ -446,4 +447,94 @@ fn same_factory(
     owner(child)
         .zip(owner(service))
         .is_some_and(|(a, b)| a == b)
+}
+
+fn unknown_id_slots(
+    value: &Value,
+    masks: [&Value; 3],
+    path: &str,
+    known: &mut std::collections::BTreeSet<String>,
+) -> Option<usize> {
+    if masks.contains(&&Value::Bool(true)) {
+        return None;
+    }
+    if let Some(rows) = value.as_array() {
+        if path.is_empty() {
+            let mut unknown = 0;
+            for (i, item) in rows.iter().enumerate() {
+                if item.is_null() || masks.iter().any(|m| m[i] == true) {
+                    unknown += 1;
+                } else if let Some(id) = item.as_str().and_then(arm) {
+                    known.insert(id);
+                }
+            }
+            return Some(unknown);
+        }
+        return rows
+            .iter()
+            .enumerate()
+            .map(|(i, row)| unknown_id_slots(row, masks.map(|m| &m[i]), path, known))
+            .sum();
+    }
+    let (key, rest) = path.split_once('.').unwrap_or((path, ""));
+    if key.is_empty() {
+        return None;
+    }
+    unknown_id_slots(&value[key], masks.map(|m| &m[key]), rest, known)
+}
+
+fn same_eventhub_namespace(
+    a: (&Value, [&Value; 3]),
+    b: (&Value, [&Value; 3]),
+    child: usize,
+    hub: usize,
+    nodes: &[TerraformEntity],
+    references: &[AttributeReference],
+) -> bool {
+    let namespace = |values| {
+        owner_arm(
+            values,
+            &["namespace_id", "eventhub_id", "id"],
+            "/providers/microsoft.eventhub/namespaces/",
+        )
+    };
+    if let (Some(a), Some(b)) = (namespace(a), namespace(b)) {
+        return a == b;
+    }
+    let name = |values| {
+        text(values, "namespace_name")
+            .map(str::to_ascii_lowercase)
+            .or_else(|| namespace(values)?.rsplit('/').next().map(str::to_owned))
+    };
+    if let (Some(a), Some(b)) = (name(a), name(b)) {
+        return a == b;
+    }
+    let owner = |idx| {
+        references
+            .iter()
+            .find(|r| {
+                r.target == idx
+                    && matches!(r.attribute.as_str(), "namespace_name" | "namespace_id")
+                    && r.complete
+                    && r.issues.is_empty()
+                    && r.source_attributes
+                        .iter()
+                        .eq([if r.attribute == "namespace_id" {
+                            "id"
+                        } else {
+                            "name"
+                        }])
+            })
+            .and_then(|r| match r.sources.as_slice() {
+                [source]
+                    if nodes[*source].resource_type == "azurerm_eventhub_namespace"
+                        && nodes[*source].provider.source() == Some(PROVIDER)
+                        && nodes[*source].mode == EntityMode::Managed =>
+                {
+                    Some(*source)
+                }
+                _ => None,
+            })
+    };
+    owner(child).zip(owner(hub)).is_some_and(|(a, b)| a == b)
 }
