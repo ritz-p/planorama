@@ -49,7 +49,9 @@ impl Resolver<'_> {
                     .copied()
                     .flatten()
                 {
-                    self.connect(i, path, p);
+                    if path != "load_balancer_frontend_ip_configuration_ids" {
+                        self.connect(i, path, p);
+                    }
                 }
             }
             Value::Array(items) => {
@@ -83,14 +85,38 @@ pub(super) fn collect<'a>(
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
         resolver.walk(i, "", v, m);
+        if n.resource_type == "azurerm_private_link_service" {
+            let key = "load_balancer_frontend_ip_configuration_ids";
+            if !m
+                .iter()
+                .any(|mask| mask == &&Value::Bool(true) || mask[key] == true)
+            {
+                for (index, id) in v[key].as_array().into_iter().flatten().enumerate() {
+                    if m.iter().any(|mask| mask[key][index] == true) {
+                        continue;
+                    }
+                    let Some(id) = id.as_str().and_then(arm) else {
+                        continue;
+                    };
+                    let Some((lb, name)) = id.rsplit_once("/frontendipconfigurations/") else {
+                        continue;
+                    };
+                    if let Some(Some(p)) = ids.get(&(lb.to_owned(), n.action == Action::Delete)) {
+                        if nodes[*p].resource_type == "azurerm_lb"
+                            && super::gateway::has_frontend(values(*p), name)
+                        {
+                            resolver.connect(i, key, *p);
+                        }
+                    }
+                }
+            }
+        }
         if matches!(
             n.resource_type.as_str(),
             "azurerm_servicebus_subscription" | "azurerm_servicebus_queue"
         ) {
             for key in ["forward_to", "forward_dead_lettered_messages_to"] {
-                if m.iter()
-                    .any(|x| x == &&Value::Bool(true) || x[key] == true || x["id"] == true)
-                {
+                if m.iter().any(|x| x == &&Value::Bool(true) || x[key] == true) {
                     continue;
                 }
                 let Some(name) = v[key]
@@ -99,13 +125,18 @@ pub(super) fn collect<'a>(
                 else {
                     continue;
                 };
-                let Some(id) = v["id"].as_str().and_then(super::arm) else {
-                    continue;
-                };
-                let Some((namespace, _)) = id
-                    .split_once("/topics/")
-                    .or_else(|| id.split_once("/queues/"))
-                else {
+                let namespace = ["id", "topic_id", "namespace_id"]
+                    .into_iter()
+                    .find_map(|key| {
+                        let id = text((v, m), key).and_then(arm)?;
+                        let (root, tail) =
+                            id.split_once("/providers/microsoft.servicebus/namespaces/")?;
+                        let name = tail.split('/').next()?;
+                        Some(format!(
+                            "{root}/providers/microsoft.servicebus/namespaces/{name}"
+                        ))
+                    });
+                let Some(namespace) = namespace else {
                     continue;
                 };
                 let mut candidates = ["queues", "topics"].into_iter().filter_map(|kind| {
@@ -141,40 +172,95 @@ pub(super) fn collect<'a>(
             .iter()
             .filter(|r| r.target == i && r.complete && r.issues.is_empty())
         {
-            let [p] = r.sources.as_slice() else {
-                continue;
+            let indexed = super::nic_subnet_index(&r.attribute);
+            let path = if indexed.is_some() {
+                "ip_configuration.subnet_id"
+            } else {
+                r.attribute.as_str()
             };
-            if nodes[*p].action == Action::Delete {
+            if n.resource_type == "azurerm_network_interface"
+                && path == "ip_configuration.subnet_id"
+                && indexed.is_none()
+            {
                 continue;
             }
-            let field = if r.attribute.ends_with("_name") {
+            if let Some(index) = indexed {
+                if v["ip_configuration"].as_array().is_some_and(|rows| {
+                    index >= rows.len() || r.indexed_block_lengths != [rows.len()]
+                }) {
+                    continue;
+                }
+            }
+            let plural = path.ends_with("_ids")
+                || matches!(path, "databases" | "scopes" | "action.action_groups");
+            if (!plural && r.sources.len() != 1) || (r.sources.len() > 1 && !r.instances_explicit) {
+                continue;
+            }
+            let field = if path.ends_with("_name") {
                 "name"
-            } else if r.attribute.ends_with("_id")
-                || r.attribute.ends_with("_ids")
-                || matches!(r.attribute.as_str(), "scope" | "scopes" | "databases")
+            } else if path.ends_with("_id")
+                || path.ends_with("_ids")
+                || matches!(
+                    path,
+                    "registry.identity" | "partner_server.id" | "databases" | "scope"
+                )
             {
                 "id"
             } else {
                 continue;
             };
-            if !r.source_attributes.iter().eq([field]) {
-                continue;
+            for p in &r.sources {
+                if nodes[*p].action == Action::Delete {
+                    continue;
+                }
+                let Some(attrs) = r.source_attributes_by_instance.get(p) else {
+                    continue;
+                };
+                let nested_frontend = path == "load_balancer_frontend_ip_configuration_ids"
+                    && n.resource_type == "azurerm_private_link_service"
+                    && nodes[*p].resource_type == "azurerm_lb"
+                    && !attrs.is_empty()
+                    && attrs.iter().all(|a| super::gateway::frontend_reference(a));
+                if !nested_frontend && !attrs.iter().eq([field]) {
+                    continue;
+                }
+                if path == "load_balancer_frontend_ip_configuration_ids" && !nested_frontend {
+                    continue;
+                }
+                let (target, target_masks) = values(*p);
+                if field == "name"
+                    && (n.provider_configuration.is_none()
+                        || n.provider_configuration != nodes[*p].provider_configuration
+                        || conflicting_groups((v, m), (target, target_masks)))
+                {
+                    continue;
+                }
+                if path == "virtual_network_name" && n.resource_type == "azurerm_subnet" {
+                    if let (Some(child), Some(parent)) = (
+                        text((v, m), "id").and_then(arm),
+                        text((target, target_masks), "id").and_then(arm),
+                    ) {
+                        if child
+                            .rsplit_once("/subnets/")
+                            .is_some_and(|(owner, _)| owner != parent)
+                        {
+                            continue;
+                        }
+                    }
+                }
+                let value = if let Some(j) = indexed {
+                    v["ip_configuration"][j]["subnet_id"].as_str()
+                } else {
+                    v[path].as_str()
+                };
+                if value
+                    .zip(target[field].as_str())
+                    .is_some_and(|(a, b)| !a.eq_ignore_ascii_case(b))
+                {
+                    continue;
+                }
+                resolver.connect(i, path, *p);
             }
-            if field == "name"
-                && (n.provider_configuration.is_none()
-                    || n.provider_configuration != nodes[*p].provider_configuration)
-            {
-                continue;
-            }
-            let (target, _) = values(*p);
-            if v.get(&r.attribute)
-                .and_then(Value::as_str)
-                .zip(target[field].as_str())
-                .is_some_and(|(a, b)| !a.eq_ignore_ascii_case(b))
-            {
-                continue;
-            }
-            resolver.connect(i, &r.attribute, *p);
         }
     }
     for (i, _) in nodes.iter().enumerate().filter(|(_, n)| {
@@ -238,4 +324,31 @@ pub(super) fn collect<'a>(
             }
         }
     }
+}
+
+fn text<'a>((v, m): (&'a Value, [&Value; 3]), key: &str) -> Option<&'a str> {
+    if m.iter()
+        .any(|mask| mask == &&Value::Bool(true) || mask[key] == true)
+    {
+        return None;
+    }
+    v[key].as_str()
+}
+
+fn conflicting_groups(a: (&Value, [&Value; 3]), b: (&Value, [&Value; 3])) -> bool {
+    let group = |values| {
+        text(values, "id").and_then(arm).and_then(|id| {
+            let (sub, tail) = id.split_once("/resourcegroups/")?;
+            Some((sub.to_owned(), tail.split('/').next()?.to_owned()))
+        })
+    };
+    if group(a).zip(group(b)).is_some_and(|(a, b)| a != b) {
+        return true;
+    }
+    let name = |values| {
+        text(values, "resource_group_name")
+            .map(str::to_ascii_lowercase)
+            .or_else(|| group(values).map(|(_, name)| name))
+    };
+    name(a).zip(name(b)).is_some_and(|(a, b)| a != b)
 }

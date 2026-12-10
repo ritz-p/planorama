@@ -33,6 +33,11 @@ fn edge(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         "firewall_policy_id" if resource == "firewall_policy_rule_collection_group" => {
             "firewall_policy"
         }
+        "private_dns_zone_id"
+            if resource.starts_with("private_dns_") && resource.ends_with("_record") =>
+        {
+            "private_dns_zone"
+        }
         "private_dns_zone_name" => "private_dns_zone",
         "zone_name" if resource.starts_with("dns_") => "dns_zone",
         "zone_name" if resource.starts_with("private_dns_") => "private_dns_zone",
@@ -78,7 +83,7 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         (_, "virtual_machine_scale_set_id", "orchestrated_virtual_machine_scale_set") => {
             Some(EdgeKind::Containment)
         }
-        (_, "gallery_name", "shared_image_gallery") => Some(EdgeKind::Containment),
+        ("shared_image", "gallery_name", "shared_image_gallery") => Some(EdgeKind::Containment),
         ("shared_image_version", "image_name", "shared_image") => Some(EdgeKind::Containment),
         (_, "network_interface.ip_configuration.subnet_id", "subnet") => Some(EdgeKind::Connection),
         (_, "storage_data_disk.managed_disk_id", "managed_disk") => Some(EdgeKind::Connection),
@@ -88,6 +93,9 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        ("kubernetes_fleet_member", "kubernetes_cluster_id", "kubernetes_cluster") => {
+            Some(EdgeKind::Connection)
+        }
         (_, "kubernetes_cluster_id", "kubernetes_cluster") => Some(EdgeKind::Containment),
         (_, "container_app_environment_id", "container_app_environment") => {
             Some(EdgeKind::Containment)
@@ -144,9 +152,15 @@ fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             Some(EdgeKind::Containment)
         }
         (_, "vault_id", "data_protection_backup_vault") => Some(EdgeKind::Containment),
+        (_, "data_protection_backup_vault_id" | "vault_name", "data_protection_backup_vault")
+            if resource.starts_with("data_protection_backup_instance_")
+                || resource.starts_with("data_protection_backup_policy_") =>
+        {
+            Some(EdgeKind::Containment)
+        }
         (_, "recovery_vault_name", "recovery_services_vault") => Some(EdgeKind::Containment),
         (_, "storage_sync_id", "storage_sync") => Some(EdgeKind::Containment),
-        (_, "account_name", "netapp_account") => Some(EdgeKind::Containment),
+        ("netapp_pool", "account_name", "netapp_account") => Some(EdgeKind::Containment),
         ("netapp_volume", "pool_name", "netapp_pool") => Some(EdgeKind::Containment),
         (_, "target_storage_account_id" | "source_storage_account_id", "storage_account") => {
             Some(EdgeKind::Connection)
@@ -168,7 +182,14 @@ fn databases(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             "server_name",
             "mssql_server" | "postgresql_flexible_server" | "mysql_flexible_server",
         ) => Some(EdgeKind::Containment),
-        (_, "account_name", "cosmosdb_account") => Some(EdgeKind::Containment),
+        (_, "account_name", "cosmosdb_account")
+            if !matches!(
+                resource,
+                "cosmosdb_sql_container" | "cosmosdb_mongo_collection"
+            ) =>
+        {
+            Some(EdgeKind::Containment)
+        }
         ("cosmosdb_sql_container", "database_name", "cosmosdb_sql_database") => {
             Some(EdgeKind::Containment)
         }
@@ -188,7 +209,11 @@ fn messaging(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         }
         ("servicebus_subscription", "topic_id", "servicebus_topic") => Some(EdgeKind::Containment),
         ("eventhub_consumer_group", "eventhub_name", "eventhub") => Some(EdgeKind::Containment),
-        (_, "api_management_name", "api_management") => Some(EdgeKind::Containment),
+        (_, "api_management_name", "api_management")
+            if resource != "api_management_api_operation" =>
+        {
+            Some(EdgeKind::Containment)
+        }
         ("api_management_api_operation", "api_name", "api_management_api") => {
             Some(EdgeKind::Containment)
         }
@@ -196,6 +221,7 @@ fn messaging(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         (
             "eventgrid_event_subscription" | "eventgrid_system_topic_event_subscription",
             "eventhub_id"
+            | "hybrid_connection_id"
             | "service_bus_queue_id"
             | "service_bus_topic_id"
             | "azure_function_endpoint.function_id",
