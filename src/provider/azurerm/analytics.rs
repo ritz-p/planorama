@@ -10,7 +10,7 @@ fn visible(masks: [&Value; 3], field: &str) -> bool {
 }
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
-enum FactoryScope {
+enum OwnerScope {
     Managed(usize),
     Arm(String),
 }
@@ -39,31 +39,32 @@ pub(super) fn collect<'a>(
 ) {
     let mut owners = BTreeMap::new();
     for &(parent, child, kind) in &facts.links {
-        if kind == EdgeKind::Containment && nodes[parent].resource_type == "azurerm_data_factory" {
+        if kind == EdgeKind::Containment
+            && matches!(
+                nodes[parent].resource_type.as_str(),
+                "azurerm_data_factory" | "azurerm_iothub"
+            )
+        {
             owners
-                .entry(child)
+                .entry((child, nodes[parent].resource_type.as_str()))
                 .and_modify(|p| *p = None)
                 .or_insert(Some(parent));
         }
     }
-    let factory_scope = |idx: usize| {
+    let owner_scope = |idx: usize, ty: &str, field: &str| {
         let (v, m) = values(idx);
-        if !visible([m[0], &Value::Null, m[2]], "data_factory_id") {
+        if !visible([m[0], &Value::Null, m[2]], field) {
             return None;
         }
-        if let Some(owner) = owners.get(&idx) {
-            return owner.map(FactoryScope::Managed);
+        if let Some(owner) = owners.get(&(idx, ty)) {
+            return owner.map(OwnerScope::Managed);
         }
-        if !visible(m, "data_factory_id") {
+        if !field.ends_with("_id") || !visible(m, field) {
             return None;
         }
-        v["data_factory_id"]
-            .as_str()
-            .and_then(arm)
-            .map(FactoryScope::Arm)
+        v[field].as_str().and_then(arm).map(OwnerScope::Arm)
     };
     let mut endpoints = BTreeMap::new();
-    let mut hubs = BTreeMap::new();
     let mut datasets = BTreeMap::new();
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
@@ -74,19 +75,14 @@ pub(super) fn collect<'a>(
         let Some(name) = v["name"].as_str() else {
             continue;
         };
-        if n.resource_type == "azurerm_iothub" && visible(m, "id") {
-            if let Some(id) = v["id"].as_str().and_then(arm) {
-                hubs.insert(i, id);
-            }
-        }
-        if n.resource_type.starts_with("azurerm_iothub_endpoint_") && visible(m, "iothub_id") {
-            if let Some(id) = v["iothub_id"].as_str().and_then(arm) {
+        if n.resource_type.starts_with("azurerm_iothub_endpoint_") {
+            if let Some(id) = owner_scope(i, "azurerm_iothub", "iothub_id") {
                 register_name(&mut endpoints, id, name, n.action, i);
             }
         } else if n.resource_type.starts_with("azurerm_data_factory_dataset_")
             || n.resource_type == "azurerm_data_factory_custom_dataset"
         {
-            if let Some(scope) = factory_scope(i) {
+            if let Some(scope) = owner_scope(i, "azurerm_data_factory", "data_factory_id") {
                 register_name(&mut datasets, scope, name, n.action, i);
             }
         }
@@ -95,7 +91,7 @@ pub(super) fn collect<'a>(
         let (v, m) = values(i);
         let deleted = n.action == Action::Delete;
         if n.resource_type == "azurerm_data_factory_pipeline" && visible(m, "activities_json") {
-            let Some(factory) = factory_scope(i) else {
+            let Some(factory) = owner_scope(i, "azurerm_data_factory", "data_factory_id") else {
                 continue;
             };
             let Some(activities) = v["activities_json"]
@@ -152,12 +148,7 @@ pub(super) fn collect<'a>(
             }
         }
         if n.resource_type == "azurerm_iothub_route" && visible(m, "endpoint_names") {
-            let mut parents = facts
-                .links
-                .iter()
-                .filter(|(_, c, k)| *c == i && *k == EdgeKind::Containment)
-                .filter_map(|(p, _, _)| hubs.get(p));
-            let Some(parent) = parents.next().filter(|_| parents.next().is_none()) else {
+            let Some(parent) = owner_scope(i, "azurerm_iothub", "iothub_name") else {
                 continue;
             };
             for (j, name) in v["endpoint_names"]
