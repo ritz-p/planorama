@@ -4,6 +4,7 @@ api_management_api
 app_service
 app_service_environment_v3
 app_service_plan
+app_service_slot
 application_gateway
 application_insights
 application_load_balancer
