@@ -462,6 +462,11 @@ fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
                     change["change"]["after"] = Value::Null;
                 }
             }
+            if let Some(fields) = row["change"].as_object() {
+                for (key, value) in fields {
+                    change["change"][key] = value.clone();
+                }
+            }
             config.push(json!({"address":address,"type":change["type"],"mode":"managed","provider_config_key":"azure","expressions":row["expressions"]}));
             changes.push(change);
         }

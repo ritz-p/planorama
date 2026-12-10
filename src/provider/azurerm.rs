@@ -156,10 +156,9 @@ pub(crate) fn collect(
             ))
         })
         .collect();
-    let value = |i: usize, key: &str| {
+    let value_at = |i: usize, key: &str, delete: bool| {
         let n = &nodes[i];
         let r = planned.get(n.address.as_str());
-        let delete = n.action == Action::Delete;
         let visible = |mask: &Value| {
             !mask.as_bool().unwrap_or(false) && !mask[key].as_bool().unwrap_or(false)
         };
@@ -178,6 +177,7 @@ pub(crate) fn collect(
             r.filter(|r| visible(&r["sensitive_values"]))?["values"][key].as_str()
         }
     };
+    let value = |i: usize, key: &str| value_at(i, key, nodes[i].action == Action::Delete);
     for (i, _) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         if let Some(location) = value(i, "location").filter(|s| {
             !s.is_empty()
@@ -197,11 +197,24 @@ pub(crate) fn collect(
         .enumerate()
         .filter(|(_, n)| n.mode == EntityMode::Managed && n.provider.source() == Some(PROVIDER))
     {
-        let mut id = value(i, "id").and_then(arm);
-        if n.resource_type == "azurerm_subscription" {
-            id = value(i, "subscription_id").and_then(subscription).or(id);
+        let identity = |before| {
+            let id = value_at(i, "id", before).and_then(arm);
+            if n.resource_type == "azurerm_subscription" {
+                value_at(i, "subscription_id", before)
+                    .and_then(subscription)
+                    .or(id)
+            } else {
+                id
+            }
+        };
+        if n.action == Action::Update {
+            if let Some(previous) = identity(true) {
+                ids.entry((previous, true))
+                    .and_modify(|p| *p = None)
+                    .or_insert(Some(i));
+            }
         }
-        if let Some(id) = id {
+        if let Some(id) = identity(n.action == Action::Delete) {
             ids.entry((id.clone(), n.action == Action::Delete))
                 .and_modify(|v| *v = None)
                 .or_insert(Some(i));
@@ -412,6 +425,7 @@ pub(super) fn repeated_paths(resource: &str) -> &'static [&'static str] {
             "frontend_ip_configuration.subnet_id",
         ],
         "azurerm_container_app" => &["registry.identity"],
+        "azurerm_monitor_metric_alert" => &["action.action_group_id"],
         "azurerm_monitor_data_collection_rule" => {
             &["destinations.log_analytics.workspace_resource_id"]
         }
