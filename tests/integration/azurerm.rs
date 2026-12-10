@@ -430,10 +430,18 @@ fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
                     change["change"][key] = value.clone();
                 }
             }
+            if let Some(module) = row["module_address"].as_str() {
+                change["module_address"] = json!(module);
+                change["type"] = json!(address.rsplit('.').nth(1).unwrap());
+            }
             config.push(json!({"address":address,"type":change["type"],"mode":"managed","provider_config_key":"azure","expressions":row["expressions"]}));
             changes.push(change);
         }
-        let plan = json!({"format_version":"1.2","resource_changes":changes,"configuration":{"provider_config":{"azure":{"full_name":SOURCE}},"root_module":{"resources":config}}});
+        let root = case
+            .get("root_module")
+            .cloned()
+            .unwrap_or_else(|| json!({"resources":config}));
+        let plan = json!({"format_version":"1.2","resource_changes":changes,"configuration":{"provider_config":{"azure":{"full_name":SOURCE}},"root_module":root}});
         let graph: Value = serde_json::from_str(&render(&plan, "json")).unwrap();
         let address = |id: &Value| {
             graph["resources"]
