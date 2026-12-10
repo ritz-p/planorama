@@ -151,7 +151,13 @@ fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "storage_queue"
             | "storage_table"
             | "storage_file_share"
-            | "storage_management_policy",
+            | "storage_management_policy"
+            | "storage_account_customer_managed_key"
+            | "storage_account_local_user"
+            | "storage_account_network_rules"
+            | "storage_account_queue_properties"
+            | "storage_account_static_website"
+            | "storage_account_table_properties",
             "storage_account_id" | "storage_account_name",
             "storage_account",
         ) => Some(EdgeKind::Containment),
@@ -165,6 +171,11 @@ fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         {
             Some(EdgeKind::Containment)
         }
+        (
+            "site_recovery_hyperv_replication_policy" | "site_recovery_vmware_replication_policy",
+            "recovery_vault_id",
+            "recovery_services_vault",
+        ) => Some(EdgeKind::Containment),
         (_, "recovery_vault_name", "recovery_services_vault") => Some(EdgeKind::Containment),
         (
             "storage_sync_cloud_endpoint" | "storage_sync_server_endpoint",
@@ -197,14 +208,19 @@ fn databases(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         (_, "account_name", "cosmosdb_account")
             if !matches!(
                 resource,
-                "cosmosdb_sql_container" | "cosmosdb_mongo_collection" | "cosmosdb_gremlin_graph"
+                "cosmosdb_sql_stored_procedure"
+                    | "cosmosdb_sql_container"
+                    | "cosmosdb_mongo_collection"
+                    | "cosmosdb_gremlin_graph"
             ) =>
         {
             Some(EdgeKind::Containment)
         }
-        ("cosmosdb_sql_container", "database_name", "cosmosdb_sql_database") => {
-            Some(EdgeKind::Containment)
-        }
+        (
+            "cosmosdb_sql_container" | "cosmosdb_sql_stored_procedure",
+            "database_name",
+            "cosmosdb_sql_database",
+        ) => Some(EdgeKind::Containment),
         ("cosmosdb_gremlin_graph", "database_name", "cosmosdb_gremlin_database") => {
             Some(EdgeKind::Containment)
         }
@@ -282,6 +298,19 @@ fn analytics(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         (_, "synapse_workspace_id", "synapse_workspace") => Some(EdgeKind::Containment),
         (_, "data_factory_name", "data_factory") => Some(EdgeKind::Containment),
         ("kusto_iothub_data_connection", "iothub_id", "iothub") => Some(EdgeKind::EventSource),
+        (
+            "iothub_device_update_instance",
+            "device_update_account_id",
+            "iothub_device_update_account",
+        ) => Some(EdgeKind::Containment),
+        ("iothub_device_update_instance", "iothub_id", "iothub") => Some(EdgeKind::Connection),
+        (_, "stream_analytics_job_name", "stream_analytics_job")
+            if resource.starts_with("stream_analytics_output_")
+                || resource.starts_with("stream_analytics_reference_input_")
+                || resource.starts_with("stream_analytics_stream_input_") =>
+        {
+            Some(EdgeKind::Containment)
+        }
         (_, "iothub_id", "iothub") if resource.starts_with("iothub_") => {
             Some(EdgeKind::Containment)
         }
@@ -334,6 +363,12 @@ fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             "application_insights_id",
             "application_insights",
         ) => Some(EdgeKind::Containment),
+        ("monitor_scheduled_query_rules_alert", "action.action_group", "monitor_action_group") => {
+            Some(EdgeKind::Connection)
+        }
+        ("dashboard_grafana_managed_private_endpoint", "grafana_id", "dashboard_grafana") => {
+            Some(EdgeKind::Containment)
+        }
         ("monitor_smart_detector_alert_rule", "action_group.ids", "monitor_action_group") => {
             Some(EdgeKind::Connection)
         }
@@ -363,7 +398,13 @@ fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn governance(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
-        (_, "management_group_id", "management_group") => Some(EdgeKind::Containment),
+        (_, "management_group_id", "management_group") | (_, "subscription_id", "subscription") => {
+            Some(if resource.ends_with("_association") {
+                EdgeKind::Connection
+            } else {
+                EdgeKind::Containment
+            })
+        }
         ("database_migration_project", "service_name", "database_migration_service") => {
             Some(EdgeKind::Connection)
         }

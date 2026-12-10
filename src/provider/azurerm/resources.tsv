@@ -476,7 +476,7 @@ azurerm_iotcentral_organization	IoT Central	1908	resource-group	individual	displ
 azurerm_iothub	IoT Hub	1908	resource-group	container	resource_group_name	implemented
 azurerm_iothub_certificate	IoT Hub	1908	resource-group	individual	iothub_name,resource_group_name	implemented
 azurerm_iothub_consumer_group	IoT Hub	1908	resource-group	individual	eventhub_endpoint_name,iothub_name,resource_group_name	implemented
-azurerm_iothub_device_update_account	IoT Hub	1908	resource-group	individual	resource_group_name	implemented
+azurerm_iothub_device_update_account	IoT Hub	1908	resource-group	container	resource_group_name	implemented
 azurerm_iothub_device_update_instance	IoT Hub	1908	resource-group	individual	device_update_account_id,iothub_id	implemented
 azurerm_iothub_dps	IoT Hub	1908	resource-group	container	resource_group_name	implemented
 azurerm_iothub_dps_certificate	IoT Hub	1908	resource-group	individual	iot_dps_name,resource_group_name	implemented
