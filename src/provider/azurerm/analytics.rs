@@ -19,7 +19,7 @@ pub(super) fn collect<'a>(
     let mut datasets = BTreeMap::new();
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
-        let deleted = n.action == Action::Delete;
+
         if !visible(m, "name") {
             continue;
         }
@@ -42,9 +42,14 @@ pub(super) fn collect<'a>(
         };
         if visible(m, parent) {
             if let Some(id) = v[parent].as_str().and_then(arm) {
-                map.entry((id, name.to_ascii_lowercase(), deleted))
-                    .and_modify(|idx| *idx = None)
-                    .or_insert(Some(i));
+                for before in [false, true] {
+                    if n.action != Action::Unchanged && before != (n.action == Action::Delete) {
+                        continue;
+                    }
+                    map.entry((id.clone(), name.to_ascii_lowercase(), before))
+                        .and_modify(|idx| *idx = None)
+                        .or_insert(Some(i));
+                }
             }
         }
     }
@@ -64,7 +69,23 @@ pub(super) fn collect<'a>(
             else {
                 continue;
             };
-            for activity in activities {
+            let mut pending: Vec<_> = activities.iter().collect();
+            while let Some(activity) = pending.pop() {
+                let properties = &activity["typeProperties"];
+                let children: &[&str] = match activity["type"].as_str() {
+                    Some("ForEach" | "Until") => &["activities"],
+                    Some("IfCondition") => &["ifTrueActivities", "ifFalseActivities"],
+                    Some("Switch") => &["defaultActivities"],
+                    _ => &[],
+                };
+                for key in children {
+                    pending.extend(properties[key].as_array().into_iter().flatten());
+                }
+                if activity["type"] == "Switch" {
+                    for case in properties["cases"].as_array().into_iter().flatten() {
+                        pending.extend(case["activities"].as_array().into_iter().flatten());
+                    }
+                }
                 for field in ["inputs", "outputs"] {
                     for reference in activity[field]
                         .as_array()

@@ -9,7 +9,10 @@ pub(crate) fn has_indexed_service_references(
     resource: &str,
 ) -> bool {
     if provider.source() == Some(azurerm::PROVIDER) {
-        return resource == "azurerm_network_interface";
+        return matches!(
+            resource,
+            "azurerm_network_interface" | "azurerm_monitor_data_collection_rule"
+        );
     }
     provider.is_aws()
         && (resource == "aws_dsql_cluster"
@@ -205,8 +208,7 @@ pub(crate) fn indexed_service_reference(
     attribute: &str,
 ) -> bool {
     if provider.source() == Some(azurerm::PROVIDER) {
-        return resource == "azurerm_network_interface"
-            && azurerm::nic_subnet_index(attribute).is_some();
+        return azurerm::indexed_reference(resource, attribute).is_some();
     }
     provider.is_aws()
         && ((resource == "aws_dsql_cluster" && attribute == "multi_region_properties.0.clusters")
