@@ -93,6 +93,9 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        ("app_service_slot_custom_hostname_binding", "app_service_slot_id", "app_service_slot") => {
+            Some(EdgeKind::Containment)
+        }
         ("kubernetes_fleet_member", "kubernetes_fleet_id", "kubernetes_fleet_manager") => {
             Some(EdgeKind::Containment)
         }
