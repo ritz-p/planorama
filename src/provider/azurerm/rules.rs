@@ -111,6 +111,7 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "windows_web_app"
             | "linux_function_app"
             | "windows_function_app"
+            | "function_app_flex_consumption"
             | "app_service"
             | "function_app",
             "service_plan_id" | "app_service_plan_id",
@@ -126,6 +127,8 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "app_service"
             | "function_app",
         ) => Some(EdgeKind::Containment),
+        ("app_service_slot", "app_service_name", "app_service")
+        | ("function_app_slot", "function_app_name", "function_app") => Some(EdgeKind::Containment),
         (_, "container_registry_name", "container_registry") => Some(EdgeKind::Containment),
         (_, "identity.identity_ids", "user_assigned_identity") => Some(EdgeKind::Connection),
         (_, "default_node_pool.vnet_subnet_id" | "default_node_pool.pod_subnet_id", "subnet") => {
@@ -165,6 +168,11 @@ fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             Some(EdgeKind::Containment)
         }
         (_, "recovery_vault_name", "recovery_services_vault") => Some(EdgeKind::Containment),
+        (
+            "storage_sync_cloud_endpoint" | "storage_sync_server_endpoint",
+            "storage_sync_group_id",
+            "storage_sync_group",
+        ) => Some(EdgeKind::Containment),
         (_, "storage_sync_id", "storage_sync") => Some(EdgeKind::Containment),
         ("netapp_pool", "account_name", "netapp_account") => Some(EdgeKind::Containment),
         ("netapp_volume", "pool_name", "netapp_pool") => Some(EdgeKind::Containment),
@@ -191,12 +199,15 @@ fn databases(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         (_, "account_name", "cosmosdb_account")
             if !matches!(
                 resource,
-                "cosmosdb_sql_container" | "cosmosdb_mongo_collection"
+                "cosmosdb_sql_container" | "cosmosdb_mongo_collection" | "cosmosdb_gremlin_graph"
             ) =>
         {
             Some(EdgeKind::Containment)
         }
         ("cosmosdb_sql_container", "database_name", "cosmosdb_sql_database") => {
+            Some(EdgeKind::Containment)
+        }
+        ("cosmosdb_gremlin_graph", "database_name", "cosmosdb_gremlin_database") => {
             Some(EdgeKind::Containment)
         }
         ("cosmosdb_mongo_collection", "database_name", "cosmosdb_mongo_database") => {
@@ -216,13 +227,29 @@ fn messaging(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         ("servicebus_subscription", "topic_id", "servicebus_topic") => Some(EdgeKind::Containment),
         ("eventhub_consumer_group", "eventhub_name", "eventhub") => Some(EdgeKind::Containment),
         (_, "api_management_name", "api_management")
-            if resource != "api_management_api_operation" =>
+            if !matches!(
+                resource,
+                "api_management_api_operation"
+                    | "api_management_api_policy"
+                    | "api_management_api_schema"
+                    | "api_management_api_diagnostic"
+            ) =>
         {
             Some(EdgeKind::Containment)
         }
-        ("api_management_api_operation", "api_name", "api_management_api") => {
-            Some(EdgeKind::Containment)
-        }
+        (
+            "api_management_api_operation"
+            | "api_management_api_policy"
+            | "api_management_api_schema"
+            | "api_management_api_diagnostic",
+            "api_name",
+            "api_management_api",
+        ) => Some(EdgeKind::Containment),
+        (
+            "servicebus_subscription" | "servicebus_queue",
+            "forward_to" | "forward_dead_lettered_messages_to",
+            "servicebus_queue" | "servicebus_topic",
+        ) => Some(EdgeKind::EventTarget),
         ("eventgrid_event_subscription", "scope", _) => Some(EdgeKind::EventSource),
         (
             "eventgrid_event_subscription" | "eventgrid_system_topic_event_subscription",
@@ -243,7 +270,11 @@ fn analytics(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         (_, "machine_learning_workspace_id", "machine_learning_workspace") => {
             Some(EdgeKind::Containment)
         }
-        (_, "cognitive_account_id", "cognitive_account") => Some(EdgeKind::Containment),
+        (_, "cognitive_account_id", "cognitive_account")
+            if resource.starts_with("cognitive_account_") || resource == "cognitive_deployment" =>
+        {
+            Some(EdgeKind::Containment)
+        }
         (
             _,
             "workspace_id",
@@ -255,6 +286,13 @@ fn analytics(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         ("kusto_iothub_data_connection", "iothub_id", "iothub") => Some(EdgeKind::EventSource),
         (_, "iothub_id", "iothub") if resource.starts_with("iothub_") => {
             Some(EdgeKind::Containment)
+        }
+        (_, "linked_service_name", _)
+            if (resource.starts_with("data_factory_dataset_")
+                || resource == "data_factory_custom_dataset")
+                && target.starts_with("data_factory_linked_service_") =>
+        {
+            Some(EdgeKind::Connection)
         }
         (_, "linked_service_id", _) => Some(EdgeKind::Connection),
         _ => None,
@@ -293,12 +331,24 @@ fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "partner_solution_id",
             _,
         ) => Some(EdgeKind::EventTarget),
+        (
+            "application_insights_api_key" | "application_insights_smart_detection_rule",
+            "application_insights_id",
+            "application_insights",
+        ) => Some(EdgeKind::Containment),
+        ("monitor_smart_detector_alert_rule", "action_group.ids", "monitor_action_group") => {
+            Some(EdgeKind::Connection)
+        }
         (_, "workspace_id", "log_analytics_workspace" | "monitor_workspace") => {
             Some(EdgeKind::Containment)
         }
-        ("monitor_metric_alert" | "monitor_scheduled_query_rules_alert_v2", "scopes", _) => {
-            Some(EdgeKind::Connection)
-        }
+        (
+            "monitor_metric_alert"
+            | "monitor_scheduled_query_rules_alert_v2"
+            | "monitor_activity_log_alert",
+            "scopes",
+            _,
+        ) => Some(EdgeKind::Connection),
         (
             _,
             "action.action_group_id" | "action.action_groups" | "action_group.id",
@@ -315,6 +365,10 @@ fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn governance(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (_, "management_group_id", "management_group") => Some(EdgeKind::Containment),
+        ("database_migration_project", "service_name", "database_migration_service") => {
+            Some(EdgeKind::Connection)
+        }
         ("resource_group_policy_assignment", "resource_group_id", "resource_group") => {
             Some(EdgeKind::Containment)
         }
