@@ -9,11 +9,59 @@ fn visible(masks: [&Value; 3], field: &str) -> bool {
         .all(|m| m != &&Value::Bool(true) && m[field] != true)
 }
 
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum FactoryScope {
+    Managed(usize),
+    Arm(String),
+}
+
+fn register_name<S: Clone + Ord>(
+    map: &mut BTreeMap<(S, String, bool), Option<usize>>,
+    scope: S,
+    name: &str,
+    action: Action,
+    index: usize,
+) {
+    for before in [false, true] {
+        if action != Action::Unchanged && before != (action == Action::Delete) {
+            continue;
+        }
+        map.entry((scope.clone(), name.to_ascii_lowercase(), before))
+            .and_modify(|idx| *idx = None)
+            .or_insert(Some(index));
+    }
+}
+
 pub(super) fn collect<'a>(
     nodes: &[TerraformEntity],
     values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
     facts: &mut Facts,
 ) {
+    let mut owners = BTreeMap::new();
+    for &(parent, child, kind) in &facts.links {
+        if kind == EdgeKind::Containment && nodes[parent].resource_type == "azurerm_data_factory" {
+            owners
+                .entry(child)
+                .and_modify(|p| *p = None)
+                .or_insert(Some(parent));
+        }
+    }
+    let factory_scope = |idx: usize| {
+        let (v, m) = values(idx);
+        if !visible([m[0], &Value::Null, m[2]], "data_factory_id") {
+            return None;
+        }
+        if let Some(owner) = owners.get(&idx) {
+            return owner.map(FactoryScope::Managed);
+        }
+        if !visible(m, "data_factory_id") {
+            return None;
+        }
+        v["data_factory_id"]
+            .as_str()
+            .and_then(arm)
+            .map(FactoryScope::Arm)
+    };
     let mut endpoints = BTreeMap::new();
     let mut hubs = BTreeMap::new();
     let mut datasets = BTreeMap::new();
@@ -31,36 +79,23 @@ pub(super) fn collect<'a>(
                 hubs.insert(i, id);
             }
         }
-        let (map, parent) = if n.resource_type.starts_with("azurerm_iothub_endpoint_") {
-            (&mut endpoints, "iothub_id")
+        if n.resource_type.starts_with("azurerm_iothub_endpoint_") && visible(m, "iothub_id") {
+            if let Some(id) = v["iothub_id"].as_str().and_then(arm) {
+                register_name(&mut endpoints, id, name, n.action, i);
+            }
         } else if n.resource_type.starts_with("azurerm_data_factory_dataset_")
             || n.resource_type == "azurerm_data_factory_custom_dataset"
         {
-            (&mut datasets, "data_factory_id")
-        } else {
-            continue;
-        };
-        if visible(m, parent) {
-            if let Some(id) = v[parent].as_str().and_then(arm) {
-                for before in [false, true] {
-                    if n.action != Action::Unchanged && before != (n.action == Action::Delete) {
-                        continue;
-                    }
-                    map.entry((id.clone(), name.to_ascii_lowercase(), before))
-                        .and_modify(|idx| *idx = None)
-                        .or_insert(Some(i));
-                }
+            if let Some(scope) = factory_scope(i) {
+                register_name(&mut datasets, scope, name, n.action, i);
             }
         }
     }
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
         let deleted = n.action == Action::Delete;
-        if n.resource_type == "azurerm_data_factory_pipeline"
-            && visible(m, "activities_json")
-            && visible(m, "data_factory_id")
-        {
-            let Some(factory) = v["data_factory_id"].as_str().and_then(arm) else {
+        if n.resource_type == "azurerm_data_factory_pipeline" && visible(m, "activities_json") {
+            let Some(factory) = factory_scope(i) else {
                 continue;
             };
             let Some(activities) = v["activities_json"]
