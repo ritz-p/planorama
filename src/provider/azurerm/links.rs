@@ -1,9 +1,11 @@
+mod slots;
 use super::{Facts, PROVIDER, arm, role, rules};
 use crate::model::{Action, AttributeReference, EdgeKind, EntityMode, TerraformEntity};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
 struct Resolver<'a> {
+    slots: slots::Slots,
     nodes: &'a [TerraformEntity],
     ids: &'a BTreeMap<(String, bool), Vec<usize>>,
     facts: &'a mut Facts,
@@ -15,6 +17,9 @@ impl Resolver<'_> {
             || self.nodes[p].mode != EntityMode::Managed
             || self.nodes[p].provider.source() != Some(PROVIDER)
         {
+            return;
+        }
+        if self.slots.record(i, path, p, self.nodes) {
             return;
         }
         let Some(kind) = rules::relation(
@@ -43,7 +48,7 @@ impl Resolver<'_> {
             return;
         }
         match v {
-            Value::String(s) if path.ends_with("_id") || path.ends_with("_ids") => {
+            Value::String(s) if s.starts_with('/') => {
                 if let Some(p) = arm(s)
                     .and_then(|id| self.ids.get(&(id, self.nodes[i].action == Action::Delete)))
                     .and_then(|candidates| {
@@ -96,7 +101,12 @@ pub(super) fn collect<'a>(
             nodes[source].action == Action::Delete && nodes[target].action != Action::Unchanged,
         )
     };
-    let mut resolver = Resolver { nodes, ids, facts };
+    let mut resolver = Resolver {
+        nodes,
+        ids,
+        facts,
+        slots: Default::default(),
+    };
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
         resolver.walk(i, "", v, m);
@@ -199,7 +209,10 @@ pub(super) fn collect<'a>(
             }
             let field = if path.ends_with("_name") {
                 "name"
-            } else if path.ends_with("_id") || path.ends_with("_ids") {
+            } else if path.ends_with("_id")
+                || path.ends_with("_ids")
+                || matches!(path, "registry.identity")
+            {
                 "id"
             } else {
                 continue;
@@ -258,7 +271,11 @@ pub(super) fn collect<'a>(
                 if field == "name"
                     && (n.provider_configuration.is_none()
                         || n.provider_configuration != nodes[*p].provider_configuration
-                        || conflicting_groups((v, m), (target, target_masks)))
+                        || (!(path == "storage_account_name"
+                            && nodes[*p].resource_type == "azurerm_storage_account"
+                            && rules::relation(&n.resource_type, path, &nodes[*p].resource_type)
+                                == Some(EdgeKind::Connection))
+                            && conflicting_groups((v, m), (target, target_masks))))
                 {
                     continue;
                 }
@@ -292,6 +309,7 @@ pub(super) fn collect<'a>(
             }
         }
     }
+    resolver.slots.collect(nodes, &values_at, resolver.facts);
     for (i, _) in nodes.iter().enumerate().filter(|(_, n)| {
         matches!(
             n.resource_type.as_str(),

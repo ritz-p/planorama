@@ -11,6 +11,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
     let built_in = match descriptor.owner {
         "1902" => edge(resource, path, target),
         "1903" => compute(resource, path, target),
+        "1904" => apps(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -110,6 +111,126 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             Some(EdgeKind::Connection)
         }
         (_, "storage_data_disk.managed_disk_id", "managed_disk") => Some(EdgeKind::Connection),
+        _ => None,
+    }
+}
+
+fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        ("static_site_custom_domain", "static_site_id", "static_site")
+        | ("container_app_custom_domain", "container_app_id", "container_app") => {
+            Some(EdgeKind::Containment)
+        }
+        (child, "spring_cloud_service_id", "spring_cloud_service")
+            if child.starts_with("spring_cloud_") =>
+        {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "app_service_hybrid_connection" | "app_service_public_certificate",
+            "app_service_name",
+            "app_service",
+        )
+        | ("container_connected_registry", "container_registry_id", "container_registry")
+        | ("container_registry_webhook", "registry_name", "container_registry")
+        | (
+            "kubernetes_cluster_extension" | "kubernetes_flux_configuration",
+            "cluster_id",
+            "kubernetes_cluster",
+        )
+        | (
+            "kubernetes_fleet_update_run" | "kubernetes_fleet_update_strategy",
+            "kubernetes_fleet_manager_id",
+            "kubernetes_fleet_manager",
+        )
+        | ("spring_cloud_certificate", "service_name", "spring_cloud_service")
+        | ("spring_cloud_custom_domain", "spring_cloud_app_id", "spring_cloud_app")
+        | ("web_app_hybrid_connection", "web_app_id", "windows_web_app" | "linux_web_app") => {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "app_service_custom_hostname_binding",
+            "app_service_name",
+            "linux_web_app" | "windows_web_app",
+        )
+        | (
+            "static_web_app_function_app_registration" | "static_web_app_custom_domain",
+            "static_web_app_id",
+            "static_web_app",
+        )
+        | (
+            "spring_cloud_java_deployment"
+            | "spring_cloud_container_deployment"
+            | "spring_cloud_build_deployment"
+            | "spring_cloud_active_deployment",
+            "spring_cloud_app_id",
+            "spring_cloud_app",
+        )
+        | ("spring_cloud_app", "service_name", "spring_cloud_service") => {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "static_web_app_function_app_registration",
+            "function_app_id",
+            "linux_function_app"
+            | "windows_function_app"
+            | "function_app"
+            | "function_app_flex_consumption",
+        ) => Some(EdgeKind::Connection),
+        ("app_service_slot_custom_hostname_binding", "app_service_slot_id", "app_service_slot") => {
+            Some(EdgeKind::Containment)
+        }
+        ("kubernetes_fleet_member", "kubernetes_fleet_id", "kubernetes_fleet_manager") => {
+            Some(EdgeKind::Containment)
+        }
+        ("kubernetes_fleet_member", "kubernetes_cluster_id", "kubernetes_cluster") => {
+            Some(EdgeKind::Connection)
+        }
+        (_, "kubernetes_cluster_id", "kubernetes_cluster") => Some(EdgeKind::Containment),
+        (_, "container_app_environment_id", "container_app_environment") => {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "linux_web_app"
+            | "windows_web_app"
+            | "linux_function_app"
+            | "windows_function_app"
+            | "function_app_flex_consumption"
+            | "app_service"
+            | "function_app",
+            "service_plan_id" | "app_service_plan_id",
+            "service_plan" | "app_service_plan",
+        ) => Some(EdgeKind::Containment),
+        (
+            _,
+            "app_service_id" | "function_app_id",
+            "windows_web_app"
+            | "linux_web_app"
+            | "windows_function_app"
+            | "linux_function_app"
+            | "app_service"
+            | "function_app",
+        ) => Some(EdgeKind::Containment),
+        (
+            "app_service_slot" | "app_service_custom_hostname_binding",
+            "app_service_name",
+            "app_service",
+        )
+        | ("function_app_slot", "function_app_name", "function_app") => Some(EdgeKind::Containment),
+        (
+            "container_registry_task"
+            | "container_registry_cache_rule"
+            | "container_registry_credential_set",
+            "container_registry_id",
+            "container_registry",
+        )
+        | (_, "container_registry_name", "container_registry") => Some(EdgeKind::Containment),
+        (_, "identity.identity_ids", "user_assigned_identity") => Some(EdgeKind::Connection),
+        (_, "default_node_pool.vnet_subnet_id" | "default_node_pool.pod_subnet_id", "subnet") => {
+            Some(EdgeKind::Connection)
+        }
+        (_, "registry.identity", "user_assigned_identity") => Some(EdgeKind::Connection),
+        (_, "storage_account_name", "storage_account") => Some(EdgeKind::Connection),
         _ => None,
     }
 }
