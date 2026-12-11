@@ -454,6 +454,13 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
         .collect();
     for &(p, c, kind) in &plan.azurerm.links {
         if let (Some(from), Some(to)) = (lookup(p), lookup(c)) {
+            if kind == EdgeKind::Containment
+                && plan.nodes[p].provider.source() == Some(extended::AZAPI)
+                && plan.nodes[p].resource_type == "azapi_resource"
+                && plan.nodes[p].mode == EntityMode::Managed
+            {
+                graph.nodes[from].role = ResourceRole::Container;
+            }
             graph.edges.push(Edge {
                 from,
                 to,

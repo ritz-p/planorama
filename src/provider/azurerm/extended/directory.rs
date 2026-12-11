@@ -30,7 +30,18 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             )
         };
         let snap = self.snapshot(i, i);
+        let schedule = matches!(
+            self.nodes[i].resource_type.as_str(),
+            "azuread_privileged_access_group_assignment_schedule"
+                | "azuread_privileged_access_group_eligibility_schedule"
+        );
         for (key, field, types) in [
+            (
+                "group_id",
+                "object_id",
+                &["azuread_group", "azuread_group_without_members"][..],
+            ),
+            ("principal_id", "object_id", &[][..]),
             (
                 "group_object_id",
                 "object_id",
@@ -51,6 +62,13 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             ("principal_object_id", "object_id", &[]),
             ("user_object_id", "object_id", &["azuread_user"]),
         ] {
+            if matches!(key, "group_id" | "principal_id")
+                && !schedule
+                && self.nodes[i].resource_type
+                    != "azuread_directory_role_eligibility_schedule_request"
+            {
+                continue;
+            }
             let explicit = text(snap, key).is_none();
             if let Some(p) = self.resolve(
                 i,
@@ -72,6 +90,45 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             }
         }
         for key in ["members", "owners"] {
+            let dynamic = key == "members"
+                && (snap
+                    .0
+                    .get("dynamic_membership")
+                    .and_then(|v| v.as_array())
+                    .is_some_and(|v| !v.is_empty())
+                    || snap
+                        .1
+                        .iter()
+                        .any(|m| sensitive_path(m, "dynamic_membership")));
+            if !dynamic
+                && self.nodes[i].action != crate::model::Action::Delete
+                && ![snap.1[0], snap.1[2]]
+                    .iter()
+                    .any(|m| sensitive_path(m, key))
+                && snap.1[1][key] == true
+                && snap.0[key].is_null()
+            {
+                for r in self.references.iter().filter(|r| {
+                    r.target == i
+                        && r.attribute == key
+                        && r.complete
+                        && !r.sources.is_empty()
+                        && r.source_attributes.iter().eq(["object_id"])
+                }) {
+                    for &p in &r.sources {
+                        let (_, m) = self.snapshot(i, p);
+                        if directory_target(p)
+                            && principal(p)
+                            && p != i
+                            && self.live(i, p)
+                            && same_tenant(p)
+                            && ![m[0], m[2]].iter().any(|m| sensitive_path(m, "object_id"))
+                        {
+                            facts.links.insert((i, p, EdgeKind::Association));
+                        }
+                    }
+                }
+            }
             if snap.1.iter().any(|m| sensitive_path(m, key))
                 || (key == "members"
                     && (snap
