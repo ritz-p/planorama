@@ -53,7 +53,16 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                 format!("{address}.kube_config[0].host"),
             ];
             let is_host = |v: &serde_json::Value| hosts.iter().any(|host| v == host);
-            refs.iter().any(is_host) && refs.iter().all(|v| is_host(v) || v == address)
+            let local = crate::model::address_parts(address)
+                .last()
+                .unwrap_or(address);
+            let declaration = local
+                .find('[')
+                .map_or(address, |key| &address[..address.len() - local.len() + key]);
+            refs.iter().any(is_host)
+                && refs
+                    .iter()
+                    .all(|v| is_host(v) || v == address || v == declaration)
         });
         let first = matches.next()?;
         matches.next().is_none().then_some(first)
