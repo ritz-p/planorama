@@ -90,6 +90,12 @@ pub(super) fn collect<'a>(
     facts: &mut Facts,
 ) {
     let values = |i: usize| values_at(i, nodes[i].action == Action::Delete);
+    let related_values = |source: usize, target: usize| {
+        values_at(
+            target,
+            nodes[source].action == Action::Delete && nodes[target].action != Action::Unchanged,
+        )
+    };
     let mut resolver = Resolver { nodes, ids, facts };
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
@@ -106,15 +112,9 @@ pub(super) fn collect<'a>(
                                 nodes[p].resource_type == "azurerm_application_gateway"
                             })
                         });
-                    if let Some(p) = parent.filter(|p| {
-                        super::gateway::has_pool(
-                            values_at(
-                                *p,
-                                n.action == Action::Delete && nodes[*p].action != Action::Unchanged,
-                            ),
-                            pool,
-                        )
-                    }) {
+                    if let Some(p) =
+                        parent.filter(|p| super::gateway::has_pool(related_values(i, *p), pool))
+                    {
                         resolver.facts.links.insert((p, i, EdgeKind::Connection));
                     }
                 }
@@ -142,13 +142,7 @@ pub(super) fn collect<'a>(
                             super::unique_matching(c, |p| nodes[p].resource_type == "azurerm_lb")
                         })
                     {
-                        if super::gateway::has_frontend(
-                            values_at(
-                                p,
-                                n.action == Action::Delete && nodes[p].action != Action::Unchanged,
-                            ),
-                            name,
-                        ) {
+                        if super::gateway::has_frontend(related_values(i, p), name) {
                             resolver.connect(i, key, p);
                         }
                     }
@@ -313,7 +307,7 @@ pub(super) fn collect<'a>(
             })
             .map(|(p, _, _)| *p);
         if let Some(owner) = owners.next().filter(|_| owners.next().is_none()) {
-            super::gateway::frontend(i, values(i), values(owner), resolver.facts);
+            super::gateway::frontend(i, values(i), related_values(i, owner), resolver.facts);
         }
     }
     for (i, _) in nodes
