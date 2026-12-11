@@ -452,8 +452,16 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
         .iter()
         .filter_map(|(i, attribute, label, value)| Some((lookup(*i)?, *attribute, *label, value)))
         .collect();
+    let mut containers = BTreeSet::new();
     for &(p, c, kind) in &plan.azurerm.links {
         if let (Some(from), Some(to)) = (lookup(p), lookup(c)) {
+            if kind == EdgeKind::Containment
+                && plan.nodes[p].provider.source() == Some(extended::AZAPI)
+                && plan.nodes[p].resource_type == "azapi_resource"
+                && plan.nodes[p].mode == EntityMode::Managed
+            {
+                containers.insert(from);
+            }
             graph.edges.push(Edge {
                 from,
                 to,
@@ -467,6 +475,9 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
                 }),
             });
         }
+    }
+    for parent in containers {
+        graph.nodes[parent].role = ResourceRole::Container;
     }
     for (node, attribute, label, value) in notes {
         graph.nodes[node]

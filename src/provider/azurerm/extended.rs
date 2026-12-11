@@ -143,7 +143,12 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             |p| {
                 self.nodes[p].provider.source() == Some(super::PROVIDER)
                     && self.nodes[p].mode == EntityMode::Managed
-                    && self.nodes[p].resource_type == n.resource_type
+                    && (self.nodes[p].resource_type == n.resource_type
+                        || n.resource_type == "azurerm_virtual_machine"
+                            && matches!(
+                                self.nodes[p].resource_type.as_str(),
+                                "azurerm_linux_virtual_machine" | "azurerm_windows_virtual_machine"
+                            ))
             },
             arm,
         ) {
@@ -154,8 +159,8 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
     fn arm_resource(&self, p: usize) -> bool {
         let n = &self.nodes[p];
         n.mode == EntityMode::Managed
-            && n.provider.source() == Some(AZAPI)
-            && n.resource_type == "azapi_resource"
+            && ((n.provider.source() == Some(AZAPI) && n.resource_type == "azapi_resource")
+                || super::role(n).is_some())
     }
 
     fn azapi(&self, i: usize, facts: &mut Facts) {
