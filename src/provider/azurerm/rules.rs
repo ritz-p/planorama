@@ -2,6 +2,9 @@ use super::{catalog, network};
 use crate::model::EdgeKind;
 
 pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    if super::credential_subscription(resource, path) {
+        return None;
+    }
     let descriptor = catalog().get(resource)?;
     if descriptor.owner == "1901" {
         return network::relation(resource, path, target);
@@ -18,6 +21,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1908" => analytics(resource, path, target),
         "1909" => security(resource, path, target),
         "1910" => monitoring(resource, path, target),
+        "1911" => governance(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -675,6 +679,92 @@ fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             "destinations.log_analytics.workspace_resource_id",
             "log_analytics_workspace",
         ) => Some(EdgeKind::Connection),
+        _ => None,
+    }
+}
+
+fn governance(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (
+            "maintenance_assignment_virtual_machine"
+            | "policy_virtual_machine_configuration_assignment"
+            | "virtual_machine_automanage_configuration_assignment",
+            "virtual_machine_id",
+            "linux_virtual_machine" | "windows_virtual_machine" | "virtual_machine",
+        ) => Some(EdgeKind::Containment),
+        (
+            "automation_hybrid_runbook_worker",
+            "worker_group_name",
+            "automation_hybrid_runbook_worker_group",
+        ) => Some(EdgeKind::Containment),
+        (
+            "healthcare_fhir_service" | "healthcare_service",
+            "configuration_export_storage_account_name",
+            "storage_account",
+        )
+        | ("dev_center_project_pool", "dev_box_definition_name", "dev_center_dev_box_definition")
+        | (
+            "dev_center_project_pool",
+            "dev_center_attached_network_name",
+            "dev_center_attached_network",
+        )
+        | ("automation_watcher", "script_name", "automation_runbook")
+        | ("automation_hybrid_runbook_worker_group", "credential_name", "automation_credential") => {
+            Some(EdgeKind::Connection)
+        }
+        ("automation_runbook", "runtime_environment_name", "automation_runtime_environment") => {
+            Some(EdgeKind::Connection)
+        }
+        (
+            "automation_connection_certificate",
+            "automation_certificate_name",
+            "automation_certificate",
+        )
+        | (
+            "automation_connection_classic_certificate",
+            "certificate_asset_name",
+            "automation_certificate",
+        ) => Some(EdgeKind::Connection),
+        (_, "management_group_id", "management_group") | (_, "subscription_id", "subscription") => {
+            Some(if resource.ends_with("_association") {
+                EdgeKind::Connection
+            } else {
+                EdgeKind::Containment
+            })
+        }
+        ("database_migration_project", "service_name", "database_migration_service") => {
+            Some(EdgeKind::Connection)
+        }
+        ("healthcare_medtech_service", "eventhub_name", "eventhub") => Some(EdgeKind::EventSource),
+        (
+            "consumption_budget_resource_group"
+            | "resource_group_cost_management_export"
+            | "resource_group_cost_management_view"
+            | "resource_group_policy_assignment"
+            | "resource_group_policy_exemption"
+            | "resource_group_policy_remediation",
+            "resource_group_id",
+            "resource_group",
+        ) => Some(EdgeKind::Containment),
+        (_, "automation_account_name" | "automation_account_id", "automation_account") => {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "automation_job_schedule" | "automation_webhook",
+            "runbook_name",
+            "automation_runbook",
+        ) => Some(EdgeKind::Connection),
+        ("automation_job_schedule", "schedule_name", "automation_schedule") => {
+            Some(EdgeKind::Connection)
+        }
+        (_, "scope", _) => Some(EdgeKind::Connection),
+        (
+            "policy_set_definition" | "management_group_policy_set_definition",
+            "policy_definition_reference.policy_definition_id",
+            "policy_definition",
+        ) => Some(EdgeKind::Connection),
+        (_, "dev_center_id", "dev_center") => Some(EdgeKind::Containment),
+        (_, "lab_name", "dev_test_lab") => Some(EdgeKind::Containment),
         _ => None,
     }
 }

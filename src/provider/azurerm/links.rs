@@ -405,19 +405,50 @@ pub(super) fn collect<'a>(
                     continue;
                 }
 
-                if !scoped_name_matches(path, i, *p, nodes, &values, references) {
-                    continue;
-                }
-                if field == "name"
-                    && (n.provider_configuration.is_none()
-                        || n.provider_configuration != nodes[*p].provider_configuration
-                        || (!(path == "storage_account_name"
-                            && nodes[*p].resource_type == "azurerm_storage_account"
-                            && rules::relation(&n.resource_type, path, &nodes[*p].resource_type)
-                                == Some(EdgeKind::Connection))
-                            && conflicting_groups((v, m), (target, target_masks))))
+                if matches!(path, "runbook_name" | "schedule_name")
+                    && conflicting_automation_accounts((v, m), (target, target_masks))
                 {
                     continue;
+                }
+                let pool_reference = n.resource_type == "azurerm_dev_center_project_pool"
+                    && matches!(
+                        (path, nodes[*p].resource_type.as_str()),
+                        (
+                            "dev_box_definition_name",
+                            "azurerm_dev_center_dev_box_definition"
+                        ) | (
+                            "dev_center_attached_network_name",
+                            "azurerm_dev_center_attached_network"
+                        )
+                    );
+                let scope_node = if pool_reference {
+                    let Some(project) = pool_project(i, nodes, &values, references, ids) else {
+                        continue;
+                    };
+                    project
+                } else {
+                    i
+                };
+                if !scoped_name_matches(path, scope_node, *p, nodes, &values, references) {
+                    continue;
+                }
+                if field == "name" {
+                    let cross_group = pool_reference
+                        || (n.resource_type == "azurerm_healthcare_medtech_service"
+                            && path == "eventhub_name"
+                            && nodes[*p].resource_type == "azurerm_eventhub")
+                        || (matches!(
+                            path,
+                            "storage_account_name" | "configuration_export_storage_account_name"
+                        ) && nodes[*p].resource_type == "azurerm_storage_account"
+                            && rules::relation(&n.resource_type, path, &nodes[*p].resource_type)
+                                == Some(EdgeKind::Connection));
+                    if n.provider_configuration.is_none()
+                        || n.provider_configuration != nodes[*p].provider_configuration
+                        || (!cross_group && conflicting_groups((v, m), (target, target_masks)))
+                    {
+                        continue;
+                    }
                 }
                 if path == "virtual_network_name" && n.resource_type == "azurerm_subnet" {
                     if let (Some(child), Some(parent)) = (
@@ -516,6 +547,22 @@ pub(super) fn collect<'a>(
             }
         }
     }
+    let grouped_workers: std::collections::BTreeSet<_> = resolver
+        .facts
+        .links
+        .iter()
+        .filter_map(|&(parent, child, kind)| {
+            (kind == EdgeKind::Containment
+                && nodes[parent].resource_type == "azurerm_automation_hybrid_runbook_worker_group"
+                && nodes[child].resource_type == "azurerm_automation_hybrid_runbook_worker")
+                .then_some(child)
+        })
+        .collect();
+    resolver.facts.links.retain(|&(parent, child, kind)| {
+        !(kind == EdgeKind::Containment
+            && nodes[parent].resource_type == "azurerm_automation_account"
+            && grouped_workers.contains(&child))
+    });
     super::analytics::collect(nodes, &values_at, ids, resolver.facts);
 }
 
@@ -606,38 +653,53 @@ fn forwarding_scope_node<'a>(
     {
         return Some(idx);
     }
+    referenced_parent_id(
+        idx,
+        "topic_id",
+        "azurerm_servicebus_topic",
+        nodes,
+        values,
+        references,
+    )
+}
+
+fn referenced_parent_id<'a>(
+    idx: usize,
+    field: &str,
+    parent_type: &str,
+    nodes: &[TerraformEntity],
+    values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
+    references: &[AttributeReference],
+) -> Option<usize> {
+    let (v, m) = values(idx);
     if nodes[idx].action == Action::Delete
         || [m[0], m[2]]
             .iter()
-            .any(|mask| super::sensitive_path(mask, "topic_id"))
-        || known_null(Some(v), m[1], "topic_id", !m[1].is_null())
+            .any(|mask| super::sensitive_path(mask, field))
+        || known_null(Some(v), m[1], field, !m[1].is_null())
     {
         return None;
     }
     let r = references.iter().find(|r| {
-        r.target == idx
-            && r.attribute == "topic_id"
-            && r.complete
-            && r.issues.is_empty()
-            && r.ids_only
+        r.target == idx && r.attribute == field && r.complete && r.issues.is_empty() && r.ids_only
     })?;
     let [p] = r.sources.as_slice() else {
         return None;
     };
     let parent = &nodes[*p];
-    if parent.resource_type != "azurerm_servicebus_topic"
+    if parent.resource_type != parent_type
         || parent.mode != EntityMode::Managed
         || parent.provider.source() != Some(PROVIDER)
         || parent.action == Action::Delete
     {
         return None;
     }
-    let (topic, masks) = values(*p);
+    let (parent_values, masks) = values(*p);
     if [masks[0], masks[2]]
         .iter()
         .any(|mask| super::sensitive_path(mask, "id"))
-        || v["topic_id"].as_str().is_some_and(|id| {
-            text((topic, masks), "id").is_none_or(|actual| !actual.eq_ignore_ascii_case(id))
+        || v[field].as_str().is_some_and(|id| {
+            text((parent_values, masks), "id").is_none_or(|actual| !actual.eq_ignore_ascii_case(id))
         })
     {
         return None;
@@ -651,6 +713,25 @@ fn servicebus_namespace(values: (&Value, [&Value; 3])) -> Option<String> {
         &["id", "topic_id", "namespace_id"],
         "/providers/microsoft.servicebus/namespaces/",
     )
+}
+
+fn conflicting_automation_accounts(a: (&Value, [&Value; 3]), b: (&Value, [&Value; 3])) -> bool {
+    let account = |values| {
+        owner_arm(
+            values,
+            &["automation_account_id", "id"],
+            "/providers/microsoft.automation/automationaccounts/",
+        )
+    };
+    if let (Some(a), Some(b)) = (account(a), account(b)) {
+        return a != b;
+    }
+    let name = |values| {
+        text(values, "automation_account_name")
+            .map(str::to_ascii_lowercase)
+            .or_else(|| account(values)?.rsplit('/').next().map(str::to_owned))
+    };
+    name(a).zip(name(b)).is_some_and(|(a, b)| a != b)
 }
 
 fn unknown_id_slots(
@@ -723,6 +804,47 @@ fn known_null(value: Option<&Value>, unknown: &Value, path: &str, complete_mask:
     )
 }
 
+fn pool_project<'a>(
+    idx: usize,
+    nodes: &[TerraformEntity],
+    values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
+    references: &[AttributeReference],
+    ids: &BTreeMap<(String, bool), Vec<usize>>,
+) -> Option<usize> {
+    let (v, m) = values(idx);
+    let field = "dev_center_project_id";
+    if [m[0], m[2]]
+        .iter()
+        .any(|mask| super::sensitive_path(mask, field))
+    {
+        return None;
+    }
+    let owner = text((v, m), "id")
+        .and_then(arm)
+        .and_then(|id| id.rsplit_once("/pools/").map(|(p, _)| p.to_owned()));
+    let explicit = text((v, m), field);
+    let id = match explicit {
+        Some(raw) => Some(arm(raw)?),
+        None => None,
+    };
+    if owner.as_ref().zip(id.as_ref()).is_some_and(|(a, b)| a != b) {
+        return None;
+    }
+    if let Some(id) = id.or(owner) {
+        return super::unique_matching(ids.get(&(id, nodes[idx].action == Action::Delete))?, |p| {
+            nodes[p].resource_type == "azurerm_dev_center_project"
+        });
+    }
+    referenced_parent_id(
+        idx,
+        field,
+        "azurerm_dev_center_project",
+        nodes,
+        values,
+        references,
+    )
+}
+
 fn scoped_name_matches<'a>(
     path: &str,
     child_index: usize,
@@ -774,6 +896,40 @@ fn scoped_name_matches<'a>(
                 let right = owner_arm(values(parent_index), &["server_id", "id"], collection);
                 return left.zip(right).is_some_and(|(a, b)| a == b);
             }
+            ("dev_center_attached_network_name", "azurerm_dev_center_attached_network")
+            | ("dev_box_definition_name", "azurerm_dev_center_dev_box_definition") => (
+                "dev_center_id",
+                "dev_center_id",
+                "azurerm_dev_center",
+                "/providers/microsoft.devcenter/devcenters/",
+                false,
+            ),
+            ("worker_group_name", "azurerm_automation_hybrid_runbook_worker_group") => (
+                "automation_account_name",
+                "automation_account_name",
+                "azurerm_automation_account",
+                "/providers/microsoft.automation/automationaccounts/",
+                true,
+            ),
+            ("script_name", "azurerm_automation_runbook")
+            | ("credential_name", "azurerm_automation_credential")
+            | ("runtime_environment_name", "azurerm_automation_runtime_environment") => (
+                "automation_account_name",
+                "automation_account_name",
+                "azurerm_automation_account",
+                "/providers/microsoft.automation/automationaccounts/",
+                false,
+            ),
+            (
+                "automation_certificate_name" | "certificate_asset_name",
+                "azurerm_automation_certificate",
+            ) => (
+                "automation_account_name",
+                "automation_account_name",
+                "azurerm_automation_account",
+                "/providers/microsoft.automation/automationaccounts/",
+                false,
+            ),
             (
                 "forward_to" | "forward_dead_lettered_messages_to",
                 "azurerm_servicebus_queue" | "azurerm_servicebus_topic",
@@ -839,6 +995,17 @@ fn scoped_name_matches<'a>(
                     true,
                 )
             }
+            ("eventhub_name", "azurerm_eventhub")
+                if child.resource_type == "azurerm_healthcare_medtech_service" =>
+            {
+                (
+                    "eventhub_namespace_name",
+                    "namespace_name",
+                    "azurerm_eventhub_namespace",
+                    "/providers/microsoft.eventhub/namespaces/",
+                    false,
+                )
+            }
             _ => return true,
         };
     let (a, am) = values(child_index);
@@ -860,6 +1027,8 @@ fn scoped_name_matches<'a>(
             "eventhub_id",
             "data_factory_id",
             "storage_account_id",
+            "automation_account_id",
+            "dev_center_id",
         ]
         .iter()
         .find_map(|key| {
@@ -883,16 +1052,31 @@ fn scoped_name_matches<'a>(
             .map(str::to_ascii_lowercase)
             .or_else(|| scope?.rsplit('/').next().map(str::to_owned))
     };
+    let named_runbook_group_matches = path != "script_name"
+        || right.is_some()
+        || left.as_deref().is_none_or(|id| {
+            id.split_once("/resourcegroups/")
+                .and_then(|(_, tail)| tail.split('/').next())
+                .zip(text((b, bm), "resource_group_name"))
+                .is_some_and(|(expected, actual)| expected.eq_ignore_ascii_case(actual))
+        });
     if let (Some(a), Some(b)) = (
         name((a, am), left_name, left),
         name((b, bm), right_name, right),
     ) {
-        return a == b;
+        if a != b {
+            return false;
+        }
+        if named_runbook_group_matches {
+            return true;
+        }
     }
     let owner = |idx, field| {
         let r = references.iter().find(|r| {
             r.target == idx
                 && (r.attribute == field
+                    || (owner_type == "azurerm_automation_account"
+                        && r.attribute == "automation_account_id")
                     || (owner_type == "azurerm_storage_account"
                         && r.attribute == "storage_account_id")
                     || (owner_type == "azurerm_eventhub_namespace"

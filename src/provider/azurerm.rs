@@ -143,6 +143,16 @@ pub(crate) struct Facts {
     notes: Vec<(usize, &'static str, &'static str, String)>,
 }
 
+fn credential_subscription(resource: &str, field: &str) -> bool {
+    field == "subscription_id"
+        && matches!(
+            resource,
+            "azurerm_automation_connection_certificate"
+                | "azurerm_automation_connection_classic_certificate"
+                | "azurerm_automation_connection_service_principal"
+        )
+}
+
 fn sensitive_path(mask: &Value, path: &str) -> bool {
     if mask == true {
         return true;
@@ -311,6 +321,9 @@ pub(crate) fn collect(
             ("parent_management_group_id", "azurerm_management_group"),
             ("subscription_id", "azurerm_subscription"),
         ] {
+            if credential_subscription(&n.resource_type, field) {
+                continue;
+            }
             if let Some(id) = value(i, field).and_then(|s| arm(s).or_else(|| subscription(s))) {
                 if let Some(p) = ids
                     .get(&(id, n.action == Action::Delete))
@@ -345,6 +358,9 @@ pub(crate) fn collect(
             || *p == r.target
             || role(&nodes[*p]) != Some(ResourceRole::Container)
         {
+            continue;
+        }
+        if credential_subscription(&n.resource_type, &r.attribute) {
             continue;
         }
         let (ty, attr) = match r.attribute.as_str() {
@@ -486,6 +502,9 @@ pub(super) fn repeated_paths(resource: &str) -> &'static [&'static str] {
         }
         "azurerm_monitor_data_collection_rule" => {
             &["destinations.log_analytics.workspace_resource_id"]
+        }
+        "azurerm_policy_set_definition" | "azurerm_management_group_policy_set_definition" => {
+            &["policy_definition_reference.policy_definition_id"]
         }
         _ => &[],
     }
