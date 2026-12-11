@@ -1,0 +1,172 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.3",
+  "resource_changes": [
+    {
+      "address": "msgraph_resource.operators",
+      "mode": "managed",
+      "type": "msgraph_resource",
+      "name": "operators",
+      "provider_name": "registry.terraform.io/microsoft/msgraph",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "url": "groups",
+          "id": "20000000-0000-0000-0000-000000000001",
+          "body": {
+            "displayName": "Fictional Operators",
+            "mailNickname": "private-operator-preview"
+          },
+          "output": {
+            "all": {
+              "mail": "operator@example.test"
+            }
+          },
+          "response_export_values": {
+            "all": "@"
+          }
+        }
+      }
+    },
+    {
+      "address": "msgraph_resource.portal",
+      "mode": "managed",
+      "type": "msgraph_resource",
+      "name": "portal",
+      "provider_name": "registry.terraform.io/microsoft/msgraph",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "url": "/applications",
+          "id": "30000000-0000-0000-0000-000000000003",
+          "body": {
+            "displayName": "Fictional Portal"
+          },
+          "response_export_values": {
+            "client": "appId",
+            "all": "@"
+          },
+          "output": {
+            "client": "40000000-0000-0000-0000-000000000004",
+            "all": {
+              "passwordCredentials": [
+                {
+                  "secretText": "dummy-graph-secret"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "address": "data.azuread_group.operators",
+      "mode": "data",
+      "type": "azuread_group",
+      "name": "operators",
+      "provider_name": "registry.terraform.io/hashicorp/azuread",
+      "change": {
+        "actions": [
+          "read"
+        ],
+        "after": {
+          "object_id": "20000000-0000-0000-0000-000000000001"
+        }
+      }
+    },
+    {
+      "address": "data.azuread_application.portal",
+      "mode": "data",
+      "type": "azuread_application",
+      "name": "portal",
+      "provider_name": "registry.terraform.io/hashicorp/azuread",
+      "change": {
+        "actions": [
+          "read"
+        ],
+        "after": {
+          "object_id": "30000000-0000-0000-0000-000000000003"
+        }
+      }
+    },
+    {
+      "address": "msgraph_resource.unknown",
+      "mode": "managed",
+      "type": "msgraph_resource",
+      "name": "unknown",
+      "provider_name": "registry.terraform.io/microsoft/msgraph",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "url": "servicePrincipals",
+          "id": "10000000-0000-0000-0000-000000000002"
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "msgraph": {
+        "full_name": "registry.terraform.io/microsoft/msgraph",
+        "expressions": {
+          "tenant_id": {
+            "constant_value": "10000000-0000-0000-0000-000000000001"
+          }
+        }
+      },
+      "azuread": {
+        "full_name": "registry.terraform.io/hashicorp/azuread",
+        "expressions": {
+          "tenant_id": {
+            "constant_value": "10000000-0000-0000-0000-000000000001"
+          }
+        }
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "msgraph_resource.operators",
+          "mode": "managed",
+          "type": "msgraph_resource",
+          "name": "operators",
+          "provider_config_key": "msgraph"
+        },
+        {
+          "address": "msgraph_resource.portal",
+          "mode": "managed",
+          "type": "msgraph_resource",
+          "name": "portal",
+          "provider_config_key": "msgraph"
+        },
+        {
+          "address": "data.azuread_group.operators",
+          "mode": "data",
+          "type": "azuread_group",
+          "name": "operators",
+          "provider_config_key": "azuread"
+        },
+        {
+          "address": "data.azuread_application.portal",
+          "mode": "data",
+          "type": "azuread_application",
+          "name": "portal",
+          "provider_config_key": "azuread"
+        },
+        {
+          "address": "msgraph_resource.unknown",
+          "mode": "managed",
+          "type": "msgraph_resource",
+          "name": "unknown",
+          "provider_config_key": "msgraph"
+        }
+      ]
+    }
+  }
+}

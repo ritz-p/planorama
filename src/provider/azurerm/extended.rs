@@ -34,7 +34,10 @@ pub(crate) fn drawing(node: &TerraformEntity) -> Option<&'static str> {
         .copied()
 }
 
+pub(crate) const MSGRAPH: &str = "registry.terraform.io/microsoft/msgraph";
+
 mod directory;
+mod msgraph;
 mod workload;
 
 type Snapshot<'a> = (&'a Value, [&'a Value; 3]);
@@ -497,7 +500,9 @@ pub(super) fn collect<'a>(
             facts
                 .notes
                 .push((i, "drawing", "Azure resource", label.into()));
-            if node.provider.source() == Some(AZAPI) {
+            if node.provider.source() == Some(MSGRAPH) {
+                ctx.graph_object(i, facts);
+            } else if node.provider.source() == Some(AZAPI) {
                 ctx.azapi(i, facts);
             } else if node.provider.source() == Some(AZUREAD) {
                 ctx.directory(i, facts);

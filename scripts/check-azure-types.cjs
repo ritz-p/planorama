@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const paths = [
-  ['azure/azapi', '2.14.0'], ['hashicorp/azuread', '3.10.0'],
+  ['microsoft/msgraph', '0.6.0'], ['azure/azapi', '2.14.0'], ['hashicorp/azuread', '3.10.0'],
   ['hashicorp/azurerm', '4.81.0'], ['hashicorp/azurerm', '5.16.0'],
 ];
 const schemaFile = process.argv[2];
@@ -28,7 +28,7 @@ for (const [source, version] of paths) {
     console.log(source, version, mode, names.length);
   }
 }
-const owners = {azapi: {managed: ['1935', '1936'], data: ['1940']}, azuread: {managed: ['1937', '1938'], data: ['1941']}, azurerm: {data: ['1939']}};
+const owners = {msgraph: {managed: ['1959'], data: ['1959']}, azapi: {managed: ['1935', '1936'], data: ['1940']}, azuread: {managed: ['1937', '1938'], data: ['1941']}, azurerm: {data: ['1939']}};
 for (const line of fs.readFileSync('src/provider/azure/types.tsv', 'utf8').trimEnd().split('\n').slice(1)) {
   const [source, mode, name, versions, owner, scope, drawing, evidence, status] = line.split('\t');
   const key = [source, mode, name].join('\t');

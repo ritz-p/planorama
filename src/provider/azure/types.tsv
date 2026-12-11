@@ -493,3 +493,9 @@ hashicorp/azurerm	data	azurerm_web_pubsub	4.81.0,5.16.0	1939	ARM	Read	id	impleme
 hashicorp/azurerm	data	azurerm_web_pubsub_private_link_resource	4.81.0,5.16.0	1939	ARM	Read	id	implemented
 hashicorp/azurerm	data	azurerm_windows_function_app	4.81.0,5.16.0	1939	ARM	Read	id	implemented
 hashicorp/azurerm	data	azurerm_windows_web_app	4.81.0,5.16.0	1939	ARM	Read	id	implemented
+microsoft/msgraph	managed	msgraph_resource	0.6.0	1959	directory	Graph object	url,id	implemented
+microsoft/msgraph	managed	msgraph_resource_action	0.6.0	1959	directory	Graph action	resource_url,id	implemented
+microsoft/msgraph	managed	msgraph_resource_collection	0.6.0	1959	directory	Graph collection membership	url,id	implemented
+microsoft/msgraph	managed	msgraph_update_resource	0.6.0	1959	directory	Graph update	url,id	implemented
+microsoft/msgraph	data	msgraph_resource	0.6.0	1959	directory	Graph read	url,id	implemented
+microsoft/msgraph	data	msgraph_resource_action	0.6.0	1959	directory	Graph action	resource_url,id	implemented
