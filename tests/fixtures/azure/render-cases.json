@@ -228,5 +228,58 @@
       "10000000-0000-0000-0000-000000000001",
       "30000000-0000-0000-0000-000000000001"
     ]
+  },
+  {
+    "name": "Read identities retain address and lists never alias a result",
+    "nodes": [
+      {
+        "address": "azurerm_virtual_network.net",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "data.azurerm_virtual_network.lookup",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "data.azurerm_resources.all",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+          "resources": [
+            {
+              "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+              "secret": "DUMMY_LIST_CONTENT"
+            }
+          ]
+        }
+      }
+    ],
+    "labels": [
+      "List",
+      "Read"
+    ],
+    "edges": [
+      [
+        "association",
+        "data.azurerm_virtual_network.lookup",
+        "azurerm_virtual_network.net"
+      ]
+    ],
+    "forbidden": [
+      [
+        "association",
+        "data.azurerm_resources.all",
+        "azurerm_virtual_network.net"
+      ]
+    ],
+    "absent": [
+      "DUMMY_LIST_CONTENT"
+    ],
+    "private": [
+      "DUMMY_LIST_CONTENT"
+    ]
   }
 ]
