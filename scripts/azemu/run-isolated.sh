@@ -4,7 +4,9 @@ umask 077
 tools=$1
 renderer=$2
 fixture=$3
-ip link set lo up
+test "$(ip -o link show | cut -d: -f2 | tr -d ' ')" = lo
+test -z "$(ip route show default)"
+ip link show up dev lo | grep -q LOOPBACK
 export CHECKPOINT_DISABLE=1
 export AZEMU_CERT_PATH="$PWD/azemu.pem"
 export AZEMU_METADATA_HOST=127.0.0.1:4567
@@ -19,6 +21,7 @@ done
 curl -fsS http://127.0.0.1:4568/health >/dev/null
 capture() {
     phase=$1
+    echo "$phase" > phase
     shift
     "$tools/terraform" plan -no-color -input=false -lock-timeout=20s -out="$phase.plan" "$@" > "$phase.log"
     "$tools/terraform" show -json "$phase.plan" > "$phase.json"
@@ -26,6 +29,7 @@ capture() {
     "$renderer" "$phase.json" --format html -o "$phase.html"
 }
 apply() {
+    echo "$1-apply" > phase
     "$tools/terraform" apply -no-color -input=false "$1.plan" > "$1-apply.log"
 }
 capture create
@@ -37,4 +41,5 @@ apply update
 capture destroy -destroy
 apply destroy
 test -z "$("$tools/terraform" state list)"
+echo verify > phase
 node "$fixture/azemu.cjs" "$PWD"
