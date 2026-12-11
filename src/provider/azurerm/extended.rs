@@ -130,6 +130,9 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             .iter()
             .filter(|r| r.target == i && r.attribute == key)
         {
+            if super::links::reference_value(v, key, &r.indexed_block_lengths).is_none() {
+                return None;
+            }
             if !r.complete || r.sources.len() != 1 || !r.source_attributes.iter().eq([field]) {
                 return None;
             }
@@ -152,9 +155,67 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
         (sources.len() == 1).then(|| *sources.first().unwrap())
     }
 
+    fn arm_value_target(
+        &self,
+        i: usize,
+        id: &str,
+        accept: impl Fn(usize) -> bool,
+    ) -> Option<usize> {
+        let mut candidates = (0..self.nodes.len()).filter(|&p| {
+            p != i
+                && self.live(i, p)
+                && self.arm_resource(p)
+                && text(self.snapshot(i, p), "id").and_then(arm).as_deref() == Some(id)
+        });
+        let first = candidates.next()?;
+        (candidates.next().is_none() && accept(first)).then_some(first)
+    }
+
+    fn known_parent(&self, i: usize) -> Option<usize> {
+        let snap = self.snapshot(i, i);
+        if snap.0.get("parent_id").is_some()
+            || snap.1.iter().any(|m| sensitive_path(m, "parent_id"))
+        {
+            return None;
+        }
+        let id = arm(text(snap, "id")?)?;
+        let (head, _) = id.rsplit_once('/')?;
+        let (scope, _) = head.rsplit_once('/')?;
+        let parent = if let Some((prefix, ns)) = scope.rsplit_once("/providers/") {
+            if ns.contains('/') { scope } else { prefix }
+        } else {
+            scope
+        };
+        self.arm_value_target(i, &arm(parent)?, |_| true)
+    }
+
     fn azurerm_read(&self, i: usize, facts: &mut Facts) {
         let n = &self.nodes[i];
         if drawing(n) != Some("Read") {
+            return;
+        }
+        if let Some(id) = text(self.snapshot(i, i), "id").and_then(arm) {
+            if let Some(p) = self.arm_value_target(i, &id, |p| {
+                let other = &self.nodes[p];
+                if other.provider.source() == Some(AZAPI) {
+                    let Some((kind, _)) = arm_type(self.snapshot(i, p)) else {
+                        return false;
+                    };
+                    return include_str!("../azure/arm-types.tsv")
+                        .lines()
+                        .skip(1)
+                        .filter_map(|line| line.split_once('\t'))
+                        .any(|(k, t)| k.eq_ignore_ascii_case(kind) && t == n.resource_type);
+                }
+                other.resource_type == n.resource_type
+                    || n.resource_type == "azurerm_virtual_machine"
+                        && matches!(
+                            other.resource_type.as_str(),
+                            "azurerm_linux_virtual_machine" | "azurerm_windows_virtual_machine"
+                        )
+            }) {
+                facts.links.insert((i, p, EdgeKind::Association));
+            }
             return;
         }
         if let Some(p) = self.resolve(
@@ -164,7 +225,12 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             |p, _| {
                 self.nodes[p].provider.source() == Some(super::PROVIDER)
                     && self.nodes[p].mode == EntityMode::Managed
-                    && self.nodes[p].resource_type == n.resource_type
+                    && (self.nodes[p].resource_type == n.resource_type
+                        || n.resource_type == "azurerm_virtual_machine"
+                            && matches!(
+                                self.nodes[p].resource_type.as_str(),
+                                "azurerm_linux_virtual_machine" | "azurerm_windows_virtual_machine"
+                            ))
             },
             arm,
         ) {
@@ -313,6 +379,12 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
         if self.nodes[i].mode == EntityMode::Data {
             let ty = self.nodes[i].resource_type.as_str();
             let key = match ty {
+                "azapi_resource"
+                    if snapshot.0.get("resource_id").is_none()
+                        && !snapshot.1.iter().any(|m| sensitive_path(m, "resource_id")) =>
+                {
+                    "id"
+                }
                 "azapi_resource" | "azapi_resource_action" => "resource_id",
                 "azapi_resource_list" => "parent_id",
                 _ => return,
@@ -343,7 +415,10 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             }
             _ => {}
         }
-        if let Some(parent) = self.resolve(i, "parent_id", "id", |p, _| self.arm_resource(p), arm) {
+        if let Some(parent) = self
+            .resolve(i, "parent_id", "id", |p, _| self.arm_resource(p), arm)
+            .or_else(|| self.known_parent(i))
+        {
             facts.links.insert((parent, i, EdgeKind::Containment));
         }
     }
