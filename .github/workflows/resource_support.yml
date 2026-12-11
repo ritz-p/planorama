@@ -7,6 +7,8 @@ on:
       - 'tests/unit/resource_support*'
       - 'tests/unit/aws_inventory.rs'
       - 'tests/fixtures/aws-inventory/**'
+      - 'tests/fixtures/azure/**'
+      - 'scripts/*azure*.cjs'
       - 'tests/fixtures/azurerm/**'
       - 'scripts/*azurerm*.cjs'
       - 'tests/support/azurerm-*.test.cjs'
@@ -102,3 +104,4 @@ jobs:
           node scripts/check-azure-types.cjs
           node --test tests/support/azurerm-*.test.cjs
           sh scripts/update-resource-support.sh azurerm_
+          node scripts/azure-render-cases.cjs target/release/planorama

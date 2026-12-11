@@ -144,6 +144,10 @@ function matrixCases() {
 
 function registrations() {
   const cases = matrixCases();
+  for (const fixture of require('../../tests/fixtures/azure/render-cases.json')) {
+    cases.push({kind:'tooling',source:'scripts/azure-render-cases.cjs',id:fixture.name});
+  }
+
   for (const source of [...files('src'), ...files('tests'), ...files('examples').filter(p => p.endsWith('.rs'))]) {
     if (source.endsWith('.rs')) cases.push(...rustCases(source, fs.readFileSync(source,'utf8')));
     else if (source.endsWith('.test.cjs')) {

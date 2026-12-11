@@ -281,5 +281,113 @@
     "private": [
       "DUMMY_LIST_CONTENT"
     ]
+  },
+  {
+    "name": "New membership and privileged schedule endpoints",
+    "nodes": [
+      {
+        "address": "azuread_group.new",
+        "values": {},
+        "tenant": "20000000-0000-0000-0000-000000000001",
+        "change": {
+          "actions": [
+            "create"
+          ],
+          "after": {
+            "object_id": "40000000-0000-0000-0000-000000000001"
+          },
+          "after_unknown": {
+            "members": true
+          }
+        },
+        "refs": {
+          "members": [
+            "azuread_user.new.object_id"
+          ]
+        }
+      },
+      {
+        "address": "azuread_user.new",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_privileged_access_group_eligibility_schedule.join",
+        "values": {
+          "group_id": "40000000-0000-0000-0000-000000000001",
+          "principal_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "azuread_group.new",
+        "azuread_user.new"
+      ],
+      [
+        "association",
+        "azuread_privileged_access_group_eligibility_schedule.join",
+        "azuread_group.new"
+      ],
+      [
+        "association",
+        "azuread_privileged_access_group_eligibility_schedule.join",
+        "azuread_user.new"
+      ]
+    ]
+  },
+  {
+    "name": "Template application owns the credential via its application resource ID",
+    "nodes": [
+      {
+        "address": "azuread_application_from_template.sample",
+        "values": {
+          "application_id": "/applications/10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_application_password.password",
+        "values": {
+          "application_id": "/applications/10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "azuread_application_password.password",
+        "azuread_application_from_template.sample"
+      ]
+    ]
+  },
+  {
+    "name": "Generic VM read matches the OS-specific owner",
+    "nodes": [
+      {
+        "address": "azurerm_linux_virtual_machine.host",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/providers/Microsoft.Compute/virtualMachines/host"
+        }
+      },
+      {
+        "address": "data.azurerm_virtual_machine.host",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/providers/Microsoft.Compute/virtualMachines/host"
+        }
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "data.azurerm_virtual_machine.host",
+        "azurerm_linux_virtual_machine.host"
+      ]
+    ]
   }
 ]
