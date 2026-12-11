@@ -96,7 +96,19 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             "app_service_name",
             "linux_web_app" | "windows_web_app",
         )
-        | ("static_web_app_function_app_registration", "static_web_app_id", "static_web_app")
+        | (
+            "static_web_app_function_app_registration" | "static_web_app_custom_domain",
+            "static_web_app_id",
+            "static_web_app",
+        )
+        | (
+            "spring_cloud_java_deployment"
+            | "spring_cloud_container_deployment"
+            | "spring_cloud_build_deployment"
+            | "spring_cloud_active_deployment",
+            "spring_cloud_app_id",
+            "spring_cloud_app",
+        )
         | ("spring_cloud_app", "service_name", "spring_cloud_service") => {
             Some(EdgeKind::Containment)
         }

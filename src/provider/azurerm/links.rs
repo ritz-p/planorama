@@ -38,6 +38,23 @@ impl Resolver<'_> {
         };
         self.facts.links.insert((from, to, kind));
     }
+    fn endpoint(&self, child: usize, path: &str, candidates: &[usize]) -> Option<usize> {
+        let relation = |p: usize| {
+            rules::relation(
+                &self.nodes[child].resource_type,
+                path,
+                &self.nodes[p].resource_type,
+            )
+        };
+        let mut owners = candidates
+            .iter()
+            .copied()
+            .filter(|&p| p != child && relation(p) == Some(EdgeKind::Containment));
+        if let Some(p) = owners.next() {
+            return owners.next().is_none().then_some(p);
+        }
+        super::unique_matching(candidates, |p| p != child && relation(p).is_some())
+    }
     fn walk(&mut self, i: usize, path: &str, v: &Value, masks: [&Value; 3]) {
         if masks.contains(&&Value::Bool(true)) {
             return;
@@ -46,16 +63,7 @@ impl Resolver<'_> {
             Value::String(s) if s.starts_with('/') => {
                 if let Some(p) = arm(s)
                     .and_then(|id| self.ids.get(&(id, self.nodes[i].action == Action::Delete)))
-                    .and_then(|candidates| {
-                        super::unique_matching(candidates, |p| {
-                            rules::relation(
-                                &self.nodes[i].resource_type,
-                                path,
-                                &self.nodes[p].resource_type,
-                            )
-                            .is_some()
-                        })
-                    })
+                    .and_then(|candidates| self.endpoint(i, path, candidates))
                 {
                     if path != "load_balancer_frontend_ip_configuration_ids" {
                         self.connect(i, path, p);
