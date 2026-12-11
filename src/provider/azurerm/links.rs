@@ -252,6 +252,9 @@ pub(super) fn collect<'a>(
                 {
                     continue;
                 }
+                if !scoped_name_matches(path, i, *p, nodes, &values, references) {
+                    continue;
+                }
                 if field == "name"
                     && (n.provider_configuration.is_none()
                         || n.provider_configuration != nodes[*p].provider_configuration
@@ -475,4 +478,102 @@ fn known_null(value: Option<&Value>, unknown: &Value, path: &str, complete_mask:
         rest,
         complete_mask,
     )
+}
+
+fn scoped_name_matches<'a>(
+    path: &str,
+    child_index: usize,
+    parent_index: usize,
+    nodes: &[TerraformEntity],
+    values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
+    references: &[AttributeReference],
+) -> bool {
+    let child = &nodes[child_index];
+    let parent = &nodes[parent_index];
+    let (left_name, right_name, owner_type, collection, direct) =
+        match (path, parent.resource_type.as_str()) {
+            ("image_name", "azurerm_shared_image")
+                if child.resource_type == "azurerm_shared_image_version" =>
+            {
+                (
+                    "gallery_name",
+                    "gallery_name",
+                    "azurerm_shared_image_gallery",
+                    "/providers/microsoft.compute/galleries/",
+                    true,
+                )
+            }
+            _ => return true,
+        };
+    let (a, am) = values(child_index);
+    let (b, bm) = values(parent_index);
+    let child_id = text((a, am), "id").and_then(arm);
+    let parent_id = text((b, bm), "id").and_then(arm);
+    if direct {
+        if let (Some(c), Some(p)) = (&child_id, &parent_id) {
+            if !c.strip_prefix(p).is_some_and(|s| s.starts_with('/')) {
+                return false;
+            }
+        }
+    }
+    let scope_id = |values| {
+        ["id", "namespace_id", "eventhub_id", "storage_account_id"]
+            .iter()
+            .find_map(|key| {
+                let id = text(values, key).and_then(arm)?;
+                let (root, rest) = id.split_once(collection)?;
+                Some(format!("{root}{collection}{}", rest.split('/').next()?))
+            })
+    };
+    let left = scope_id((a, am));
+    let right = scope_id((b, bm));
+    if let (Some(a), Some(b)) = (&left, &right) {
+        if a != b {
+            return false;
+        }
+    }
+    let name = |values, field, scope: Option<String>| {
+        text(values, field)
+            .map(str::to_ascii_lowercase)
+            .or_else(|| scope?.rsplit('/').next().map(str::to_owned))
+    };
+    if let (Some(a), Some(b)) = (
+        name((a, am), left_name, left),
+        name((b, bm), right_name, right),
+    ) {
+        return a == b;
+    }
+    let owner = |idx, field| {
+        references
+            .iter()
+            .find(|r| {
+                r.target == idx
+                    && (r.attribute == field
+                        || (owner_type == "azurerm_storage_account"
+                            && r.attribute == "storage_account_id")
+                        || (owner_type == "azurerm_eventhub_namespace"
+                            && r.attribute == "namespace_id"))
+                    && r.complete
+                    && r.issues.is_empty()
+                    && r.source_attributes
+                        .iter()
+                        .eq([if r.attribute.ends_with("_id") {
+                            "id"
+                        } else {
+                            "name"
+                        }])
+            })
+            .and_then(|r| match r.sources.as_slice() {
+                [p] if nodes[*p].resource_type == owner_type
+                    && nodes[*p].mode == EntityMode::Managed
+                    && nodes[*p].provider.source() == Some(PROVIDER) =>
+                {
+                    Some(*p)
+                }
+                _ => None,
+            })
+    };
+    owner(child_index, left_name)
+        .zip(owner(parent_index, right_name))
+        .is_some_and(|(a, b)| a == b)
 }

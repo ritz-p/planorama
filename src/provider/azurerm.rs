@@ -441,6 +441,13 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
 
 pub(super) fn repeated_paths(resource: &str) -> &'static [&'static str] {
     match resource {
+        "azurerm_linux_virtual_machine_scale_set"
+        | "azurerm_windows_virtual_machine_scale_set"
+        | "azurerm_orchestrated_virtual_machine_scale_set" => {
+            &["network_interface.ip_configuration.subnet_id"]
+        }
+        "azurerm_virtual_machine" => &["storage_data_disk.managed_disk_id"],
+        "azurerm_virtual_machine_scale_set" => &["network_profile.ip_configuration.subnet_id"],
         "azurerm_network_interface" => &[
             "ip_configuration.subnet_id",
             "ip_configuration.public_ip_address_id",
