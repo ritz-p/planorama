@@ -117,6 +117,15 @@ fn arm(value: &str) -> Option<String> {
     Some(format!("/{path}"))
 }
 
+fn role_definition_arm(raw: &str) -> Option<String> {
+    if raw.contains('|') {
+        return None;
+    }
+    let id = arm(raw)?;
+    let (_, name) = id.rsplit_once("/providers/microsoft.authorization/roledefinitions/")?;
+    (!name.contains('/')).then_some(id)
+}
+
 fn modules<'a>(module: &'a Value, values: &mut BTreeMap<&'a str, &'a Value>) {
     for r in module["resources"].as_array().into_iter().flatten() {
         if let Some(address) = r["address"].as_str() {
@@ -254,6 +263,11 @@ pub(crate) fn collect(
         .filter(|(_, n)| n.mode == EntityMode::Managed && n.provider.source() == Some(PROVIDER))
     {
         let identity = |before| {
+            if n.resource_type == "azurerm_role_definition" {
+                return value_at(i, "role_definition_resource_id", before)
+                    .and_then(role_definition_arm)
+                    .or_else(|| value_at(i, "id", before).and_then(role_definition_arm));
+            }
             let id = value_at(i, "id", before).and_then(arm);
             if n.resource_type == "azurerm_storage_container" {
                 value_at(i, "resource_manager_id", before)
@@ -467,6 +481,7 @@ pub(super) fn repeated_paths(resource: &str) -> &'static [&'static str] {
         | "azurerm_orchestrated_virtual_machine_scale_set" => {
             &["network_interface.ip_configuration.subnet_id"]
         }
+        "azurerm_virtual_machine" => &["storage_data_disk.managed_disk_id"],
         "azurerm_virtual_machine_scale_set" => &["network_profile.ip_configuration.subnet_id"],
         "azurerm_network_interface" => &[
             "ip_configuration.subnet_id",
