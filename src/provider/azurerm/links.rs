@@ -617,7 +617,11 @@ fn conflicting_groups(a: (&Value, [&Value; 3]), b: (&Value, [&Value; 3])) -> boo
     name(a).zip(name(b)).is_some_and(|(a, b)| a != b)
 }
 
-fn reference_value<'a>(mut value: &'a Value, path: &str, lengths: &[usize]) -> Option<&'a Value> {
+pub(super) fn reference_value<'a>(
+    mut value: &'a Value,
+    path: &str,
+    lengths: &[usize],
+) -> Option<&'a Value> {
     let mut lengths = lengths.iter();
     for part in path.split('.') {
         if let Ok(index) = part.parse::<usize>() {
