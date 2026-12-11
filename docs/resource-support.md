@@ -27,6 +27,32 @@ The [pinned inventory](aws-inventory.md) defines registered managed types; it do
 not establish data-source support. [AWS contracts](aws.md) define evidence limits;
 [semantic queries](aws-semantic-audit.md) expose type-specific review decisions.
 
+### AzureRM
+
+The [catalog](../src/provider/azurerm/resources.tsv) assigns each managed type to a service and issue. Scope describes the typical ARM or data-plane context. The drawing class and candidate reference fields describe planned behavior. A name field requires a scoped identity or an explicit Terraform reference. Registration and implementation are counted separately.
+
+Terraform 1.17.3 produced the pinned [5.16.0 schema inventory](../tests/fixtures/azurerm/5.16.0-types.json) (1,115 managed types) and [4.81.0 inventory](../tests/fixtures/azurerm/4.81.0-types.json) (1,141). Version 5.16.0 was the stable release checked on 2026-12-11. The second pin covers the v4 line used by azemu. Each inventory includes 399 data source types in a separate list. The union contains 1,153 managed types.
+
+Run the offline inventory check with `node scripts/check-azurerm-schema.cjs`. To compare with the signed provider binaries, run the following from the repository root with Terraform 1.17.3:
+
+```sh
+set -eu
+for version in 4.81.0 5.16.0; do
+    dir=$(mktemp -d)
+    cat > "$dir/main.tf" <<HCL
+terraform {
+  required_version = "= 1.17.3"
+  required_providers {
+    azurerm = { source = "hashicorp/azurerm", version = "= $version" }
+  }
+}
+HCL
+    terraform -chdir="$dir" init -backend=false
+    terraform -chdir="$dir" providers schema -json > "$dir/schema.json"
+    node scripts/check-azurerm-schema.cjs "$version" "$dir/schema.json"
+done
+```
+
 ### Kubernetes
 
 The [managed-type inventory](../src/provider/kubernetes/resources.tsv) covers
