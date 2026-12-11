@@ -360,11 +360,6 @@ pub(super) fn collect<'a>(
                 {
                     continue;
                 }
-                if path == "linked_service_name"
-                    && !same_factory((v, m), (target, target_masks), i, *p, nodes, references)
-                {
-                    continue;
-                }
 
                 if !scoped_name_matches(path, i, *p, nodes, &values, references) {
                     continue;
@@ -608,46 +603,6 @@ fn servicebus_namespace(values: (&Value, [&Value; 3])) -> Option<String> {
     )
 }
 
-fn same_factory(
-    a: (&Value, [&Value; 3]),
-    b: (&Value, [&Value; 3]),
-    child: usize,
-    service: usize,
-    nodes: &[TerraformEntity],
-    references: &[AttributeReference],
-) -> bool {
-    let factory = |values| {
-        owner_arm(
-            values,
-            &["data_factory_id", "id"],
-            "/providers/microsoft.datafactory/factories/",
-        )
-    };
-    if let (Some(a), Some(b)) = (factory(a), factory(b)) {
-        return a == b;
-    }
-    let owner = |index| {
-        let r = references.iter().find(|r| {
-            r.target == index
-                && r.attribute == "data_factory_id"
-                && r.complete
-                && r.issues.is_empty()
-                && r.source_attributes.iter().eq(["id"])
-        })?;
-        match r.sources.as_slice() {
-            [p] if nodes[*p].resource_type == "azurerm_data_factory"
-                && nodes[*p].provider.source() == Some(PROVIDER) =>
-            {
-                Some(*p)
-            }
-            _ => None,
-        }
-    };
-    owner(child)
-        .zip(owner(service))
-        .is_some_and(|(a, b)| a == b)
-}
-
 fn unknown_id_slots(
     value: &Value,
     masks: [&Value; 3],
@@ -738,6 +693,26 @@ fn scoped_name_matches<'a>(
     let parent = &nodes[parent_index];
     let (left_name, right_name, owner_type, collection, direct) =
         match (path, parent.resource_type.as_str()) {
+            ("linked_service_name", _) => (
+                "data_factory_id",
+                "data_factory_id",
+                "azurerm_data_factory",
+                "/providers/microsoft.datafactory/factories/",
+                false,
+            ),
+            ("database_name", "azurerm_mssql_database")
+                if child.resource_type
+                    == "azurerm_mssql_database_vulnerability_assessment_rule_baseline" =>
+            {
+                let collection = "/providers/microsoft.sql/servers/";
+                let left = owner_arm(
+                    values(child_index),
+                    &["server_vulnerability_assessment_id", "id"],
+                    collection,
+                );
+                let right = owner_arm(values(parent_index), &["server_id", "id"], collection);
+                return left.zip(right).is_some_and(|(a, b)| a == b);
+            }
             (
                 "forward_to" | "forward_dead_lettered_messages_to",
                 "azurerm_servicebus_queue" | "azurerm_servicebus_topic",
@@ -790,7 +765,10 @@ fn scoped_name_matches<'a>(
                 true,
             ),
             ("eventhub_name", "azurerm_eventhub")
-                if child.resource_type == "azurerm_eventhub_consumer_group" =>
+                if matches!(
+                    child.resource_type.as_str(),
+                    "azurerm_eventhub_consumer_group" | "azurerm_eventhub_authorization_rule"
+                ) =>
             {
                 (
                     "namespace_name",
@@ -819,6 +797,7 @@ fn scoped_name_matches<'a>(
             "namespace_id",
             "topic_id",
             "eventhub_id",
+            "data_factory_id",
             "storage_account_id",
         ]
         .iter()

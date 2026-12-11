@@ -124,13 +124,17 @@ pub(super) fn collect<'a>(
                     }
                 }
                 for field in ["inputs", "outputs"] {
-                    let lookup = (field == "inputs" && activity["type"] == "Lookup")
-                        .then(|| &properties["dataset"]);
+                    let dataset = (field == "inputs"
+                        && matches!(
+                            activity["type"].as_str(),
+                            Some("Lookup" | "GetMetadata" | "Validation")
+                        ))
+                    .then(|| &properties["dataset"]);
                     for reference in activity[field]
                         .as_array()
                         .into_iter()
                         .flatten()
-                        .chain(lookup)
+                        .chain(dataset)
                         .filter(|r| r["type"] == "DatasetReference")
                     {
                         let Some(name) = reference["referenceName"]
@@ -153,7 +157,11 @@ pub(super) fn collect<'a>(
                 }
             }
         }
-        if n.resource_type == "azurerm_iothub_route" && visible(m, "endpoint_names") {
+        if matches!(
+            n.resource_type.as_str(),
+            "azurerm_iothub_route" | "azurerm_iothub_fallback_route"
+        ) && visible(m, "endpoint_names")
+        {
             let Some(parent) = owner_scope(i, "azurerm_iothub", "iothub_name", deleted) else {
                 continue;
             };
