@@ -6,37 +6,55 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
+mod links;
+mod network;
+
 pub(crate) const PROVIDER: &str = "registry.terraform.io/hashicorp/azurerm";
+
+pub(crate) fn service_name(name: &str) -> Option<&'static str> {
+    match name {
+        "azurerm_management_group" => Some("Management Group"),
+        "azurerm_resource_group" => Some("Resource Group"),
+        "azurerm_subscription" => Some("Subscription"),
+        "azurerm_management_group_subscription_association" => Some("Subscription Association"),
+        _ => catalog().get(name).map(|(service, _)| *service),
+    }
+}
 
 pub(crate) fn role(entity: &TerraformEntity) -> Option<ResourceRole> {
     if entity.mode != EntityMode::Managed || entity.provider.source() != Some(PROVIDER) {
         return None;
     }
-    static TYPES: OnceLock<BTreeMap<&str, ResourceRole>> = OnceLock::new();
-    TYPES
-        .get_or_init(|| {
-            include_str!("azurerm/resources.tsv")
-                .lines()
-                .skip(1)
-                .filter_map(|row| {
-                    let fields: Vec<_> = row.split('\t').collect();
-                    if fields[6] != "implemented" {
-                        return None;
-                    }
-                    Some((
-                        fields[0],
+    catalog()
+        .get(entity.resource_type.as_str())
+        .map(|(_, role)| *role)
+}
+fn catalog() -> &'static BTreeMap<&'static str, (&'static str, ResourceRole)> {
+    static TYPES: OnceLock<BTreeMap<&str, (&str, ResourceRole)>> = OnceLock::new();
+    TYPES.get_or_init(|| {
+        include_str!("azurerm/resources.tsv")
+            .lines()
+            .skip(1)
+            .filter_map(|row| {
+                let fields: Vec<_> = row.split('\t').collect();
+                if fields[6] != "implemented" {
+                    return None;
+                }
+                Some((
+                    fields[0],
+                    (
+                        fields[1],
                         match fields[4] {
                             "container" => ResourceRole::Container,
                             "connection" => ResourceRole::Connector,
                             "individual" => ResourceRole::Node,
                             _ => return None,
                         },
-                    ))
-                })
-                .collect()
-        })
-        .get(entity.resource_type.as_str())
-        .copied()
+                    ),
+                ))
+            })
+            .collect()
+    })
 }
 
 fn subscription(value: &str) -> Option<String> {
@@ -102,7 +120,34 @@ fn modules<'a>(module: &'a Value, values: &mut BTreeMap<&'a str, &'a Value>) {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Facts {
     links: BTreeSet<(usize, usize, EdgeKind)>,
-    locations: Vec<(usize, String)>,
+    notes: Vec<(usize, &'static str, &'static str, String)>,
+}
+
+fn sensitive_path(mask: &Value, path: &str) -> bool {
+    if mask == true {
+        return true;
+    }
+    if path.is_empty() {
+        return match mask {
+            Value::Array(items) => items.iter().any(|m| sensitive_path(m, "")),
+            Value::Object(fields) => fields.values().any(|m| sensitive_path(m, "")),
+            _ => false,
+        };
+    }
+    let (key, rest) = path.split_once('.').unwrap_or((path, ""));
+    if let Some(rows) = mask.as_array() {
+        return match key.parse::<usize>() {
+            Ok(index) => rows.get(index).is_some_and(|m| sensitive_path(m, rest)),
+            Err(_) => rows.iter().any(|m| sensitive_path(m, path)),
+        };
+    }
+    mask.get(key).is_some_and(|m| sensitive_path(m, rest))
+}
+
+fn unique_matching(candidates: &[usize], mut accepts: impl FnMut(usize) -> bool) -> Option<usize> {
+    let mut matches = candidates.iter().copied().filter(|p| accepts(*p));
+    let first = matches.next()?;
+    matches.next().is_none().then_some(first)
 }
 
 pub(crate) fn collect(
@@ -127,28 +172,47 @@ pub(crate) fn collect(
             ))
         })
         .collect();
-    let value = |i: usize, key: &str| {
+    let values_at = |i: usize, before: bool| {
         let n = &nodes[i];
-        let r = planned.get(n.address.as_str());
-        let delete = n.action == Action::Delete;
-        let visible = |mask: &Value| {
-            !mask.as_bool().unwrap_or(false) && !mask[key].as_bool().unwrap_or(false)
-        };
+        let r = planned
+            .get(n.address.as_str())
+            .copied()
+            .unwrap_or(&Value::Null);
         if let Some(c) = changes.get(&(n.address.as_str(), n.deposed_key.as_deref())) {
-            let prefix = if delete { "before" } else { "after" };
-            if !visible(&c[format!("{prefix}_sensitive")])
-                || (!delete && !visible(&c["after_unknown"]))
-            {
-                return None;
+            if before {
+                (
+                    &c["before"],
+                    [&c["before_sensitive"], &Value::Null, &Value::Null],
+                )
+            } else {
+                (
+                    &c["after"],
+                    [
+                        &c["after_sensitive"],
+                        &c["after_unknown"],
+                        &r["sensitive_values"],
+                    ],
+                )
             }
-            if !delete && r.is_some_and(|r| !visible(&r["sensitive_values"])) {
-                return None;
-            }
-            c[prefix][key].as_str()
         } else {
-            r.filter(|r| visible(&r["sensitive_values"]))?["values"][key].as_str()
+            (
+                &r["values"],
+                [&r["sensitive_values"], &Value::Null, &Value::Null],
+            )
         }
     };
+    let value_at = |i, key: &str, before| {
+        let (v, masks) = values_at(i, before);
+        if masks
+            .iter()
+            .any(|mask| mask == &&Value::Bool(true) || mask[key] == true)
+        {
+            None
+        } else {
+            v[key].as_str()
+        }
+    };
+    let value = |i: usize, key: &str| value_at(i, key, nodes[i].action == Action::Delete);
     for (i, _) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         if let Some(location) = value(i, "location").filter(|s| {
             !s.is_empty()
@@ -156,28 +220,39 @@ pub(crate) fn collect(
                 && s.bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b == b' ' || b == b'-')
         }) {
-            facts.locations.push((i, location.to_owned()));
+            facts
+                .notes
+                .push((i, "location", "Azure location", location.to_owned()));
         }
     }
-    let mut ids = BTreeMap::new();
+    let mut ids: BTreeMap<_, Vec<usize>> = BTreeMap::new();
     let mut own = BTreeMap::new();
     for (i, n) in nodes
         .iter()
         .enumerate()
         .filter(|(_, n)| n.mode == EntityMode::Managed && n.provider.source() == Some(PROVIDER))
     {
-        let mut id = value(i, "id").and_then(arm);
-        if n.resource_type == "azurerm_subscription" {
-            id = value(i, "subscription_id").and_then(subscription).or(id);
+        let identity = |before| {
+            let id = value_at(i, "id", before).and_then(arm);
+            if n.resource_type == "azurerm_subscription" {
+                value_at(i, "subscription_id", before)
+                    .and_then(subscription)
+                    .or(id)
+            } else {
+                id
+            }
+        };
+        if matches!(n.action, Action::Update | Action::Replace) {
+            if let Some(previous) = identity(true) {
+                ids.entry((previous, true)).or_default().push(i);
+            }
         }
-        if let Some(id) = id {
+        if let Some(id) = identity(n.action == Action::Delete) {
             ids.entry((id.clone(), n.action == Action::Delete))
-                .and_modify(|v| *v = None)
-                .or_insert(Some(i));
+                .or_default()
+                .push(i);
             if n.action == Action::Unchanged {
-                ids.entry((id.clone(), true))
-                    .and_modify(|p| *p = None)
-                    .or_insert(Some(i));
+                ids.entry((id.clone(), true)).or_default().push(i);
             }
             own.insert(i, id);
         }
@@ -188,13 +263,14 @@ pub(crate) fn collect(
             path = prefix;
             if let Some(parent) = ids.get(&(prefix.to_owned(), nodes[*i].action == Action::Delete))
             {
-                if let Some(parent) =
-                    parent.filter(|p| role(&nodes[*p]) == Some(ResourceRole::Container))
-                {
-                    facts.links.insert((parent, *i, EdgeKind::Containment));
-                    break;
-                }
-                if parent.is_none() {
+                let mut containers = parent
+                    .iter()
+                    .copied()
+                    .filter(|p| role(&nodes[*p]) == Some(ResourceRole::Container));
+                if let Some(parent) = containers.next() {
+                    if containers.next().is_none() {
+                        facts.links.insert((parent, *i, EdgeKind::Containment));
+                    }
                     break;
                 }
             }
@@ -207,14 +283,19 @@ pub(crate) fn collect(
             ("subscription_id", "azurerm_subscription"),
         ] {
             if let Some(id) = value(i, field).and_then(|s| arm(s).or_else(|| subscription(s))) {
-                if let Some(Some(p)) = ids.get(&(id, n.action == Action::Delete)) {
-                    if *p != i && nodes[*p].resource_type == ty {
+                if let Some(p) = ids
+                    .get(&(id, n.action == Action::Delete))
+                    .and_then(|candidates| {
+                        unique_matching(candidates, |p| nodes[p].resource_type == ty)
+                    })
+                {
+                    if p != i {
                         let kind = if n.resource_type.ends_with("_association") {
                             EdgeKind::Connection
                         } else {
                             EdgeKind::Containment
                         };
-                        facts.links.insert((*p, i, kind));
+                        facts.links.insert((p, i, kind));
                     }
                 }
             }
@@ -245,11 +326,23 @@ pub(crate) fn collect(
             "subscription_id" => ("azurerm_subscription", "subscription_id"),
             _ => continue,
         };
+        let (_, target_masks) = values_at(r.target, false);
+        let (_, source_masks) = values_at(*p, false);
+        if [target_masks[0], target_masks[2]]
+            .iter()
+            .any(|m| sensitive_path(m, &r.attribute))
+            || [source_masks[0], source_masks[2]]
+                .iter()
+                .any(|m| sensitive_path(m, attr))
+        {
+            continue;
+        }
         if nodes[*p].resource_type != ty
             || !r.source_attributes.iter().eq([attr])
-            || value(r.target, &r.attribute)
-                .zip(value(*p, attr))
-                .is_some_and(|(a, b)| !a.eq_ignore_ascii_case(b))
+            || value(r.target, &r.attribute).is_some_and(|a| match value(*p, attr) {
+                Some(b) => !a.eq_ignore_ascii_case(b),
+                None => attr == "name",
+            })
         {
             continue;
         }
@@ -275,11 +368,12 @@ pub(crate) fn collect(
         }
         facts.links.insert((*p, r.target, kind));
     }
+    links::collect(nodes, references, &ids, values_at, &mut facts);
     facts
 }
 
 pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
-    if plan.azurerm.links.is_empty() && plan.azurerm.locations.is_empty() {
+    if plan.azurerm.links.is_empty() && plan.azurerm.notes.is_empty() {
         return;
     }
     let index: BTreeMap<_, _> = graph
@@ -296,11 +390,11 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
             ))
             .copied()
     };
-    let locations: Vec<_> = plan
+    let notes: Vec<_> = plan
         .azurerm
-        .locations
+        .notes
         .iter()
-        .filter_map(|(i, location)| Some((lookup(*i)?, location)))
+        .filter_map(|(i, attribute, label, value)| Some((lookup(*i)?, *attribute, *label, value)))
         .collect();
     for &(p, c, kind) in &plan.azurerm.links {
         if let (Some(from), Some(to)) = (lookup(p), lookup(c)) {
@@ -308,23 +402,45 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
                 from,
                 to,
                 kind,
-                change: None,
+                change: (kind == EdgeKind::Association).then(|| crate::model::EdgeChange {
+                    directionality: crate::model::Directionality::Directed,
+                    address: plan.nodes[p].address.clone(),
+                    previous_address: plan.nodes[p].previous_address.clone(),
+                    metadata: plan.nodes[p].metadata.clone(),
+                    action: plan.nodes[p].action,
+                }),
             });
         }
     }
-    for (node, location) in locations {
+    for (node, attribute, label, value) in notes {
         graph.nodes[node]
             .references
             .push(crate::model::ResourceReference {
-                kind: crate::model::ReferenceKind::ConfiguredScope(location.clone()),
+                kind: crate::model::ReferenceKind::ConfiguredScope(value.clone()),
                 preserve_spatial: false,
                 show_spatial: true,
-                attribute: "location".into(),
-                label: "Azure location",
+                attribute: attribute.into(),
+                label,
                 targets: Vec::new(),
                 complete: true,
                 dependency: false,
                 issues: Default::default(),
             });
+    }
+}
+
+pub(super) fn indexed_reference(resource: &str, path: &str) -> Option<&'static str> {
+    let mut parts = path.split('.');
+    match resource {
+        "azurerm_network_interface" if parts.next()? == "ip_configuration" => {
+            parts.next()?.parse::<usize>().ok()?;
+            match (parts.next()?, parts.next()) {
+                ("subnet_id", None) => Some("ip_configuration.subnet_id"),
+                ("public_ip_address_id", None) => Some("ip_configuration.public_ip_address_id"),
+                _ => None,
+            }
+        }
+
+        _ => None,
     }
 }

@@ -419,15 +419,7 @@ pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, Stri
                         == Some(crate::provider::azurerm::PROVIDER)
                         && n.mode == crate::model::EntityMode::Managed
                     {
-                        match n.resource_type.as_str() {
-                            "azurerm_management_group" => Some("Management Group"),
-                            "azurerm_resource_group" => Some("Resource Group"),
-                            "azurerm_subscription" => Some("Subscription"),
-                            "azurerm_management_group_subscription_association" => {
-                                Some("Subscription Association")
-                            }
-                            _ => None,
-                        }
+                        crate::provider::azurerm::service_name(&n.resource_type)
                     } else if n.provider.is_cloudflare() {
                         crate::provider::cloudflare::service_name(&n.resource_type, n.mode)
                     } else {

@@ -180,6 +180,130 @@ fn cross_alias_membership_uses_an_id_reference_while_group_names_remain_local() 
 }
 
 #[test]
+fn network_membership_and_nic_endpoints_follow_scoped_subnet_ids() {
+    let group = format!("{SUB}/resourceGroups/demo");
+    let vnet = format!("{group}/providers/Microsoft.Network/virtualNetworks/main");
+    let peer =
+        format!("{OTHER}/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/main");
+    let subnet = format!("{vnet}/subnets/work");
+    let foreign = format!("{peer}/subnets/work");
+    let ip = format!("{group}/providers/Microsoft.Network/publicIPAddresses/main");
+    let input = json!({"format_version":"1.2","resource_changes":[
+        resource("azurerm_virtual_network.main",json!({"id":vnet})),
+        resource("azurerm_virtual_network.peer",json!({"id":peer})),
+        resource("azurerm_subnet.work",json!({"id":subnet})),
+        resource("azurerm_subnet.foreign",json!({"id":foreign})),
+        resource("azurerm_public_ip.main",json!({"id":ip})),
+        resource("azurerm_network_interface.nic",json!({"ip_configuration":[{"subnet_id":subnet},{"public_ip_address_id":ip}]})),
+        resource("azurerm_virtual_network_peering.link",json!({"id":format!("{vnet}/virtualNetworkPeerings/link"),"remote_virtual_network_id":peer})),
+        resource("azurerm_subnet_route_table_association.partial",json!({"subnet_id":subnet})),
+    ]});
+    let diagram: Value = serde_json::from_str(&render(&input, "json")).unwrap();
+    let addr = |id: &Value| {
+        diagram["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["identity"] == *id)
+            .unwrap()["address"]
+            .as_str()
+            .unwrap()
+    };
+    let links = diagram["relationships"].as_array().unwrap();
+    let has = |from: &str, to: &str, k: &str| {
+        links
+            .iter()
+            .any(|r| r["kind"] == k && addr(&r["from"]) == from && addr(&r["to"]) == to)
+    };
+    assert!(has(
+        "azurerm_virtual_network.main",
+        "azurerm_subnet.work",
+        "containment"
+    ));
+    assert!(has(
+        "azurerm_subnet.work",
+        "azurerm_network_interface.nic",
+        "connection"
+    ));
+    assert!(has(
+        "azurerm_public_ip.main",
+        "azurerm_network_interface.nic",
+        "connection"
+    ));
+    assert!(!has(
+        "azurerm_subnet.foreign",
+        "azurerm_network_interface.nic",
+        "connection"
+    ));
+    assert!(has(
+        "azurerm_virtual_network_peering.link",
+        "azurerm_virtual_network.peer",
+        "association"
+    ));
+    assert!(has(
+        "azurerm_subnet.work",
+        "azurerm_subnet_route_table_association.partial",
+        "connection"
+    ));
+    for format in ["svg", "html"] {
+        let output = render(&input, format);
+        assert!(output.contains("data-edge-kind=\"association\""));
+        assert!(output.contains("azurerm_network_interface.nic"));
+    }
+}
+
+#[test]
+fn inline_subnets_show_only_names_without_independent_cards_or_masks() {
+    let id = format!("{SUB}/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/vnet");
+    let mut vnet = resource(
+        "azurerm_virtual_network.v",
+        json!({"id":id,"subnet":[{"name":"standalone"},{"name":"inline-demo"},{"name":"sensitive-inline"}]}),
+    );
+    vnet["change"]["after_sensitive"] = json!({"subnet":[{}, {}, {"name":true}]});
+    let input = json!({"format_version":"1.2","resource_changes":[vnet,resource("azurerm_subnet.primary",json!({"id":format!("{id}/subnets/standalone"),"name":"standalone"}))]});
+    for format in ["svg", "html"] {
+        let output = render(&input, format);
+        assert!(output.contains("inline-demo"));
+        assert!(!output.contains("sensitive-inline"));
+        assert!(!output.contains("Inline subnet: standalone"));
+    }
+}
+
+fn assert_domain_cards(owner: &str) {
+    let inventory = include_str!("../../src/provider/azurerm/resources.tsv");
+    let rows: Vec<_> = inventory
+        .lines()
+        .skip(1)
+        .map(|r| r.split('\t').collect::<Vec<_>>())
+        .filter(|r| r[2] == owner)
+        .collect();
+    assert!(!rows.is_empty());
+    for r in rows {
+        let address = format!("{}.under_test", r[0]);
+        let input =
+            json!({"format_version":"1.2","resource_changes":[resource(&address,json!({}))]});
+        for format in ["svg", "html"] {
+            let out = render(&input, format);
+            assert_eq!(
+                out.matches(&format!("data-terraform-address=\"{address}\""))
+                    .count(),
+                1,
+                "{address} {format}"
+            );
+            assert!(
+                out.contains("data-service-badge=\"true\""),
+                "{address} {format}"
+            );
+        }
+    }
+}
+
+#[test]
+fn core_network_types_have_named_cards_in_both_formats() {
+    assert_domain_cards("1901");
+}
+
+#[test]
 fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
     let cases: Value =
         serde_json::from_str(include_str!("../fixtures/azurerm/reference-cases.json")).unwrap();
@@ -196,10 +320,23 @@ fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
                     change["change"]["after"] = Value::Null;
                 }
             }
+            if let Some(fields) = row["change"].as_object() {
+                for (key, value) in fields {
+                    change["change"][key] = value.clone();
+                }
+            }
+            if let Some(module) = row["module_address"].as_str() {
+                change["module_address"] = json!(module);
+                change["type"] = json!(address.rsplit('.').nth(1).unwrap());
+            }
             config.push(json!({"address":address,"type":change["type"],"mode":"managed","provider_config_key":"azure","expressions":row["expressions"]}));
             changes.push(change);
         }
-        let plan = json!({"format_version":"1.2","resource_changes":changes,"configuration":{"provider_config":{"azure":{"full_name":SOURCE}},"root_module":{"resources":config}}});
+        let root = case
+            .get("root_module")
+            .cloned()
+            .unwrap_or_else(|| json!({"resources":config}));
+        let plan = json!({"format_version":"1.2","resource_changes":changes,"planned_values":case["planned_values"],"configuration":{"provider_config":{"azure":{"full_name":SOURCE}},"root_module":root}});
         let graph: Value = serde_json::from_str(&render(&plan, "json")).unwrap();
         let address = |id: &Value| {
             graph["resources"]

@@ -1,0 +1,449 @@
+use super::{Facts, PROVIDER, arm, network, role};
+use crate::model::{Action, AttributeReference, EdgeKind, EntityMode, TerraformEntity};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+struct Resolver<'a> {
+    nodes: &'a [TerraformEntity],
+    ids: &'a BTreeMap<(String, bool), Vec<usize>>,
+    facts: &'a mut Facts,
+}
+
+impl Resolver<'_> {
+    fn connect(&mut self, i: usize, path: &str, p: usize) {
+        if p == i
+            || self.nodes[p].mode != EntityMode::Managed
+            || self.nodes[p].provider.source() != Some(PROVIDER)
+        {
+            return;
+        }
+        let Some(kind) = network::relation(
+            &self.nodes[i].resource_type,
+            path,
+            &self.nodes[p].resource_type,
+        ) else {
+            return;
+        };
+        if kind == EdgeKind::Containment {
+            self.facts.links.retain(|&(parent, child, k)| {
+                child != i
+                    || k != kind
+                    || self.nodes[parent].resource_type != "azurerm_resource_group"
+            });
+        }
+        let (from, to) = if kind == EdgeKind::Association {
+            (i, p)
+        } else {
+            (p, i)
+        };
+        self.facts.links.insert((from, to, kind));
+    }
+    fn walk(&mut self, i: usize, path: &str, v: &Value, masks: [&Value; 3]) {
+        if masks.contains(&&Value::Bool(true)) {
+            return;
+        }
+        match v {
+            Value::String(s) if path.ends_with("_id") || path.ends_with("_ids") => {
+                if let Some(p) = arm(s)
+                    .and_then(|id| self.ids.get(&(id, self.nodes[i].action == Action::Delete)))
+                    .and_then(|candidates| {
+                        super::unique_matching(candidates, |p| {
+                            network::relation(
+                                &self.nodes[i].resource_type,
+                                path,
+                                &self.nodes[p].resource_type,
+                            )
+                            .is_some()
+                        })
+                    })
+                {
+                    self.connect(i, path, p);
+                }
+            }
+            Value::Array(items) => {
+                for (j, item) in items.iter().enumerate() {
+                    self.walk(i, path, item, masks.map(|m| &m[j]));
+                }
+            }
+            Value::Object(fields) => {
+                for (key, value) in fields {
+                    let next = if path.is_empty() {
+                        key.clone()
+                    } else {
+                        format!("{path}.{key}")
+                    };
+                    self.walk(i, &next, value, masks.map(|m| &m[key]));
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+pub(super) fn collect<'a>(
+    nodes: &[TerraformEntity],
+    references: &[AttributeReference],
+    ids: &BTreeMap<(String, bool), Vec<usize>>,
+    values_at: impl Fn(usize, bool) -> (&'a Value, [&'a Value; 3]),
+    facts: &mut Facts,
+) {
+    let values = |i: usize| values_at(i, nodes[i].action == Action::Delete);
+    let mut resolver = Resolver { nodes, ids, facts };
+    for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
+        let (v, m) = values(i);
+        resolver.walk(i, "", v, m);
+        if n.resource_type
+            == "azurerm_network_interface_application_gateway_backend_address_pool_association"
+        {
+            if let Some(id) = text((v, m), "backend_address_pool_id").and_then(arm) {
+                if let Some((gateway, pool)) = id.rsplit_once("/backendaddresspools/") {
+                    let parent = ids
+                        .get(&(gateway.to_owned(), n.action == Action::Delete))
+                        .and_then(|c| {
+                            super::unique_matching(c, |p| {
+                                nodes[p].resource_type == "azurerm_application_gateway"
+                            })
+                        });
+                    if let Some(p) = parent.filter(|p| {
+                        has_pool(
+                            values_at(
+                                *p,
+                                n.action == Action::Delete && nodes[*p].action != Action::Unchanged,
+                            ),
+                            pool,
+                        )
+                    }) {
+                        resolver.facts.links.insert((p, i, EdgeKind::Connection));
+                    }
+                }
+            }
+        }
+        if n.action == Action::Delete {
+            continue;
+        }
+        for r in references
+            .iter()
+            .filter(|r| r.target == i && r.complete && r.issues.is_empty())
+        {
+            let indexed = super::indexed_reference(&n.resource_type, &r.attribute);
+            let path = indexed.unwrap_or(&r.attribute);
+            let repeated = match n.resource_type.as_str() {
+                "azurerm_network_interface" => matches!(
+                    path,
+                    "ip_configuration.subnet_id" | "ip_configuration.public_ip_address_id"
+                ),
+
+                _ => false,
+            };
+            if repeated && indexed.is_none() {
+                continue;
+            }
+            let Some(planned) = reference_value(v, &r.attribute, &r.indexed_block_lengths) else {
+                continue;
+            };
+            if [m[0], m[2]]
+                .iter()
+                .any(|mask| super::sensitive_path(mask, &r.attribute))
+                || known_null(Some(v), m[1], &r.attribute, !m[1].is_null())
+            {
+                continue;
+            }
+            let plural = path.ends_with("_ids")
+                || matches!(path, "databases" | "scopes" | "action.action_groups");
+            if plural {
+                let mut known = std::collections::BTreeSet::new();
+                if let Some(slots) = unknown_id_slots(v, m, path, &mut known) {
+                    if slots == 0
+                        || r.sources
+                            .iter()
+                            .filter(|p| {
+                                text(values(**p), "id")
+                                    .and_then(arm)
+                                    .is_none_or(|id| !known.contains(&id))
+                            })
+                            .count()
+                            > slots
+                    {
+                        continue;
+                    }
+                }
+            }
+            if (!plural && r.sources.len() != 1) || (r.sources.len() > 1 && !r.instances_explicit) {
+                continue;
+            }
+            let field = if path.ends_with("_name") {
+                "name"
+            } else if path.ends_with("_id") || path.ends_with("_ids") {
+                "id"
+            } else {
+                continue;
+            };
+            for p in &r.sources {
+                if nodes[*p].action == Action::Delete {
+                    continue;
+                }
+                let Some(attrs) = r.source_attributes_by_instance.get(p) else {
+                    continue;
+                };
+
+                if n.resource_type
+                    == "azurerm_network_interface_application_gateway_backend_address_pool_association"
+                    && path == "backend_address_pool_id"
+                    && nodes[*p].resource_type == "azurerm_application_gateway"
+                {
+                    let (_, masks) = values(*p);
+                    if planned.is_null()
+                        && nodes[*p].mode == EntityMode::Managed
+                        && nodes[*p].provider.source() == Some(PROVIDER)
+                        && [masks[0], masks[2]].iter().all(|mask| {
+                            mask != &&Value::Bool(true) && mask["backend_address_pool"] != true
+                        })
+                        && !attrs.is_empty()
+                        && attrs.iter().all(|a| pool_reference(a))
+                        && [m[0], m[2]]
+                            .iter()
+                            .all(|mask| mask != &&Value::Bool(true) && mask[path] != true)
+                    {
+                        resolver.facts.links.insert((*p, i, EdgeKind::Connection));
+                    }
+                    continue;
+                }
+                let output_id = field == "id" && attrs.is_empty() && r.ids_only;
+                if !output_id && !attrs.iter().eq([field]) {
+                    continue;
+                }
+
+                let (target, target_masks) = values(*p);
+                if [target_masks[0], target_masks[2]]
+                    .iter()
+                    .any(|mask| super::sensitive_path(mask, field))
+                {
+                    continue;
+                }
+                if field == "name"
+                    && (n.provider_configuration.is_none()
+                        || n.provider_configuration != nodes[*p].provider_configuration
+                        || conflicting_groups((v, m), (target, target_masks)))
+                {
+                    continue;
+                }
+                if path == "virtual_network_name" && n.resource_type == "azurerm_subnet" {
+                    if let (Some(child), Some(parent)) = (
+                        text((v, m), "id").and_then(arm),
+                        text((target, target_masks), "id").and_then(arm),
+                    ) {
+                        if child
+                            .rsplit_once("/subnets/")
+                            .is_some_and(|(owner, _)| owner != parent)
+                        {
+                            continue;
+                        }
+                    }
+                }
+                if matches!(field, "id" | "name")
+                    && planned.is_string()
+                    && text((target, target_masks), field).is_none()
+                {
+                    continue;
+                }
+                if planned
+                    .as_str()
+                    .zip(target[field].as_str())
+                    .is_some_and(|(a, b)| !a.eq_ignore_ascii_case(b))
+                {
+                    continue;
+                }
+                resolver.connect(i, path, *p);
+            }
+        }
+    }
+    for (i, _) in nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| n.resource_type == "azurerm_virtual_network" && role(n).is_some())
+    {
+        let (v, m) = values(i);
+        if m.iter()
+            .any(|mask| mask == &&Value::Bool(true) || mask["subnet"] == true)
+        {
+            continue;
+        }
+        let children: Vec<_> = resolver
+            .facts
+            .links
+            .iter()
+            .filter(|(parent, child, k)| {
+                *parent == i
+                    && *k == EdgeKind::Containment
+                    && nodes[*child].resource_type == "azurerm_subnet"
+            })
+            .map(|(_, c, _)| values(*c).0)
+            .collect();
+        for (index, subnet) in v["subnet"].as_array().into_iter().flatten().enumerate() {
+            if m.iter()
+                .any(|mask| mask["subnet"][index] == true || mask["subnet"][index]["name"] == true)
+            {
+                continue;
+            }
+            if let Some(name) = subnet["name"].as_str().filter(|name| {
+                !name.is_empty()
+                    && !children.iter().any(|child| {
+                        child["name"]
+                            .as_str()
+                            .is_none_or(|child_name| child_name.eq_ignore_ascii_case(name))
+                    })
+            }) {
+                resolver
+                    .facts
+                    .notes
+                    .push((i, "subnet", "Inline subnet", name.to_owned()));
+            }
+        }
+    }
+}
+
+fn text<'a>((v, m): (&'a Value, [&Value; 3]), key: &str) -> Option<&'a str> {
+    if m.iter()
+        .any(|mask| mask == &&Value::Bool(true) || mask[key] == true)
+    {
+        return None;
+    }
+    v[key].as_str()
+}
+
+fn has_pool((v, m): (&Value, [&Value; 3]), name: &str) -> bool {
+    let key = "backend_address_pool";
+    if m.iter()
+        .any(|mask| mask == &&Value::Bool(true) || mask[key] == true)
+    {
+        return false;
+    }
+    let mut found = false;
+    for (j, row) in v[key].as_array().into_iter().flatten().enumerate() {
+        let Some(pool) = text((row, m.map(|mask| &mask[key][j])), "name") else {
+            return false;
+        };
+        if pool.eq_ignore_ascii_case(name) {
+            if found {
+                return false;
+            }
+            found = true;
+        }
+    }
+    found
+}
+fn pool_reference(attr: &str) -> bool {
+    if attr == "backend_address_pool" {
+        return true;
+    }
+    attr.strip_prefix("backend_address_pool[")
+        .and_then(|s| s.strip_suffix("].id"))
+        .or_else(|| {
+            attr.strip_prefix("backend_address_pool.")
+                .and_then(|s| s.strip_suffix(".id"))
+        })
+        .is_some_and(|index| index.parse::<usize>().is_ok())
+}
+fn conflicting_groups(a: (&Value, [&Value; 3]), b: (&Value, [&Value; 3])) -> bool {
+    let group = |values| {
+        text(values, "id").and_then(arm).and_then(|id| {
+            let (sub, tail) = id.split_once("/resourcegroups/")?;
+            Some((sub.to_owned(), tail.split('/').next()?.to_owned()))
+        })
+    };
+    if group(a).zip(group(b)).is_some_and(|(a, b)| a != b) {
+        return true;
+    }
+    let name = |values| {
+        text(values, "resource_group_name")
+            .map(str::to_ascii_lowercase)
+            .or_else(|| group(values).map(|(_, name)| name))
+    };
+    name(a).zip(name(b)).is_some_and(|(a, b)| a != b)
+}
+
+fn reference_value<'a>(mut value: &'a Value, path: &str, lengths: &[usize]) -> Option<&'a Value> {
+    let mut lengths = lengths.iter();
+    for part in path.split('.') {
+        if let Ok(index) = part.parse::<usize>() {
+            let length = *lengths.next()?;
+            if index >= length || value.as_array().is_some_and(|rows| rows.len() != length) {
+                return None;
+            }
+            value = &value[index];
+        } else {
+            value = &value[part];
+        }
+    }
+    Some(value)
+}
+
+fn unknown_id_slots(
+    value: &Value,
+    masks: [&Value; 3],
+    path: &str,
+    known: &mut std::collections::BTreeSet<String>,
+) -> Option<usize> {
+    if masks.contains(&&Value::Bool(true)) {
+        return None;
+    }
+    if let Some(rows) = value.as_array() {
+        if path.is_empty() {
+            let mut unknown = 0;
+            for (i, item) in rows.iter().enumerate() {
+                if item.is_null() || masks.iter().any(|m| m[i] == true) {
+                    unknown += 1;
+                } else if let Some(id) = item.as_str().and_then(arm) {
+                    known.insert(id);
+                }
+            }
+            return Some(unknown);
+        }
+        return rows
+            .iter()
+            .enumerate()
+            .map(|(i, row)| unknown_id_slots(row, masks.map(|m| &m[i]), path, known))
+            .sum();
+    }
+    let (key, rest) = path.split_once('.').unwrap_or((path, ""));
+    if key.is_empty() {
+        return None;
+    }
+    unknown_id_slots(&value[key], masks.map(|m| &m[key]), rest, known)
+}
+
+fn known_null(value: Option<&Value>, unknown: &Value, path: &str, complete_mask: bool) -> bool {
+    if unknown == true {
+        return false;
+    }
+    if path.is_empty() {
+        return value.map_or(complete_mask, Value::is_null);
+    }
+    let (key, rest) = path.split_once('.').unwrap_or((path, ""));
+    if let Ok(index) = key.parse::<usize>() {
+        return known_null(
+            value.and_then(|v| v.get(index)),
+            &unknown[index],
+            rest,
+            complete_mask,
+        );
+    }
+    if value.is_some_and(Value::is_array) || unknown.is_array() {
+        let rows = value.and_then(Value::as_array).map_or(0, Vec::len);
+        let masks = unknown.as_array().map_or(0, Vec::len);
+        return (0..rows.max(masks)).all(|idx| {
+            known_null(
+                value.and_then(|v| v.get(idx)),
+                &unknown[idx],
+                path,
+                complete_mask,
+            )
+        });
+    }
+    known_null(
+        value.and_then(|v| v.get(key)),
+        &unknown[key],
+        rest,
+        complete_mask,
+    )
+}

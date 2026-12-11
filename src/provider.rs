@@ -8,6 +8,9 @@ pub(crate) fn has_indexed_service_references(
     provider: &crate::model::ProviderIdentity,
     resource: &str,
 ) -> bool {
+    if provider.source() == Some(azurerm::PROVIDER) {
+        return resource == "azurerm_network_interface";
+    }
     provider.is_aws()
         && (resource == "aws_dsql_cluster"
             || aws::emr::resource(resource)
@@ -201,6 +204,9 @@ pub(crate) fn indexed_service_reference(
     resource: &str,
     attribute: &str,
 ) -> bool {
+    if provider.source() == Some(azurerm::PROVIDER) {
+        return azurerm::indexed_reference(resource, attribute).is_some();
+    }
     provider.is_aws()
         && ((resource == "aws_dsql_cluster" && attribute == "multi_region_properties.0.clusters")
             || aws::emr::indexed(resource, attribute)
