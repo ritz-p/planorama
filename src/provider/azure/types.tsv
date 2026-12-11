@@ -1,10 +1,10 @@
 source	mode	type	versions	issue	scope	drawing	evidence	status
-azure/azapi	data	azapi_client_config	2.14.0	1940	ARM	Context	id,object_id,subscription_id,subscription_resource_id,tenant_id	planned
-azure/azapi	data	azapi_data_plane_resource	2.14.0	1940	data-plane	Data plane read	id,parent_id,type	planned
-azure/azapi	data	azapi_resource	2.14.0	1940	ARM	Read	id,parent_id,resource_id,type	planned
-azure/azapi	data	azapi_resource_action	2.14.0	1940	ARM	Action	id,resource_id,type	planned
-azure/azapi	data	azapi_resource_id	2.14.0	1940	ARM	Computed ID	id,parent_id,resource_id,subscription_id,type	planned
-azure/azapi	data	azapi_resource_list	2.14.0	1940	ARM	List	id,parent_id,type	planned
+azure/azapi	data	azapi_client_config	2.14.0	1940	ARM	Context	id,object_id,subscription_id,subscription_resource_id,tenant_id	implemented
+azure/azapi	data	azapi_data_plane_resource	2.14.0	1940	data-plane	Data plane read	id,parent_id,type	implemented
+azure/azapi	data	azapi_resource	2.14.0	1940	ARM	Read	id,parent_id,resource_id,type	implemented
+azure/azapi	data	azapi_resource_action	2.14.0	1940	ARM	Action	id,resource_id,type	implemented
+azure/azapi	data	azapi_resource_id	2.14.0	1940	ARM	Computed ID	id,parent_id,resource_id,subscription_id,type	implemented
+azure/azapi	data	azapi_resource_list	2.14.0	1940	ARM	List	id,parent_id,type	implemented
 azure/azapi	managed	azapi_data_plane_resource	2.14.0	1936	data-plane	Data plane resource	id,parent_id,type	implemented
 azure/azapi	managed	azapi_resource	2.14.0	1935	ARM	ARM resource	id,parent_id,type	implemented
 azure/azapi	managed	azapi_resource_action	2.14.0	1936	ARM	Action	id,resource_id,type	implemented

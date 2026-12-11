@@ -178,6 +178,30 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                 .notes
                 .push((i, "api_version", "API version", version.to_owned()));
         }
+        if self.nodes[i].mode == EntityMode::Data {
+            let ty = self.nodes[i].resource_type.as_str();
+            let key = match ty {
+                "azapi_resource" | "azapi_resource_action" => "resource_id",
+                "azapi_resource_list" => "parent_id",
+                _ => return,
+            };
+            if let Some(target) = self.resolve(
+                i,
+                key,
+                "id",
+                |p| {
+                    self.arm_resource(p)
+                        && (ty == "azapi_resource_list"
+                            || arm_type(snapshot)
+                                .zip(arm_type(self.snapshot(i, p)))
+                                .is_some_and(|((a, _), (b, _))| a.eq_ignore_ascii_case(b)))
+                },
+                arm,
+            ) {
+                facts.links.insert((i, target, EdgeKind::Association));
+            }
+            return;
+        }
         match self.nodes[i].resource_type.as_str() {
             "azapi_data_plane_resource" => return,
             "azapi_resource_action" | "azapi_update_resource" => {
