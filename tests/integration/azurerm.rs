@@ -526,16 +526,16 @@ fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
         assert_eq!(actual, expected, "{}", case["name"]);
         if let Some(notes) = case["notes"].as_array() {
             let svg = render(&plan, "svg");
-            for note in notes {
-                assert!(
-                    svg.contains(&format!(
-                        "Load balancer frontend: {}",
-                        note.as_str().unwrap()
-                    )),
-                    "{}",
-                    case["name"]
-                );
-            }
+            let document = roxmltree::Document::parse(&svg).unwrap();
+            let mut actual: Vec<_> = document
+                .descendants()
+                .filter(|n| n.has_tag_name("text"))
+                .filter_map(|n| n.text()?.strip_prefix("Load balancer frontend: "))
+                .collect();
+            let mut expected: Vec<_> = notes.iter().map(|v| v.as_str().unwrap()).collect();
+            actual.sort_unstable();
+            expected.sort_unstable();
+            assert_eq!(actual, expected, "{}", case["name"]);
         }
     }
 }
