@@ -451,6 +451,7 @@ pub(super) fn repeated_paths(resource: &str) -> &'static [&'static str] {
         | "azurerm_orchestrated_virtual_machine_scale_set" => {
             &["network_interface.ip_configuration.subnet_id"]
         }
+        "azurerm_virtual_machine" => &["storage_data_disk.managed_disk_id"],
         "azurerm_virtual_machine_scale_set" => &["network_profile.ip_configuration.subnet_id"],
         "azurerm_network_interface" => &[
             "ip_configuration.subnet_id",
