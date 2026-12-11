@@ -13,6 +13,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1903" => compute(resource, path, target),
         "1904" => apps(resource, path, target),
         "1905" => storage(resource, path, target),
+        "1906" => databases(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -317,6 +318,68 @@ fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         (_, "target_storage_account_id" | "source_storage_account_id", "storage_account") => {
             Some(EdgeKind::Connection)
         }
+        _ => None,
+    }
+}
+
+fn databases(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (
+            "mssql_database_vulnerability_assessment_rule_baseline",
+            "database_name",
+            "mssql_database",
+        ) => Some(EdgeKind::Containment),
+        ("cosmosdb_cassandra_table", "cassandra_keyspace_id", "cosmosdb_cassandra_keyspace")
+        | ("cosmosdb_sql_dedicated_gateway", "cosmosdb_account_id", "cosmosdb_account")
+        | ("managed_redis_access_policy_assignment", "managed_redis_id", "managed_redis")
+        | ("mssql_database_extended_auditing_policy", "database_id", "mssql_database")
+        | (
+            "mssql_managed_instance_security_alert_policy",
+            "managed_instance_name",
+            "mssql_managed_instance",
+        )
+        | ("mssql_server_dns_alias", "mssql_server_id", "mssql_server")
+        | (
+            "redis_cache_access_policy" | "redis_cache_access_policy_assignment",
+            "redis_cache_id",
+            "redis_cache",
+        )
+        | ("redis_firewall_rule", "redis_cache_name", "redis_cache") => Some(EdgeKind::Containment),
+        (
+            _,
+            "server_id",
+            "mssql_server" | "postgresql_flexible_server" | "mysql_flexible_server",
+        ) => Some(EdgeKind::Containment),
+        (_, "managed_instance_id", "mssql_managed_instance") => Some(EdgeKind::Containment),
+        (
+            _,
+            "server_name",
+            "mssql_server" | "postgresql_flexible_server" | "mysql_flexible_server",
+        ) => Some(EdgeKind::Containment),
+        (_, "account_name", "cosmosdb_account")
+            if !matches!(
+                resource,
+                "cosmosdb_sql_stored_procedure"
+                    | "cosmosdb_sql_container"
+                    | "cosmosdb_mongo_collection"
+                    | "cosmosdb_gremlin_graph"
+            ) =>
+        {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "cosmosdb_sql_container" | "cosmosdb_sql_stored_procedure",
+            "database_name",
+            "cosmosdb_sql_database",
+        ) => Some(EdgeKind::Containment),
+        ("cosmosdb_gremlin_graph", "database_name", "cosmosdb_gremlin_database") => {
+            Some(EdgeKind::Containment)
+        }
+        ("cosmosdb_mongo_collection", "database_name", "cosmosdb_mongo_database") => {
+            Some(EdgeKind::Containment)
+        }
+        (_, "partner_server.id", "mssql_server") => Some(EdgeKind::Connection),
+        ("mssql_failover_group", "databases", "mssql_database") => Some(EdgeKind::Connection),
         _ => None,
     }
 }

@@ -415,6 +415,12 @@ fn storage_ownership_keeps_shared_names_and_protection_targets_separate() {
 }
 
 #[test]
+fn databases_keep_server_scope_and_cosmos_api_identity() {
+    assert_domain_cards("1906");
+    verify_domain_case(include_str!("../fixtures/azurerm/databases.json"));
+}
+
+#[test]
 fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
     let cases: Value =
         serde_json::from_str(include_str!("../fixtures/azurerm/reference-cases.json")).unwrap();
