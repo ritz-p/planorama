@@ -116,7 +116,10 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         }
         ("shared_image", "gallery_name", "shared_image_gallery") => Some(EdgeKind::Containment),
         ("shared_image_version", "image_name", "shared_image") => Some(EdgeKind::Containment),
-        (_, "network_interface.ip_configuration.subnet_id", "subnet") => Some(EdgeKind::Connection),
+        ("virtual_machine_scale_set", "network_profile.ip_configuration.subnet_id", "subnet")
+        | (_, "network_interface.ip_configuration.subnet_id", "subnet") => {
+            Some(EdgeKind::Connection)
+        }
         (_, "storage_data_disk.managed_disk_id", "managed_disk") => Some(EdgeKind::Connection),
         _ => None,
     }
@@ -124,6 +127,10 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        ("static_site_custom_domain", "static_site_id", "static_site")
+        | ("container_app_custom_domain", "container_app_id", "container_app") => {
+            Some(EdgeKind::Containment)
+        }
         (child, "spring_cloud_service_id", "spring_cloud_service")
             if child.starts_with("spring_cloud_") =>
         {
@@ -528,7 +535,8 @@ fn analytics(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         ) => Some(EdgeKind::Containment),
         ("iothub_device_update_instance", "iothub_id", "iothub") => Some(EdgeKind::Connection),
         (_, "stream_analytics_job_name" | "stream_analytics_job_id", "stream_analytics_job")
-            if resource.starts_with("stream_analytics_output_")
+            if resource.starts_with("stream_analytics_function_")
+                || resource.starts_with("stream_analytics_output_")
                 || resource.starts_with("stream_analytics_reference_input_")
                 || resource.starts_with("stream_analytics_stream_input_") =>
         {
@@ -700,6 +708,7 @@ fn governance(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             "dev_center_attached_network_name",
             "dev_center_attached_network",
         )
+        | ("automation_watcher", "script_name", "automation_runbook")
         | ("automation_hybrid_runbook_worker_group", "credential_name", "automation_credential") => {
             Some(EdgeKind::Connection)
         }
