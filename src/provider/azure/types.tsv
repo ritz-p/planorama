@@ -30,15 +30,15 @@ hashicorp/azuread	data	azuread_service_principal	3.10.0	1941	tenant	Read	applica
 hashicorp/azuread	data	azuread_service_principals	3.10.0	1941	tenant	List	id	planned
 hashicorp/azuread	data	azuread_user	3.10.0	1941	tenant	Read	employee_id,id,manager_id,object_id,onpremises_immutable_id	planned
 hashicorp/azuread	data	azuread_users	3.10.0	1941	tenant	List	id	planned
-hashicorp/azuread	managed	azuread_access_package	3.10.0	1937	tenant	access package	catalog_id,id	planned
-hashicorp/azuread	managed	azuread_access_package_assignment_policy	3.10.0	1937	tenant	access package assignment policy	access_package_id,id	planned
-hashicorp/azuread	managed	azuread_access_package_catalog	3.10.0	1937	tenant	access package catalog	id	planned
-hashicorp/azuread	managed	azuread_access_package_catalog_role_assignment	3.10.0	1937	tenant	access package catalog role assignment	catalog_id,id,principal_object_id,role_id	planned
-hashicorp/azuread	managed	azuread_access_package_resource_catalog_association	3.10.0	1937	tenant	access package resource catalog association	catalog_id,id,resource_origin_id	planned
-hashicorp/azuread	managed	azuread_access_package_resource_package_association	3.10.0	1937	tenant	access package resource package association	access_package_id,catalog_resource_association_id,id	planned
-hashicorp/azuread	managed	azuread_administrative_unit	3.10.0	1937	tenant	administrative unit	id,members,object_id	planned
-hashicorp/azuread	managed	azuread_administrative_unit_member	3.10.0	1937	tenant	administrative unit member	administrative_unit_object_id,id,member_object_id	planned
-hashicorp/azuread	managed	azuread_administrative_unit_role_member	3.10.0	1937	tenant	administrative unit role member	administrative_unit_object_id,id,member_object_id,role_object_id	planned
+hashicorp/azuread	managed	azuread_access_package	3.10.0	1937	tenant	access package	catalog_id,id	implemented
+hashicorp/azuread	managed	azuread_access_package_assignment_policy	3.10.0	1937	tenant	access package assignment policy	access_package_id,id	implemented
+hashicorp/azuread	managed	azuread_access_package_catalog	3.10.0	1937	tenant	access package catalog	id	implemented
+hashicorp/azuread	managed	azuread_access_package_catalog_role_assignment	3.10.0	1937	tenant	access package catalog role assignment	catalog_id,id,principal_object_id,role_id	implemented
+hashicorp/azuread	managed	azuread_access_package_resource_catalog_association	3.10.0	1937	tenant	access package resource catalog association	catalog_id,id,resource_origin_id	implemented
+hashicorp/azuread	managed	azuread_access_package_resource_package_association	3.10.0	1937	tenant	access package resource package association	access_package_id,catalog_resource_association_id,id	implemented
+hashicorp/azuread	managed	azuread_administrative_unit	3.10.0	1937	tenant	administrative unit	id,members,object_id	implemented
+hashicorp/azuread	managed	azuread_administrative_unit_member	3.10.0	1937	tenant	administrative unit member	administrative_unit_object_id,id,member_object_id	implemented
+hashicorp/azuread	managed	azuread_administrative_unit_role_member	3.10.0	1937	tenant	administrative unit role member	administrative_unit_object_id,id,member_object_id,role_object_id	implemented
 hashicorp/azuread	managed	azuread_app_role_assignment	3.10.0	1938	tenant	app role assignment	app_role_id,id,principal_object_id,resource_object_id	planned
 hashicorp/azuread	managed	azuread_application	3.10.0	1938	tenant	application	client_id,id,object_id,owners,template_id	planned
 hashicorp/azuread	managed	azuread_application_api_access	3.10.0	1938	tenant	application api access	api_client_id,application_id,id	planned
@@ -57,25 +57,25 @@ hashicorp/azuread	managed	azuread_application_permission_scope	3.10.0	1938	tenan
 hashicorp/azuread	managed	azuread_application_pre_authorized	3.10.0	1938	tenant	application pre authorized	application_id,authorized_client_id,id	planned
 hashicorp/azuread	managed	azuread_application_redirect_uris	3.10.0	1938	tenant	application redirect uris	application_id,id,type	planned
 hashicorp/azuread	managed	azuread_application_registration	3.10.0	1938	tenant	application registration	client_id,id,object_id	planned
-hashicorp/azuread	managed	azuread_authentication_strength_policy	3.10.0	1937	tenant	authentication strength policy	id,object_id	planned
-hashicorp/azuread	managed	azuread_authentication_strength_policy_fido2_combination_configuration	3.10.0	1937	tenant	authentication strength policy fido2 combination configuration	authentication_strength_policy_id,id	planned
-hashicorp/azuread	managed	azuread_authentication_strength_policy_x509_combination_configuration	3.10.0	1937	tenant	authentication strength policy x509 combination configuration	authentication_strength_policy_id,id	planned
-hashicorp/azuread	managed	azuread_claims_mapping_policy	3.10.0	1937	tenant	claims mapping policy	id	planned
-hashicorp/azuread	managed	azuread_conditional_access_policy	3.10.0	1937	tenant	conditional access policy	id,object_id	planned
-hashicorp/azuread	managed	azuread_custom_directory_role	3.10.0	1937	tenant	custom directory role	id,object_id,template_id	planned
-hashicorp/azuread	managed	azuread_directory_role	3.10.0	1937	tenant	directory role	id,object_id,template_id	planned
-hashicorp/azuread	managed	azuread_directory_role_assignment	3.10.0	1937	tenant	directory role assignment	app_scope_id,directory_scope_id,id,principal_object_id,role_id	planned
-hashicorp/azuread	managed	azuread_directory_role_eligibility_schedule_request	3.10.0	1937	tenant	directory role eligibility schedule request	directory_scope_id,id,principal_id,role_definition_id	planned
-hashicorp/azuread	managed	azuread_directory_role_member	3.10.0	1937	tenant	directory role member	id,member_object_id,role_object_id	planned
-hashicorp/azuread	managed	azuread_group	3.10.0	1937	tenant	group	id,members,object_id,owners	planned
-hashicorp/azuread	managed	azuread_group_license	3.10.0	1937	tenant	group license	group_object_id,id,sku_id	planned
-hashicorp/azuread	managed	azuread_group_member	3.10.0	1937	tenant	group member	group_object_id,id,member_object_id	planned
-hashicorp/azuread	managed	azuread_group_role_management_policy	3.10.0	1937	tenant	group role management policy	group_id,id,role_id	planned
-hashicorp/azuread	managed	azuread_group_without_members	3.10.0	1937	tenant	group without members	id,object_id,owners	planned
-hashicorp/azuread	managed	azuread_invitation	3.10.0	1937	tenant	invitation	id,user_id	planned
-hashicorp/azuread	managed	azuread_named_location	3.10.0	1937	tenant	named location	id,object_id	planned
-hashicorp/azuread	managed	azuread_privileged_access_group_assignment_schedule	3.10.0	1937	tenant	privileged access group assignment schedule	group_id,id,principal_id	planned
-hashicorp/azuread	managed	azuread_privileged_access_group_eligibility_schedule	3.10.0	1937	tenant	privileged access group eligibility schedule	group_id,id,principal_id	planned
+hashicorp/azuread	managed	azuread_authentication_strength_policy	3.10.0	1937	tenant	authentication strength policy	id,object_id	implemented
+hashicorp/azuread	managed	azuread_authentication_strength_policy_fido2_combination_configuration	3.10.0	1937	tenant	authentication strength policy fido2 combination configuration	authentication_strength_policy_id,id	implemented
+hashicorp/azuread	managed	azuread_authentication_strength_policy_x509_combination_configuration	3.10.0	1937	tenant	authentication strength policy x509 combination configuration	authentication_strength_policy_id,id	implemented
+hashicorp/azuread	managed	azuread_claims_mapping_policy	3.10.0	1937	tenant	claims mapping policy	id	implemented
+hashicorp/azuread	managed	azuread_conditional_access_policy	3.10.0	1937	tenant	conditional access policy	id,object_id	implemented
+hashicorp/azuread	managed	azuread_custom_directory_role	3.10.0	1937	tenant	custom directory role	id,object_id,template_id	implemented
+hashicorp/azuread	managed	azuread_directory_role	3.10.0	1937	tenant	directory role	id,object_id,template_id	implemented
+hashicorp/azuread	managed	azuread_directory_role_assignment	3.10.0	1937	tenant	directory role assignment	app_scope_id,directory_scope_id,id,principal_object_id,role_id	implemented
+hashicorp/azuread	managed	azuread_directory_role_eligibility_schedule_request	3.10.0	1937	tenant	directory role eligibility schedule request	directory_scope_id,id,principal_id,role_definition_id	implemented
+hashicorp/azuread	managed	azuread_directory_role_member	3.10.0	1937	tenant	directory role member	id,member_object_id,role_object_id	implemented
+hashicorp/azuread	managed	azuread_group	3.10.0	1937	tenant	group	id,members,object_id,owners	implemented
+hashicorp/azuread	managed	azuread_group_license	3.10.0	1937	tenant	group license	group_object_id,id,sku_id	implemented
+hashicorp/azuread	managed	azuread_group_member	3.10.0	1937	tenant	group member	group_object_id,id,member_object_id	implemented
+hashicorp/azuread	managed	azuread_group_role_management_policy	3.10.0	1937	tenant	group role management policy	group_id,id,role_id	implemented
+hashicorp/azuread	managed	azuread_group_without_members	3.10.0	1937	tenant	group without members	id,object_id,owners	implemented
+hashicorp/azuread	managed	azuread_invitation	3.10.0	1937	tenant	invitation	id,user_id	implemented
+hashicorp/azuread	managed	azuread_named_location	3.10.0	1937	tenant	named location	id,object_id	implemented
+hashicorp/azuread	managed	azuread_privileged_access_group_assignment_schedule	3.10.0	1937	tenant	privileged access group assignment schedule	group_id,id,principal_id	implemented
+hashicorp/azuread	managed	azuread_privileged_access_group_eligibility_schedule	3.10.0	1937	tenant	privileged access group eligibility schedule	group_id,id,principal_id	implemented
 hashicorp/azuread	managed	azuread_service_principal	3.10.0	1938	tenant	service principal	application_tenant_id,client_id,id,object_id,owners,type	planned
 hashicorp/azuread	managed	azuread_service_principal_certificate	3.10.0	1938	tenant	service principal certificate	id,key_id,service_principal_id,type	planned
 hashicorp/azuread	managed	azuread_service_principal_claims_mapping_policy_assignment	3.10.0	1938	tenant	service principal claims mapping policy assignment	claims_mapping_policy_id,id,service_principal_id	planned
@@ -85,9 +85,9 @@ hashicorp/azuread	managed	azuread_service_principal_token_signing_certificate	3.
 hashicorp/azuread	managed	azuread_synchronization_job	3.10.0	1938	tenant	synchronization job	id,service_principal_id,template_id	planned
 hashicorp/azuread	managed	azuread_synchronization_job_provision_on_demand	3.10.0	1938	tenant	synchronization job provision on demand	id,service_principal_id,synchronization_job_id	planned
 hashicorp/azuread	managed	azuread_synchronization_secret	3.10.0	1938	tenant	synchronization secret	id,service_principal_id	planned
-hashicorp/azuread	managed	azuread_user	3.10.0	1937	tenant	user	employee_id,id,manager_id,object_id,onpremises_immutable_id	planned
-hashicorp/azuread	managed	azuread_user_flow_attribute	3.10.0	1937	tenant	user flow attribute	id	planned
-hashicorp/azuread	managed	azuread_user_license	3.10.0	1937	tenant	user license	id,sku_id,user_object_id	planned
+hashicorp/azuread	managed	azuread_user	3.10.0	1937	tenant	user	employee_id,id,manager_id,object_id,onpremises_immutable_id	implemented
+hashicorp/azuread	managed	azuread_user_flow_attribute	3.10.0	1937	tenant	user flow attribute	id	implemented
+hashicorp/azuread	managed	azuread_user_license	3.10.0	1937	tenant	user license	id,sku_id,user_object_id	implemented
 hashicorp/azurerm	data	azurerm_aadb2c_directory	4.81.0,5.16.0	1939	ARM	Read	id	planned
 hashicorp/azurerm	data	azurerm_active_directory_domain_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
 hashicorp/azurerm	data	azurerm_advisor_recommendations	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned

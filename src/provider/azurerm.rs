@@ -418,7 +418,13 @@ pub(crate) fn collect(
         facts.links.insert((*p, r.target, kind));
     }
     links::collect(nodes, references, &ids, values_at, &mut facts);
-    extended::collect(nodes, references, values_at, &mut facts);
+    extended::collect(
+        &plan["configuration"]["provider_config"],
+        nodes,
+        references,
+        values_at,
+        &mut facts,
+    );
     facts
 }
 

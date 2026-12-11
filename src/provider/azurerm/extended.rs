@@ -34,6 +34,8 @@ pub(crate) fn drawing(node: &TerraformEntity) -> Option<&'static str> {
         .copied()
 }
 
+mod directory;
+
 type Snapshot<'a> = (&'a Value, [&'a Value; 3]);
 
 fn text<'a>((v, m): Snapshot<'a>, key: &str) -> Option<&'a str> {
@@ -62,6 +64,7 @@ fn arm_type(snapshot: Snapshot<'_>) -> Option<(&str, &str)> {
 }
 
 struct Context<'a, F> {
+    providers: &'a Value,
     nodes: &'a [TerraformEntity],
     references: &'a [AttributeReference],
     values: F,
@@ -174,12 +177,14 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
 }
 
 pub(super) fn collect<'a>(
+    providers: &'a Value,
     nodes: &'a [TerraformEntity],
     references: &'a [AttributeReference],
     values: impl Fn(usize, bool) -> Snapshot<'a>,
     facts: &mut Facts,
 ) {
     let ctx = Context {
+        providers,
         nodes,
         references,
         values,
@@ -191,6 +196,8 @@ pub(super) fn collect<'a>(
                 .push((i, "drawing", "Azure resource", label.into()));
             if node.provider.source() == Some(AZAPI) {
                 ctx.azapi(i, facts);
+            } else if node.provider.source() == Some(AZUREAD) {
+                ctx.directory(i, facts);
             }
         }
     }
