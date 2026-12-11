@@ -130,9 +130,7 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             .iter()
             .filter(|r| r.target == i && r.attribute == key)
         {
-            if super::links::reference_value(v, key, &r.indexed_block_lengths).is_none() {
-                return None;
-            }
+            super::links::reference_value(v, key, &r.indexed_block_lengths)?;
             if !r.complete || r.sources.len() != 1 || !r.source_attributes.iter().eq([field]) {
                 return None;
             }
