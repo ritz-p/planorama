@@ -77,3 +77,16 @@ test('AKS provider aliases isolate identical service accounts across clusters', 
   assert.ok(!links.includes('association kubernetes_service_account_v1.peer ' + credential));
   assert.ok(links.includes('association kubernetes_deployment_v1.peer kubernetes_service_account_v1.peer'));
 });
+
+test('Indexed AKS host references accept their declaration and reject sibling instances', () => {
+  for (const key of ['[0]', '["east.prod"]']) {
+    const plan = structuredClone(example);
+    const address = cluster + key;
+    plan.resource_changes.find(r => r.address === cluster).address = address;
+    const host = plan.configuration.provider_config.kubernetes.expressions.host;
+    host.references = [address + '.kube_config[0].host', address, cluster];
+    assert.ok(edges(render(plan,'svg')).includes(federation), key);
+    host.references.push(cluster + '[1]');
+    assert.ok(!edges(render(plan,'svg')).includes(federation), key);
+  }
+});
