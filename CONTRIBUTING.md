@@ -170,6 +170,29 @@ provider evidence の追加検証は [専用手順](docs/provider-evidence.md#pr
 
 ブランチ・PR・レビューの進め方は [AGENTS.md](AGENTS.md#ブランチ運用) に従います。
 
+### Terraform samples with azemu
+
+On Linux amd64 with user and network namespaces enabled, install dependencies
+with `sh scripts/azemu/prepare.sh`, then build the renderer with
+`cargo build --locked --release --bin planorama`. Run
+`sh scripts/azemu/capture.sh target/release/planorama`. The preparation step
+verifies Terraform 1.17.3 and azemu 0.3.0 against pinned SHA-256 digests,
+and installs AzureRM 4.81.0 with the provider lock file. The capture runs
+with only loopback networking, a fresh environment, a local metadata endpoint,
+ephemeral TLS trust and dummy credentials.
+
+The private directory printed by the capture contains saved plans, state, test
+keys and logs. Keep it private and remove it after inspection. Each plan is
+read with `terraform show -json` and rendered as SVG and self-contained HTML.
+The verified sequence creates a Resource Group, VNet and Subnet, refreshes with
+zero changes, changes the Subnet prefix, applies the update, and destroys all
+three resources. This measures those operations for these three types.
+
+Only the allowlisted projection of the create plan is maintained. Reproduce
+it with `node scripts/azemu/create-snapshot.cjs <private-directory>/create.json <output-file>`
+and compare it to [the fixture](tests/fixtures/azemu/create.json). The projection
+retains the three identities, selected network fields and direct references.
+
 ### Terraform samples with AWS Emulator
 
 On Linux amd64 (WSL 2 Ubuntu 26.04 or the Linux development container), run
