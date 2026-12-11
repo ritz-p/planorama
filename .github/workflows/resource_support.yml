@@ -7,6 +7,8 @@ on:
       - 'tests/unit/resource_support*'
       - 'tests/unit/aws_inventory.rs'
       - 'tests/fixtures/aws-inventory/**'
+      - 'tests/fixtures/azure/**'
+      - 'scripts/*azure*.cjs'
       - 'tests/fixtures/azurerm/**'
       - 'scripts/*azurerm*.cjs'
       - 'tests/support/azurerm-*.test.cjs'
