@@ -32,6 +32,7 @@ pub(crate) fn transform(plan: &TerraformPlan) -> ArchitectureGraph {
     let deployments = relationships::deployments(&raw.nodes);
     let mut graph = crate::provider::transform(raw);
     crate::provider::kubernetes::apply(plan, &mut graph);
+    crate::provider::azurerm::apply(plan, &mut graph);
     graph.relationships = relationships::collect(&graph, &deployments);
     configured_values::apply(plan, &mut graph);
     graph.coverage = crate::coverage::Coverage::collect(plan, &graph);

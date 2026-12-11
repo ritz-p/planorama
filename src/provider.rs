@@ -1,4 +1,5 @@
 pub(crate) mod aws;
+pub(crate) mod azurerm;
 pub(crate) mod cloudflare;
 pub(crate) mod kubernetes;
 pub(crate) mod terraform;
@@ -380,6 +381,9 @@ pub(crate) fn scope(
 }
 
 pub(crate) fn entity_placement(entity: &crate::model::TerraformEntity) -> crate::model::Placement {
+    if azurerm::role(entity).is_some() {
+        return crate::model::Placement::Spatial;
+    }
     if entity.mode == crate::model::EntityMode::Managed
         && entity.provider.source() == Some(kubernetes::PROVIDER)
         && kubernetes::resource_type(&entity.resource_type).is_some()

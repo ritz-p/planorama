@@ -1,6 +1,9 @@
 use crate::model::ResourceRole;
 
 pub(crate) fn classify_entity(entity: &crate::model::TerraformEntity) -> ResourceRole {
+    if let Some(role) = crate::provider::azurerm::role(entity) {
+        return role;
+    }
     if entity.mode == crate::model::EntityMode::Managed
         && entity.provider.source() == Some(crate::provider::kubernetes::PROVIDER)
     {

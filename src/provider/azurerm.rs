@@ -1,0 +1,330 @@
+use crate::model::{
+    Action, AttributeReference, Edge, EdgeKind, EntityMode, Graph, ResourceRole, TerraformEntity,
+    TerraformPlan,
+};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
+
+pub(crate) const PROVIDER: &str = "registry.terraform.io/hashicorp/azurerm";
+
+pub(crate) fn role(entity: &TerraformEntity) -> Option<ResourceRole> {
+    if entity.mode != EntityMode::Managed || entity.provider.source() != Some(PROVIDER) {
+        return None;
+    }
+    static TYPES: OnceLock<BTreeMap<&str, ResourceRole>> = OnceLock::new();
+    TYPES
+        .get_or_init(|| {
+            include_str!("azurerm/resources.tsv")
+                .lines()
+                .skip(1)
+                .filter_map(|row| {
+                    let fields: Vec<_> = row.split('\t').collect();
+                    if fields[6] != "implemented" {
+                        return None;
+                    }
+                    Some((
+                        fields[0],
+                        match fields[4] {
+                            "container" => ResourceRole::Container,
+                            "connection" => ResourceRole::Connector,
+                            "individual" => ResourceRole::Node,
+                            _ => return None,
+                        },
+                    ))
+                })
+                .collect()
+        })
+        .get(entity.resource_type.as_str())
+        .copied()
+}
+
+fn subscription(value: &str) -> Option<String> {
+    let parts: Vec<_> = value.split('-').collect();
+    (parts.iter().map(|p| p.len()).eq([8, 4, 4, 4, 12])
+        && parts
+            .iter()
+            .all(|p| p.bytes().all(|b| b.is_ascii_hexdigit())))
+    .then(|| format!("/subscriptions/{}", value.to_ascii_lowercase()))
+}
+
+fn arm(value: &str) -> Option<String> {
+    let path = value
+        .strip_prefix('/')?
+        .trim_end_matches('/')
+        .to_ascii_lowercase();
+    let parts: Vec<_> = path.split('/').collect();
+    if parts
+        .iter()
+        .any(|s| s.is_empty() || matches!(*s, "." | "..") || s.contains(['?', '#', '%', '\\']))
+    {
+        return None;
+    }
+    let mut rest = parts.as_slice();
+    if let ["subscriptions", id, tail @ ..] = rest {
+        subscription(id)?;
+        rest = tail;
+        if let ["resourcegroups", _, tail @ ..] = rest {
+            rest = tail;
+        }
+    } else if rest.first() != Some(&"providers") {
+        return None;
+    }
+    while !rest.is_empty() {
+        let ["providers", namespace, _, _, tail @ ..] = rest else {
+            return None;
+        };
+        if !namespace.contains('.') {
+            return None;
+        }
+        rest = tail;
+        while !rest.is_empty() && rest[0] != "providers" {
+            let [_, _, tail @ ..] = rest else {
+                return None;
+            };
+            rest = tail;
+        }
+    }
+    Some(format!("/{path}"))
+}
+
+fn modules<'a>(module: &'a Value, values: &mut BTreeMap<&'a str, &'a Value>) {
+    for r in module["resources"].as_array().into_iter().flatten() {
+        if let Some(address) = r["address"].as_str() {
+            values.insert(address, r);
+        }
+    }
+    for child in module["child_modules"].as_array().into_iter().flatten() {
+        modules(child, values);
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Facts {
+    links: BTreeSet<(usize, usize, EdgeKind)>,
+    locations: Vec<(usize, String)>,
+}
+
+pub(crate) fn collect(
+    plan: &Value,
+    nodes: &[TerraformEntity],
+    references: &[AttributeReference],
+) -> Facts {
+    let mut facts = Facts::default();
+    if !nodes.iter().any(|n| role(n).is_some()) {
+        return facts;
+    }
+    let mut planned = BTreeMap::new();
+    modules(&plan["planned_values"]["root_module"], &mut planned);
+    let changes: BTreeMap<_, _> = plan["resource_changes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|r| {
+            Some((
+                (r["address"].as_str()?, r["deposed"].as_str()),
+                &r["change"],
+            ))
+        })
+        .collect();
+    let value = |i: usize, key: &str| {
+        let n = &nodes[i];
+        let r = planned.get(n.address.as_str());
+        let delete = n.action == Action::Delete;
+        let visible = |mask: &Value| {
+            !mask.as_bool().unwrap_or(false) && !mask[key].as_bool().unwrap_or(false)
+        };
+        if let Some(c) = changes.get(&(n.address.as_str(), n.deposed_key.as_deref())) {
+            let prefix = if delete { "before" } else { "after" };
+            if !visible(&c[format!("{prefix}_sensitive")])
+                || (!delete && !visible(&c["after_unknown"]))
+            {
+                return None;
+            }
+            if !delete && r.is_some_and(|r| !visible(&r["sensitive_values"])) {
+                return None;
+            }
+            c[prefix][key].as_str()
+        } else {
+            r.filter(|r| visible(&r["sensitive_values"]))?["values"][key].as_str()
+        }
+    };
+    for (i, _) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
+        if let Some(location) = value(i, "location").filter(|s| {
+            !s.is_empty()
+                && s.len() <= 64
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b' ' || b == b'-')
+        }) {
+            facts.locations.push((i, location.to_owned()));
+        }
+    }
+    let mut ids = BTreeMap::new();
+    let mut own = BTreeMap::new();
+    for (i, n) in nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| n.mode == EntityMode::Managed && n.provider.source() == Some(PROVIDER))
+    {
+        let mut id = value(i, "id").and_then(arm);
+        if n.resource_type == "azurerm_subscription" {
+            id = value(i, "subscription_id").and_then(subscription).or(id);
+        }
+        if let Some(id) = id {
+            ids.entry((id.clone(), n.action == Action::Delete))
+                .and_modify(|v| *v = None)
+                .or_insert(Some(i));
+            if n.action == Action::Unchanged {
+                ids.entry((id.clone(), true))
+                    .and_modify(|p| *p = None)
+                    .or_insert(Some(i));
+            }
+            own.insert(i, id);
+        }
+    }
+    for (i, id) in &own {
+        let mut path = id.as_str();
+        while let Some((prefix, _)) = path.rsplit_once('/') {
+            path = prefix;
+            if let Some(parent) = ids.get(&(prefix.to_owned(), nodes[*i].action == Action::Delete))
+            {
+                if let Some(parent) =
+                    parent.filter(|p| role(&nodes[*p]) == Some(ResourceRole::Container))
+                {
+                    facts.links.insert((parent, *i, EdgeKind::Containment));
+                    break;
+                }
+                if parent.is_none() {
+                    break;
+                }
+            }
+        }
+    }
+    for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
+        for (field, ty) in [
+            ("management_group_id", "azurerm_management_group"),
+            ("parent_management_group_id", "azurerm_management_group"),
+            ("subscription_id", "azurerm_subscription"),
+        ] {
+            if let Some(id) = value(i, field).and_then(|s| arm(s).or_else(|| subscription(s))) {
+                if let Some(Some(p)) = ids.get(&(id, n.action == Action::Delete)) {
+                    if *p != i && nodes[*p].resource_type == ty {
+                        let kind = if n.resource_type.ends_with("_association") {
+                            EdgeKind::Connection
+                        } else {
+                            EdgeKind::Containment
+                        };
+                        facts.links.insert((*p, i, kind));
+                    }
+                }
+            }
+        }
+    }
+    for r in references
+        .iter()
+        .filter(|r| r.complete && r.issues.is_empty())
+    {
+        let [p] = r.sources.as_slice() else {
+            continue;
+        };
+        let n = &nodes[r.target];
+        if n.provider.source() != Some(PROVIDER)
+            || n.mode != EntityMode::Managed
+            || n.action == Action::Delete
+            || nodes[*p].action == Action::Delete
+            || *p == r.target
+            || role(&nodes[*p]) != Some(ResourceRole::Container)
+        {
+            continue;
+        }
+        let (ty, attr) = match r.attribute.as_str() {
+            "resource_group_name" => ("azurerm_resource_group", "name"),
+            "parent_management_group_id" | "management_group_id" => {
+                ("azurerm_management_group", "id")
+            }
+            "subscription_id" => ("azurerm_subscription", "subscription_id"),
+            _ => continue,
+        };
+        if nodes[*p].resource_type != ty
+            || !r.source_attributes.iter().eq([attr])
+            || value(r.target, &r.attribute)
+                .zip(value(*p, attr))
+                .is_some_and(|(a, b)| !a.eq_ignore_ascii_case(b))
+        {
+            continue;
+        }
+        if attr == "name"
+            && (n.provider_configuration.is_none()
+                || n.provider_configuration != nodes[*p].provider_configuration)
+        {
+            continue;
+        }
+        let kind = if n.resource_type.ends_with("_association") {
+            EdgeKind::Connection
+        } else {
+            EdgeKind::Containment
+        };
+        if kind == EdgeKind::Containment
+            && ((own.contains_key(&r.target) && r.attribute != "parent_management_group_id")
+                || facts
+                    .links
+                    .iter()
+                    .any(|(_, c, k)| *c == r.target && *k == kind))
+        {
+            continue;
+        }
+        facts.links.insert((*p, r.target, kind));
+    }
+    facts
+}
+
+pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
+    if plan.azurerm.links.is_empty() && plan.azurerm.locations.is_empty() {
+        return;
+    }
+    let index: BTreeMap<_, _> = graph
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| ((n.address.as_str(), n.deposed_key.as_deref()), i))
+        .collect();
+    let lookup = |i: usize| {
+        index
+            .get(&(
+                plan.nodes[i].address.as_str(),
+                plan.nodes[i].deposed_key.as_deref(),
+            ))
+            .copied()
+    };
+    let locations: Vec<_> = plan
+        .azurerm
+        .locations
+        .iter()
+        .filter_map(|(i, location)| Some((lookup(*i)?, location)))
+        .collect();
+    for &(p, c, kind) in &plan.azurerm.links {
+        if let (Some(from), Some(to)) = (lookup(p), lookup(c)) {
+            graph.edges.push(Edge {
+                from,
+                to,
+                kind,
+                change: None,
+            });
+        }
+    }
+    for (node, location) in locations {
+        graph.nodes[node]
+            .references
+            .push(crate::model::ResourceReference {
+                kind: crate::model::ReferenceKind::ConfiguredScope(location.clone()),
+                preserve_spatial: false,
+                show_spatial: true,
+                attribute: "location".into(),
+                label: "Azure location",
+                targets: Vec::new(),
+                complete: true,
+                dependency: false,
+                issues: Default::default(),
+            });
+    }
+}
