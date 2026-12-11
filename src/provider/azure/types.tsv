@@ -39,24 +39,24 @@ hashicorp/azuread	managed	azuread_access_package_resource_package_association	3.
 hashicorp/azuread	managed	azuread_administrative_unit	3.10.0	1937	tenant	administrative unit	id,members,object_id	implemented
 hashicorp/azuread	managed	azuread_administrative_unit_member	3.10.0	1937	tenant	administrative unit member	administrative_unit_object_id,id,member_object_id	implemented
 hashicorp/azuread	managed	azuread_administrative_unit_role_member	3.10.0	1937	tenant	administrative unit role member	administrative_unit_object_id,id,member_object_id,role_object_id	implemented
-hashicorp/azuread	managed	azuread_app_role_assignment	3.10.0	1938	tenant	app role assignment	app_role_id,id,principal_object_id,resource_object_id	planned
-hashicorp/azuread	managed	azuread_application	3.10.0	1938	tenant	application	client_id,id,object_id,owners,template_id	planned
-hashicorp/azuread	managed	azuread_application_api_access	3.10.0	1938	tenant	application api access	api_client_id,application_id,id	planned
-hashicorp/azuread	managed	azuread_application_app_role	3.10.0	1938	tenant	application app role	application_id,id,role_id	planned
-hashicorp/azuread	managed	azuread_application_certificate	3.10.0	1938	tenant	application certificate	application_id,id,key_id,type	planned
-hashicorp/azuread	managed	azuread_application_fallback_public_client	3.10.0	1938	tenant	application fallback public client	application_id,id	planned
-hashicorp/azuread	managed	azuread_application_federated_identity_credential	3.10.0	1938	tenant	application federated identity credential	application_id,credential_id,id	planned
-hashicorp/azuread	managed	azuread_application_flexible_federated_identity_credential	3.10.0	1938	tenant	application flexible federated identity credential	application_id,credential_id,id	planned
-hashicorp/azuread	managed	azuread_application_from_template	3.10.0	1938	tenant	application from template	application_id,application_object_id,id,service_principal_id,service_principal_object_id,template_id	planned
-hashicorp/azuread	managed	azuread_application_identifier_uri	3.10.0	1938	tenant	application identifier uri	application_id,id	planned
-hashicorp/azuread	managed	azuread_application_known_clients	3.10.0	1938	tenant	application known clients	application_id,id	planned
-hashicorp/azuread	managed	azuread_application_optional_claims	3.10.0	1938	tenant	application optional claims	application_id,id	planned
-hashicorp/azuread	managed	azuread_application_owner	3.10.0	1938	tenant	application owner	application_id,id,owner_object_id	planned
-hashicorp/azuread	managed	azuread_application_password	3.10.0	1938	tenant	application password	application_id,id,key_id	planned
-hashicorp/azuread	managed	azuread_application_permission_scope	3.10.0	1938	tenant	application permission scope	application_id,id,scope_id,type	planned
-hashicorp/azuread	managed	azuread_application_pre_authorized	3.10.0	1938	tenant	application pre authorized	application_id,authorized_client_id,id	planned
-hashicorp/azuread	managed	azuread_application_redirect_uris	3.10.0	1938	tenant	application redirect uris	application_id,id,type	planned
-hashicorp/azuread	managed	azuread_application_registration	3.10.0	1938	tenant	application registration	client_id,id,object_id	planned
+hashicorp/azuread	managed	azuread_app_role_assignment	3.10.0	1938	tenant	app role assignment	app_role_id,id,principal_object_id,resource_object_id	implemented
+hashicorp/azuread	managed	azuread_application	3.10.0	1938	tenant	application	client_id,id,object_id,owners,template_id	implemented
+hashicorp/azuread	managed	azuread_application_api_access	3.10.0	1938	tenant	application api access	api_client_id,application_id,id	implemented
+hashicorp/azuread	managed	azuread_application_app_role	3.10.0	1938	tenant	application app role	application_id,id,role_id	implemented
+hashicorp/azuread	managed	azuread_application_certificate	3.10.0	1938	tenant	application certificate	application_id,id,key_id,type	implemented
+hashicorp/azuread	managed	azuread_application_fallback_public_client	3.10.0	1938	tenant	application fallback public client	application_id,id	implemented
+hashicorp/azuread	managed	azuread_application_federated_identity_credential	3.10.0	1938	tenant	application federated identity credential	application_id,credential_id,id	implemented
+hashicorp/azuread	managed	azuread_application_flexible_federated_identity_credential	3.10.0	1938	tenant	application flexible federated identity credential	application_id,credential_id,id	implemented
+hashicorp/azuread	managed	azuread_application_from_template	3.10.0	1938	tenant	application from template	application_id,application_object_id,id,service_principal_id,service_principal_object_id,template_id	implemented
+hashicorp/azuread	managed	azuread_application_identifier_uri	3.10.0	1938	tenant	application identifier uri	application_id,id	implemented
+hashicorp/azuread	managed	azuread_application_known_clients	3.10.0	1938	tenant	application known clients	application_id,id	implemented
+hashicorp/azuread	managed	azuread_application_optional_claims	3.10.0	1938	tenant	application optional claims	application_id,id	implemented
+hashicorp/azuread	managed	azuread_application_owner	3.10.0	1938	tenant	application owner	application_id,id,owner_object_id	implemented
+hashicorp/azuread	managed	azuread_application_password	3.10.0	1938	tenant	application password	application_id,id,key_id	implemented
+hashicorp/azuread	managed	azuread_application_permission_scope	3.10.0	1938	tenant	application permission scope	application_id,id,scope_id,type	implemented
+hashicorp/azuread	managed	azuread_application_pre_authorized	3.10.0	1938	tenant	application pre authorized	application_id,authorized_client_id,id	implemented
+hashicorp/azuread	managed	azuread_application_redirect_uris	3.10.0	1938	tenant	application redirect uris	application_id,id,type	implemented
+hashicorp/azuread	managed	azuread_application_registration	3.10.0	1938	tenant	application registration	client_id,id,object_id	implemented
 hashicorp/azuread	managed	azuread_authentication_strength_policy	3.10.0	1937	tenant	authentication strength policy	id,object_id	implemented
 hashicorp/azuread	managed	azuread_authentication_strength_policy_fido2_combination_configuration	3.10.0	1937	tenant	authentication strength policy fido2 combination configuration	authentication_strength_policy_id,id	implemented
 hashicorp/azuread	managed	azuread_authentication_strength_policy_x509_combination_configuration	3.10.0	1937	tenant	authentication strength policy x509 combination configuration	authentication_strength_policy_id,id	implemented
@@ -76,15 +76,15 @@ hashicorp/azuread	managed	azuread_invitation	3.10.0	1937	tenant	invitation	id,us
 hashicorp/azuread	managed	azuread_named_location	3.10.0	1937	tenant	named location	id,object_id	implemented
 hashicorp/azuread	managed	azuread_privileged_access_group_assignment_schedule	3.10.0	1937	tenant	privileged access group assignment schedule	group_id,id,principal_id	implemented
 hashicorp/azuread	managed	azuread_privileged_access_group_eligibility_schedule	3.10.0	1937	tenant	privileged access group eligibility schedule	group_id,id,principal_id	implemented
-hashicorp/azuread	managed	azuread_service_principal	3.10.0	1938	tenant	service principal	application_tenant_id,client_id,id,object_id,owners,type	planned
-hashicorp/azuread	managed	azuread_service_principal_certificate	3.10.0	1938	tenant	service principal certificate	id,key_id,service_principal_id,type	planned
-hashicorp/azuread	managed	azuread_service_principal_claims_mapping_policy_assignment	3.10.0	1938	tenant	service principal claims mapping policy assignment	claims_mapping_policy_id,id,service_principal_id	planned
-hashicorp/azuread	managed	azuread_service_principal_delegated_permission_grant	3.10.0	1938	tenant	service principal delegated permission grant	id,resource_service_principal_object_id,service_principal_object_id,user_object_id	planned
-hashicorp/azuread	managed	azuread_service_principal_password	3.10.0	1938	tenant	service principal password	id,key_id,service_principal_id	planned
-hashicorp/azuread	managed	azuread_service_principal_token_signing_certificate	3.10.0	1938	tenant	service principal token signing certificate	id,key_id,service_principal_id	planned
-hashicorp/azuread	managed	azuread_synchronization_job	3.10.0	1938	tenant	synchronization job	id,service_principal_id,template_id	planned
-hashicorp/azuread	managed	azuread_synchronization_job_provision_on_demand	3.10.0	1938	tenant	synchronization job provision on demand	id,service_principal_id,synchronization_job_id	planned
-hashicorp/azuread	managed	azuread_synchronization_secret	3.10.0	1938	tenant	synchronization secret	id,service_principal_id	planned
+hashicorp/azuread	managed	azuread_service_principal	3.10.0	1938	tenant	service principal	application_tenant_id,client_id,id,object_id,owners,type	implemented
+hashicorp/azuread	managed	azuread_service_principal_certificate	3.10.0	1938	tenant	service principal certificate	id,key_id,service_principal_id,type	implemented
+hashicorp/azuread	managed	azuread_service_principal_claims_mapping_policy_assignment	3.10.0	1938	tenant	service principal claims mapping policy assignment	claims_mapping_policy_id,id,service_principal_id	implemented
+hashicorp/azuread	managed	azuread_service_principal_delegated_permission_grant	3.10.0	1938	tenant	service principal delegated permission grant	id,resource_service_principal_object_id,service_principal_object_id,user_object_id	implemented
+hashicorp/azuread	managed	azuread_service_principal_password	3.10.0	1938	tenant	service principal password	id,key_id,service_principal_id	implemented
+hashicorp/azuread	managed	azuread_service_principal_token_signing_certificate	3.10.0	1938	tenant	service principal token signing certificate	id,key_id,service_principal_id	implemented
+hashicorp/azuread	managed	azuread_synchronization_job	3.10.0	1938	tenant	synchronization job	id,service_principal_id,template_id	implemented
+hashicorp/azuread	managed	azuread_synchronization_job_provision_on_demand	3.10.0	1938	tenant	synchronization job provision on demand	id,service_principal_id,synchronization_job_id	implemented
+hashicorp/azuread	managed	azuread_synchronization_secret	3.10.0	1938	tenant	synchronization secret	id,service_principal_id	implemented
 hashicorp/azuread	managed	azuread_user	3.10.0	1937	tenant	user	employee_id,id,manager_id,object_id,onpremises_immutable_id	implemented
 hashicorp/azuread	managed	azuread_user_flow_attribute	3.10.0	1937	tenant	user flow attribute	id	implemented
 hashicorp/azuread	managed	azuread_user_license	3.10.0	1937	tenant	user license	id,sku_id,user_object_id	implemented

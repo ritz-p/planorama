@@ -71,6 +71,7 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                 facts.links.insert((i, p, EdgeKind::Association));
             }
         }
+        self.application(i, facts);
         for key in ["members", "owners"] {
             if snap.1.iter().any(|m| sensitive_path(m, key))
                 || (key == "members"
@@ -105,6 +106,82 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                 if let Some(p) = targets.next().filter(|_| targets.next().is_none()) {
                     facts.links.insert((i, p, EdgeKind::Association));
                 }
+            }
+        }
+    }
+
+    fn application(&self, i: usize, facts: &mut Facts) {
+        let snap = self.snapshot(i, i);
+        let ty = self.nodes[i].resource_type.as_str();
+        let home = self.tenant(i);
+        for (key, field, eligible, prefix) in [
+            (
+                "application_id",
+                "id",
+                &["azuread_application", "azuread_application_registration"][..],
+                "/applications/",
+            ),
+            (
+                "service_principal_id",
+                "id",
+                &["azuread_service_principal"],
+                "/serviceprincipals/",
+            ),
+            (
+                "resource_object_id",
+                "object_id",
+                &["azuread_service_principal"],
+                "",
+            ),
+            (
+                "resource_service_principal_object_id",
+                "object_id",
+                &["azuread_service_principal"],
+                "",
+            ),
+            (
+                "service_principal_object_id",
+                "object_id",
+                &["azuread_service_principal"],
+                "",
+            ),
+            (
+                "client_id",
+                "client_id",
+                &["azuread_application", "azuread_application_registration"],
+                "",
+            ),
+        ] {
+            if key == "client_id" && ty != "azuread_service_principal" {
+                continue;
+            }
+            let tenant = if key == "client_id" && snap.0.get("application_tenant_id").is_some() {
+                text(snap, "application_tenant_id").and_then(uuid)
+            } else {
+                home.clone()
+            };
+            let normalize = |s: &str| {
+                if prefix.is_empty() {
+                    uuid(s)
+                } else {
+                    s.to_ascii_lowercase().strip_prefix(prefix).and_then(uuid)
+                }
+            };
+            if let Some(p) = self.resolve(
+                i,
+                key,
+                field,
+                |p| {
+                    let other = self.tenant(p);
+                    self.nodes[p].provider.source() == Some(AZUREAD)
+                        && self.nodes[p].mode == EntityMode::Managed
+                        && eligible.contains(&self.nodes[p].resource_type.as_str())
+                        && (tenant.is_some() && tenant == other
+                            || text(snap, key).is_none() && (tenant.is_none() || other.is_none()))
+                },
+                normalize,
+            ) {
+                facts.links.insert((i, p, EdgeKind::Association));
             }
         }
     }

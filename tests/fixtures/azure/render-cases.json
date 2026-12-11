@@ -163,5 +163,70 @@
     "private": [
       "dummy-private@example.test"
     ]
+  },
+  {
+    "name": "Application ID, client ID and tenant-scoped credential owner",
+    "nodes": [
+      {
+        "address": "azuread_application.app",
+        "values": {
+          "id": "/applications/10000000-0000-0000-0000-000000000001",
+          "object_id": "10000000-0000-0000-0000-000000000001",
+          "client_id": "30000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_application.foreign",
+        "values": {
+          "client_id": "30000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "40000000-0000-0000-0000-000000000001",
+        "alias": "foreign"
+      },
+      {
+        "address": "azuread_service_principal.local",
+        "values": {
+          "client_id": "30000000-0000-0000-0000-000000000001",
+          "object_id": "50000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_application_password.key",
+        "values": {
+          "application_id": "/applications/10000000-0000-0000-0000-000000000001",
+          "value": "DUMMY_SECRET_TEST"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "azuread_service_principal.local",
+        "azuread_application.app"
+      ],
+      [
+        "association",
+        "azuread_application_password.key",
+        "azuread_application.app"
+      ]
+    ],
+    "forbidden": [
+      [
+        "association",
+        "azuread_service_principal.local",
+        "azuread_application.foreign"
+      ]
+    ],
+    "absent": [
+      "DUMMY_SECRET_TEST"
+    ],
+    "private": [
+      "DUMMY_SECRET_TEST",
+      "10000000-0000-0000-0000-000000000001",
+      "30000000-0000-0000-0000-000000000001"
+    ]
   }
 ]
