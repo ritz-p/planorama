@@ -434,6 +434,12 @@ fn analytics_preserves_factory_boundaries_and_shared_storage() {
 }
 
 #[test]
+fn rbac_preserves_principal_role_scope_and_secret_boundaries() {
+    assert_domain_cards("1909");
+    verify_domain_case(include_str!("../fixtures/azurerm/security.json"));
+}
+
+#[test]
 fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
     let cases: Value =
         serde_json::from_str(include_str!("../fixtures/azurerm/reference-cases.json")).unwrap();

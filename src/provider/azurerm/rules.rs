@@ -16,6 +16,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1906" => databases(resource, path, target),
         "1907" => messaging(resource, path, target),
         "1908" => analytics(resource, path, target),
+        "1909" => security(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -548,6 +549,51 @@ fn analytics(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             Some(EdgeKind::Connection)
         }
         (_, "linked_service_id", _) => Some(EdgeKind::Connection),
+        _ => None,
+    }
+}
+
+fn security(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (child, "log_analytics_workspace_id", "log_analytics_workspace")
+            if child.starts_with("sentinel_") =>
+        {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "advanced_threat_protection",
+            "target_resource_id",
+            "cosmosdb_account" | "storage_account",
+        )
+        | ("iot_security_device_group", "iothub_id", "iothub")
+        | ("security_center_assessment", "target_resource_id", "linux_virtual_machine_scale_set")
+        | (
+            "security_center_server_vulnerability_assessment_virtual_machine",
+            "virtual_machine_id",
+            "linux_virtual_machine" | "windows_virtual_machine" | "virtual_machine",
+        )
+        | (
+            "sentinel_log_analytics_workspace_onboarding"
+            | "sentinel_metadata"
+            | "sentinel_threat_intelligence_indicator",
+            "workspace_id",
+            "log_analytics_workspace",
+        ) => Some(EdgeKind::Containment),
+        (_, "key_vault_id", "key_vault") => Some(EdgeKind::Containment),
+        ("key_vault_access_policy", "object_id", "user_assigned_identity") => {
+            Some(EdgeKind::Connection)
+        }
+        (
+            "role_assignment" | "pim_active_role_assignment" | "pim_eligible_role_assignment",
+            "scope",
+            _,
+        ) => Some(EdgeKind::Connection),
+        (_, "principal_id", "user_assigned_identity") => Some(EdgeKind::Connection),
+        (
+            "federated_identity_credential",
+            "user_assigned_identity_id",
+            "user_assigned_identity",
+        ) => Some(EdgeKind::Containment),
         _ => None,
     }
 }

@@ -115,6 +115,29 @@ pub(super) fn collect<'a>(
         facts,
         slots: Default::default(),
     };
+    let mut principals = BTreeMap::new();
+    for (i, n) in nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| n.resource_type == "azurerm_user_assigned_identity" && role(n).is_some())
+    {
+        for before in [false, true] {
+            if !matches!(
+                n.action,
+                Action::Unchanged | Action::Update | Action::Replace
+            ) && before != (n.action == Action::Delete)
+            {
+                continue;
+            }
+            let (v, m) = values_at(i, before && n.action != Action::Unchanged);
+            if let Some(id) = known_principal(v, m, "principal_id") {
+                principals
+                    .entry((id, before))
+                    .and_modify(|p| *p = None)
+                    .or_insert(Some(i));
+            }
+        }
+    }
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
         resolver.walk(i, "", v, m);
@@ -165,6 +188,26 @@ pub(super) fn collect<'a>(
                         }
                     }
                 }
+            }
+        }
+        if matches!(
+            n.resource_type.as_str(),
+            "azurerm_role_assignment"
+                | "azurerm_pim_active_role_assignment"
+                | "azurerm_pim_eligible_role_assignment"
+                | "azurerm_key_vault_access_policy"
+                | "azurerm_key_vault_managed_hardware_security_module_role_assignment"
+                | "azurerm_marketplace_role_assignment"
+        ) {
+            let key = if n.resource_type == "azurerm_key_vault_access_policy" {
+                "object_id"
+            } else {
+                "principal_id"
+            };
+            if let Some(Some(p)) = known_principal(v, m, key)
+                .and_then(|id| principals.get(&(id, n.action == Action::Delete)))
+            {
+                resolver.connect(i, key, *p);
             }
         }
         if matches!(
@@ -263,6 +306,8 @@ pub(super) fn collect<'a>(
             let forwarding = matches!(path, "forward_to" | "forward_dead_lettered_messages_to");
             let field = if path.ends_with("_name") || forwarding {
                 "name"
+            } else if matches!(path, "principal_id" | "object_id") {
+                "principal_id"
             } else if path.ends_with("_id")
                 || path.ends_with("_ids")
                 || matches!(
@@ -314,6 +359,19 @@ pub(super) fn collect<'a>(
                     && attrs.iter().eq(["resource_manager_id"])
                 {
                     "resource_manager_id"
+                } else if path == "role_definition_id"
+                    && nodes[*p].resource_type == "azurerm_role_definition"
+                {
+                    if attrs.iter().eq(["role_definition_resource_id"]) {
+                        "role_definition_resource_id"
+                    } else if text(values(*p), "id")
+                        .and_then(super::role_definition_arm)
+                        .is_some()
+                    {
+                        "id"
+                    } else {
+                        continue;
+                    }
                 } else {
                     field
                 };
@@ -359,8 +417,13 @@ pub(super) fn collect<'a>(
                         }
                     }
                 }
-                if matches!(field, "id" | "name" | "resource_manager_id")
-                    && planned.is_string()
+                if matches!(
+                    field,
+                    "id" | "name"
+                        | "resource_manager_id"
+                        | "principal_id"
+                        | "role_definition_resource_id"
+                ) && planned.is_string()
                     && text((target, target_masks), field).is_none()
                 {
                     continue;
@@ -439,6 +502,18 @@ pub(super) fn collect<'a>(
         }
     }
     super::analytics::collect(nodes, &values_at, ids, resolver.facts);
+}
+
+fn known_principal(v: &Value, masks: [&Value; 3], key: &str) -> Option<String> {
+    if masks
+        .iter()
+        .any(|mask| mask == &&Value::Bool(true) || mask[key] == true)
+    {
+        return None;
+    }
+    let id = v[key].as_str()?;
+    super::subscription(id)?;
+    Some(id.to_ascii_lowercase())
 }
 
 fn text<'a>((v, m): (&'a Value, [&Value; 3]), key: &str) -> Option<&'a str> {

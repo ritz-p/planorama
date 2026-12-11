@@ -1,0 +1,101 @@
+{
+  "resources": [
+    {
+      "address": "azurerm_resource_group.prod",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod"
+      }
+    },
+    {
+      "address": "azurerm_role_definition.role",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.Authorization/roleDefinitions/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa|/subscriptions/11111111-1111-1111-1111-111111111111",
+        "role_definition_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.Authorization/roleDefinitions/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        "scope": "/subscriptions/11111111-1111-1111-1111-111111111111"
+      }
+    },
+    {
+      "address": "azurerm_user_assigned_identity.one",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.ManagedIdentity/userAssignedIdentities/one",
+        "principal_id": "11111111-2222-3333-4444-555555555555",
+        "client_id": "11111111-2222-3333-4444-666666666666"
+      }
+    },
+    {
+      "address": "azurerm_user_assigned_identity.other",
+      "values": {
+        "client_id": "11111111-2222-3333-4444-555555555555",
+        "principal_id": "11111111-2222-3333-4444-666666666666"
+      }
+    },
+    {
+      "address": "azurerm_role_assignment.grant",
+      "values": {
+        "scope": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod",
+        "role_definition_id": "/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.Authorization/roleDefinitions/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        "principal_id": "11111111-2222-3333-4444-555555555555"
+      }
+    },
+    {
+      "address": "azurerm_role_assignment.external",
+      "values": {
+        "scope": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod",
+        "principal_id": "99999999-2222-3333-4444-555555555555"
+      }
+    },
+    {
+      "address": "azurerm_key_vault.vault",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.KeyVault/vaults/main"
+      }
+    },
+    {
+      "address": "azurerm_key_vault_secret.secret",
+      "values": {
+        "key_vault_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.KeyVault/vaults/main",
+        "value": "private-key-vault-sentinel"
+      }
+    }
+  ],
+  "relationships": [
+    [
+      "azurerm_resource_group.prod",
+      "azurerm_user_assigned_identity.one",
+      "containment"
+    ],
+    [
+      "azurerm_resource_group.prod",
+      "azurerm_key_vault.vault",
+      "containment"
+    ],
+    [
+      "azurerm_resource_group.prod",
+      "azurerm_role_assignment.grant",
+      "connection"
+    ],
+    [
+      "azurerm_role_definition.role",
+      "azurerm_role_assignment.grant",
+      "connection"
+    ],
+    [
+      "azurerm_user_assigned_identity.one",
+      "azurerm_role_assignment.grant",
+      "connection"
+    ],
+    [
+      "azurerm_resource_group.prod",
+      "azurerm_role_assignment.external",
+      "connection"
+    ],
+    [
+      "azurerm_key_vault.vault",
+      "azurerm_key_vault_secret.secret",
+      "containment"
+    ]
+  ],
+  "private": [
+    "private-key-vault-sentinel"
+  ]
+}
