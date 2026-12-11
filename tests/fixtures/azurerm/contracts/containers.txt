@@ -14,6 +14,7 @@ automation_hybrid_runbook_worker_group
 batch_account
 cdn_frontdoor_profile
 cognitive_account
+container_app
 container_app_environment
 container_registry
 cosmosdb_account
@@ -38,6 +39,7 @@ eventhub_namespace
 express_route_circuit
 firewall_policy
 function_app
+function_app_slot
 iothub
 iothub_device_update_account
 iothub_dps
@@ -49,9 +51,11 @@ kubernetes_fleet_manager
 kusto_cluster
 lb
 linux_function_app
+linux_function_app_slot
 linux_virtual_machine
 linux_virtual_machine_scale_set
 linux_web_app
+linux_web_app_slot
 log_analytics_workspace
 logic_app_workflow
 machine_learning_workspace
@@ -86,6 +90,7 @@ shared_image
 shared_image_gallery
 spring_cloud_app
 spring_cloud_service
+static_site
 static_web_app
 storage_account
 storage_container
@@ -104,6 +109,8 @@ virtual_machine_scale_set
 virtual_network
 virtual_wan
 windows_function_app
+windows_function_app_slot
 windows_virtual_machine
 windows_virtual_machine_scale_set
 windows_web_app
+windows_web_app_slot
