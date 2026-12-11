@@ -8,6 +8,9 @@ on:
       - 'tests/unit/aws_inventory.rs'
       - 'tests/fixtures/aws-inventory/**'
       - 'tests/fixtures/azurerm/**'
+      - 'tests/fixtures/azure/**'
+      - 'scripts/*azure*.cjs'
+      - 'tests/support/azure-schema.test.cjs'
       - 'scripts/*azurerm*.cjs'
       - 'tests/support/azurerm-*.test.cjs'
       - 'tests/support/aws-inventory.test.cjs'
@@ -102,3 +105,8 @@ jobs:
           node scripts/check-azure-types.cjs
           node --test tests/support/azurerm-*.test.cjs
           sh scripts/update-resource-support.sh azurerm_
+      - name: Verify mixed Azure providers and every registered read
+        run: |
+          node --test tests/support/azure-schema.test.cjs
+          node scripts/azure-render-cases.cjs target/release/planorama
+          node scripts/azure-render-inventory.cjs target/release/planorama

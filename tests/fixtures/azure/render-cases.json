@@ -547,5 +547,177 @@
     "private": [
       "10000000-0000-0000-0000-000000000001"
     ]
+  },
+  {
+    "name": "RBAC explicit object ID without a configured tenant",
+    "nodes": [
+      {
+        "address": "data.azuread_group.lookup",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        }
+      },
+      {
+        "address": "azurerm_role_assignment.r",
+        "values": {
+          "principal_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "refs": {
+          "principal_id": [
+            "data.azuread_group.lookup.object_id"
+          ]
+        }
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "azurerm_role_assignment.r",
+        "data.azuread_group.lookup"
+      ]
+    ]
+  },
+  {
+    "name": "Sensitive target, foreign provider and ambiguous ARM writes",
+    "nodes": [
+      {
+        "address": "azapi_resource.parent",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "azapi_resource.duplicate",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "azapi_resource.child",
+        "values": {
+          "parent_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+          "type": "Microsoft.Network/virtualNetworks/subnets@2025-01-01-preview"
+        }
+      },
+      {
+        "address": "azapi_resource.foreign",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps"
+        },
+        "provider": "untrusted/azapi"
+      },
+      {
+        "address": "azapi_resource.redacted",
+        "values": {},
+        "change": {
+          "actions": [
+            "create"
+          ],
+          "after": {
+            "parent_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+            "type": "Microsoft.Network/virtualNetworks/subnets@2025-01-01-preview"
+          },
+          "after_sensitive": {
+            "parent_id": true
+          }
+        }
+      }
+    ],
+    "forbidden": [
+      [
+        "containment",
+        "azapi_resource.parent",
+        "azapi_resource.child"
+      ],
+      [
+        "containment",
+        "azapi_resource.duplicate",
+        "azapi_resource.child"
+      ],
+      [
+        "containment",
+        "azapi_resource.parent",
+        "azapi_resource.redacted"
+      ]
+    ]
+  },
+  {
+    "name": "Deleted operation uses the replaced parent before image",
+    "nodes": [
+      {
+        "address": "azapi_resource.parent",
+        "values": {},
+        "change": {
+          "actions": [
+            "delete",
+            "create"
+          ],
+          "before": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+          },
+          "after": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps"
+          }
+        }
+      },
+      {
+        "address": "azapi_update_resource.deleted",
+        "values": {},
+        "change": {
+          "actions": [
+            "delete"
+          ],
+          "before": {
+            "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+          }
+        }
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "azapi_update_resource.deleted",
+        "azapi_resource.parent"
+      ]
+    ]
+  },
+  {
+    "name": "Deferred read, preview name, sensitive response and absent owner",
+    "nodes": [
+      {
+        "address": "data.azapi_resource.future",
+        "values": {},
+        "change": {
+          "actions": [
+            "read"
+          ],
+          "after": {
+            "type": "Example.Preview/widgets@v1-preview",
+            "name": "sample-private-name",
+            "output": {
+              "secret": "UNSAFE_RESPONSE"
+            }
+          },
+          "after_sensitive": {
+            "output": true
+          },
+          "after_unknown": {
+            "resource_id": true
+          }
+        }
+      }
+    ],
+    "labels": [
+      "Example.Preview/widgets",
+      "v1-preview",
+      "sample-private-name"
+    ],
+    "absent": [
+      "UNSAFE_RESPONSE"
+    ],
+    "private": [
+      "sample-private-name",
+      "UNSAFE_RESPONSE"
+    ]
   }
 ]

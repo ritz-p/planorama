@@ -21,11 +21,11 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                     i,
                     "object_id",
                     "object_id",
-                    |p| {
+                    |p, explicit| {
                         self.nodes[p].provider.source() == Some(AZUREAD)
                             && self.nodes[p].mode == EntityMode::Managed
-                            && tenant.is_some()
-                            && tenant == self.tenant(p)
+                            && (tenant.is_some() && tenant == self.tenant(p)
+                                || explicit && (tenant.is_none() || self.tenant(p).is_none()))
                             && (self.nodes[i].resource_type == self.nodes[p].resource_type
                                 || self.nodes[i].resource_type == "azuread_group"
                                     && self.nodes[p].resource_type
@@ -69,17 +69,22 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                 "object_id",
                 &["azuread_administrative_unit"],
             ),
+            (
+                "role_id",
+                "object_id",
+                &["azuread_directory_role", "azuread_custom_directory_role"],
+            ),
+            ("principal_id", "object_id", &[]),
             ("member_object_id", "object_id", &[]),
             ("owner_object_id", "object_id", &[]),
             ("principal_object_id", "object_id", &[]),
             ("user_object_id", "object_id", &["azuread_user"]),
         ] {
-            let explicit = text(snap, key).is_none();
             if let Some(p) = self.resolve(
                 i,
                 key,
                 field,
-                |p| {
+                |p, explicit| {
                     directory_target(p)
                         && (same_tenant(p)
                             || explicit && (tenant.is_none() || self.tenant(p).is_none()))
@@ -194,13 +199,13 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                 i,
                 key,
                 field,
-                |p| {
+                |p, explicit| {
                     let other = self.tenant(p);
                     self.nodes[p].provider.source() == Some(AZUREAD)
                         && self.nodes[p].mode == EntityMode::Managed
                         && eligible.contains(&self.nodes[p].resource_type.as_str())
                         && (tenant.is_some() && tenant == other
-                            || text(snap, key).is_none() && (tenant.is_none() || other.is_none()))
+                            || explicit && (tenant.is_none() || other.is_none()))
                 },
                 normalize,
             ) {
