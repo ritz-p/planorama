@@ -129,6 +129,9 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             .iter()
             .filter(|r| r.target == i && r.attribute == key)
         {
+            if super::links::reference_value(v, key, &r.indexed_block_lengths).is_none() {
+                return None;
+            }
             if !r.complete || r.sources.len() != 1 || !r.source_attributes.iter().eq([field]) {
                 return None;
             }
@@ -154,7 +157,12 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             |p| {
                 self.nodes[p].provider.source() == Some(super::PROVIDER)
                     && self.nodes[p].mode == EntityMode::Managed
-                    && self.nodes[p].resource_type == n.resource_type
+                    && (self.nodes[p].resource_type == n.resource_type
+                        || n.resource_type == "azurerm_virtual_machine"
+                            && matches!(
+                                self.nodes[p].resource_type.as_str(),
+                                "azurerm_linux_virtual_machine" | "azurerm_windows_virtual_machine"
+                            ))
             },
             arm,
         ) {
