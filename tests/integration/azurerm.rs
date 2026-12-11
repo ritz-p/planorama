@@ -428,6 +428,12 @@ fn messaging_distinguishes_source_forwarding_and_external_webhooks() {
 }
 
 #[test]
+fn analytics_preserves_factory_boundaries_and_shared_storage() {
+    assert_domain_cards("1908");
+    verify_domain_case(include_str!("../fixtures/azurerm/analytics.json"));
+}
+
+#[test]
 fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
     let cases: Value =
         serde_json::from_str(include_str!("../fixtures/azurerm/reference-cases.json")).unwrap();

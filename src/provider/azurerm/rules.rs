@@ -15,6 +15,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1905" => storage(resource, path, target),
         "1906" => databases(resource, path, target),
         "1907" => messaging(resource, path, target),
+        "1908" => analytics(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -475,6 +476,78 @@ fn messaging(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             | "azure_function_endpoint.function_id",
             _,
         ) => Some(EdgeKind::EventTarget),
+        _ => None,
+    }
+}
+
+fn analytics(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (
+            "digital_twins_endpoint_eventgrid"
+            | "digital_twins_endpoint_eventhub"
+            | "digital_twins_endpoint_servicebus"
+            | "digital_twins_time_series_database_connection",
+            "digital_twins_id",
+            "digital_twins_instance",
+        )
+        | ("iothub_dps_certificate", "iot_dps_name", "iothub_dps")
+        | ("iothub_dps_shared_access_policy", "iothub_dps_name", "iothub_dps")
+        | (
+            "kusto_attached_database_configuration"
+            | "kusto_cluster_managed_private_endpoint"
+            | "kusto_cluster_principal_assignment"
+            | "kusto_database",
+            "cluster_name",
+            "kusto_cluster",
+        )
+        | ("stream_analytics_job_schedule", "stream_analytics_job_id", "stream_analytics_job")
+        | ("kusto_cluster_customer_managed_key", "cluster_id", "kusto_cluster") => {
+            Some(EdgeKind::Containment)
+        }
+        (_, "data_factory_id", "data_factory") => Some(EdgeKind::Containment),
+        (_, "machine_learning_workspace_id", "machine_learning_workspace") => {
+            Some(EdgeKind::Containment)
+        }
+        (_, "cognitive_account_id", "cognitive_account")
+            if resource.starts_with("cognitive_account_") || resource == "cognitive_deployment" =>
+        {
+            Some(EdgeKind::Containment)
+        }
+        (
+            _,
+            "workspace_id",
+            "synapse_workspace" | "databricks_workspace" | "machine_learning_workspace",
+        ) => Some(EdgeKind::Containment),
+        (_, "iothub_name", "iothub") => Some(EdgeKind::Containment),
+        (_, "synapse_workspace_id", "synapse_workspace") => Some(EdgeKind::Containment),
+        (_, "data_factory_name", "data_factory") => Some(EdgeKind::Containment),
+        ("kusto_iothub_data_connection", "iothub_id", "iothub") => Some(EdgeKind::EventSource),
+        (
+            "iothub_device_update_instance",
+            "device_update_account_id",
+            "iothub_device_update_account",
+        ) => Some(EdgeKind::Containment),
+        ("iothub_device_update_instance", "iothub_id", "iothub") => Some(EdgeKind::Connection),
+        (_, "stream_analytics_job_name" | "stream_analytics_job_id", "stream_analytics_job")
+            if resource.starts_with("stream_analytics_function_")
+                || resource.starts_with("stream_analytics_output_")
+                || resource.starts_with("stream_analytics_reference_input_")
+                || resource.starts_with("stream_analytics_stream_input_") =>
+        {
+            Some(EdgeKind::Containment)
+        }
+        (_, "iothub_id", "iothub") if resource.starts_with("iothub_") => {
+            Some(EdgeKind::Containment)
+        }
+        (_, "linked_service_name", _)
+            if (resource.starts_with("data_factory_dataset_")
+                || resource == "data_factory_custom_dataset")
+                && (target.starts_with("data_factory_linked_service_")
+                    || target == "data_factory_linked_custom_service") =>
+        {
+            Some(EdgeKind::Connection)
+        }
+        (_, "linked_service_id", _) => Some(EdgeKind::Connection),
         _ => None,
     }
 }

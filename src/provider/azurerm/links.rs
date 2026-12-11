@@ -438,6 +438,7 @@ pub(super) fn collect<'a>(
             }
         }
     }
+    super::analytics::collect(nodes, &values_at, ids, resolver.facts);
 }
 
 fn text<'a>((v, m): (&'a Value, [&Value; 3]), key: &str) -> Option<&'a str> {
@@ -663,6 +664,13 @@ fn scoped_name_matches<'a>(
                     true,
                 )
             }
+            ("linked_service_name", _) => (
+                "data_factory_id",
+                "data_factory_id",
+                "azurerm_data_factory",
+                "/providers/microsoft.datafactory/factories/",
+                false,
+            ),
             ("database_name", "azurerm_mssql_database")
                 if child.resource_type
                     == "azurerm_mssql_database_vulnerability_assessment_rule_baseline" =>
@@ -760,6 +768,7 @@ fn scoped_name_matches<'a>(
             "namespace_id",
             "topic_id",
             "eventhub_id",
+            "data_factory_id",
             "storage_account_id",
         ]
         .iter()
