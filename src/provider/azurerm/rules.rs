@@ -42,6 +42,13 @@ fn edge(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         return Some(EdgeKind::Containment);
     }
     match (resource, path, target) {
+        (
+            "network_connection_monitor"
+            | "virtual_machine_packet_capture"
+            | "virtual_machine_scale_set_packet_capture",
+            "network_watcher_id",
+            "network_watcher",
+        ) => Some(EdgeKind::Containment),
         ("private_endpoint", "private_service_connection.private_connection_resource_id", _) => {
             Some(EdgeKind::Association)
         }
