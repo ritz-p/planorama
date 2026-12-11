@@ -38,6 +38,23 @@ impl Resolver<'_> {
         };
         self.facts.links.insert((from, to, kind));
     }
+    fn endpoint(&self, child: usize, path: &str, candidates: &[usize]) -> Option<usize> {
+        let relation = |p: usize| {
+            rules::relation(
+                &self.nodes[child].resource_type,
+                path,
+                &self.nodes[p].resource_type,
+            )
+        };
+        let mut owners = candidates
+            .iter()
+            .copied()
+            .filter(|&p| p != child && relation(p) == Some(EdgeKind::Containment));
+        if let Some(p) = owners.next() {
+            return owners.next().is_none().then_some(p);
+        }
+        super::unique_matching(candidates, |p| p != child && relation(p).is_some())
+    }
     fn walk(&mut self, i: usize, path: &str, v: &Value, masks: [&Value; 3]) {
         if masks.contains(&&Value::Bool(true)) {
             return;
@@ -46,16 +63,7 @@ impl Resolver<'_> {
             Value::String(s) if s.starts_with('/') => {
                 if let Some(p) = arm(s)
                     .and_then(|id| self.ids.get(&(id, self.nodes[i].action == Action::Delete)))
-                    .and_then(|candidates| {
-                        super::unique_matching(candidates, |p| {
-                            rules::relation(
-                                &self.nodes[i].resource_type,
-                                path,
-                                &self.nodes[p].resource_type,
-                            )
-                            .is_some()
-                        })
-                    })
+                    .and_then(|candidates| self.endpoint(i, path, candidates))
                 {
                     if path != "load_balancer_frontend_ip_configuration_ids" {
                         self.connect(i, path, p);
@@ -745,34 +753,57 @@ fn scoped_name_matches<'a>(
         return a == b;
     }
     let owner = |idx, field| {
-        references
+        let r = references.iter().find(|r| {
+            r.target == idx
+                && (r.attribute == field
+                    || (owner_type == "azurerm_storage_account"
+                        && r.attribute == "storage_account_id")
+                    || (owner_type == "azurerm_eventhub_namespace"
+                        && r.attribute == "namespace_id"))
+                && r.complete
+                && r.issues.is_empty()
+                && r.source_attributes
+                    .iter()
+                    .eq([if r.attribute.ends_with("_id") {
+                        "id"
+                    } else {
+                        "name"
+                    }])
+        })?;
+        let [p] = r.sources.as_slice() else {
+            return None;
+        };
+        if nodes[*p].resource_type != owner_type
+            || nodes[*p].mode != EntityMode::Managed
+            || nodes[*p].provider.source() != Some(PROVIDER)
+            || nodes[*p].action == Action::Delete
+        {
+            return None;
+        }
+        let (v, m) = values(idx);
+        let source = values(*p);
+        let attr = if r.attribute.ends_with("_id") {
+            "id"
+        } else {
+            "name"
+        };
+        if [m[0], m[2]]
             .iter()
-            .find(|r| {
-                r.target == idx
-                    && (r.attribute == field
-                        || (owner_type == "azurerm_storage_account"
-                            && r.attribute == "storage_account_id")
-                        || (owner_type == "azurerm_eventhub_namespace"
-                            && r.attribute == "namespace_id"))
-                    && r.complete
-                    && r.issues.is_empty()
-                    && r.source_attributes
-                        .iter()
-                        .eq([if r.attribute.ends_with("_id") {
-                            "id"
-                        } else {
-                            "name"
-                        }])
+            .any(|mask| super::sensitive_path(mask, &r.attribute))
+            || [source.1[0], source.1[2]]
+                .iter()
+                .any(|mask| super::sensitive_path(mask, attr))
+            || known_null(Some(v), m[1], &r.attribute, !m[1].is_null())
+            || text((v, m), &r.attribute).is_some_and(|expected| {
+                text(source, attr).is_none_or(|actual| !actual.eq_ignore_ascii_case(expected))
             })
-            .and_then(|r| match r.sources.as_slice() {
-                [p] if nodes[*p].resource_type == owner_type
-                    && nodes[*p].mode == EntityMode::Managed
-                    && nodes[*p].provider.source() == Some(PROVIDER) =>
-                {
-                    Some(*p)
-                }
-                _ => None,
+            || scope_id((v, m)).is_some_and(|expected| {
+                text(source, "id").and_then(arm).as_ref() != Some(&expected)
             })
+        {
+            return None;
+        }
+        Some(*p)
     };
     owner(child_index, left_name)
         .zip(owner(parent_index, right_name))
