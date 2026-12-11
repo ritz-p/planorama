@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 mod analytics;
+pub(crate) mod extended;
 mod gateway;
 mod links;
 mod network;
@@ -186,7 +187,10 @@ pub(crate) fn collect(
     references: &[AttributeReference],
 ) -> Facts {
     let mut facts = Facts::default();
-    if !nodes.iter().any(|n| role(n).is_some()) {
+    if !nodes
+        .iter()
+        .any(|n| role(n).is_some() || extended::drawing(n).is_some())
+    {
         return facts;
     }
     let mut planned = BTreeMap::new();
@@ -414,6 +418,7 @@ pub(crate) fn collect(
         facts.links.insert((*p, r.target, kind));
     }
     links::collect(nodes, references, &ids, values_at, &mut facts);
+    extended::collect(nodes, references, values_at, &mut facts);
     facts
 }
 

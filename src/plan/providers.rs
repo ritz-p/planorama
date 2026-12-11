@@ -97,7 +97,12 @@ pub(super) fn enrich(plan: &Value, nodes: &mut [TerraformEntity]) {
             }
             if matches!(
                 node.provider.source(),
-                Some(crate::provider::kubernetes::PROVIDER | crate::provider::azurerm::PROVIDER)
+                Some(
+                    crate::provider::kubernetes::PROVIDER
+                        | crate::provider::azurerm::PROVIDER
+                        | crate::provider::azurerm::extended::AZAPI
+                        | crate::provider::azurerm::extended::AZUREAD
+                )
             ) && (*ambiguous || node.provider != *provider)
             {
                 continue;

@@ -1,0 +1,39 @@
+[
+  {
+    "name": "Scoped AzAPI parent and API version",
+    "nodes": [
+      {
+        "address": "azapi_resource.parent",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+          "type": "Microsoft.Network/virtualNetworks@2024-01-01"
+        }
+      },
+      {
+        "address": "azapi_resource.child",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps",
+          "type": "Microsoft.Network/virtualNetworks/subnets@2025-01-01-preview",
+          "parent_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+          "body": {
+            "secret": "dummy-payload"
+          }
+        }
+      }
+    ],
+    "labels": [
+      "Microsoft.Network/virtualNetworks/subnets",
+      "2025-01-01-preview"
+    ],
+    "edges": [
+      [
+        "containment",
+        "azapi_resource.parent",
+        "azapi_resource.child"
+      ]
+    ],
+    "absent": [
+      "dummy-payload"
+    ]
+  }
+]
