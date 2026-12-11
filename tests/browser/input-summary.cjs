@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const {memoryLimits} = require('../../scripts/wasm-memory.cjs');
 const {Worker, isMainThread, parentPort, workerData} = require('node:worker_threads');
 
 const directory = isMainThread ? process.argv[2] || 'output/wasm-engine' : workerData.directory;
@@ -62,7 +63,9 @@ if (!isMainThread) {
     assert.throws(() => roomy.wasm.memory.grow(1024 * 16), RangeError);
     const rawSource = fs.readFileSync(`${directory}/planorama.js`, 'utf8').replace(/\(\(raw, capabilities\) => \{[\s\S]*$/, '');
     const raw = new Function(rawSource + '\nreturn wasm_bindgen;')();
-    raw.initSync({module:fs.readFileSync(`${directory}/planorama_bg.wasm`), memory:new WebAssembly.Memory({initial:32, maximum:8192})});
+    const bytes = fs.readFileSync(`${directory}/planorama_bg.wasm`);
+    const {minimum} = memoryLimits(bytes);
+    raw.initSync({module: bytes, memory: new WebAssembly.Memory({initial: minimum, maximum: 8192})});
     assert.throws(() => raw.inspect_input_summary(plan), check('memory_budget_mismatch'));
     assert.throws(() => raw.inspect_named_input_summaries(JSON.stringify([{state:'a', json:plan}])), check('memory_budget_mismatch'));
     const worker = new Worker(__filename, {workerData:{directory}});
