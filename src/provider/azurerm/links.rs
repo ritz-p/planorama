@@ -1,9 +1,11 @@
+mod slots;
 use super::{Facts, PROVIDER, arm, role, rules};
 use crate::model::{Action, AttributeReference, EdgeKind, EntityMode, TerraformEntity};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
 struct Resolver<'a> {
+    slots: slots::Slots,
     nodes: &'a [TerraformEntity],
     ids: &'a BTreeMap<(String, bool), Vec<usize>>,
     facts: &'a mut Facts,
@@ -15,6 +17,9 @@ impl Resolver<'_> {
             || self.nodes[p].mode != EntityMode::Managed
             || self.nodes[p].provider.source() != Some(PROVIDER)
         {
+            return;
+        }
+        if self.slots.record(i, path, p, self.nodes) {
             return;
         }
         let Some(kind) = rules::relation(
@@ -98,7 +103,12 @@ pub(super) fn collect<'a>(
     facts: &mut Facts,
 ) {
     let values = |i: usize| values_at(i, nodes[i].action == Action::Delete);
-    let mut resolver = Resolver { nodes, ids, facts };
+    let mut resolver = Resolver {
+        nodes,
+        ids,
+        facts,
+        slots: Default::default(),
+    };
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
         resolver.walk(i, "", v, m);
@@ -150,7 +160,13 @@ pub(super) fn collect<'a>(
                             super::unique_matching(c, |p| nodes[p].resource_type == "azurerm_lb")
                         })
                     {
-                        if super::gateway::has_frontend(values(p), name) {
+                        if super::gateway::has_frontend(
+                            values_at(
+                                p,
+                                n.action == Action::Delete && nodes[p].action != Action::Unchanged,
+                            ),
+                            name,
+                        ) {
                             resolver.connect(i, key, p);
                         }
                     }
@@ -366,6 +382,7 @@ pub(super) fn collect<'a>(
             }
         }
     }
+    resolver.slots.collect(nodes, &values_at, resolver.facts);
     for (i, _) in nodes.iter().enumerate().filter(|(_, n)| {
         matches!(
             n.resource_type.as_str(),
@@ -642,6 +659,17 @@ fn scoped_name_matches<'a>(
     let parent = &nodes[parent_index];
     let (left_name, right_name, owner_type, collection, direct) =
         match (path, parent.resource_type.as_str()) {
+            ("image_name", "azurerm_shared_image")
+                if child.resource_type == "azurerm_shared_image_version" =>
+            {
+                (
+                    "gallery_name",
+                    "gallery_name",
+                    "azurerm_shared_image_gallery",
+                    "/providers/microsoft.compute/galleries/",
+                    true,
+                )
+            }
             ("linked_service_name", _) => (
                 "data_factory_id",
                 "data_factory_id",
