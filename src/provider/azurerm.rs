@@ -460,6 +460,10 @@ pub(super) fn repeated_paths(resource: &str) -> &'static [&'static str] {
             "frontend_ip_configuration.public_ip_address_id",
             "frontend_ip_configuration.subnet_id",
         ],
+        "azurerm_eventgrid_event_subscription"
+        | "azurerm_eventgrid_system_topic_event_subscription" => {
+            &["azure_function_endpoint.function_id"]
+        }
         "azurerm_container_app" => &["registry.identity"],
         _ => &[],
     }

@@ -36,7 +36,7 @@ impl Resolver<'_> {
                     || self.nodes[parent].resource_type != "azurerm_resource_group"
             });
         }
-        let (from, to) = if kind == EdgeKind::Association {
+        let (from, to) = if matches!(kind, EdgeKind::Association | EdgeKind::EventTarget) {
             (i, p)
         } else {
             (p, i)
@@ -167,6 +167,51 @@ pub(super) fn collect<'a>(
                 }
             }
         }
+        if matches!(
+            n.resource_type.as_str(),
+            "azurerm_servicebus_subscription" | "azurerm_servicebus_queue"
+        ) {
+            for key in ["forward_to", "forward_dead_lettered_messages_to"] {
+                if m.iter().any(|x| x == &&Value::Bool(true) || x[key] == true) {
+                    continue;
+                }
+                let Some(name) = v[key]
+                    .as_str()
+                    .filter(|s| !s.is_empty() && !s.contains(['/', '?', '#']))
+                else {
+                    continue;
+                };
+                let namespace = forwarding_scope_node(i, nodes, &values, references)
+                    .and_then(|p| servicebus_namespace(values(p)));
+                let Some(namespace) = namespace else {
+                    continue;
+                };
+                let mut candidates = ["queues", "topics"].into_iter().filter_map(|kind| {
+                    ids.get(&(
+                        format!("{namespace}/{kind}/{}", name.to_ascii_lowercase()),
+                        n.action == Action::Delete,
+                    ))
+                    .map(|c| {
+                        super::unique_matching(c, |p| {
+                            matches!(
+                                nodes[p].resource_type.as_str(),
+                                "azurerm_servicebus_queue" | "azurerm_servicebus_topic"
+                            )
+                        })
+                    })
+                });
+                if let Some(Some(target)) =
+                    candidates.next().filter(|_| candidates.next().is_none())
+                {
+                    if i != target {
+                        resolver
+                            .facts
+                            .links
+                            .insert((i, target, EdgeKind::EventTarget));
+                    }
+                }
+            }
+        }
         if n.resource_type == "azurerm_application_gateway" {
             super::gateway::routes(i, v, m, resolver.facts);
         }
@@ -215,13 +260,14 @@ pub(super) fn collect<'a>(
             if (!plural && r.sources.len() != 1) || (r.sources.len() > 1 && !r.instances_explicit) {
                 continue;
             }
-            let field = if path.ends_with("_name") {
+            let forwarding = matches!(path, "forward_to" | "forward_dead_lettered_messages_to");
+            let field = if path.ends_with("_name") || forwarding {
                 "name"
             } else if path.ends_with("_id")
                 || path.ends_with("_ids")
                 || matches!(
                     path,
-                    "registry.identity" | "partner_server.id" | "databases"
+                    "registry.identity" | "partner_server.id" | "databases" | "scope"
                 )
             {
                 "id"
@@ -285,6 +331,7 @@ pub(super) fn collect<'a>(
                 {
                     continue;
                 }
+
                 if !scoped_name_matches(path, i, *p, nodes, &values, references) {
                     continue;
                 }
@@ -448,6 +495,73 @@ fn reference_value<'a>(mut value: &'a Value, path: &str, lengths: &[usize]) -> O
     Some(value)
 }
 
+fn owner_arm(values: (&Value, [&Value; 3]), keys: &[&str], prefix: &str) -> Option<String> {
+    keys.iter().find_map(|key| {
+        let id = text(values, key).and_then(arm)?;
+        let (root, tail) = id.split_once(prefix)?;
+        Some(format!("{root}{prefix}{}", tail.split('/').next()?))
+    })
+}
+
+fn forwarding_scope_node<'a>(
+    idx: usize,
+    nodes: &[TerraformEntity],
+    values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
+    references: &[AttributeReference],
+) -> Option<usize> {
+    let (v, m) = values(idx);
+    if nodes[idx].resource_type != "azurerm_servicebus_subscription"
+        || servicebus_namespace((v, m)).is_some()
+    {
+        return Some(idx);
+    }
+    if nodes[idx].action == Action::Delete
+        || [m[0], m[2]]
+            .iter()
+            .any(|mask| super::sensitive_path(mask, "topic_id"))
+        || known_null(Some(v), m[1], "topic_id", !m[1].is_null())
+    {
+        return None;
+    }
+    let r = references.iter().find(|r| {
+        r.target == idx
+            && r.attribute == "topic_id"
+            && r.complete
+            && r.issues.is_empty()
+            && r.ids_only
+    })?;
+    let [p] = r.sources.as_slice() else {
+        return None;
+    };
+    let parent = &nodes[*p];
+    if parent.resource_type != "azurerm_servicebus_topic"
+        || parent.mode != EntityMode::Managed
+        || parent.provider.source() != Some(PROVIDER)
+        || parent.action == Action::Delete
+    {
+        return None;
+    }
+    let (topic, masks) = values(*p);
+    if [masks[0], masks[2]]
+        .iter()
+        .any(|mask| super::sensitive_path(mask, "id"))
+        || v["topic_id"].as_str().is_some_and(|id| {
+            text((topic, masks), "id").is_none_or(|actual| !actual.eq_ignore_ascii_case(id))
+        })
+    {
+        return None;
+    }
+    Some(*p)
+}
+
+fn servicebus_namespace(values: (&Value, [&Value; 3])) -> Option<String> {
+    owner_arm(
+        values,
+        &["id", "topic_id", "namespace_id"],
+        "/providers/microsoft.servicebus/namespaces/",
+    )
+}
+
 fn unknown_id_slots(
     value: &Value,
     masks: [&Value; 3],
@@ -526,6 +640,14 @@ fn scoped_name_matches<'a>(
     values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
     references: &[AttributeReference],
 ) -> bool {
+    let child_index = if matches!(path, "forward_to" | "forward_dead_lettered_messages_to") {
+        let Some(p) = forwarding_scope_node(child_index, nodes, values, references) else {
+            return false;
+        };
+        p
+    } else {
+        child_index
+    };
     let child = &nodes[child_index];
     let parent = &nodes[parent_index];
     let (left_name, right_name, owner_type, collection, direct) =
@@ -554,6 +676,16 @@ fn scoped_name_matches<'a>(
                 let right = owner_arm(values(parent_index), &["server_id", "id"], collection);
                 return left.zip(right).is_some_and(|(a, b)| a == b);
             }
+            (
+                "forward_to" | "forward_dead_lettered_messages_to",
+                "azurerm_servicebus_queue" | "azurerm_servicebus_topic",
+            ) => (
+                "namespace_id",
+                "namespace_id",
+                "azurerm_servicebus_namespace",
+                "/providers/microsoft.servicebus/namespaces/",
+                false,
+            ),
             ("pool_name", "azurerm_netapp_pool")
                 if child.resource_type == "azurerm_netapp_volume" =>
             {
@@ -588,6 +720,27 @@ fn scoped_name_matches<'a>(
                     true,
                 )
             }
+            ("api_name", "azurerm_api_management_api") => (
+                "api_management_name",
+                "api_management_name",
+                "azurerm_api_management",
+                "/providers/microsoft.apimanagement/service/",
+                true,
+            ),
+            ("eventhub_name", "azurerm_eventhub")
+                if matches!(
+                    child.resource_type.as_str(),
+                    "azurerm_eventhub_consumer_group" | "azurerm_eventhub_authorization_rule"
+                ) =>
+            {
+                (
+                    "namespace_name",
+                    "namespace_name",
+                    "azurerm_eventhub_namespace",
+                    "/providers/microsoft.eventhub/namespaces/",
+                    true,
+                )
+            }
             _ => return true,
         };
     let (a, am) = values(child_index);
@@ -602,13 +755,19 @@ fn scoped_name_matches<'a>(
         }
     }
     let scope_id = |values| {
-        ["id", "namespace_id", "eventhub_id", "storage_account_id"]
-            .iter()
-            .find_map(|key| {
-                let id = text(values, key).and_then(arm)?;
-                let (root, rest) = id.split_once(collection)?;
-                Some(format!("{root}{collection}{}", rest.split('/').next()?))
-            })
+        [
+            "id",
+            "namespace_id",
+            "topic_id",
+            "eventhub_id",
+            "storage_account_id",
+        ]
+        .iter()
+        .find_map(|key| {
+            let id = text(values, key).and_then(arm)?;
+            let (root, rest) = id.split_once(collection)?;
+            Some(format!("{root}{collection}{}", rest.split('/').next()?))
+        })
     };
     let left = scope_id((a, am));
     let right = scope_id((b, bm));
@@ -617,7 +776,10 @@ fn scoped_name_matches<'a>(
             return false;
         }
     }
-    let name = |values, field, scope: Option<String>| {
+    let name = |values, field: &str, scope: Option<String>| {
+        if field.ends_with("_id") {
+            return scope;
+        }
         text(values, field)
             .map(str::to_ascii_lowercase)
             .or_else(|| scope?.rsplit('/').next().map(str::to_owned))
@@ -629,44 +791,59 @@ fn scoped_name_matches<'a>(
         return a == b;
     }
     let owner = |idx, field| {
-        references
+        let r = references.iter().find(|r| {
+            r.target == idx
+                && (r.attribute == field
+                    || (owner_type == "azurerm_storage_account"
+                        && r.attribute == "storage_account_id")
+                    || (owner_type == "azurerm_eventhub_namespace"
+                        && r.attribute == "namespace_id"))
+                && r.complete
+                && r.issues.is_empty()
+                && r.source_attributes
+                    .iter()
+                    .eq([if r.attribute.ends_with("_id") {
+                        "id"
+                    } else {
+                        "name"
+                    }])
+        })?;
+        let [p] = r.sources.as_slice() else {
+            return None;
+        };
+        if nodes[*p].resource_type != owner_type
+            || nodes[*p].mode != EntityMode::Managed
+            || nodes[*p].provider.source() != Some(PROVIDER)
+            || nodes[*p].action == Action::Delete
+        {
+            return None;
+        }
+        let (v, m) = values(idx);
+        let source = values(*p);
+        let attr = if r.attribute.ends_with("_id") {
+            "id"
+        } else {
+            "name"
+        };
+        if [m[0], m[2]]
             .iter()
-            .find(|r| {
-                r.target == idx
-                    && (r.attribute == field
-                        || (owner_type == "azurerm_storage_account"
-                            && r.attribute == "storage_account_id")
-                        || (owner_type == "azurerm_eventhub_namespace"
-                            && r.attribute == "namespace_id"))
-                    && r.complete
-                    && r.issues.is_empty()
-                    && r.source_attributes
-                        .iter()
-                        .eq([if r.attribute.ends_with("_id") {
-                            "id"
-                        } else {
-                            "name"
-                        }])
+            .any(|mask| super::sensitive_path(mask, &r.attribute))
+            || [source.1[0], source.1[2]]
+                .iter()
+                .any(|mask| super::sensitive_path(mask, attr))
+            || known_null(Some(v), m[1], &r.attribute, !m[1].is_null())
+            || text((v, m), &r.attribute).is_some_and(|expected| {
+                text(source, attr).is_none_or(|actual| !actual.eq_ignore_ascii_case(expected))
             })
-            .and_then(|r| match r.sources.as_slice() {
-                [p] if nodes[*p].resource_type == owner_type
-                    && nodes[*p].mode == EntityMode::Managed
-                    && nodes[*p].provider.source() == Some(PROVIDER) =>
-                {
-                    Some(*p)
-                }
-                _ => None,
+            || scope_id((v, m)).is_some_and(|expected| {
+                text(source, "id").and_then(arm).as_ref() != Some(&expected)
             })
+        {
+            return None;
+        }
+        Some(*p)
     };
     owner(child_index, left_name)
         .zip(owner(parent_index, right_name))
         .is_some_and(|(a, b)| a == b)
-}
-
-fn owner_arm(values: (&Value, [&Value; 3]), keys: &[&str], prefix: &str) -> Option<String> {
-    keys.iter().find_map(|key| {
-        let id = text(values, key).and_then(arm)?;
-        let (root, tail) = id.split_once(prefix)?;
-        Some(format!("{root}{prefix}{}", tail.split('/').next()?))
-    })
 }

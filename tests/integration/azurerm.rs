@@ -388,6 +388,7 @@ fn verify_domain_case(fixture: &str) {
             )));
         }
         for &(_, _, kind) in &expected {
+            let kind = kind.replace('-', "");
             assert!(out.contains(&format!("data-edge-kind=\"{kind}\"")));
         }
         for value in case["private"].as_array().into_iter().flatten() {
@@ -418,6 +419,12 @@ fn storage_ownership_keeps_shared_names_and_protection_targets_separate() {
 fn databases_keep_server_scope_and_cosmos_api_identity() {
     assert_domain_cards("1906");
     verify_domain_case(include_str!("../fixtures/azurerm/databases.json"));
+}
+
+#[test]
+fn messaging_distinguishes_source_forwarding_and_external_webhooks() {
+    assert_domain_cards("1907");
+    verify_domain_case(include_str!("../fixtures/azurerm/messaging.json"));
 }
 
 #[test]

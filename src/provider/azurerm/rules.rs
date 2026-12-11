@@ -14,6 +14,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1904" => apps(resource, path, target),
         "1905" => storage(resource, path, target),
         "1906" => databases(resource, path, target),
+        "1907" => messaging(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -380,6 +381,100 @@ fn databases(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         }
         (_, "partner_server.id", "mssql_server") => Some(EdgeKind::Connection),
         ("mssql_failover_group", "databases", "mssql_database") => Some(EdgeKind::Connection),
+        _ => None,
+    }
+}
+
+fn messaging(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (
+            "api_management_api_release" | "api_management_api_tag",
+            "api_id",
+            "api_management_api",
+        )
+        | (
+            "api_management_custom_domain"
+            | "api_management_gateway"
+            | "api_management_gateway_certificate_authority"
+            | "api_management_gateway_host_name_configuration"
+            | "api_management_notification_recipient_email"
+            | "api_management_notification_recipient_user"
+            | "api_management_policy"
+            | "api_management_policy_fragment"
+            | "api_management_redis_cache"
+            | "api_management_tag"
+            | "api_management_workspace",
+            "api_management_id",
+            "api_management",
+        )
+        | ("eventgrid_domain_topic", "domain_name", "eventgrid_domain")
+        | (
+            "eventhub_namespace_authorization_rule" | "eventhub_namespace_disaster_recovery_config",
+            "namespace_name",
+            "eventhub_namespace",
+        )
+        | (
+            "servicebus_namespace_disaster_recovery_config",
+            "primary_namespace_id",
+            "servicebus_namespace",
+        )
+        | ("servicebus_topic_authorization_rule", "topic_id", "servicebus_topic")
+        | (
+            "eventhub_namespace_customer_managed_key",
+            "eventhub_namespace_id",
+            "eventhub_namespace",
+        ) => Some(EdgeKind::Containment),
+        (child, "logic_app_id", "logic_app_workflow")
+            if child.starts_with("logic_app_action_")
+                || child.starts_with("logic_app_trigger_") =>
+        {
+            Some(EdgeKind::Containment)
+        }
+        (_, "namespace_id", "servicebus_namespace" | "eventhub_namespace") => {
+            Some(EdgeKind::Containment)
+        }
+        ("servicebus_subscription", "topic_id", "servicebus_topic") => Some(EdgeKind::Containment),
+        (
+            "eventhub_consumer_group" | "eventhub_authorization_rule",
+            "eventhub_name",
+            "eventhub",
+        ) => Some(EdgeKind::Containment),
+        (_, "api_management_name", "api_management")
+            if !matches!(
+                resource,
+                "api_management_api_operation"
+                    | "api_management_api_operation_policy"
+                    | "api_management_api_policy"
+                    | "api_management_api_schema"
+                    | "api_management_api_diagnostic"
+            ) =>
+        {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "api_management_api_operation"
+            | "api_management_api_operation_policy"
+            | "api_management_api_policy"
+            | "api_management_api_schema"
+            | "api_management_api_diagnostic",
+            "api_name",
+            "api_management_api",
+        ) => Some(EdgeKind::Containment),
+        (
+            "servicebus_subscription" | "servicebus_queue",
+            "forward_to" | "forward_dead_lettered_messages_to",
+            "servicebus_queue" | "servicebus_topic",
+        ) => Some(EdgeKind::EventTarget),
+        ("eventgrid_event_subscription", "scope", _) => Some(EdgeKind::EventSource),
+        (
+            "eventgrid_event_subscription" | "eventgrid_system_topic_event_subscription",
+            "eventhub_id"
+            | "hybrid_connection_id"
+            | "service_bus_queue_id"
+            | "service_bus_topic_id"
+            | "azure_function_endpoint.function_id",
+            _,
+        ) => Some(EdgeKind::EventTarget),
         _ => None,
     }
 }
