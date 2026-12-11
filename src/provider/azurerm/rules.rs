@@ -43,6 +43,13 @@ fn edge(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         return Some(EdgeKind::Containment);
     }
     match (resource, path, target) {
+        (
+            "network_connection_monitor"
+            | "virtual_machine_packet_capture"
+            | "virtual_machine_scale_set_packet_capture",
+            "network_watcher_id",
+            "network_watcher",
+        ) => Some(EdgeKind::Containment),
         ("private_endpoint", "private_service_connection.private_connection_resource_id", _) => {
             Some(EdgeKind::Association)
         }
@@ -64,6 +71,23 @@ fn edge(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (
+            "batch_application" | "batch_certificate" | "batch_pool",
+            "account_name",
+            "batch_account",
+        )
+        | ("dedicated_host", "dedicated_host_group_id", "dedicated_host_group")
+        | ("gallery_application", "gallery_id", "shared_image_gallery")
+        | (
+            "virtual_desktop_host_pool_registration_info",
+            "hostpool_id",
+            "virtual_desktop_host_pool",
+        )
+        | (
+            "virtual_machine_implicit_data_disk_from_source" | "virtual_machine_run_command",
+            "virtual_machine_id",
+            "virtual_machine" | "linux_virtual_machine" | "windows_virtual_machine",
+        ) => Some(EdgeKind::Containment),
         (
             "virtual_machine_extension",
             "virtual_machine_id",
