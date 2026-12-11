@@ -641,6 +641,19 @@ fn scoped_name_matches<'a>(
     let parent = &nodes[parent_index];
     let (left_name, right_name, owner_type, collection, direct) =
         match (path, parent.resource_type.as_str()) {
+            ("database_name", "azurerm_mssql_database")
+                if child.resource_type
+                    == "azurerm_mssql_database_vulnerability_assessment_rule_baseline" =>
+            {
+                let collection = "/providers/microsoft.sql/servers/";
+                let left = owner_arm(
+                    values(child_index),
+                    &["server_vulnerability_assessment_id", "id"],
+                    collection,
+                );
+                let right = owner_arm(values(parent_index), &["server_id", "id"], collection);
+                return left.zip(right).is_some_and(|(a, b)| a == b);
+            }
             (
                 "forward_to" | "forward_dead_lettered_messages_to",
                 "azurerm_servicebus_queue" | "azurerm_servicebus_topic",
@@ -693,7 +706,10 @@ fn scoped_name_matches<'a>(
                 true,
             ),
             ("eventhub_name", "azurerm_eventhub")
-                if child.resource_type == "azurerm_eventhub_consumer_group" =>
+                if matches!(
+                    child.resource_type.as_str(),
+                    "azurerm_eventhub_consumer_group" | "azurerm_eventhub_authorization_rule"
+                ) =>
             {
                 (
                     "namespace_name",
