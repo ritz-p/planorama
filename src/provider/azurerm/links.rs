@@ -43,6 +43,23 @@ impl Resolver<'_> {
         };
         self.facts.links.insert((from, to, kind));
     }
+    fn endpoint(&self, child: usize, path: &str, candidates: &[usize]) -> Option<usize> {
+        let relation = |p: usize| {
+            rules::relation(
+                &self.nodes[child].resource_type,
+                path,
+                &self.nodes[p].resource_type,
+            )
+        };
+        let mut owners = candidates
+            .iter()
+            .copied()
+            .filter(|&p| p != child && relation(p) == Some(EdgeKind::Containment));
+        if let Some(p) = owners.next() {
+            return owners.next().is_none().then_some(p);
+        }
+        super::unique_matching(candidates, |p| p != child && relation(p).is_some())
+    }
     fn walk(&mut self, i: usize, path: &str, v: &Value, masks: [&Value; 3]) {
         if masks.contains(&&Value::Bool(true)) {
             return;
@@ -51,16 +68,7 @@ impl Resolver<'_> {
             Value::String(s) if s.starts_with('/') => {
                 if let Some(p) = arm(s)
                     .and_then(|id| self.ids.get(&(id, self.nodes[i].action == Action::Delete)))
-                    .and_then(|candidates| {
-                        super::unique_matching(candidates, |p| {
-                            rules::relation(
-                                &self.nodes[i].resource_type,
-                                path,
-                                &self.nodes[p].resource_type,
-                            )
-                            .is_some()
-                        })
-                    })
+                    .and_then(|candidates| self.endpoint(i, path, candidates))
                 {
                     if path != "load_balancer_frontend_ip_configuration_ids" {
                         self.connect(i, path, p);
@@ -251,6 +259,15 @@ pub(super) fn collect<'a>(
                     && nodes[*p].resource_type == "azurerm_lb"
                     && !attrs.is_empty()
                     && attrs.iter().all(|a| super::gateway::frontend_reference(a));
+                let field = if path == "storage_container_resource_manager_id"
+                    && n.resource_type == "azurerm_storage_container_immutability_policy"
+                    && nodes[*p].resource_type == "azurerm_storage_container"
+                    && attrs.iter().eq(["resource_manager_id"])
+                {
+                    "resource_manager_id"
+                } else {
+                    field
+                };
                 let output_id = field == "id" && attrs.is_empty() && r.ids_only;
                 if !nested_frontend && !output_id && !attrs.iter().eq([field]) {
                     continue;
@@ -292,7 +309,7 @@ pub(super) fn collect<'a>(
                         }
                     }
                 }
-                if matches!(field, "id" | "name")
+                if matches!(field, "id" | "name" | "resource_manager_id")
                     && planned.is_string()
                     && text((target, target_masks), field).is_none()
                 {
@@ -380,6 +397,126 @@ fn text<'a>((v, m): (&'a Value, [&Value; 3]), key: &str) -> Option<&'a str> {
         return None;
     }
     v[key].as_str()
+}
+
+fn scoped_name_matches<'a>(
+    path: &str,
+    child_index: usize,
+    parent_index: usize,
+    nodes: &[TerraformEntity],
+    values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
+    references: &[AttributeReference],
+) -> bool {
+    let child = &nodes[child_index];
+    let parent = &nodes[parent_index];
+    let (left_name, right_name, owner_type, collection, direct) =
+        match (path, parent.resource_type.as_str()) {
+            ("image_name", "azurerm_shared_image")
+                if child.resource_type == "azurerm_shared_image_version" =>
+            {
+                (
+                    "gallery_name",
+                    "gallery_name",
+                    "azurerm_shared_image_gallery",
+                    "/providers/microsoft.compute/galleries/",
+                    true,
+                )
+            }
+            ("pool_name", "azurerm_netapp_pool")
+                if child.resource_type == "azurerm_netapp_volume" =>
+            {
+                (
+                    "account_name",
+                    "account_name",
+                    "azurerm_netapp_account",
+                    "/providers/microsoft.netapp/netappaccounts/",
+                    true,
+                )
+            }
+            ("storage_container_name", "azurerm_storage_container")
+                if child.resource_type == "azurerm_storage_blob" =>
+            {
+                (
+                    "storage_account_name",
+                    "storage_account_name",
+                    "azurerm_storage_account",
+                    "/providers/microsoft.storage/storageaccounts/",
+                    true,
+                )
+            }
+            _ => return true,
+        };
+    let (a, am) = values(child_index);
+    let (b, bm) = values(parent_index);
+    let child_id = text((a, am), "id").and_then(arm);
+    let parent_id = text((b, bm), "id").and_then(arm);
+    if direct {
+        if let (Some(c), Some(p)) = (&child_id, &parent_id) {
+            if !c.strip_prefix(p).is_some_and(|s| s.starts_with('/')) {
+                return false;
+            }
+        }
+    }
+    let scope_id = |values| {
+        ["id", "namespace_id", "eventhub_id", "storage_account_id"]
+            .iter()
+            .find_map(|key| {
+                let id = text(values, key).and_then(arm)?;
+                let (root, rest) = id.split_once(collection)?;
+                Some(format!("{root}{collection}{}", rest.split('/').next()?))
+            })
+    };
+    let left = scope_id((a, am));
+    let right = scope_id((b, bm));
+    if let (Some(a), Some(b)) = (&left, &right) {
+        if a != b {
+            return false;
+        }
+    }
+    let name = |values, field, scope: Option<String>| {
+        text(values, field)
+            .map(str::to_ascii_lowercase)
+            .or_else(|| scope?.rsplit('/').next().map(str::to_owned))
+    };
+    if let (Some(a), Some(b)) = (
+        name((a, am), left_name, left),
+        name((b, bm), right_name, right),
+    ) {
+        return a == b;
+    }
+    let owner = |idx, field| {
+        references
+            .iter()
+            .find(|r| {
+                r.target == idx
+                    && (r.attribute == field
+                        || (owner_type == "azurerm_storage_account"
+                            && r.attribute == "storage_account_id")
+                        || (owner_type == "azurerm_eventhub_namespace"
+                            && r.attribute == "namespace_id"))
+                    && r.complete
+                    && r.issues.is_empty()
+                    && r.source_attributes
+                        .iter()
+                        .eq([if r.attribute.ends_with("_id") {
+                            "id"
+                        } else {
+                            "name"
+                        }])
+            })
+            .and_then(|r| match r.sources.as_slice() {
+                [p] if nodes[*p].resource_type == owner_type
+                    && nodes[*p].mode == EntityMode::Managed
+                    && nodes[*p].provider.source() == Some(PROVIDER) =>
+                {
+                    Some(*p)
+                }
+                _ => None,
+            })
+    };
+    owner(child_index, left_name)
+        .zip(owner(parent_index, right_name))
+        .is_some_and(|(a, b)| a == b)
 }
 
 fn pool_reference(attr: &str) -> bool {
@@ -496,102 +633,4 @@ fn known_null(value: Option<&Value>, unknown: &Value, path: &str, complete_mask:
         rest,
         complete_mask,
     )
-}
-
-fn scoped_name_matches<'a>(
-    path: &str,
-    child_index: usize,
-    parent_index: usize,
-    nodes: &[TerraformEntity],
-    values: &impl Fn(usize) -> (&'a Value, [&'a Value; 3]),
-    references: &[AttributeReference],
-) -> bool {
-    let child = &nodes[child_index];
-    let parent = &nodes[parent_index];
-    let (left_name, right_name, owner_type, collection, direct) =
-        match (path, parent.resource_type.as_str()) {
-            ("image_name", "azurerm_shared_image")
-                if child.resource_type == "azurerm_shared_image_version" =>
-            {
-                (
-                    "gallery_name",
-                    "gallery_name",
-                    "azurerm_shared_image_gallery",
-                    "/providers/microsoft.compute/galleries/",
-                    true,
-                )
-            }
-            _ => return true,
-        };
-    let (a, am) = values(child_index);
-    let (b, bm) = values(parent_index);
-    let child_id = text((a, am), "id").and_then(arm);
-    let parent_id = text((b, bm), "id").and_then(arm);
-    if direct {
-        if let (Some(c), Some(p)) = (&child_id, &parent_id) {
-            if !c.strip_prefix(p).is_some_and(|s| s.starts_with('/')) {
-                return false;
-            }
-        }
-    }
-    let scope_id = |values| {
-        ["id", "namespace_id", "eventhub_id", "storage_account_id"]
-            .iter()
-            .find_map(|key| {
-                let id = text(values, key).and_then(arm)?;
-                let (root, rest) = id.split_once(collection)?;
-                Some(format!("{root}{collection}{}", rest.split('/').next()?))
-            })
-    };
-    let left = scope_id((a, am));
-    let right = scope_id((b, bm));
-    if let (Some(a), Some(b)) = (&left, &right) {
-        if a != b {
-            return false;
-        }
-    }
-    let name = |values, field, scope: Option<String>| {
-        text(values, field)
-            .map(str::to_ascii_lowercase)
-            .or_else(|| scope?.rsplit('/').next().map(str::to_owned))
-    };
-    if let (Some(a), Some(b)) = (
-        name((a, am), left_name, left),
-        name((b, bm), right_name, right),
-    ) {
-        return a == b;
-    }
-    let owner = |idx, field| {
-        references
-            .iter()
-            .find(|r| {
-                r.target == idx
-                    && (r.attribute == field
-                        || (owner_type == "azurerm_storage_account"
-                            && r.attribute == "storage_account_id")
-                        || (owner_type == "azurerm_eventhub_namespace"
-                            && r.attribute == "namespace_id"))
-                    && r.complete
-                    && r.issues.is_empty()
-                    && r.source_attributes
-                        .iter()
-                        .eq([if r.attribute.ends_with("_id") {
-                            "id"
-                        } else {
-                            "name"
-                        }])
-            })
-            .and_then(|r| match r.sources.as_slice() {
-                [p] if nodes[*p].resource_type == owner_type
-                    && nodes[*p].mode == EntityMode::Managed
-                    && nodes[*p].provider.source() == Some(PROVIDER) =>
-                {
-                    Some(*p)
-                }
-                _ => None,
-            })
-    };
-    owner(child_index, left_name)
-        .zip(owner(parent_index, right_name))
-        .is_some_and(|(a, b)| a == b)
 }

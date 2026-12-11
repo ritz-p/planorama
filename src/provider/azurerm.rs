@@ -244,7 +244,11 @@ pub(crate) fn collect(
     {
         let identity = |before| {
             let id = value_at(i, "id", before).and_then(arm);
-            if n.resource_type == "azurerm_subscription" {
+            if n.resource_type == "azurerm_storage_container" {
+                value_at(i, "resource_manager_id", before)
+                    .and_then(arm)
+                    .or(id)
+            } else if n.resource_type == "azurerm_subscription" {
                 value_at(i, "subscription_id", before)
                     .and_then(subscription)
                     .or(id)

@@ -409,6 +409,12 @@ fn application_hosts_pools_and_slots_follow_verified_parents() {
 }
 
 #[test]
+fn storage_ownership_keeps_shared_names_and_protection_targets_separate() {
+    assert_domain_cards("1905");
+    verify_domain_case(include_str!("../fixtures/azurerm/storage.json"));
+}
+
+#[test]
 fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
     let cases: Value =
         serde_json::from_str(include_str!("../fixtures/azurerm/reference-cases.json")).unwrap();
