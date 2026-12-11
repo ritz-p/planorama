@@ -1346,6 +1346,28 @@ class ViewerTests {
             }
         }
     }
+    test_mixed_azure_network_and_grant_offline() {
+        const expected = [
+            ['containment','azurerm_virtual_network.workload','azapi_resource.apps'],
+            ['containment','azurerm_virtual_network.peer','azapi_resource.peer_apps'],
+            ['connection','azapi_resource.apps','azurerm_network_interface.web'],
+            ['association','azurerm_role_assignment.subnet_reader','data.azuread_group.operators'],
+            ['association','azurerm_role_assignment.subnet_reader','azapi_resource.apps'],
+        ];
+        for (const format of ['svg','html']) {
+            this.driver.get(pathToFileURL(join(ROOT,'examples/azurerm/mixed.' + format)).href);
+            const actual = this.driver.execute_script(`
+                const svg = document.querySelector('[data-architecture-id]').ownerSVGElement;
+                const address = id => document.getElementById(id).dataset.terraformAddress;
+                return [...svg.querySelectorAll('[data-edge-kind]')].map(edge => [edge.dataset.edgeKind,address(edge.dataset.source),address(edge.dataset.target)]);
+            `);
+            this.assertEqual(actual.sort(),expected.sort());
+            if (format === 'html') {
+                this.choose('azurerm_role_assignment.subnet_reader');
+                this.assertEqual(this.find('#viewport [data-viewer-selected]').get_attribute('data-terraform-address'),'azurerm_role_assignment.subnet_reader');
+            }
+        }
+    }
     check_kubernetes_example(name, associations, inspect) {
         for (const format of ['svg', 'html']) {
             const file = join(ROOT, 'examples/kubernetes', name + '.' + format);
