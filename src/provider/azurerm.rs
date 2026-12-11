@@ -185,6 +185,7 @@ pub(crate) fn collect(
     plan: &Value,
     nodes: &[TerraformEntity],
     references: &[AttributeReference],
+    kubernetes: &super::kubernetes::Facts,
 ) -> Facts {
     let mut facts = Facts::default();
     if !nodes
@@ -423,6 +424,7 @@ pub(crate) fn collect(
         nodes,
         references,
         values_at,
+        kubernetes,
         &mut facts,
     );
     facts

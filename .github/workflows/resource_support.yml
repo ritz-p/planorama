@@ -10,7 +10,8 @@ on:
       - 'tests/fixtures/azurerm/**'
       - 'tests/fixtures/azure/**'
       - 'scripts/*azure*.cjs'
-      - 'tests/support/azure-schema.test.cjs'
+      - 'tests/support/azure*.cjs'
+      - 'examples/azurerm/**'
       - 'scripts/*azurerm*.cjs'
       - 'tests/support/azurerm-*.test.cjs'
       - 'tests/support/aws-inventory.test.cjs'
@@ -107,6 +108,6 @@ jobs:
           sh scripts/update-resource-support.sh azurerm_
       - name: Verify mixed Azure providers and every registered read
         run: |
-          node --test tests/support/azure-schema.test.cjs
+          node --test tests/support/azure-schema.test.cjs tests/support/azure-workload.test.cjs
           node scripts/azure-render-cases.cjs target/release/planorama
           node scripts/azure-render-inventory.cjs target/release/planorama

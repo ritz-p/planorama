@@ -49,6 +49,14 @@ pub(crate) struct Facts {
     links: BTreeSet<(usize, usize, EdgeKind)>,
 }
 
+impl Facts {
+    pub(crate) fn associations(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
+        self.links
+            .iter()
+            .filter_map(|&(a, b, k)| (k == EdgeKind::Association).then_some((a, b)))
+    }
+}
+
 struct Object<'a> {
     ty: &'a str,
     data: &'a Value,
