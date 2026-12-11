@@ -36,3 +36,16 @@ test('AzureRM rendering audit rejects duplicate endpoint paths', () => {
   const svg = '<g data-terraform-address="' + address + '"><rect data-service-badge="true"/></g>' + edge + edge;
   assert.throws(() => checkDrawing(svg, {address, links:[[address, target, 'association']]}), /duplicate association/);
 });
+
+test('AzureRM ownership audit rejects a connection alongside containment', () => {
+  const {checkDrawing} = require('../../scripts/azurerm-support.cjs');
+  const address = 'azurerm_api_management_policy.policy';
+  const owner = 'azurerm_api_management.service';
+  const id = name => 'resource-' + Buffer.from(name).toString('hex') + '-current';
+  const ends = 'data-source="' + id(owner) + '" data-target="' + id(address) + '"';
+  const svg = '<g data-terraform-address="' + address + '"><rect data-service-badge="true"/></g>' +
+    '<g data-container="' + id(owner) + '"></g><path data-edge-kind="containment" ' + ends + '/>' +
+    '<path data-edge-kind="connection" ' + ends + '/>';
+  assert.throws(() => checkDrawing(svg, {address, links: [[owner, address, 'containment']]}),
+    /unexpected connection alongside containment/);
+});
