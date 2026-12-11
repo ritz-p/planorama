@@ -142,7 +142,13 @@ pub(super) fn collect<'a>(
                             super::unique_matching(c, |p| nodes[p].resource_type == "azurerm_lb")
                         })
                     {
-                        if super::gateway::has_frontend(values(p), name) {
+                        if super::gateway::has_frontend(
+                            values_at(
+                                p,
+                                n.action == Action::Delete && nodes[p].action != Action::Unchanged,
+                            ),
+                            name,
+                        ) {
                             resolver.connect(i, key, p);
                         }
                     }
