@@ -281,7 +281,14 @@ pub(super) fn collect<'a>(
                 continue;
             }
             let plural = path.ends_with("_ids")
-                || matches!(path, "databases" | "scopes" | "action.action_groups");
+                || matches!(
+                    path,
+                    "databases"
+                        | "scopes"
+                        | "action.action_group"
+                        | "action.action_groups"
+                        | "action_group.ids"
+                );
             if plural {
                 let mut known = std::collections::BTreeSet::new();
                 if let Some(slots) = unknown_id_slots(v, m, path, &mut known) {
@@ -312,7 +319,15 @@ pub(super) fn collect<'a>(
                 || path.ends_with("_ids")
                 || matches!(
                     path,
-                    "registry.identity" | "partner_server.id" | "databases" | "scope"
+                    "registry.identity"
+                        | "partner_server.id"
+                        | "databases"
+                        | "scope"
+                        | "scopes"
+                        | "action.action_group"
+                        | "action.action_groups"
+                        | "action_group.id"
+                        | "action_group.ids"
                 )
             {
                 "id"

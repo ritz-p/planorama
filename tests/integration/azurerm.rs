@@ -440,6 +440,12 @@ fn rbac_preserves_principal_role_scope_and_secret_boundaries() {
 }
 
 #[test]
+fn monitoring_distinguishes_sources_destinations_and_alert_actions() {
+    assert_domain_cards("1910");
+    verify_domain_case(include_str!("../fixtures/azurerm/monitoring.json"));
+}
+
+#[test]
 fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
     let cases: Value =
         serde_json::from_str(include_str!("../fixtures/azurerm/reference-cases.json")).unwrap();

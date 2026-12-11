@@ -17,6 +17,7 @@ pub(super) fn relation(resource: &str, path: &str, target: &str) -> Option<EdgeK
         "1907" => messaging(resource, path, target),
         "1908" => analytics(resource, path, target),
         "1909" => security(resource, path, target),
+        "1910" => monitoring(resource, path, target),
         _ => return None,
     };
     built_in.or_else(|| {
@@ -594,6 +595,86 @@ fn security(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             "user_assigned_identity_id",
             "user_assigned_identity",
         ) => Some(EdgeKind::Containment),
+        _ => None,
+    }
+}
+
+fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
+    match (resource, path, target) {
+        (
+            "application_insights_analytics_item",
+            "application_insights_id",
+            "application_insights",
+        )
+        | ("log_analytics_data_export_rule", "workspace_resource_id", "log_analytics_workspace")
+        | (
+            "log_analytics_datasource_windows_event"
+            | "log_analytics_datasource_windows_performance_counter",
+            "workspace_name",
+            "log_analytics_workspace",
+        ) => Some(EdgeKind::Containment),
+        ("log_analytics_saved_search", "log_analytics_workspace_id", "log_analytics_workspace") => {
+            Some(EdgeKind::Containment)
+        }
+        ("monitor_private_link_scoped_service", "scope_name", "monitor_private_link_scope") => {
+            Some(EdgeKind::Containment)
+        }
+        ("monitor_diagnostic_setting", "target_resource_id", _) => Some(EdgeKind::EventSource),
+        (
+            "monitor_diagnostic_setting" | "monitor_aad_diagnostic_setting",
+            "log_analytics_workspace_id"
+            | "storage_account_id"
+            | "eventhub_authorization_rule_id"
+            | "partner_solution_id",
+            _,
+        ) => Some(EdgeKind::EventTarget),
+        (
+            "application_insights_api_key" | "application_insights_smart_detection_rule",
+            "application_insights_id",
+            "application_insights",
+        ) => Some(EdgeKind::Containment),
+        ("monitor_scheduled_query_rules_alert", "action.action_group", "monitor_action_group") => {
+            Some(EdgeKind::Connection)
+        }
+        ("dashboard_grafana_managed_private_endpoint", "grafana_id", "dashboard_grafana") => {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "monitor_alert_prometheus_rule_group",
+            "rule.action.action_group_id",
+            "monitor_action_group",
+        )
+        | ("monitor_smart_detector_alert_rule", "action_group.ids", "monitor_action_group") => {
+            Some(EdgeKind::Connection)
+        }
+        ("application_insights", "workspace_id", "log_analytics_workspace") => {
+            Some(EdgeKind::Connection)
+        }
+        (child, "workspace_id", "log_analytics_workspace" | "monitor_workspace")
+            if child.starts_with("log_analytics_") || child.starts_with("monitor_workspace_") =>
+        {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "monitor_metric_alert"
+            | "monitor_alert_prometheus_rule_group"
+            | "monitor_alert_processing_rule_action_group"
+            | "monitor_alert_processing_rule_suppression"
+            | "monitor_scheduled_query_rules_alert_v2"
+            | "monitor_activity_log_alert",
+            "scopes",
+            _,
+        ) => Some(EdgeKind::Connection),
+        (
+            _,
+            "action.action_group_id" | "action.action_groups" | "action_group.id",
+            "monitor_action_group",
+        ) => Some(EdgeKind::Connection),
+        (
+            "monitor_data_collection_rule",
+            "destinations.log_analytics.workspace_resource_id",
+            "log_analytics_workspace",
+        ) => Some(EdgeKind::Connection),
         _ => None,
     }
 }

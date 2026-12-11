@@ -480,6 +480,13 @@ pub(super) fn repeated_paths(resource: &str) -> &'static [&'static str] {
             &["azure_function_endpoint.function_id"]
         }
         "azurerm_container_app" => &["registry.identity"],
+        "azurerm_monitor_alert_prometheus_rule_group" => &["rule.action.action_group_id"],
+        "azurerm_monitor_metric_alert" | "azurerm_monitor_activity_log_alert" => {
+            &["action.action_group_id"]
+        }
+        "azurerm_monitor_data_collection_rule" => {
+            &["destinations.log_analytics.workspace_resource_id"]
+        }
         _ => &[],
     }
 }
