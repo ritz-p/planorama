@@ -1,0 +1,495 @@
+source	mode	type	versions	issue	scope	drawing	evidence	status
+azure/azapi	data	azapi_client_config	2.14.0	1940	ARM	Context	id,object_id,subscription_id,subscription_resource_id,tenant_id	planned
+azure/azapi	data	azapi_data_plane_resource	2.14.0	1940	data-plane	Data plane read	id,parent_id,type	planned
+azure/azapi	data	azapi_resource	2.14.0	1940	ARM	Read	id,parent_id,resource_id,type	planned
+azure/azapi	data	azapi_resource_action	2.14.0	1940	ARM	Action	id,resource_id,type	planned
+azure/azapi	data	azapi_resource_id	2.14.0	1940	ARM	Computed ID	id,parent_id,resource_id,subscription_id,type	planned
+azure/azapi	data	azapi_resource_list	2.14.0	1940	ARM	List	id,parent_id,type	planned
+azure/azapi	managed	azapi_data_plane_resource	2.14.0	1936	data-plane	Data plane resource	id,parent_id,type	planned
+azure/azapi	managed	azapi_resource	2.14.0	1935	ARM	ARM resource	id,parent_id,type	planned
+azure/azapi	managed	azapi_resource_action	2.14.0	1936	ARM	Action	id,resource_id,type	planned
+azure/azapi	managed	azapi_update_resource	2.14.0	1936	ARM	Partial update	id,parent_id,resource_id,type	planned
+hashicorp/azuread	data	azuread_access_package	3.10.0	1941	tenant	Read	catalog_id,id,object_id	planned
+hashicorp/azuread	data	azuread_access_package_catalog	3.10.0	1941	tenant	Read	id,object_id	planned
+hashicorp/azuread	data	azuread_access_package_catalog_role	3.10.0	1941	tenant	Read	id,object_id,template_id	planned
+hashicorp/azuread	data	azuread_administrative_unit	3.10.0	1941	tenant	Read	id,members,object_id	planned
+hashicorp/azuread	data	azuread_application	3.10.0	1941	tenant	Read	client_id,id,object_id,owners	planned
+hashicorp/azuread	data	azuread_application_published_app_ids	3.10.0	1941	tenant	List	id	planned
+hashicorp/azuread	data	azuread_application_template	3.10.0	1941	tenant	Read	id,template_id	planned
+hashicorp/azuread	data	azuread_authentication_strength_policy	3.10.0	1941	tenant	Read	id,object_id	planned
+hashicorp/azuread	data	azuread_client_config	3.10.0	1941	tenant	Context	client_id,id,object_id,tenant_id	planned
+hashicorp/azuread	data	azuread_directory_object	3.10.0	1941	tenant	Read	id,object_id,type	planned
+hashicorp/azuread	data	azuread_directory_role_templates	3.10.0	1941	tenant	List	id	planned
+hashicorp/azuread	data	azuread_directory_roles	3.10.0	1941	tenant	List	id	planned
+hashicorp/azuread	data	azuread_domains	3.10.0	1941	tenant	List	id	planned
+hashicorp/azuread	data	azuread_group	3.10.0	1941	tenant	Read	id,members,object_id,owners	planned
+hashicorp/azuread	data	azuread_group_role_management_policy	3.10.0	1941	tenant	Read	group_id,id,role_id	planned
+hashicorp/azuread	data	azuread_groups	3.10.0	1941	tenant	List	id	planned
+hashicorp/azuread	data	azuread_named_location	3.10.0	1941	tenant	Read	id,object_id	planned
+hashicorp/azuread	data	azuread_service_principal	3.10.0	1941	tenant	Read	application_tenant_id,client_id,id,object_id,type	planned
+hashicorp/azuread	data	azuread_service_principals	3.10.0	1941	tenant	List	id	planned
+hashicorp/azuread	data	azuread_user	3.10.0	1941	tenant	Read	employee_id,id,manager_id,object_id,onpremises_immutable_id	planned
+hashicorp/azuread	data	azuread_users	3.10.0	1941	tenant	List	id	planned
+hashicorp/azuread	managed	azuread_access_package	3.10.0	1937	tenant	access package	catalog_id,id	planned
+hashicorp/azuread	managed	azuread_access_package_assignment_policy	3.10.0	1937	tenant	access package assignment policy	access_package_id,id	planned
+hashicorp/azuread	managed	azuread_access_package_catalog	3.10.0	1937	tenant	access package catalog	id	planned
+hashicorp/azuread	managed	azuread_access_package_catalog_role_assignment	3.10.0	1937	tenant	access package catalog role assignment	catalog_id,id,principal_object_id,role_id	planned
+hashicorp/azuread	managed	azuread_access_package_resource_catalog_association	3.10.0	1937	tenant	access package resource catalog association	catalog_id,id,resource_origin_id	planned
+hashicorp/azuread	managed	azuread_access_package_resource_package_association	3.10.0	1937	tenant	access package resource package association	access_package_id,catalog_resource_association_id,id	planned
+hashicorp/azuread	managed	azuread_administrative_unit	3.10.0	1937	tenant	administrative unit	id,members,object_id	planned
+hashicorp/azuread	managed	azuread_administrative_unit_member	3.10.0	1937	tenant	administrative unit member	administrative_unit_object_id,id,member_object_id	planned
+hashicorp/azuread	managed	azuread_administrative_unit_role_member	3.10.0	1937	tenant	administrative unit role member	administrative_unit_object_id,id,member_object_id,role_object_id	planned
+hashicorp/azuread	managed	azuread_app_role_assignment	3.10.0	1938	tenant	app role assignment	app_role_id,id,principal_object_id,resource_object_id	planned
+hashicorp/azuread	managed	azuread_application	3.10.0	1938	tenant	application	client_id,id,object_id,owners,template_id	planned
+hashicorp/azuread	managed	azuread_application_api_access	3.10.0	1938	tenant	application api access	api_client_id,application_id,id	planned
+hashicorp/azuread	managed	azuread_application_app_role	3.10.0	1938	tenant	application app role	application_id,id,role_id	planned
+hashicorp/azuread	managed	azuread_application_certificate	3.10.0	1938	tenant	application certificate	application_id,id,key_id,type	planned
+hashicorp/azuread	managed	azuread_application_fallback_public_client	3.10.0	1938	tenant	application fallback public client	application_id,id	planned
+hashicorp/azuread	managed	azuread_application_federated_identity_credential	3.10.0	1938	tenant	application federated identity credential	application_id,credential_id,id	planned
+hashicorp/azuread	managed	azuread_application_flexible_federated_identity_credential	3.10.0	1938	tenant	application flexible federated identity credential	application_id,credential_id,id	planned
+hashicorp/azuread	managed	azuread_application_from_template	3.10.0	1938	tenant	application from template	application_id,application_object_id,id,service_principal_id,service_principal_object_id,template_id	planned
+hashicorp/azuread	managed	azuread_application_identifier_uri	3.10.0	1938	tenant	application identifier uri	application_id,id	planned
+hashicorp/azuread	managed	azuread_application_known_clients	3.10.0	1938	tenant	application known clients	application_id,id	planned
+hashicorp/azuread	managed	azuread_application_optional_claims	3.10.0	1938	tenant	application optional claims	application_id,id	planned
+hashicorp/azuread	managed	azuread_application_owner	3.10.0	1938	tenant	application owner	application_id,id,owner_object_id	planned
+hashicorp/azuread	managed	azuread_application_password	3.10.0	1938	tenant	application password	application_id,id,key_id	planned
+hashicorp/azuread	managed	azuread_application_permission_scope	3.10.0	1938	tenant	application permission scope	application_id,id,scope_id,type	planned
+hashicorp/azuread	managed	azuread_application_pre_authorized	3.10.0	1938	tenant	application pre authorized	application_id,authorized_client_id,id	planned
+hashicorp/azuread	managed	azuread_application_redirect_uris	3.10.0	1938	tenant	application redirect uris	application_id,id,type	planned
+hashicorp/azuread	managed	azuread_application_registration	3.10.0	1938	tenant	application registration	client_id,id,object_id	planned
+hashicorp/azuread	managed	azuread_authentication_strength_policy	3.10.0	1937	tenant	authentication strength policy	id,object_id	planned
+hashicorp/azuread	managed	azuread_authentication_strength_policy_fido2_combination_configuration	3.10.0	1937	tenant	authentication strength policy fido2 combination configuration	authentication_strength_policy_id,id	planned
+hashicorp/azuread	managed	azuread_authentication_strength_policy_x509_combination_configuration	3.10.0	1937	tenant	authentication strength policy x509 combination configuration	authentication_strength_policy_id,id	planned
+hashicorp/azuread	managed	azuread_claims_mapping_policy	3.10.0	1937	tenant	claims mapping policy	id	planned
+hashicorp/azuread	managed	azuread_conditional_access_policy	3.10.0	1937	tenant	conditional access policy	id,object_id	planned
+hashicorp/azuread	managed	azuread_custom_directory_role	3.10.0	1937	tenant	custom directory role	id,object_id,template_id	planned
+hashicorp/azuread	managed	azuread_directory_role	3.10.0	1937	tenant	directory role	id,object_id,template_id	planned
+hashicorp/azuread	managed	azuread_directory_role_assignment	3.10.0	1937	tenant	directory role assignment	app_scope_id,directory_scope_id,id,principal_object_id,role_id	planned
+hashicorp/azuread	managed	azuread_directory_role_eligibility_schedule_request	3.10.0	1937	tenant	directory role eligibility schedule request	directory_scope_id,id,principal_id,role_definition_id	planned
+hashicorp/azuread	managed	azuread_directory_role_member	3.10.0	1937	tenant	directory role member	id,member_object_id,role_object_id	planned
+hashicorp/azuread	managed	azuread_group	3.10.0	1937	tenant	group	id,members,object_id,owners	planned
+hashicorp/azuread	managed	azuread_group_license	3.10.0	1937	tenant	group license	group_object_id,id,sku_id	planned
+hashicorp/azuread	managed	azuread_group_member	3.10.0	1937	tenant	group member	group_object_id,id,member_object_id	planned
+hashicorp/azuread	managed	azuread_group_role_management_policy	3.10.0	1937	tenant	group role management policy	group_id,id,role_id	planned
+hashicorp/azuread	managed	azuread_group_without_members	3.10.0	1937	tenant	group without members	id,object_id,owners	planned
+hashicorp/azuread	managed	azuread_invitation	3.10.0	1937	tenant	invitation	id,user_id	planned
+hashicorp/azuread	managed	azuread_named_location	3.10.0	1937	tenant	named location	id,object_id	planned
+hashicorp/azuread	managed	azuread_privileged_access_group_assignment_schedule	3.10.0	1937	tenant	privileged access group assignment schedule	group_id,id,principal_id	planned
+hashicorp/azuread	managed	azuread_privileged_access_group_eligibility_schedule	3.10.0	1937	tenant	privileged access group eligibility schedule	group_id,id,principal_id	planned
+hashicorp/azuread	managed	azuread_service_principal	3.10.0	1938	tenant	service principal	application_tenant_id,client_id,id,object_id,owners,type	planned
+hashicorp/azuread	managed	azuread_service_principal_certificate	3.10.0	1938	tenant	service principal certificate	id,key_id,service_principal_id,type	planned
+hashicorp/azuread	managed	azuread_service_principal_claims_mapping_policy_assignment	3.10.0	1938	tenant	service principal claims mapping policy assignment	claims_mapping_policy_id,id,service_principal_id	planned
+hashicorp/azuread	managed	azuread_service_principal_delegated_permission_grant	3.10.0	1938	tenant	service principal delegated permission grant	id,resource_service_principal_object_id,service_principal_object_id,user_object_id	planned
+hashicorp/azuread	managed	azuread_service_principal_password	3.10.0	1938	tenant	service principal password	id,key_id,service_principal_id	planned
+hashicorp/azuread	managed	azuread_service_principal_token_signing_certificate	3.10.0	1938	tenant	service principal token signing certificate	id,key_id,service_principal_id	planned
+hashicorp/azuread	managed	azuread_synchronization_job	3.10.0	1938	tenant	synchronization job	id,service_principal_id,template_id	planned
+hashicorp/azuread	managed	azuread_synchronization_job_provision_on_demand	3.10.0	1938	tenant	synchronization job provision on demand	id,service_principal_id,synchronization_job_id	planned
+hashicorp/azuread	managed	azuread_synchronization_secret	3.10.0	1938	tenant	synchronization secret	id,service_principal_id	planned
+hashicorp/azuread	managed	azuread_user	3.10.0	1937	tenant	user	employee_id,id,manager_id,object_id,onpremises_immutable_id	planned
+hashicorp/azuread	managed	azuread_user_flow_attribute	3.10.0	1937	tenant	user flow attribute	id	planned
+hashicorp/azuread	managed	azuread_user_license	3.10.0	1937	tenant	user license	id,sku_id,user_object_id	planned
+hashicorp/azurerm	data	azurerm_aadb2c_directory	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_active_directory_domain_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_advisor_recommendations	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_api_connection	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_api_management	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_api_management_api	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_api_management_api_version_set	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_api_management_gateway	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_api_management_gateway_host_name_configuration	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_api_management_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_api_management_product	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_api_management_subscription	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_api_management_user	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_api_management_workspace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_app_configuration	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_app_configuration_key	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_app_configuration_keys	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_app_service	4.81.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_app_service_certificate	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_app_service_certificate_order	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_app_service_environment_v3	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_app_service_plan	4.81.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_application_gateway	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_application_insights	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_application_security_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_arc_machine	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_arc_resource_bridge_appliance	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_attestation_provider	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_automation_account	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_automation_runbook	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_automation_variable_bool	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_automation_variable_datetime	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_automation_variable_int	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_automation_variable_object	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_automation_variable_string	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_automation_variables	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_availability_set	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_backup_policy_file_share	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_backup_policy_vm	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_bastion_host	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_batch_account	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_batch_application	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_batch_certificate	4.81.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_batch_pool	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_billing_enrollment_account_scope	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_billing_mca_account_scope	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_billing_mpa_account_scope	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_blueprint_definition	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_blueprint_published_version	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cdn_frontdoor_batch_rule_set	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cdn_frontdoor_custom_domain	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cdn_frontdoor_endpoint	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cdn_frontdoor_firewall_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cdn_frontdoor_origin_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cdn_frontdoor_profile	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cdn_frontdoor_rule_set	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cdn_frontdoor_secret	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cdn_frontdoor_security_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cdn_profile	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_client_config	4.81.0,5.16.0	1939	ARM	Context	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_cognitive_account	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cognitive_account_project	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_communication_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_confidential_ledger	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_consumption_budget_resource_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_consumption_budget_subscription	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_container_app	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_container_app_environment	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_container_app_environment_certificate	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_container_app_environment_storage	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_container_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_container_registry	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_container_registry_cache_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_container_registry_scope_map	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_container_registry_token	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cosmosdb_account	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cosmosdb_mongo_database	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cosmosdb_restorable_database_accounts	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_cosmosdb_sql_database	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_cosmosdb_sql_role_definition	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dashboard_grafana	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_data_factory	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_data_factory_trigger_schedule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_data_factory_trigger_schedules	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_data_protection_backup_vault	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_data_share	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_data_share_account	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_data_share_dataset_blob_storage	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_data_share_dataset_data_lake_gen2	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_data_share_dataset_kusto_cluster	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_data_share_dataset_kusto_database	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_database_migration_project	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_database_migration_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_databox_edge_device	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_databricks_access_connector	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_databricks_workspace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_databricks_workspace_private_endpoint_connection	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dedicated_host	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dedicated_host_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_center	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_center_attached_network	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_center_catalog	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_center_dev_box_definition	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_center_environment_type	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_center_gallery	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_center_network_connection	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_center_project	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_center_project_environment_type	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_center_project_pool	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_test_lab	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dev_test_virtual_network	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_digital_twins_instance	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_disk_access	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_disk_encryption_set	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dns_a_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dns_aaaa_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dns_caa_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dns_cname_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dns_mx_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dns_ns_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dns_ptr_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dns_soa_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dns_srv_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dns_txt_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dns_zone	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_dynatrace_monitor	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_elastic_cloud_elasticsearch	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_elastic_san	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_elastic_san_volume_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_elastic_san_volume_snapshot	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventgrid_domain	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventgrid_domain_topic	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventgrid_partner_namespace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventgrid_partner_registration	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventgrid_system_topic	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventgrid_topic	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventhub	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventhub_authorization_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventhub_cluster	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventhub_consumer_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventhub_namespace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventhub_namespace_authorization_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_eventhub_sas	4.81.0,5.16.0	1939	ARM	Computed value	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_express_route_circuit	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_express_route_circuit_peering	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_extended_location_custom_location	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_extended_locations	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_firewall	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_firewall_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_function_app	4.81.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_function_app_host_keys	4.81.0,5.16.0	1939	ARM	Computed value	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_graph_services_account	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_hdinsight_cluster	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_healthcare_dicom_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_healthcare_fhir_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_healthcare_medtech_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_healthcare_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_healthcare_workspace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_image	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_images	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_iothub	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_iothub_dps	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_iothub_dps_shared_access_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_iothub_shared_access_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_ip_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_ip_groups	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_key_vault	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_key_vault_access_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_key_vault_certificate	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_key_vault_certificate_data	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_key_vault_certificate_issuer	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_key_vault_certificates	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_key_vault_encrypted_value	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_key_vault_key	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_key_vault_managed_hardware_security_module	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_key_vault_managed_hardware_security_module_key	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_key_vault_managed_hardware_security_module_role_definition	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_key_vault_secret	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_key_vault_secrets	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_kubernetes_automatic_cluster	5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_kubernetes_cluster	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_kubernetes_cluster_node_pool	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_kubernetes_fleet_manager	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_kubernetes_node_pool_snapshot	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_kubernetes_service_versions	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_kusto_cluster	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_kusto_database	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_lb	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_lb_backend_address_pool	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_lb_outbound_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_lb_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_linux_function_app	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_linux_web_app	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_load_test	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_local_network_gateway	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_location	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_log_analytics_workspace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_log_analytics_workspace_table	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_logic_app_integration_account	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_logic_app_standard	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_logic_app_workflow	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_machine_learning_registry	5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_machine_learning_workspace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_maintenance_configuration	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_managed_api	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_managed_application_definition	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_managed_devops_pool	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_managed_disk	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_managed_disks	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_managed_redis	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_managed_redis_access_policy_assignment	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_management_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_management_group_template_deployment	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_maps_account	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_marketplace_agreement	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_monitor_action_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_monitor_data_collection_endpoint	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_monitor_data_collection_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_monitor_diagnostic_categories	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_monitor_scheduled_query_rules_alert	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_monitor_scheduled_query_rules_log	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_monitor_workspace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_mssql_database	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_mssql_elasticpool	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_mssql_failover_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_mssql_managed_database	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_mssql_managed_instance	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_mssql_server	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_mysql_flexible_server	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_nat_gateway	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_account	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_account_encryption	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_backup_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_backup_vault	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_pool	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_snapshot	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_snapshot_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_volume	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_volume_bucket	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_volume_bucket_with_server	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_volume_group_oracle	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_volume_group_sap_hana	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_netapp_volume_quota_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_network_ddos_protection_plan	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_network_interface	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_network_manager	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_network_manager_connectivity_configuration	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_network_manager_ipam_pool	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_network_manager_network_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_network_security_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_network_security_perimeter	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_network_security_perimeter_profile	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_network_service_tags	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_network_watcher	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_nginx_api_key	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_nginx_certificate	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_nginx_configuration	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_nginx_deployment	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_notification_hub	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_notification_hub_namespace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_oracle_adbs_character_sets	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_oracle_adbs_national_character_sets	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_oracle_autonomous_database	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_oracle_autonomous_database_backup	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_oracle_autonomous_database_backups	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_oracle_autonomous_database_clone_from_backup	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_oracle_autonomous_database_clone_from_database	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_oracle_autonomous_database_cross_region_disaster_recovery	5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_oracle_cloud_vm_cluster	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_oracle_database_system_versions	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_oracle_db_nodes	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_oracle_db_servers	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_oracle_db_system_shapes	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_oracle_exadata_infrastructure	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_oracle_exascale_database_storage_vault	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_oracle_gi_versions	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_oracle_resource_anchor	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_orchestrated_virtual_machine_scale_set	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_palo_alto_local_rulestack	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_platform_image	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_playwright_workspace	5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_policy_assignment	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_policy_definition	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_policy_definition_built_in	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_policy_set_definition	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_policy_virtual_machine_configuration_assignment	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_portal_dashboard	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_postgresql_flexible_server	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_postgresql_server	4.81.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_a_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_aaaa_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_cname_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_mx_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_ptr_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_resolver	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_resolver_dns_forwarding_ruleset	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_resolver_forwarding_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_resolver_inbound_endpoint	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_resolver_outbound_endpoint	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_resolver_virtual_network_link	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_soa_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_srv_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_txt_record	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_zone	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_dns_zone_virtual_network_link	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_endpoint_connection	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_link_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_private_link_service_endpoint_connections	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_proximity_placement_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_public_ip	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_public_ip_prefix	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_public_ips	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_public_maintenance_configurations	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_recovery_services_vault	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_redis_cache	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_redis_enterprise_database	4.81.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_relay_namespace	5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_resource_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_resource_group_template_deployment	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_resources	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_role_assignments	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_role_definition	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_role_management_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_route_filter	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_route_table	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_search_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_sentinel_alert_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_sentinel_alert_rule_anomaly	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_sentinel_alert_rule_template	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_service_plan	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_servicebus_namespace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_servicebus_namespace_authorization_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_servicebus_namespace_disaster_recovery_config	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_servicebus_queue	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_servicebus_queue_authorization_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_servicebus_subscription	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_servicebus_topic	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_servicebus_topic_authorization_rule	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_shared_image	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_shared_image_gallery	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_shared_image_version	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_shared_image_versions	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_signalr_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_site_recovery_fabric	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_site_recovery_protection_container	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_site_recovery_replication_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_site_recovery_replication_recovery_plan	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_snapshot	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_source_control_token	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_spring_cloud_app	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_spring_cloud_service	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_ssh_public_key	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_stack_hci_cluster	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_stack_hci_storage_path	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_static_web_app	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_account	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_account_blob_container_sas	4.81.0,5.16.0	1939	ARM	Computed value	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_storage_account_sas	4.81.0,5.16.0	1939	ARM	Computed value	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_storage_account_static_website	5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_blob	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_container	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_containers	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_storage_encryption_scope	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_management_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_queue	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_share	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_sync	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_sync_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_table	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_storage_table_entities	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_storage_table_entity	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_stream_analytics_job	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_subnet	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_subscription	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_subscription_template_deployment	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_subscriptions	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_synapse_workspace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_system_center_virtual_machine_manager_inventory_items	4.81.0,5.16.0	1939	ARM	List	explicit-reference	planned
+hashicorp/azurerm	data	azurerm_template_spec_version	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_tenant_template_deployment	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_traffic_manager_geographical_location	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_traffic_manager_profile	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_trusted_signing_account	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_user_assigned_identity	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_desktop_application_group	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_desktop_host_pool	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_desktop_workspace	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_hub	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_hub_connection	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_hub_route_table	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_machine	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_machine_scale_set	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_network	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_network_gateway	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_network_gateway_connection	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_network_peering	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_virtual_wan	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_vmware_private_cloud	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_vpn_gateway	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_vpn_server_configuration	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_web_application_firewall_policy	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_web_pubsub	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_web_pubsub_private_link_resource	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_windows_function_app	4.81.0,5.16.0	1939	ARM	Read	id	planned
+hashicorp/azurerm	data	azurerm_windows_web_app	4.81.0,5.16.0	1939	ARM	Read	id	planned

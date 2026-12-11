@@ -99,5 +99,6 @@ jobs:
 
       - name: Verify every AzureRM managed card and relationship contract
         run: |
+          node scripts/check-azure-types.cjs
           node --test tests/support/azurerm-*.test.cjs
           sh scripts/update-resource-support.sh azurerm_

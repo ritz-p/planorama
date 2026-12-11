@@ -1,0 +1,16 @@
+{
+  "managed": [
+    "azapi_data_plane_resource",
+    "azapi_resource",
+    "azapi_resource_action",
+    "azapi_update_resource"
+  ],
+  "data": [
+    "azapi_client_config",
+    "azapi_data_plane_resource",
+    "azapi_resource",
+    "azapi_resource_action",
+    "azapi_resource_id",
+    "azapi_resource_list"
+  ]
+}
