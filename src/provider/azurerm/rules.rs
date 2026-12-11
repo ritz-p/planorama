@@ -44,6 +44,13 @@ fn edge(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         return Some(EdgeKind::Containment);
     }
     match (resource, path, target) {
+        (
+            "network_connection_monitor"
+            | "virtual_machine_packet_capture"
+            | "virtual_machine_scale_set_packet_capture",
+            "network_watcher_id",
+            "network_watcher",
+        ) => Some(EdgeKind::Containment),
         ("private_endpoint", "private_service_connection.private_connection_resource_id", _) => {
             Some(EdgeKind::Association)
         }
@@ -65,6 +72,23 @@ fn edge(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (
+            "batch_application" | "batch_certificate" | "batch_pool",
+            "account_name",
+            "batch_account",
+        )
+        | ("dedicated_host", "dedicated_host_group_id", "dedicated_host_group")
+        | ("gallery_application", "gallery_id", "shared_image_gallery")
+        | (
+            "virtual_desktop_host_pool_registration_info",
+            "hostpool_id",
+            "virtual_desktop_host_pool",
+        )
+        | (
+            "virtual_machine_implicit_data_disk_from_source" | "virtual_machine_run_command",
+            "virtual_machine_id",
+            "virtual_machine" | "linux_virtual_machine" | "windows_virtual_machine",
+        ) => Some(EdgeKind::Containment),
         (
             "virtual_machine_extension",
             "virtual_machine_id",
@@ -90,6 +114,33 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (child, "spring_cloud_service_id", "spring_cloud_service")
+            if child.starts_with("spring_cloud_") =>
+        {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "app_service_hybrid_connection" | "app_service_public_certificate",
+            "app_service_name",
+            "app_service",
+        )
+        | ("container_connected_registry", "container_registry_id", "container_registry")
+        | ("container_registry_webhook", "registry_name", "container_registry")
+        | (
+            "kubernetes_cluster_extension" | "kubernetes_flux_configuration",
+            "cluster_id",
+            "kubernetes_cluster",
+        )
+        | (
+            "kubernetes_fleet_update_run" | "kubernetes_fleet_update_strategy",
+            "kubernetes_fleet_manager_id",
+            "kubernetes_fleet_manager",
+        )
+        | ("spring_cloud_certificate", "service_name", "spring_cloud_service")
+        | ("spring_cloud_custom_domain", "spring_cloud_app_id", "spring_cloud_app")
+        | ("web_app_hybrid_connection", "web_app_id", "windows_web_app" | "linux_web_app") => {
+            Some(EdgeKind::Containment)
+        }
         (
             "app_service_custom_hostname_binding",
             "app_service_name",
