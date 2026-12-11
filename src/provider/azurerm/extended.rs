@@ -38,9 +38,20 @@ mod directory;
 
 type Snapshot<'a> = (&'a Value, [&'a Value; 3]);
 
+fn at_path<'a>(mut v: &'a Value, path: &str) -> Option<&'a Value> {
+    for part in path.split('.') {
+        v = if v.is_array() {
+            v.get(part.parse::<usize>().ok()?)?
+        } else {
+            v.get(part)?
+        };
+    }
+    Some(v)
+}
+
 fn text<'a>((v, m): Snapshot<'a>, key: &str) -> Option<&'a str> {
     (!m.iter().any(|mask| sensitive_path(mask, key)))
-        .then(|| v.get(key)?.as_str())
+        .then(|| at_path(v, key)?.as_str())
         .flatten()
 }
 
@@ -109,7 +120,7 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             let first = matched.next()?;
             return matched.next().is_none().then_some(first);
         }
-        if deleted || (v.get(key).is_some() && !sensitive_path(m[1], key)) {
+        if deleted || (at_path(v, key).is_some() && !sensitive_path(m[1], key)) {
             return None;
         }
         let mut sources = BTreeSet::new();
@@ -154,10 +165,59 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
     fn arm_resource(&self, p: usize) -> bool {
         let n = &self.nodes[p];
         n.mode == EntityMode::Managed
-            && n.provider.source() == Some(AZAPI)
-            && n.resource_type == "azapi_resource"
+            && ((n.provider.source() == Some(AZAPI) && n.resource_type == "azapi_resource")
+                || (n.provider.source() == Some(super::PROVIDER) && super::role(n).is_some()))
     }
 
+    fn compatible_arm_type(&self, i: usize, p: usize) -> bool {
+        let Some((kind, _)) = arm_type(self.snapshot(i, i)) else {
+            return false;
+        };
+        if self.nodes[p].provider.source() == Some(AZAPI) {
+            return arm_type(self.snapshot(i, p))
+                .is_some_and(|(other, _)| other.eq_ignore_ascii_case(kind));
+        }
+        include_str!("../azure/arm-types.tsv")
+            .lines()
+            .skip(1)
+            .filter_map(|line| line.split_once('\t'))
+            .any(|(a, r)| a.eq_ignore_ascii_case(kind) && r == self.nodes[p].resource_type)
+    }
+
+    fn networking(&self, i: usize, facts: &mut Facts) {
+        let snapshot = self.snapshot(i, i);
+        let count = snapshot.0["ip_configuration"]
+            .as_array()
+            .map_or(0, Vec::len);
+        for slot in 0..count {
+            let path = format!("ip_configuration.{slot}.subnet_id");
+            let subnet = |p: usize| {
+                self.arm_resource(p)
+                    && (self.nodes[p].resource_type == "azurerm_subnet"
+                        || arm_type(self.snapshot(i, p)).is_some_and(|(k, _)| {
+                            k.eq_ignore_ascii_case("Microsoft.Network/virtualNetworks/subnets")
+                        }))
+            };
+            if let Some(parent) = self.resolve(i, &path, "id", subnet, arm) {
+                if self.nodes[parent].provider.source() == Some(AZAPI) {
+                    facts.links.insert((parent, i, EdgeKind::Connection));
+                }
+            } else if let Some(id) = text(snapshot, &path).and_then(arm) {
+                let competing = (0..self.nodes.len())
+                    .filter(|&p| {
+                        self.live(i, p)
+                            && subnet(p)
+                            && text(self.snapshot(i, p), "id").and_then(arm).as_ref() == Some(&id)
+                    })
+                    .collect::<Vec<_>>();
+                if competing.len() > 1 {
+                    for parent in competing {
+                        facts.links.remove(&(parent, i, EdgeKind::Connection));
+                    }
+                }
+            }
+        }
+    }
     fn azapi(&self, i: usize, facts: &mut Facts) {
         let snapshot = self.snapshot(i, i);
         if let Some((kind, version)) = arm_type(snapshot) {
@@ -191,10 +251,7 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                 "id",
                 |p| {
                     self.arm_resource(p)
-                        && (ty == "azapi_resource_list"
-                            || arm_type(snapshot)
-                                .zip(arm_type(self.snapshot(i, p)))
-                                .is_some_and(|((a, _), (b, _))| a.eq_ignore_ascii_case(b)))
+                        && (ty == "azapi_resource_list" || self.compatible_arm_type(i, p))
                 },
                 arm,
             ) {
@@ -234,6 +291,12 @@ pub(super) fn collect<'a>(
         values,
     };
     for (i, node) in nodes.iter().enumerate() {
+        if node.provider.source() == Some(super::PROVIDER)
+            && node.mode == EntityMode::Managed
+            && node.resource_type == "azurerm_network_interface"
+        {
+            ctx.networking(i, facts);
+        }
         if let Some(label) = drawing(node) {
             facts
                 .notes
