@@ -51,7 +51,7 @@ pub(super) fn collect<'a>(
                 return Some(OwnerScope::Arm(id));
             }
         }
-        if before && nodes[idx].action == Action::Update {
+        if before && matches!(nodes[idx].action, Action::Update | Action::Replace) {
             return None;
         }
         owners
@@ -73,8 +73,10 @@ pub(super) fn collect<'a>(
             continue;
         };
         for before in [false, true] {
-            if !matches!(n.action, Action::Unchanged | Action::Update)
-                && before != (n.action == Action::Delete)
+            if !matches!(
+                n.action,
+                Action::Unchanged | Action::Update | Action::Replace
+            ) && before != (n.action == Action::Delete)
             {
                 continue;
             }
