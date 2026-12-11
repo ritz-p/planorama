@@ -56,6 +56,13 @@ fn edge(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
         return Some(EdgeKind::Containment);
     }
     match (resource, path, target) {
+        (
+            "network_connection_monitor"
+            | "virtual_machine_packet_capture"
+            | "virtual_machine_scale_set_packet_capture",
+            "network_watcher_id",
+            "network_watcher",
+        ) => Some(EdgeKind::Containment),
         ("private_endpoint", "private_service_connection.private_connection_resource_id", _) => {
             Some(EdgeKind::Association)
         }
@@ -77,6 +84,23 @@ fn edge(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (
+            "batch_application" | "batch_certificate" | "batch_pool",
+            "account_name",
+            "batch_account",
+        )
+        | ("dedicated_host", "dedicated_host_group_id", "dedicated_host_group")
+        | ("gallery_application", "gallery_id", "shared_image_gallery")
+        | (
+            "virtual_desktop_host_pool_registration_info",
+            "hostpool_id",
+            "virtual_desktop_host_pool",
+        )
+        | (
+            "virtual_machine_implicit_data_disk_from_source" | "virtual_machine_run_command",
+            "virtual_machine_id",
+            "virtual_machine" | "linux_virtual_machine" | "windows_virtual_machine",
+        ) => Some(EdgeKind::Containment),
         (
             "virtual_machine_extension",
             "virtual_machine_id",
@@ -102,6 +126,33 @@ fn compute(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (child, "spring_cloud_service_id", "spring_cloud_service")
+            if child.starts_with("spring_cloud_") =>
+        {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "app_service_hybrid_connection" | "app_service_public_certificate",
+            "app_service_name",
+            "app_service",
+        )
+        | ("container_connected_registry", "container_registry_id", "container_registry")
+        | ("container_registry_webhook", "registry_name", "container_registry")
+        | (
+            "kubernetes_cluster_extension" | "kubernetes_flux_configuration",
+            "cluster_id",
+            "kubernetes_cluster",
+        )
+        | (
+            "kubernetes_fleet_update_run" | "kubernetes_fleet_update_strategy",
+            "kubernetes_fleet_manager_id",
+            "kubernetes_fleet_manager",
+        )
+        | ("spring_cloud_certificate", "service_name", "spring_cloud_service")
+        | ("spring_cloud_custom_domain", "spring_cloud_app_id", "spring_cloud_app")
+        | ("web_app_hybrid_connection", "web_app_id", "windows_web_app" | "linux_web_app") => {
+            Some(EdgeKind::Containment)
+        }
         (
             "app_service_custom_hostname_binding",
             "app_service_name",
@@ -192,6 +243,22 @@ fn apps(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
         (
+            "netapp_volume_group_oracle" | "netapp_volume_group_sap_hana",
+            "account_name",
+            "netapp_account",
+        )
+        | (
+            "site_recovery_services_vault_hyperv_site" | "site_recovery_vmware_replicated_vm",
+            "recovery_vault_id",
+            "recovery_services_vault",
+        )
+        | ("storage_encryption_scope", "storage_account_id", "storage_account")
+        | (
+            "data_protection_backup_vault_customer_managed_key",
+            "data_protection_backup_vault_id",
+            "data_protection_backup_vault",
+        ) => Some(EdgeKind::Containment),
+        (
             "storage_container_immutability_policy",
             "storage_container_resource_manager_id",
             "storage_container",
@@ -261,6 +328,27 @@ fn storage(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 fn databases(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
         (
+            "mssql_database_vulnerability_assessment_rule_baseline",
+            "database_name",
+            "mssql_database",
+        ) => Some(EdgeKind::Containment),
+        ("cosmosdb_cassandra_table", "cassandra_keyspace_id", "cosmosdb_cassandra_keyspace")
+        | ("cosmosdb_sql_dedicated_gateway", "cosmosdb_account_id", "cosmosdb_account")
+        | ("managed_redis_access_policy_assignment", "managed_redis_id", "managed_redis")
+        | ("mssql_database_extended_auditing_policy", "database_id", "mssql_database")
+        | (
+            "mssql_managed_instance_security_alert_policy",
+            "managed_instance_name",
+            "mssql_managed_instance",
+        )
+        | ("mssql_server_dns_alias", "mssql_server_id", "mssql_server")
+        | (
+            "redis_cache_access_policy" | "redis_cache_access_policy_assignment",
+            "redis_cache_id",
+            "redis_cache",
+        )
+        | ("redis_firewall_rule", "redis_cache_name", "redis_cache") => Some(EdgeKind::Containment),
+        (
             _,
             "server_id",
             "mssql_server" | "postgresql_flexible_server" | "mysql_flexible_server",
@@ -301,6 +389,43 @@ fn databases(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn messaging(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (
+            "api_management_api_release" | "api_management_api_tag",
+            "api_id",
+            "api_management_api",
+        )
+        | (
+            "api_management_custom_domain"
+            | "api_management_gateway"
+            | "api_management_gateway_certificate_authority"
+            | "api_management_gateway_host_name_configuration"
+            | "api_management_notification_recipient_email"
+            | "api_management_notification_recipient_user"
+            | "api_management_policy"
+            | "api_management_policy_fragment"
+            | "api_management_redis_cache"
+            | "api_management_tag"
+            | "api_management_workspace",
+            "api_management_id",
+            "api_management",
+        )
+        | ("eventgrid_domain_topic", "domain_name", "eventgrid_domain")
+        | (
+            "eventhub_namespace_authorization_rule" | "eventhub_namespace_disaster_recovery_config",
+            "namespace_name",
+            "eventhub_namespace",
+        )
+        | (
+            "servicebus_namespace_disaster_recovery_config",
+            "primary_namespace_id",
+            "servicebus_namespace",
+        )
+        | ("servicebus_topic_authorization_rule", "topic_id", "servicebus_topic")
+        | (
+            "eventhub_namespace_customer_managed_key",
+            "eventhub_namespace_id",
+            "eventhub_namespace",
+        ) => Some(EdgeKind::Containment),
         (child, "logic_app_id", "logic_app_workflow")
             if child.starts_with("logic_app_action_")
                 || child.starts_with("logic_app_trigger_") =>
@@ -311,7 +436,11 @@ fn messaging(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             Some(EdgeKind::Containment)
         }
         ("servicebus_subscription", "topic_id", "servicebus_topic") => Some(EdgeKind::Containment),
-        ("eventhub_consumer_group", "eventhub_name", "eventhub") => Some(EdgeKind::Containment),
+        (
+            "eventhub_consumer_group" | "eventhub_authorization_rule",
+            "eventhub_name",
+            "eventhub",
+        ) => Some(EdgeKind::Containment),
         (_, "api_management_name", "api_management")
             if !matches!(
                 resource,
@@ -354,6 +483,28 @@ fn messaging(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn analytics(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (
+            "digital_twins_endpoint_eventgrid"
+            | "digital_twins_endpoint_eventhub"
+            | "digital_twins_endpoint_servicebus"
+            | "digital_twins_time_series_database_connection",
+            "digital_twins_id",
+            "digital_twins_instance",
+        )
+        | ("iothub_dps_certificate", "iot_dps_name", "iothub_dps")
+        | ("iothub_dps_shared_access_policy", "iothub_dps_name", "iothub_dps")
+        | (
+            "kusto_attached_database_configuration"
+            | "kusto_cluster_managed_private_endpoint"
+            | "kusto_cluster_principal_assignment"
+            | "kusto_database",
+            "cluster_name",
+            "kusto_cluster",
+        )
+        | ("stream_analytics_job_schedule", "stream_analytics_job_id", "stream_analytics_job")
+        | ("kusto_cluster_customer_managed_key", "cluster_id", "kusto_cluster") => {
+            Some(EdgeKind::Containment)
+        }
         (_, "data_factory_id", "data_factory") => Some(EdgeKind::Containment),
         (_, "machine_learning_workspace_id", "machine_learning_workspace") => {
             Some(EdgeKind::Containment)
@@ -403,6 +554,30 @@ fn analytics(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn security(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (child, "log_analytics_workspace_id", "log_analytics_workspace")
+            if child.starts_with("sentinel_") =>
+        {
+            Some(EdgeKind::Containment)
+        }
+        (
+            "advanced_threat_protection",
+            "target_resource_id",
+            "cosmosdb_account" | "storage_account",
+        )
+        | ("iot_security_device_group", "iothub_id", "iothub")
+        | ("security_center_assessment", "target_resource_id", "linux_virtual_machine_scale_set")
+        | (
+            "security_center_server_vulnerability_assessment_virtual_machine",
+            "virtual_machine_id",
+            "linux_virtual_machine" | "windows_virtual_machine" | "virtual_machine",
+        )
+        | (
+            "sentinel_log_analytics_workspace_onboarding"
+            | "sentinel_metadata"
+            | "sentinel_threat_intelligence_indicator",
+            "workspace_id",
+            "log_analytics_workspace",
+        ) => Some(EdgeKind::Containment),
         (_, "key_vault_id", "key_vault") => Some(EdgeKind::Containment),
         ("key_vault_access_policy", "object_id", "user_assigned_identity") => {
             Some(EdgeKind::Connection)
@@ -424,6 +599,18 @@ fn security(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 
 fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
+        (
+            "application_insights_analytics_item",
+            "application_insights_id",
+            "application_insights",
+        )
+        | ("log_analytics_data_export_rule", "workspace_resource_id", "log_analytics_workspace")
+        | (
+            "log_analytics_datasource_windows_event"
+            | "log_analytics_datasource_windows_performance_counter",
+            "workspace_name",
+            "log_analytics_workspace",
+        ) => Some(EdgeKind::Containment),
         ("log_analytics_saved_search", "log_analytics_workspace_id", "log_analytics_workspace") => {
             Some(EdgeKind::Containment)
         }
@@ -493,6 +680,13 @@ fn monitoring(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
 fn governance(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
     match (resource, path, target) {
         (
+            "maintenance_assignment_virtual_machine"
+            | "policy_virtual_machine_configuration_assignment"
+            | "virtual_machine_automanage_configuration_assignment",
+            "virtual_machine_id",
+            "linux_virtual_machine" | "windows_virtual_machine" | "virtual_machine",
+        ) => Some(EdgeKind::Containment),
+        (
             "automation_hybrid_runbook_worker",
             "worker_group_name",
             "automation_hybrid_runbook_worker_group",
@@ -502,7 +696,13 @@ fn governance(resource: &str, path: &str, target: &str) -> Option<EdgeKind> {
             "configuration_export_storage_account_name",
             "storage_account",
         )
-        | ("dev_center_project_pool", "dev_box_definition_name", "dev_center_dev_box_definition") => {
+        | ("dev_center_project_pool", "dev_box_definition_name", "dev_center_dev_box_definition")
+        | (
+            "dev_center_project_pool",
+            "dev_center_attached_network_name",
+            "dev_center_attached_network",
+        )
+        | ("automation_hybrid_runbook_worker_group", "credential_name", "automation_credential") => {
             Some(EdgeKind::Connection)
         }
         ("automation_runbook", "runtime_environment_name", "automation_runtime_environment") => {
