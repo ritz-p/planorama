@@ -375,20 +375,24 @@ pub(super) fn collect<'a>(
                 {
                     continue;
                 }
-                if path == "linked_service_name"
-                    && !same_factory((v, m), (target, target_masks), i, *p, nodes, references)
-                {
-                    continue;
-                }
 
                 if matches!(path, "runbook_name" | "schedule_name")
                     && conflicting_automation_accounts((v, m), (target, target_masks))
                 {
                     continue;
                 }
-                let scope_node = if path == "dev_box_definition_name"
-                    && n.resource_type == "azurerm_dev_center_project_pool"
-                {
+                let pool_reference = n.resource_type == "azurerm_dev_center_project_pool"
+                    && matches!(
+                        (path, nodes[*p].resource_type.as_str()),
+                        (
+                            "dev_box_definition_name",
+                            "azurerm_dev_center_dev_box_definition"
+                        ) | (
+                            "dev_center_attached_network_name",
+                            "azurerm_dev_center_attached_network"
+                        )
+                    );
+                let scope_node = if pool_reference {
                     let Some(project) = pool_project(i, nodes, &values, references, ids) else {
                         continue;
                     };
@@ -400,9 +404,7 @@ pub(super) fn collect<'a>(
                     continue;
                 }
                 if field == "name" {
-                    let cross_group = (path == "dev_box_definition_name"
-                        && n.resource_type == "azurerm_dev_center_project_pool"
-                        && nodes[*p].resource_type == "azurerm_dev_center_dev_box_definition")
+                    let cross_group = pool_reference
                         || (n.resource_type == "azurerm_healthcare_medtech_service"
                             && path == "eventhub_name"
                             && nodes[*p].resource_type == "azurerm_eventhub")
@@ -678,46 +680,6 @@ fn servicebus_namespace(values: (&Value, [&Value; 3])) -> Option<String> {
     )
 }
 
-fn same_factory(
-    a: (&Value, [&Value; 3]),
-    b: (&Value, [&Value; 3]),
-    child: usize,
-    service: usize,
-    nodes: &[TerraformEntity],
-    references: &[AttributeReference],
-) -> bool {
-    let factory = |values| {
-        owner_arm(
-            values,
-            &["data_factory_id", "id"],
-            "/providers/microsoft.datafactory/factories/",
-        )
-    };
-    if let (Some(a), Some(b)) = (factory(a), factory(b)) {
-        return a == b;
-    }
-    let owner = |index| {
-        let r = references.iter().find(|r| {
-            r.target == index
-                && r.attribute == "data_factory_id"
-                && r.complete
-                && r.issues.is_empty()
-                && r.source_attributes.iter().eq(["id"])
-        })?;
-        match r.sources.as_slice() {
-            [p] if nodes[*p].resource_type == "azurerm_data_factory"
-                && nodes[*p].provider.source() == Some(PROVIDER) =>
-            {
-                Some(*p)
-            }
-            _ => None,
-        }
-    };
-    owner(child)
-        .zip(owner(service))
-        .is_some_and(|(a, b)| a == b)
-}
-
 fn conflicting_automation_accounts(a: (&Value, [&Value; 3]), b: (&Value, [&Value; 3])) -> bool {
     let account = |values| {
         owner_arm(
@@ -868,7 +830,28 @@ fn scoped_name_matches<'a>(
     let parent = &nodes[parent_index];
     let (left_name, right_name, owner_type, collection, direct) =
         match (path, parent.resource_type.as_str()) {
-            ("dev_box_definition_name", "azurerm_dev_center_dev_box_definition") => (
+            ("linked_service_name", _) => (
+                "data_factory_id",
+                "data_factory_id",
+                "azurerm_data_factory",
+                "/providers/microsoft.datafactory/factories/",
+                false,
+            ),
+            ("database_name", "azurerm_mssql_database")
+                if child.resource_type
+                    == "azurerm_mssql_database_vulnerability_assessment_rule_baseline" =>
+            {
+                let collection = "/providers/microsoft.sql/servers/";
+                let left = owner_arm(
+                    values(child_index),
+                    &["server_vulnerability_assessment_id", "id"],
+                    collection,
+                );
+                let right = owner_arm(values(parent_index), &["server_id", "id"], collection);
+                return left.zip(right).is_some_and(|(a, b)| a == b);
+            }
+            ("dev_center_attached_network_name", "azurerm_dev_center_attached_network")
+            | ("dev_box_definition_name", "azurerm_dev_center_dev_box_definition") => (
                 "dev_center_id",
                 "dev_center_id",
                 "azurerm_dev_center",
@@ -882,7 +865,8 @@ fn scoped_name_matches<'a>(
                 "/providers/microsoft.automation/automationaccounts/",
                 true,
             ),
-            ("runtime_environment_name", "azurerm_automation_runtime_environment") => (
+            ("credential_name", "azurerm_automation_credential")
+            | ("runtime_environment_name", "azurerm_automation_runtime_environment") => (
                 "automation_account_name",
                 "automation_account_name",
                 "azurerm_automation_account",
@@ -951,7 +935,10 @@ fn scoped_name_matches<'a>(
                 true,
             ),
             ("eventhub_name", "azurerm_eventhub")
-                if child.resource_type == "azurerm_eventhub_consumer_group" =>
+                if matches!(
+                    child.resource_type.as_str(),
+                    "azurerm_eventhub_consumer_group" | "azurerm_eventhub_authorization_rule"
+                ) =>
             {
                 (
                     "namespace_name",
@@ -991,6 +978,7 @@ fn scoped_name_matches<'a>(
             "namespace_id",
             "topic_id",
             "eventhub_id",
+            "data_factory_id",
             "storage_account_id",
             "automation_account_id",
             "dev_center_id",
