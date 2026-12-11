@@ -304,6 +304,36 @@ fn core_network_types_have_named_cards_in_both_formats() {
 }
 
 #[test]
+fn gateway_routes_stay_local_and_private_endpoints_use_resource_ids() {
+    let gateway = |name: &str, pool: &str| {
+        resource(
+            name,
+            json!({
+                "frontend_ip_configuration":[{"name":"front"}],
+                "http_listener":[{"name":"listener","frontend_ip_configuration_name":"front"}],
+                "request_routing_rule":[{"name":"web","http_listener_name":"listener","backend_address_pool_name":"pool"}],
+                "backend_address_pool":[{"name":pool}]
+            }),
+        )
+    };
+    let zone =
+        format!("{SUB}/resourceGroups/d/providers/Microsoft.Network/privateDnsZones/private.test");
+    let ip = format!("{SUB}/resourceGroups/d/providers/Microsoft.Network/publicIPAddresses/ip");
+    let input = json!({"format_version":"1.2","resource_changes":[gateway("azurerm_application_gateway.active","pool"),gateway("azurerm_application_gateway.partial","different"),
+        resource("azurerm_private_dns_zone.zone",json!({"id":zone})),resource("azurerm_public_ip.ip",json!({"id":ip})),
+        resource("azurerm_private_endpoint.endpoint",json!({"private_service_connection":[{"private_connection_resource_id":ip}],
+            "private_dns_zone_group":[{"private_dns_zone_ids":[zone]}]}))]});
+    for format in ["svg", "html"] {
+        let out = render(&input, format);
+        assert!(out.contains("front → listener → web → pool"));
+        assert!(!out.contains("front → listener → web → different"));
+        assert!(out.contains("data-edge-kind=\"association\""));
+        assert!(out.contains("data-edge-kind=\"connection\""));
+    }
+    assert_domain_cards("1902");
+}
+
+#[test]
 fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
     let cases: Value =
         serde_json::from_str(include_str!("../fixtures/azurerm/reference-cases.json")).unwrap();
@@ -378,16 +408,16 @@ fn explicit_azure_parents_and_endpoints_match_scoped_cases() {
         assert_eq!(actual, expected, "{}", case["name"]);
         if let Some(notes) = case["notes"].as_array() {
             let svg = render(&plan, "svg");
-            for note in notes {
-                assert!(
-                    svg.contains(&format!(
-                        "Load balancer frontend: {}",
-                        note.as_str().unwrap()
-                    )),
-                    "{}",
-                    case["name"]
-                );
-            }
+            let document = roxmltree::Document::parse(&svg).unwrap();
+            let mut actual: Vec<_> = document
+                .descendants()
+                .filter(|n| n.has_tag_name("text"))
+                .filter_map(|n| n.text()?.strip_prefix("Load balancer frontend: "))
+                .collect();
+            let mut expected: Vec<_> = notes.iter().map(|v| v.as_str().unwrap()).collect();
+            actual.sort_unstable();
+            expected.sort_unstable();
+            assert_eq!(actual, expected, "{}", case["name"]);
         }
     }
 }

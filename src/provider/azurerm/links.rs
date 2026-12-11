@@ -1,4 +1,4 @@
-use super::{Facts, PROVIDER, arm, network, role};
+use super::{Facts, PROVIDER, arm, role, rules};
 use crate::model::{Action, AttributeReference, EdgeKind, EntityMode, TerraformEntity};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -17,7 +17,7 @@ impl Resolver<'_> {
         {
             return;
         }
-        let Some(kind) = network::relation(
+        let Some(kind) = rules::relation(
             &self.nodes[i].resource_type,
             path,
             &self.nodes[p].resource_type,
@@ -48,7 +48,7 @@ impl Resolver<'_> {
                     .and_then(|id| self.ids.get(&(id, self.nodes[i].action == Action::Delete)))
                     .and_then(|candidates| {
                         super::unique_matching(candidates, |p| {
-                            network::relation(
+                            rules::relation(
                                 &self.nodes[i].resource_type,
                                 path,
                                 &self.nodes[p].resource_type,
@@ -57,7 +57,9 @@ impl Resolver<'_> {
                         })
                     })
                 {
-                    self.connect(i, path, p);
+                    if path != "load_balancer_frontend_ip_configuration_ids" {
+                        self.connect(i, path, p);
+                    }
                 }
             }
             Value::Array(items) => {
@@ -88,6 +90,12 @@ pub(super) fn collect<'a>(
     facts: &mut Facts,
 ) {
     let values = |i: usize| values_at(i, nodes[i].action == Action::Delete);
+    let related_values = |source: usize, target: usize| {
+        values_at(
+            target,
+            nodes[source].action == Action::Delete && nodes[target].action != Action::Unchanged,
+        )
+    };
     let mut resolver = Resolver { nodes, ids, facts };
     for (i, n) in nodes.iter().enumerate().filter(|(_, n)| role(n).is_some()) {
         let (v, m) = values(i);
@@ -104,19 +112,45 @@ pub(super) fn collect<'a>(
                                 nodes[p].resource_type == "azurerm_application_gateway"
                             })
                         });
-                    if let Some(p) = parent.filter(|p| {
-                        has_pool(
-                            values_at(
-                                *p,
-                                n.action == Action::Delete && nodes[*p].action != Action::Unchanged,
-                            ),
-                            pool,
-                        )
-                    }) {
+                    if let Some(p) =
+                        parent.filter(|p| super::gateway::has_pool(related_values(i, *p), pool))
+                    {
                         resolver.facts.links.insert((p, i, EdgeKind::Connection));
                     }
                 }
             }
+        }
+        if n.resource_type == "azurerm_private_link_service" {
+            let key = "load_balancer_frontend_ip_configuration_ids";
+            if !m
+                .iter()
+                .any(|mask| mask == &&Value::Bool(true) || mask[key] == true)
+            {
+                for (index, id) in v[key].as_array().into_iter().flatten().enumerate() {
+                    if m.iter().any(|mask| mask[key][index] == true) {
+                        continue;
+                    }
+                    let Some(id) = id.as_str().and_then(arm) else {
+                        continue;
+                    };
+                    let Some((lb, name)) = id.rsplit_once("/frontendipconfigurations/") else {
+                        continue;
+                    };
+                    if let Some(p) = ids
+                        .get(&(lb.to_owned(), n.action == Action::Delete))
+                        .and_then(|c| {
+                            super::unique_matching(c, |p| nodes[p].resource_type == "azurerm_lb")
+                        })
+                    {
+                        if super::gateway::has_frontend(related_values(i, p), name) {
+                            resolver.connect(i, key, p);
+                        }
+                    }
+                }
+            }
+        }
+        if n.resource_type == "azurerm_application_gateway" {
+            super::gateway::routes(i, v, m, resolver.facts);
         }
         if n.action == Action::Delete {
             continue;
@@ -127,15 +161,7 @@ pub(super) fn collect<'a>(
         {
             let indexed = super::indexed_reference(&n.resource_type, &r.attribute);
             let path = indexed.unwrap_or(&r.attribute);
-            let repeated = match n.resource_type.as_str() {
-                "azurerm_network_interface" => matches!(
-                    path,
-                    "ip_configuration.subnet_id" | "ip_configuration.public_ip_address_id"
-                ),
-
-                _ => false,
-            };
-            if repeated && indexed.is_none() {
+            if indexed.is_none() && super::repeated_paths(&n.resource_type).contains(&path) {
                 continue;
             }
             let Some(planned) = reference_value(v, &r.attribute, &r.indexed_block_lengths) else {
@@ -185,7 +211,6 @@ pub(super) fn collect<'a>(
                 let Some(attrs) = r.source_attributes_by_instance.get(p) else {
                     continue;
                 };
-
                 if n.resource_type
                     == "azurerm_network_interface_application_gateway_backend_address_pool_association"
                     && path == "backend_address_pool_id"
@@ -208,11 +233,18 @@ pub(super) fn collect<'a>(
                     }
                     continue;
                 }
+                let nested_frontend = path == "load_balancer_frontend_ip_configuration_ids"
+                    && n.resource_type == "azurerm_private_link_service"
+                    && nodes[*p].resource_type == "azurerm_lb"
+                    && !attrs.is_empty()
+                    && attrs.iter().all(|a| super::gateway::frontend_reference(a));
                 let output_id = field == "id" && attrs.is_empty() && r.ids_only;
-                if !output_id && !attrs.iter().eq([field]) {
+                if !nested_frontend && !output_id && !attrs.iter().eq([field]) {
                     continue;
                 }
-
+                if path == "load_balancer_frontend_ip_configuration_ids" && !nested_frontend {
+                    continue;
+                }
                 let (target, target_masks) = values(*p);
                 if [target_masks[0], target_masks[2]]
                     .iter()
@@ -255,6 +287,24 @@ pub(super) fn collect<'a>(
                 }
                 resolver.connect(i, path, *p);
             }
+        }
+    }
+    for (i, _) in nodes.iter().enumerate().filter(|(_, n)| {
+        matches!(
+            n.resource_type.as_str(),
+            "azurerm_lb_rule" | "azurerm_lb_nat_rule" | "azurerm_lb_outbound_rule"
+        ) && role(n).is_some()
+    }) {
+        let mut owners = resolver
+            .facts
+            .links
+            .iter()
+            .filter(|(p, c, k)| {
+                *c == i && *k == EdgeKind::Containment && nodes[*p].resource_type == "azurerm_lb"
+            })
+            .map(|(p, _, _)| *p);
+        if let Some(owner) = owners.next().filter(|_| owners.next().is_none()) {
+            super::gateway::frontend(i, values(i), related_values(i, owner), resolver.facts);
         }
     }
     for (i, _) in nodes
@@ -311,27 +361,6 @@ fn text<'a>((v, m): (&'a Value, [&Value; 3]), key: &str) -> Option<&'a str> {
     v[key].as_str()
 }
 
-fn has_pool((v, m): (&Value, [&Value; 3]), name: &str) -> bool {
-    let key = "backend_address_pool";
-    if m.iter()
-        .any(|mask| mask == &&Value::Bool(true) || mask[key] == true)
-    {
-        return false;
-    }
-    let mut found = false;
-    for (j, row) in v[key].as_array().into_iter().flatten().enumerate() {
-        let Some(pool) = text((row, m.map(|mask| &mask[key][j])), "name") else {
-            return false;
-        };
-        if pool.eq_ignore_ascii_case(name) {
-            if found {
-                return false;
-            }
-            found = true;
-        }
-    }
-    found
-}
 fn pool_reference(attr: &str) -> bool {
     if attr == "backend_address_pool" {
         return true;
