@@ -131,8 +131,8 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
     fn arm_resource(&self, p: usize) -> bool {
         let n = &self.nodes[p];
         n.mode == EntityMode::Managed
-            && n.provider.source() == Some(AZAPI)
-            && n.resource_type == "azapi_resource"
+            && ((n.provider.source() == Some(AZAPI) && n.resource_type == "azapi_resource")
+                || super::role(n).is_some())
     }
 
     fn azapi(&self, i: usize, facts: &mut Facts) {
