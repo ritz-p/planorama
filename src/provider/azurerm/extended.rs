@@ -153,9 +153,10 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             "parent_id",
             "id",
             |p| {
-                self.nodes[p].provider.source() == Some(AZAPI)
-                    && self.nodes[p].mode == EntityMode::Managed
-                    && self.nodes[p].resource_type == "azapi_resource"
+                self.nodes[p].mode == EntityMode::Managed
+                    && ((self.nodes[p].provider.source() == Some(AZAPI)
+                        && self.nodes[p].resource_type == "azapi_resource")
+                        || super::role(&self.nodes[p]).is_some())
             },
             arm,
         ) {
