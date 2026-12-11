@@ -10,6 +10,7 @@ application_insights
 application_load_balancer
 arc_resource_bridge_appliance
 automation_account
+automation_hybrid_runbook_worker_group
 batch_account
 cdn_frontdoor_profile
 cognitive_account
@@ -83,6 +84,7 @@ servicebus_namespace
 servicebus_topic
 shared_image
 shared_image_gallery
+spring_cloud_app
 spring_cloud_service
 static_web_app
 storage_account
