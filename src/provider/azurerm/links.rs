@@ -1,9 +1,11 @@
+mod slots;
 use super::{Facts, PROVIDER, arm, role, rules};
 use crate::model::{Action, AttributeReference, EdgeKind, EntityMode, TerraformEntity};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
 struct Resolver<'a> {
+    slots: slots::Slots,
     nodes: &'a [TerraformEntity],
     ids: &'a BTreeMap<(String, bool), Vec<usize>>,
     facts: &'a mut Facts,
@@ -15,6 +17,9 @@ impl Resolver<'_> {
             || self.nodes[p].mode != EntityMode::Managed
             || self.nodes[p].provider.source() != Some(PROVIDER)
         {
+            return;
+        }
+        if self.slots.record(i, path, p, self.nodes) {
             return;
         }
         let Some(kind) = rules::relation(
@@ -98,21 +103,30 @@ pub(super) fn collect<'a>(
     facts: &mut Facts,
 ) {
     let values = |i: usize| values_at(i, nodes[i].action == Action::Delete);
-    let mut resolver = Resolver { nodes, ids, facts };
+    let mut resolver = Resolver {
+        nodes,
+        ids,
+        facts,
+        slots: Default::default(),
+    };
     let mut principals = BTreeMap::new();
     for (i, n) in nodes
         .iter()
         .enumerate()
         .filter(|(_, n)| n.resource_type == "azurerm_user_assigned_identity" && role(n).is_some())
     {
-        let (v, m) = values(i);
-        if let Some(id) = known_principal(v, m, "principal_id") {
-            for before in [false, true] {
-                if n.action != Action::Unchanged && before != (n.action == Action::Delete) {
-                    continue;
-                }
+        for before in [false, true] {
+            if !matches!(
+                n.action,
+                Action::Unchanged | Action::Update | Action::Replace
+            ) && before != (n.action == Action::Delete)
+            {
+                continue;
+            }
+            let (v, m) = values_at(i, before && n.action != Action::Unchanged);
+            if let Some(id) = known_principal(v, m, "principal_id") {
                 principals
-                    .entry((id.clone(), before))
+                    .entry((id, before))
                     .and_modify(|p| *p = None)
                     .or_insert(Some(i));
             }
@@ -169,7 +183,13 @@ pub(super) fn collect<'a>(
                             super::unique_matching(c, |p| nodes[p].resource_type == "azurerm_lb")
                         })
                     {
-                        if super::gateway::has_frontend(values(p), name) {
+                        if super::gateway::has_frontend(
+                            values_at(
+                                p,
+                                n.action == Action::Delete && nodes[p].action != Action::Unchanged,
+                            ),
+                            name,
+                        ) {
                             resolver.connect(i, key, p);
                         }
                     }
@@ -434,8 +454,10 @@ pub(super) fn collect<'a>(
                         }
                     }
                 }
-                if matches!(field, "id" | "name" | "resource_manager_id")
-                    && planned.is_string()
+                if matches!(
+                    field,
+                    "id" | "name" | "resource_manager_id" | "principal_id"
+                ) && planned.is_string()
                     && text((target, target_masks), field).is_none()
                 {
                     continue;
@@ -451,6 +473,7 @@ pub(super) fn collect<'a>(
             }
         }
     }
+    resolver.slots.collect(nodes, &values_at, resolver.facts);
     for (i, _) in nodes.iter().enumerate().filter(|(_, n)| {
         matches!(
             n.resource_type.as_str(),
@@ -830,6 +853,17 @@ fn scoped_name_matches<'a>(
     let parent = &nodes[parent_index];
     let (left_name, right_name, owner_type, collection, direct) =
         match (path, parent.resource_type.as_str()) {
+            ("image_name", "azurerm_shared_image")
+                if child.resource_type == "azurerm_shared_image_version" =>
+            {
+                (
+                    "gallery_name",
+                    "gallery_name",
+                    "azurerm_shared_image_gallery",
+                    "/providers/microsoft.compute/galleries/",
+                    true,
+                )
+            }
             ("linked_service_name", _) => (
                 "data_factory_id",
                 "data_factory_id",
@@ -865,7 +899,8 @@ fn scoped_name_matches<'a>(
                 "/providers/microsoft.automation/automationaccounts/",
                 true,
             ),
-            ("credential_name", "azurerm_automation_credential")
+            ("script_name", "azurerm_automation_runbook")
+            | ("credential_name", "azurerm_automation_credential")
             | ("runtime_environment_name", "azurerm_automation_runtime_environment") => (
                 "automation_account_name",
                 "automation_account_name",
@@ -1005,11 +1040,24 @@ fn scoped_name_matches<'a>(
             .map(str::to_ascii_lowercase)
             .or_else(|| scope?.rsplit('/').next().map(str::to_owned))
     };
+    let named_runbook_group_matches = path != "script_name"
+        || right.is_some()
+        || left.as_deref().is_none_or(|id| {
+            id.split_once("/resourcegroups/")
+                .and_then(|(_, tail)| tail.split('/').next())
+                .zip(text((b, bm), "resource_group_name"))
+                .is_some_and(|(expected, actual)| expected.eq_ignore_ascii_case(actual))
+        });
     if let (Some(a), Some(b)) = (
         name((a, am), left_name, left),
         name((b, bm), right_name, right),
     ) {
-        return a == b;
+        if a != b {
+            return false;
+        }
+        if named_runbook_group_matches {
+            return true;
+        }
     }
     let owner = |idx, field| {
         let r = references.iter().find(|r| {
