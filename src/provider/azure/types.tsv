@@ -9,27 +9,27 @@ azure/azapi	managed	azapi_data_plane_resource	2.14.0	1936	data-plane	Data plane 
 azure/azapi	managed	azapi_resource	2.14.0	1935	ARM	ARM resource	id,parent_id,type	implemented
 azure/azapi	managed	azapi_resource_action	2.14.0	1936	ARM	Action	id,resource_id,type	implemented
 azure/azapi	managed	azapi_update_resource	2.14.0	1936	ARM	Partial update	id,parent_id,resource_id,type	implemented
-hashicorp/azuread	data	azuread_access_package	3.10.0	1941	tenant	Read	catalog_id,id,object_id	planned
-hashicorp/azuread	data	azuread_access_package_catalog	3.10.0	1941	tenant	Read	id,object_id	planned
-hashicorp/azuread	data	azuread_access_package_catalog_role	3.10.0	1941	tenant	Read	id,object_id,template_id	planned
-hashicorp/azuread	data	azuread_administrative_unit	3.10.0	1941	tenant	Read	id,members,object_id	planned
-hashicorp/azuread	data	azuread_application	3.10.0	1941	tenant	Read	client_id,id,object_id,owners	planned
-hashicorp/azuread	data	azuread_application_published_app_ids	3.10.0	1941	tenant	List	id	planned
-hashicorp/azuread	data	azuread_application_template	3.10.0	1941	tenant	Read	id,template_id	planned
-hashicorp/azuread	data	azuread_authentication_strength_policy	3.10.0	1941	tenant	Read	id,object_id	planned
-hashicorp/azuread	data	azuread_client_config	3.10.0	1941	tenant	Context	client_id,id,object_id,tenant_id	planned
-hashicorp/azuread	data	azuread_directory_object	3.10.0	1941	tenant	Read	id,object_id,type	planned
-hashicorp/azuread	data	azuread_directory_role_templates	3.10.0	1941	tenant	List	id	planned
-hashicorp/azuread	data	azuread_directory_roles	3.10.0	1941	tenant	List	id	planned
-hashicorp/azuread	data	azuread_domains	3.10.0	1941	tenant	List	id	planned
-hashicorp/azuread	data	azuread_group	3.10.0	1941	tenant	Read	id,members,object_id,owners	planned
-hashicorp/azuread	data	azuread_group_role_management_policy	3.10.0	1941	tenant	Read	group_id,id,role_id	planned
-hashicorp/azuread	data	azuread_groups	3.10.0	1941	tenant	List	id	planned
-hashicorp/azuread	data	azuread_named_location	3.10.0	1941	tenant	Read	id,object_id	planned
-hashicorp/azuread	data	azuread_service_principal	3.10.0	1941	tenant	Read	application_tenant_id,client_id,id,object_id,type	planned
-hashicorp/azuread	data	azuread_service_principals	3.10.0	1941	tenant	List	id	planned
-hashicorp/azuread	data	azuread_user	3.10.0	1941	tenant	Read	employee_id,id,manager_id,object_id,onpremises_immutable_id	planned
-hashicorp/azuread	data	azuread_users	3.10.0	1941	tenant	List	id	planned
+hashicorp/azuread	data	azuread_access_package	3.10.0	1941	tenant	Read	catalog_id,id,object_id	implemented
+hashicorp/azuread	data	azuread_access_package_catalog	3.10.0	1941	tenant	Read	id,object_id	implemented
+hashicorp/azuread	data	azuread_access_package_catalog_role	3.10.0	1941	tenant	Read	id,object_id,template_id	implemented
+hashicorp/azuread	data	azuread_administrative_unit	3.10.0	1941	tenant	Read	id,members,object_id	implemented
+hashicorp/azuread	data	azuread_application	3.10.0	1941	tenant	Read	client_id,id,object_id,owners	implemented
+hashicorp/azuread	data	azuread_application_published_app_ids	3.10.0	1941	tenant	List	id	implemented
+hashicorp/azuread	data	azuread_application_template	3.10.0	1941	tenant	Read	id,template_id	implemented
+hashicorp/azuread	data	azuread_authentication_strength_policy	3.10.0	1941	tenant	Read	id,object_id	implemented
+hashicorp/azuread	data	azuread_client_config	3.10.0	1941	tenant	Context	client_id,id,object_id,tenant_id	implemented
+hashicorp/azuread	data	azuread_directory_object	3.10.0	1941	tenant	Read	id,object_id,type	implemented
+hashicorp/azuread	data	azuread_directory_role_templates	3.10.0	1941	tenant	List	id	implemented
+hashicorp/azuread	data	azuread_directory_roles	3.10.0	1941	tenant	List	id	implemented
+hashicorp/azuread	data	azuread_domains	3.10.0	1941	tenant	List	id	implemented
+hashicorp/azuread	data	azuread_group	3.10.0	1941	tenant	Read	id,members,object_id,owners	implemented
+hashicorp/azuread	data	azuread_group_role_management_policy	3.10.0	1941	tenant	Read	group_id,id,role_id	implemented
+hashicorp/azuread	data	azuread_groups	3.10.0	1941	tenant	List	id	implemented
+hashicorp/azuread	data	azuread_named_location	3.10.0	1941	tenant	Read	id,object_id	implemented
+hashicorp/azuread	data	azuread_service_principal	3.10.0	1941	tenant	Read	application_tenant_id,client_id,id,object_id,type	implemented
+hashicorp/azuread	data	azuread_service_principals	3.10.0	1941	tenant	List	id	implemented
+hashicorp/azuread	data	azuread_user	3.10.0	1941	tenant	Read	employee_id,id,manager_id,object_id,onpremises_immutable_id	implemented
+hashicorp/azuread	data	azuread_users	3.10.0	1941	tenant	List	id	implemented
 hashicorp/azuread	managed	azuread_access_package	3.10.0	1937	tenant	access package	catalog_id,id	implemented
 hashicorp/azuread	managed	azuread_access_package_assignment_policy	3.10.0	1937	tenant	access package assignment policy	access_package_id,id	implemented
 hashicorp/azuread	managed	azuread_access_package_catalog	3.10.0	1937	tenant	access package catalog	id	implemented

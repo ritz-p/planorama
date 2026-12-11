@@ -15,6 +15,29 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
 
     pub(super) fn directory(&self, i: usize, facts: &mut Facts) {
         let tenant = self.tenant(i);
+        if self.nodes[i].mode == EntityMode::Data {
+            if super::drawing(&self.nodes[i]) == Some("Read") {
+                if let Some(p) = self.resolve(
+                    i,
+                    "object_id",
+                    "object_id",
+                    |p| {
+                        self.nodes[p].provider.source() == Some(AZUREAD)
+                            && self.nodes[p].mode == EntityMode::Managed
+                            && tenant.is_some()
+                            && tenant == self.tenant(p)
+                            && (self.nodes[i].resource_type == self.nodes[p].resource_type
+                                || self.nodes[i].resource_type == "azuread_group"
+                                    && self.nodes[p].resource_type
+                                        == "azuread_group_without_members")
+                    },
+                    uuid,
+                ) {
+                    facts.links.insert((i, p, EdgeKind::Association));
+                }
+            }
+            return;
+        }
         let directory_target = |p: usize| {
             self.nodes[p].provider.source() == Some(AZUREAD)
                 && self.nodes[p].mode == EntityMode::Managed
