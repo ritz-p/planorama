@@ -184,6 +184,65 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             .any(|(a, r)| a.eq_ignore_ascii_case(kind) && r == self.nodes[p].resource_type)
     }
 
+    fn rbac(&self, i: usize, facts: &mut Facts) {
+        let n = &self.nodes[i];
+        let api = n.provider.source() == Some(AZAPI);
+        let snap = self.snapshot(i, i);
+        if api
+            && !arm_type(snap).is_some_and(|(kind, _)| {
+                kind.eq_ignore_ascii_case("Microsoft.Authorization/roleAssignments")
+            })
+        {
+            return;
+        }
+        let path = if api {
+            "body.properties.principalId"
+        } else {
+            "principal_id"
+        };
+        let scope = if api { "parent_id" } else { "scope" };
+        let tenant = self.tenant(i);
+        let eligible = |p: usize| {
+            let other = self.tenant(p);
+            let n = &self.nodes[p];
+            n.provider.source() == Some(AZUREAD)
+                && matches!(
+                    n.resource_type.as_str(),
+                    "azuread_user"
+                        | "azuread_group"
+                        | "azuread_group_without_members"
+                        | "azuread_service_principal"
+                )
+                && (tenant.is_some() && tenant == other
+                    || text(snap, path).is_none() && (tenant.is_none() || other.is_none()))
+        };
+        if let Some(p) = self.resolve(i, path, "object_id", eligible, directory::uuid) {
+            facts.links.insert((i, p, EdgeKind::Association));
+        }
+        if !api {
+            if let Some(p) = self.resolve(i, scope, "id", |p| self.arm_resource(p), arm) {
+                if self.nodes[p].provider.source() == Some(AZAPI) {
+                    facts.links.insert((i, p, EdgeKind::Association));
+                }
+            }
+        }
+        if api {
+            if let Some(role) = self.resolve(
+                i,
+                "body.properties.roleDefinitionId",
+                "role_definition_resource_id",
+                |p| {
+                    self.nodes[p].provider.source() == Some(super::PROVIDER)
+                        && self.nodes[p].resource_type == "azurerm_role_definition"
+                        && self.nodes[p].mode == EntityMode::Managed
+                },
+                super::role_definition_arm,
+            ) {
+                facts.links.insert((i, role, EdgeKind::Association));
+            }
+        }
+    }
+
     fn networking(&self, i: usize, facts: &mut Facts) {
         let snapshot = self.snapshot(i, i);
         let count = snapshot.0["ip_configuration"]
@@ -296,6 +355,14 @@ pub(super) fn collect<'a>(
             && node.resource_type == "azurerm_network_interface"
         {
             ctx.networking(i, facts);
+        }
+        if node.mode == EntityMode::Managed
+            && ((node.provider.source() == Some(super::PROVIDER)
+                && node.resource_type == "azurerm_role_assignment")
+                || (node.provider.source() == Some(AZAPI)
+                    && node.resource_type == "azapi_resource"))
+        {
+            ctx.rbac(i, facts);
         }
         if let Some(label) = drawing(node) {
             facts
