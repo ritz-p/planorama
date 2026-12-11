@@ -1,0 +1,378 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.3",
+  "resource_changes": [
+    {
+      "address": "azurerm_subscription.workload",
+      "mode": "managed",
+      "type": "azurerm_subscription",
+      "name": "workload",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001",
+          "subscription_id": "00000000-0000-0000-0000-000000000001",
+          "subscription_name": "workload"
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001",
+          "subscription_id": "00000000-0000-0000-0000-000000000001",
+          "subscription_name": "workload"
+        }
+      }
+    },
+    {
+      "address": "azurerm_resource_group.workload",
+      "mode": "managed",
+      "type": "azurerm_resource_group",
+      "name": "workload",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload",
+          "name": "demo-workload",
+          "location": "eastus"
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload",
+          "name": "demo-workload",
+          "location": "eastus"
+        }
+      }
+    },
+    {
+      "address": "azurerm_virtual_network.workload",
+      "mode": "managed",
+      "type": "azurerm_virtual_network",
+      "name": "workload",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Network/virtualNetworks/shared",
+          "name": "shared",
+          "resource_group_name": "demo-workload",
+          "location": "eastus",
+          "address_space": [
+            "10.1.0.0/16"
+          ]
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Network/virtualNetworks/shared",
+          "name": "shared",
+          "resource_group_name": "demo-workload",
+          "location": "eastus",
+          "address_space": [
+            "10.1.0.0/16"
+          ]
+        }
+      }
+    },
+    {
+      "address": "azurerm_subnet.workload",
+      "mode": "managed",
+      "type": "azurerm_subnet",
+      "name": "workload",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps",
+          "name": "apps",
+          "resource_group_name": "demo-workload",
+          "virtual_network_name": "shared",
+          "address_prefixes": [
+            "10.1.1.0/24"
+          ]
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps",
+          "name": "apps",
+          "resource_group_name": "demo-workload",
+          "virtual_network_name": "shared",
+          "address_prefixes": [
+            "10.1.1.0/24"
+          ]
+        }
+      }
+    },
+    {
+      "address": "azurerm_network_interface.web",
+      "mode": "managed",
+      "type": "azurerm_network_interface",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Network/networkInterfaces/web",
+          "name": "web",
+          "location": "eastus",
+          "resource_group_name": "demo-workload",
+          "ip_configuration": [
+            {
+              "name": "internal",
+              "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps",
+              "private_ip_address_allocation": "Dynamic"
+            }
+          ]
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Network/networkInterfaces/web",
+          "name": "web",
+          "location": "eastus",
+          "resource_group_name": "demo-workload",
+          "ip_configuration": [
+            {
+              "name": "internal",
+              "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps",
+              "private_ip_address_allocation": "Dynamic"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "azurerm_linux_virtual_machine.web",
+      "mode": "managed",
+      "type": "azurerm_linux_virtual_machine",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Compute/virtualMachines/web",
+          "name": "web",
+          "location": "eastus",
+          "resource_group_name": "demo-workload",
+          "network_interface_ids": [
+            "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Network/networkInterfaces/web"
+          ]
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Compute/virtualMachines/web",
+          "name": "web",
+          "location": "eastus",
+          "resource_group_name": "demo-workload",
+          "network_interface_ids": [
+            "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo-workload/providers/Microsoft.Network/networkInterfaces/web"
+          ]
+        }
+      }
+    },
+    {
+      "address": "azurerm_subscription.peer",
+      "mode": "managed",
+      "type": "azurerm_subscription",
+      "name": "peer",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002",
+          "subscription_id": "00000000-0000-0000-0000-000000000002",
+          "subscription_name": "peer"
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002",
+          "subscription_id": "00000000-0000-0000-0000-000000000002",
+          "subscription_name": "peer"
+        }
+      }
+    },
+    {
+      "address": "azurerm_resource_group.peer",
+      "mode": "managed",
+      "type": "azurerm_resource_group",
+      "name": "peer",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/demo-peer",
+          "name": "demo-peer",
+          "location": "eastus"
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/demo-peer",
+          "name": "demo-peer",
+          "location": "eastus"
+        }
+      }
+    },
+    {
+      "address": "azurerm_virtual_network.peer",
+      "mode": "managed",
+      "type": "azurerm_virtual_network",
+      "name": "peer",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/demo-peer/providers/Microsoft.Network/virtualNetworks/shared",
+          "name": "shared",
+          "resource_group_name": "demo-peer",
+          "location": "eastus",
+          "address_space": [
+            "10.2.0.0/16"
+          ]
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/demo-peer/providers/Microsoft.Network/virtualNetworks/shared",
+          "name": "shared",
+          "resource_group_name": "demo-peer",
+          "location": "eastus",
+          "address_space": [
+            "10.2.0.0/16"
+          ]
+        }
+      }
+    },
+    {
+      "address": "azurerm_subnet.peer",
+      "mode": "managed",
+      "type": "azurerm_subnet",
+      "name": "peer",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/demo-peer/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps",
+          "name": "apps",
+          "resource_group_name": "demo-peer",
+          "virtual_network_name": "shared",
+          "address_prefixes": [
+            "10.2.1.0/24"
+          ]
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/demo-peer/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps",
+          "name": "apps",
+          "resource_group_name": "demo-peer",
+          "virtual_network_name": "shared",
+          "address_prefixes": [
+            "10.2.1.0/24"
+          ]
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "azurerm.workload": {
+        "full_name": "registry.terraform.io/hashicorp/azurerm",
+        "alias": "workload"
+      },
+      "azurerm.peer": {
+        "full_name": "registry.terraform.io/hashicorp/azurerm",
+        "alias": "peer"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "azurerm_subscription.workload",
+          "mode": "managed",
+          "type": "azurerm_subscription",
+          "name": "workload",
+          "provider_config_key": "azurerm.workload",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_resource_group.workload",
+          "mode": "managed",
+          "type": "azurerm_resource_group",
+          "name": "workload",
+          "provider_config_key": "azurerm.workload",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_virtual_network.workload",
+          "mode": "managed",
+          "type": "azurerm_virtual_network",
+          "name": "workload",
+          "provider_config_key": "azurerm.workload",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_subnet.workload",
+          "mode": "managed",
+          "type": "azurerm_subnet",
+          "name": "workload",
+          "provider_config_key": "azurerm.workload",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_network_interface.web",
+          "mode": "managed",
+          "type": "azurerm_network_interface",
+          "name": "web",
+          "provider_config_key": "azurerm.workload",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_linux_virtual_machine.web",
+          "mode": "managed",
+          "type": "azurerm_linux_virtual_machine",
+          "name": "web",
+          "provider_config_key": "azurerm.workload",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_subscription.peer",
+          "mode": "managed",
+          "type": "azurerm_subscription",
+          "name": "peer",
+          "provider_config_key": "azurerm.peer",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_resource_group.peer",
+          "mode": "managed",
+          "type": "azurerm_resource_group",
+          "name": "peer",
+          "provider_config_key": "azurerm.peer",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_virtual_network.peer",
+          "mode": "managed",
+          "type": "azurerm_virtual_network",
+          "name": "peer",
+          "provider_config_key": "azurerm.peer",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_subnet.peer",
+          "mode": "managed",
+          "type": "azurerm_subnet",
+          "name": "peer",
+          "provider_config_key": "azurerm.peer",
+          "expressions": {}
+        }
+      ]
+    }
+  }
+}

@@ -7,7 +7,9 @@ Terraform plan JSON を、構成の参照関係・AWS の包含・接続が分�
 ![Terraform plan から生成した構成図](examples/diagram.svg)
 
 [基本 SVG](examples/diagram.svg) · [HTML ビューアー例](examples/viewer.html) · [大型 AWS 例](examples/multi-account/diagram.svg) · [Kubernetes Ingress SVG](examples/kubernetes/ingress.svg) / [HTML](examples/kubernetes/ingress.html)
-公開例と再生成手順は [Kubernetes サンプル案内](docs/resource-support.md#kubernetes)を参照してください。
+AzureRM の例は、azemu で取得した Resource Group・VNet・Subnet の [SVG](examples/azurerm/captured.svg) / [HTML](examples/azurerm/captured.html) と、同名 VNet を別 Subscription に置いた合成構成の [SVG](examples/azurerm/network.svg) / [HTML](examples/azurerm/network.html) です。[AzureRM の対応型と再生成手順](docs/resource-support.md#azurerm)で検証範囲を確認できます。
+
+Kubernetes の公開例と再生成手順は [Kubernetes サンプル案内](docs/resource-support.md#kubernetes)を参照してください。
 
 ## 入手・導入
 

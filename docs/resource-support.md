@@ -33,6 +33,13 @@ The [catalog](../src/provider/azurerm/resources.tsv) assigns each managed type t
 
 Terraform 1.17.3 produced the pinned [5.16.0 schema inventory](../tests/fixtures/azurerm/5.16.0-types.json) (1,115 managed types) and [4.81.0 inventory](../tests/fixtures/azurerm/4.81.0-types.json) (1,141). Version 5.16.0 was the stable release checked on 2026-12-11. The second pin covers the v4 line used by azemu. Each inventory includes 399 data source types in a separate list. The union contains 1,153 managed types.
 
+| Example | Input | SVG | Self-contained HTML |
+| --- | --- | --- | --- |
+| Resource Group → VNet → Subnet, captured with azemu | [Allowlisted create plan](../tests/fixtures/azemu/create.json) | [SVG](../examples/azurerm/captured.svg) | [HTML](../examples/azurerm/captured.html) |
+| VM and NIC in one of two subscriptions, synthetic | [Plan](../examples/azurerm/network.json) | [SVG](../examples/azurerm/network.svg) | [HTML](../examples/azurerm/network.html) |
+
+In the synthetic example both VNets are named `shared` and both subnets are named `apps`. The VM attaches to `azurerm_network_interface.web` and that interface connects only to `azurerm_subnet.workload`. Search for the NIC's Terraform address in the downloaded HTML to select it offline. Rebuild the published examples with `sh scripts/update-examples.sh` from the repository root. To reproduce the capture, see the [azemu lifecycle instructions](../CONTRIBUTING.md#terraform-samples-with-azemu).
+
 Azure management groups, subscriptions and resource groups are containers.
 Resource group location describes the group itself, including when members run
 elsewhere. Full ARM IDs resolve in one state and lifecycle phase. An explicit
