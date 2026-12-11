@@ -35,5 +35,67 @@
     "absent": [
       "dummy-payload"
     ]
+  },
+  {
+    "name": "Operations keep their own addresses and share a single managed target",
+    "nodes": [
+      {
+        "address": "azapi_resource.parent",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "azapi_update_resource.patch",
+        "values": {
+          "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+          "body": {
+            "secret": "dummy-operation-secret"
+          }
+        }
+      },
+      {
+        "address": "azapi_resource_action.invoke",
+        "values": {
+          "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "azapi_data_plane_resource.item",
+        "values": {
+          "parent_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      }
+    ],
+    "labels": [
+      "Partial update",
+      "Action",
+      "Data plane resource"
+    ],
+    "edges": [
+      [
+        "association",
+        "azapi_update_resource.patch",
+        "azapi_resource.parent"
+      ],
+      [
+        "association",
+        "azapi_resource_action.invoke",
+        "azapi_resource.parent"
+      ]
+    ],
+    "forbidden": [
+      [
+        "containment",
+        "azapi_resource.parent",
+        "azapi_data_plane_resource.item"
+      ]
+    ],
+    "absent": [
+      "dummy-operation-secret"
+    ],
+    "private": [
+      "dummy-operation-secret"
+    ]
   }
 ]
