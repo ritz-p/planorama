@@ -519,6 +519,19 @@ fn scoped_name_matches<'a>(
     let parent = &nodes[parent_index];
     let (left_name, right_name, owner_type, collection, direct) =
         match (path, parent.resource_type.as_str()) {
+            ("database_name", "azurerm_mssql_database")
+                if child.resource_type
+                    == "azurerm_mssql_database_vulnerability_assessment_rule_baseline" =>
+            {
+                let collection = "/providers/microsoft.sql/servers/";
+                let left = owner_arm(
+                    values(child_index),
+                    &["server_vulnerability_assessment_id", "id"],
+                    collection,
+                );
+                let right = owner_arm(values(parent_index), &["server_id", "id"], collection);
+                return left.zip(right).is_some_and(|(a, b)| a == b);
+            }
             ("pool_name", "azurerm_netapp_pool")
                 if child.resource_type == "azurerm_netapp_volume" =>
             {
@@ -626,4 +639,12 @@ fn scoped_name_matches<'a>(
     owner(child_index, left_name)
         .zip(owner(parent_index, right_name))
         .is_some_and(|(a, b)| a == b)
+}
+
+fn owner_arm(values: (&Value, [&Value; 3]), keys: &[&str], prefix: &str) -> Option<String> {
+    keys.iter().find_map(|key| {
+        let id = text(values, key).and_then(arm)?;
+        let (root, tail) = id.split_once(prefix)?;
+        Some(format!("{root}{prefix}{}", tail.split('/').next()?))
+    })
 }
