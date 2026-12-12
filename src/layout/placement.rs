@@ -22,8 +22,6 @@ struct Group<'a> {
     label: &'a str,
     columns: Vec<Vec<usize>>,
     top: usize,
-    isolated: Vec<usize>,
-    wrap: usize,
     rows: usize,
     height: usize,
 }
@@ -51,18 +49,6 @@ fn update_positions(
                     };
                     height = height.max(heights[node]);
                 }
-            }
-            offset += height + row_gap;
-        }
-        for row in group.isolated.chunks(group.wrap) {
-            channels.push(top + 32 + offset);
-            let mut height = super::NODE_HEIGHT;
-            for (column, &node) in row.iter().enumerate() {
-                positions[node] = Point {
-                    x: 60 + column * column_step,
-                    y: top + 48 + offset,
-                };
-                height = height.max(heights[node]);
             }
             offset += height + row_gap;
         }
@@ -119,8 +105,6 @@ pub(super) fn place_with_heights<'a>(
         .map(|(label, columns)| Group {
             rows: columns.iter().map(Vec::len).max().unwrap_or(0),
             label,
-            isolated: Vec::new(),
-            wrap: 1,
             columns,
             top: 0,
             height: 0,
@@ -157,40 +141,29 @@ pub(super) fn place_with_heights<'a>(
         }
     }
 
-    for group in &mut groups {
-        if group.columns[0].len() < 16 {
-            continue;
-        }
-        let isolated =
-            |node: usize| expanded.incoming[node].is_empty() && expanded.outgoing[node].is_empty();
-        let count = group.columns[0]
-            .iter()
-            .filter(|&&node| isolated(node))
-            .count();
-        if count < 16 {
-            continue;
-        }
-        group.columns[0].retain(|&node| {
-            if isolated(node) {
-                group.isolated.push(node);
-                false
-            } else {
-                true
+    if graph.edges.is_empty() && columns == 1 {
+        for group in &mut groups {
+            if group.rows < 16 {
+                continue;
             }
-        });
-        group.rows = group.columns.iter().map(Vec::len).max().unwrap_or(0);
-        let total_height = group
-            .isolated
-            .iter()
-            .map(|&node| heights[node].max(super::NODE_HEIGHT) + row_gap)
-            .sum::<usize>();
-        group.wrap = (total_height.saturating_mul(4) / 3 / column_step)
-            .isqrt()
-            .clamp(2, count);
-        for (index, &node) in group.isolated.iter().enumerate() {
-            if let Some(resource) = expanded.vertices[node].resource {
-                ranks[resource] = index % group.wrap;
+            let nodes = &group.columns[0];
+            let total_height = nodes
+                .iter()
+                .map(|&node| heights[node].max(super::NODE_HEIGHT) + row_gap)
+                .sum::<usize>();
+            let wrap = (total_height.saturating_mul(4) / 3 / column_step)
+                .isqrt()
+                .clamp(2, group.rows);
+            group.rows = group.rows.div_ceil(wrap);
+            let mut wrapped = vec![Vec::with_capacity(group.rows); wrap];
+            for (index, &node) in nodes.iter().enumerate() {
+                let column = index % wrap;
+                wrapped[column].push(node);
+                if let Some(resource) = expanded.vertices[node].resource {
+                    ranks[resource] = column;
+                }
             }
+            group.columns = wrapped;
         }
     }
     let (top, channels) =

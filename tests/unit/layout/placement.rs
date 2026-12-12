@@ -156,7 +156,7 @@ fn isolated_cards_wrap_in_reading_order_and_keep_positions_on_append() {
 }
 
 #[test]
-fn mixed_isolates_stay_in_module_bands_below_connected_rows() {
+fn mixed_isolates_preserve_the_original_columns_and_module_bands() {
     use crate::layout::Layout;
     let mut graph = isolated_buckets(42);
     graph.edges.push(crate::model::Edge::from((0, 1)));
@@ -167,12 +167,13 @@ fn mixed_isolates_stay_in_module_bands_below_connected_rows() {
     assert_eq!(layout.paths.len(), 1);
     assert!(!layout.paths[0].is_empty());
     assert_eq!(layout.bands.len(), 2);
-    let bottom = layout.bounds[..2]
-        .iter()
-        .map(|b| b.origin.y + b.height)
-        .max()
-        .unwrap();
-    assert!(layout.bounds[2..22].iter().all(|b| b.origin.y > bottom));
+    let first_column = layout.bounds[0].origin.x;
+    assert!(layout.bounds[1].origin.x > first_column);
+    assert!(
+        layout.bounds[2..]
+            .iter()
+            .all(|b| b.origin.x == first_column)
+    );
     for (band, cards) in layout
         .bands
         .iter()
