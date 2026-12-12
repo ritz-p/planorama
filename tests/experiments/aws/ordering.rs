@@ -56,14 +56,16 @@ fn reorder(graph: &Graph, layout: &mut Layout<'_>, anneal: bool) {
     let mut record = layout.bounds.clone();
     let original = layout.bounds.clone();
     let positions = layout.positions.clone();
+    let mut occupants: Vec<_> = (0..layout.bounds.len()).collect();
     let mut seed = 1981u64;
     for turn in 0..48 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        let (a, b) = options[if anneal {
+        let (left, right) = options[if anneal {
             (seed >> 32) as usize % options.len()
         } else {
             turn % options.len()
         }];
+        let (a, b) = (occupants[left], occupants[right]);
         layout.bounds.swap(a, b);
         let score = estimate(&layout.bounds);
         let energy = |s: (usize, usize)| (s.0 * 4096 + s.1) as f64;
@@ -73,6 +75,7 @@ fn reorder(graph: &Graph, layout: &mut Layout<'_>, anneal: bool) {
                 && ((seed as u32) as f64 / u32::MAX as f64)
                     < ((energy(current) - energy(score)) / temperature).exp())
         {
+            occupants.swap(left, right);
             current = score;
             if current < best {
                 best = current;
