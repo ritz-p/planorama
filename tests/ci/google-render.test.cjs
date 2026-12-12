@@ -90,3 +90,10 @@ test('Google VPC, load balancing and DNS types render with distinct service cont
   contract('google_compute_target_http_proxy','google_compute_global_forwarding_rule','target','dependency');
   contract('google_dns_managed_zone','google_dns_record_set','managed_zone','dependency');
 });
+
+test('Google Compute Engine, GKE and runtime types render with distinct service contracts',{skip:!binary},()=>{
+  verifyTypes(1989);
+  contract('google_container_cluster','google_container_node_pool','cluster','containment');
+  contract('google_compute_disk','google_compute_attached_disk','disk','dependency');
+  contract('google_compute_network','google_compute_instance','network_interface.network','dependency');
+});
