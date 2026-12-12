@@ -402,6 +402,85 @@
     ]
   },
   {
+    "name": "Network crosses provider boundaries using ARM identities",
+    "nodes": [
+      {
+        "address": "azurerm_virtual_network.root",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "azapi_resource.net",
+        "values": {
+          "type": "Microsoft.Network/virtualNetworks/subnets@2025-01-01-preview",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps",
+          "parent_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "azurerm_network_interface.nic",
+        "values": {
+          "ip_configuration": [
+            {
+              "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps"
+            }
+          ]
+        }
+      }
+    ],
+    "edges": [
+      [
+        "containment",
+        "azurerm_virtual_network.root",
+        "azapi_resource.net"
+      ],
+      [
+        "connection",
+        "azapi_resource.net",
+        "azurerm_network_interface.nic"
+      ]
+    ]
+  },
+  {
+    "name": "Unknown AzAPI parent ID uses the unique Terraform reference",
+    "nodes": [
+      {
+        "address": "azurerm_virtual_network.root",
+        "values": {}
+      },
+      {
+        "address": "azapi_resource.net",
+        "values": {
+          "type": "Microsoft.Network/virtualNetworks/subnets@2025-01-01-preview"
+        },
+        "change": {
+          "actions": [
+            "create"
+          ],
+          "after": {
+            "type": "Microsoft.Network/virtualNetworks/subnets@2025-01-01-preview"
+          },
+          "after_unknown": {
+            "parent_id": true
+          }
+        },
+        "refs": {
+          "parent_id": [
+            "azurerm_virtual_network.root.id"
+          ]
+        }
+      }
+    ],
+    "edges": [
+      [
+        "containment",
+        "azurerm_virtual_network.root",
+        "azapi_resource.net"
+      ]
+    ]
+  },
+  {
     "name": "New membership and privileged schedule endpoints",
     "nodes": [
       {
