@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const {execFileSync:exec}=require('node:child_process');
 const {createHash}=require('node:crypto');
 const [binary,folder,...ids]=process.argv.slice(2);
+if (!binary || !folder || !ids.length) throw Error('Expected BINARY RUN_DIRECTORY CASE_ID...');
 const run=JSON.parse(fs.readFileSync(path.join(folder,'run.json')));
 for(const id of ids){
   const dir=path.join(folder,id);
