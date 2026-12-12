@@ -15,6 +15,13 @@ The inventory uses Terraform Core **1.9.8** and official Cloudflare Provider
 272 managed types, 468 data types, source registrations, documentation paths and
 attribute shapes. Nested object attributes are distinct from Terraform blocks.
 
+For DNS records the pinned managed type is `cloudflare_dns_record`.
+An older plan can contain `cloudflare_record`. Its address can still appear
+in a generic card, but this does not establish the DNS record contract or
+prove membership of a zone. Planorama does not rename the type or infer
+zone membership from the type prefix. Check the saved plan's provider
+source and version before comparing diagrams across upgrades.
+
 In the prepared Docker or WSL environment, with Terraform 1.9.8 on PATH:
 
 ```sh
