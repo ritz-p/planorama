@@ -8,14 +8,32 @@ const {occlusions} = require('./aws-occlusion.cjs');
 
 const columns = {
   nodes:'ノード', edges:'辺', crossings:'交差', independent:'独立線の重なり (px)',
-  occluded:'遮蔽された辺', overlap:'文字・バッジの重なり', 'badge-frame-intersection':'枠との交差',
+  occluded:'遮蔽された辺', width:'幅 (px)', height:'高さ (px)', aspect_ratio:'幅÷高さ',
+  whitespace_ratio:'余白率 (%)', occupancy_ratio:'占有率 (%)', overlap:'文字・バッジの重なり', 'badge-frame-intersection':'枠との交差',
   'content-overflow':'枠外', 'header-overflow':'見出し外', 'badge-text-overflow':'バッジ外',
 };
-const categories = Object.keys(columns).slice(5);
+const categories = Object.keys(columns).slice(Object.keys(columns).indexOf('overlap'));
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
+function viewport(layout) {
+  const coverage = layout.summary.viewport_coverage;
+  const positive = value => Number.isFinite(value) && value > 0 ? value : null;
+  const ratio = value => Number.isFinite(value) && value >= 0 && value <= 1 ? value : null;
+  return {width:positive(layout.canvas?.width), height:positive(layout.canvas?.height),
+    aspect_ratio:positive(coverage?.aspect_ratio), whitespace_ratio:ratio(coverage?.whitespace_ratio),
+    occupancy_ratio:ratio(coverage?.occupancy_ratio)};
+}
+
+function cell(key, value) {
+  if (value == null) return '<td>未計測</td>';
+  const label = key === 'aspect_ratio' ? value.toFixed(3)
+    : key.endsWith('_ratio') ? (100 * value).toFixed(2) + '%' : value;
+  return '<td data-value="' + value + '">' + label + '</td>';
+}
+
 function measure(layout, report, visibility = occlusions(layout)) {
-  validate(layout);
+  const dimensions = viewport(layout);
+  validate({...layout, canvas:{width:dimensions.width ?? 0, height:dimensions.height ?? 0}});
   if (report?.status === 'error') throw Error(report.error);
   if (!['passed','failed'].includes(report?.status) || report.schema_version !== 1 ||
       report.limits?.complete !== true || !Array.isArray(report.findings) ||
@@ -24,7 +42,7 @@ function measure(layout, report, visibility = occlusions(layout)) {
   const sections = layout.summary.visible_straight_sections;
   const metrics = {
     nodes:layout.states.reduce((sum, state) => sum + state.resources, 0),
-    occluded:visibility.count, edges:layout.edges.length, crossings:sections.crossings, independent:sections.independent_overlap_length,
+    ...dimensions, occluded:visibility.count, edges:layout.edges.length, crossings:sections.crossings, independent:sections.independent_overlap_length,
     ...Object.fromEntries(categories.map(key => [key, 0])),
   };
   for (const {category} of report.findings) {
@@ -41,7 +59,7 @@ function gallery(cases, version) {
   const rows = cases.filter(c => !c.stage);
   const headers = Object.values(columns).map(label => '<th><button>' + label + '</button></th>').join('');
   const body = rows.map(({id, description, question, metrics}) => {
-    const cells = Object.keys(columns).map(key => metrics[key] == null ? '<td>未計測</td>' : '<td data-value="' + metrics[key] + '">' + metrics[key] + '</td>').join('');
+    const cells = Object.keys(columns).map(key => cell(key, metrics[key])).join('');
     return `<tr><td><a href="${id}/diagram.svg"><img loading="lazy" alt="${id}" src="${id}/diagram.svg"></a></td>
 <td><strong>${id}</strong><p>${escape(description)}</p><p>${escape(question)}</p>
 <a href="${id}/case.json">期待する関係</a> · <a href="${id}/plan.json">入力</a> ·
@@ -62,6 +80,7 @@ li{color:#9c3219;overflow-wrap:anywhere}</style>
 <p>列名で並べ替え、縮小図で原寸を開きます。ノードは診断上のリソース数、辺は配線数です。共有区間は独立線の重なりから除外しています。件数は確認の手がかりです。誤読の有無は入力と照合してください。</p>
 ${errors.length ? '<h2>失敗・未計測</h2><ul>' + failures + '</ul>' : ''}
 <p>遮蔽は両端とその親枠を除くカード内部を通る辺の数です。同じ辺は複数の枠や区間を通っても1件です。独立した空間枠を持たない論理注記と関係リソースは対象外です。枠や経路が不明な場合は未計測とし、判定できた区間は遮蔽レポートに残します。</p>
+<p>縦横比は幅÷高さです。小さい順で縦長、大きい順で横長になります。余白率・占有率は診断上のキャンバス面積に対する割合です。並べ替えは丸め前の値を使い、未計測を末尾に置きます。</p>
 <label><input type="checkbox" id="hidden-only"> 遮蔽のある図のみ</label>
 <table><thead><tr><th>原寸 SVG</th><th>構成と設問</th>${headers}</tr></thead><tbody>${body}</tbody></table>
 <script>
