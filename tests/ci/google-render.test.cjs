@@ -35,6 +35,10 @@ test('Google links exact cross-provider IDs without guessing from partial or mas
   subnet.change.after.network='main';
   assert.equal(links(net,subnet).length,0);
   assert.match(render([net,subnet],'svg'),/incomplete or unavailable identifier/);
+  const optional=resource('google_compute_forwarding_rule','optional',{network:null,subnetwork:null,backend_service:null});
+  assert.doesNotMatch(render([optional],'svg'),/Unresolved Google reference|incomplete or unavailable identifier/);
+  optional.change.after_unknown.network=true;
+  assert.match(render([optional],'svg'),/incomplete or unavailable identifier/);
   const west=resource('google_compute_subnetwork','west',{id:'projects/host/regions/west/subnetworks/main',region:'west'});
   const east=resource('google_compute_subnetwork','east',{id:'projects/host/regions/east/subnetworks/main',region:'east'});
   const forwarding=resource('google_compute_forwarding_rule','app',{subnetwork:east.change.after.id});
@@ -80,6 +84,12 @@ function contract(parentType,childType,field,relation) {
 
 test('Google hierarchy and IAM types render with distinct service contracts',{skip:!binary},()=>{
   verifyTypes(1987);
+  const source=resource('google_project','source',{});
+  const account=resource('google_service_account','consumer',{});
+  for(const [field,kind] of [['project_id','containment'],['labels["target_project"]','dependency']]){
+    account.expressions={project:{references:[source.address+'.'+field]}};
+    assert.deepEqual(render([source,account]).relationships.map(r=>r.kind),[kind]);
+  }
   contract('google_folder','google_project','folder_id','containment');
   contract('google_service_account','google_project_iam_member','member','dependency');
 });
@@ -100,6 +110,13 @@ test('Google Compute Engine, GKE and runtime types render with distinct service 
 
 test('Google Storage and databases types render with distinct service contracts',{skip:!binary},()=>{
   verifyTypes(1990);
+  const vm=resource('google_compute_instance','vm',{});
+  const disk=resource('google_compute_attached_disk','attachment',{});
+  disk.expressions={instance:{references:[vm.address+'.id']}};
+  for (const format of ['svg','html']) {
+    const diagram=render([vm,disk],format);
+    assert.doesNotMatch(diagram,/Database instance/);
+  }
   contract('google_storage_bucket','google_storage_bucket_object','bucket','containment');
   contract('google_sql_database_instance','google_sql_database','instance','containment');
   contract('google_spanner_instance','google_spanner_database','instance','containment');
@@ -121,6 +138,16 @@ test('Google KMS, secrets and operations types render with distinct service cont
 
 test('Google reads retain data mode and consumers without inferring same-name resources',{skip:!binary},()=>{
   verifyTypes(1993);
+  const managed=resource('google_compute_network','main',{});
+  const consumer=resource('google_compute_subnetwork','app',{});
+  consumer.expressions={network:{references:[managed.address+'.id']}};
+  const resources=[managed,consumer];
+  const modulePlan={format_version:'1.2',terraform_version:'1.12.2',
+    resource_changes:resources.map(r=>({...r,address:'module.data.'+r.address,module_address:'module.data'})),
+    configuration:{root_module:{module_calls:{data:{module:{resources}}}}}};
+  const moduleSvg=execFileSync(binary,['-','-o','-'],{input:JSON.stringify(modulePlan),encoding:'utf8'});
+  assert.match(moduleSvg,/data-edge-kind="dependency"/);
+  assert.doesNotMatch(moduleSvg,/Data result/);
   const net=resource('google_compute_network','main',{name:'internal'});
   const read=resource(net.type,'main',{name:'internal'},provider+'-beta','data');
   const subnet=resource('google_compute_subnetwork','app',{});
