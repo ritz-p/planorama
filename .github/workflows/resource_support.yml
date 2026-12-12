@@ -112,7 +112,7 @@ jobs:
           sh scripts/update-resource-support.sh azurerm_
       - name: Verify mixed Azure providers and every registered read
         run: |
-          node --test tests/support/azure-schema.test.cjs tests/support/azure-workload.test.cjs tests/support/azure-private-dns.test.cjs
+          node --test tests/support/azure-gateway.test.cjs tests/support/azure-schema.test.cjs tests/support/azure-workload.test.cjs tests/support/azure-private-dns.test.cjs
           node scripts/azure-render-cases.cjs target/release/planorama
           node scripts/azure-render-inventory.cjs target/release/planorama
       - name: Verify Google provider inventory and both rendering formats
