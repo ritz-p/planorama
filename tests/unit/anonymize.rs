@@ -227,3 +227,28 @@ fn input_names_in_the_pseudonym_namespace_are_not_reused() {
     assert!(output.contains("state_3"));
     assert!(output.contains("state_4"));
 }
+
+#[test]
+fn type_name_preservation_is_narrower_than_provider_support() {
+    let mut projection = Projection::default();
+    for name in [
+        "aws_s3_bucket",
+        "cloudflare_dns_record",
+        "terraform_data",
+        "terraform_remote_state",
+    ] {
+        assert_eq!(projection.resource_type(name), name);
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for name in [
+        "azurerm_resource_group",
+        "google_compute_network",
+        "kubernetes_namespace",
+        "custom_private",
+    ] {
+        let label = projection.resource_type(name);
+        assert!(label.starts_with("type_"));
+        assert_eq!(label, projection.resource_type(name));
+        assert!(seen.insert(label));
+    }
+}
