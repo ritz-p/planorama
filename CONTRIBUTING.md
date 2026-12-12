@@ -122,6 +122,19 @@ docker compose exec -T dev sh scripts/update-resource-support.sh aws_lambda_
 生成した表は output 配下の一時ファイルで、コミットや一致チェックは不要です。
 基本分類の検証は `cargo test --locked --lib provider::aws::basic` で実行します。
 
+## Google provider inventory
+
+Use Terraform 1.12.2 and the locked HashiCorp google and google-beta 6.50.0 providers. No project, credentials, plan or apply is needed. Run the offline comparison with `node scripts/check-google-schema.cjs check`. To compare the published schemas, run the following from the repository root.
+
+```sh
+mkdir -p output
+terraform -chdir=tests/fixtures/google init -backend=false -lockfile=readonly
+terraform -chdir=tests/fixtures/google providers schema -json > output/google-schema.json
+node scripts/check-google-schema.cjs check output/google-schema.json
+```
+
+For an intentional provider update, change the pins in `tests/fixtures/google/main.tf`, refresh the lock with `init -upgrade` and export the schema again. Run `node scripts/check-google-schema.cjs generate output/google-schema.json` and review the type snapshot and catalog together. Keys include the full source, mode and Terraform type. The fields column lists candidate inputs from the schema. A field alone does not establish a relationship. Track implementation and verification separately.
+
 ## SVG の更新
 
 レンダリングの挙動・生成入力・fixture・生成スクリプトを変更した場合は、準備済みの Docker または WSL 内で再生成し、差分と表示を確認して実装と同じ PR に含めます。生成入力・fixture・生成スクリプトの変更は、図に差分が出ない想定でも再生成して確認します。

@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'src/**'
+      - 'tests/fixtures/google/**'
+      - 'tests/ci/google-*.test.cjs'
+      - 'scripts/check-google-schema.cjs'
+      - 'examples/google/**'
       - 'tests/unit/resource_support*'
       - 'tests/unit/aws_inventory.rs'
       - 'tests/fixtures/aws-inventory/**'
@@ -111,3 +115,9 @@ jobs:
           node --test tests/support/azure-schema.test.cjs tests/support/azure-workload.test.cjs tests/support/azure-private-dns.test.cjs
           node scripts/azure-render-cases.cjs target/release/planorama
           node scripts/azure-render-inventory.cjs target/release/planorama
+      - name: Verify Google provider inventory and both rendering formats
+        env:
+          LAYOUT_QUALITY_BINARY: target/release/planorama
+        run: |
+          node scripts/check-google-schema.cjs check
+          node --test tests/ci/google-schema.test.cjs tests/ci/google-render.test.cjs
