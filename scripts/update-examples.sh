@@ -8,6 +8,10 @@ set --
 
 while IFS= read -r output || [ -n "$output" ]; do
     case "$output" in
+        examples/google/*.svg)
+            "$binary" "${output%.svg}.json" -o "$output"
+            "$binary" "${output%.svg}.json" --format html -o "${output%.svg}.html"
+            ;;
         examples/azurerm/private-dns/before.svg)
             sh scripts/render-azurerm-example.sh "$binary" private-dns
             ;;
