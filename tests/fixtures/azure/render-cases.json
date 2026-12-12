@@ -481,6 +481,74 @@
     ]
   },
   {
+    "name": "Azure RBAC links to a tenant-scoped Entra object for both writers",
+    "nodes": [
+      {
+        "address": "data.azuread_group.team",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_group.foreign",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "40000000-0000-0000-0000-000000000001",
+        "alias": "foreign"
+      },
+      {
+        "address": "azurerm_role_assignment.member",
+        "values": {
+          "principal_id": "10000000-0000-0000-0000-000000000001",
+          "scope": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azapi_resource.grant",
+        "values": {
+          "type": "Microsoft.Authorization/roleAssignments@2022-04-01",
+          "parent_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+          "body": {
+            "properties": {
+              "principalId": "10000000-0000-0000-0000-000000000001"
+            }
+          }
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "azapi_resource.grant",
+        "data.azuread_group.team"
+      ],
+      [
+        "association",
+        "azurerm_role_assignment.member",
+        "data.azuread_group.team"
+      ]
+    ],
+    "forbidden": [
+      [
+        "association",
+        "azurerm_role_assignment.member",
+        "azuread_group.foreign"
+      ],
+      [
+        "association",
+        "azapi_resource.grant",
+        "azuread_group.foreign"
+      ]
+    ],
+    "private": [
+      "10000000-0000-0000-0000-000000000001"
+    ]
+  },
+  {
     "name": "New membership and privileged schedule endpoints",
     "nodes": [
       {
