@@ -183,3 +183,17 @@ for data cards. The last column names a focused Kubernetes integration test or a
 or records an unverified relationship. For list and server information reads,
 single-object matching is inapplicable. Check the table against both schema
 snapshots with `node --test tests/ci/kubernetes-evidence.test.cjs`.
+
+### Azure Provider schema inventory
+
+The [Azure catalog](../src/provider/azure/types.tsv) keys each type by full provider source and Terraform mode. AzureRM managed types remain in the existing AzureRM catalog. AzureRM 4.81.0 and 5.16.0 contribute 399 data sources each, with 393 shared and six unique to each version. AzAPI 2.14.0 contributes four managed types and six data sources. AzureAD 3.10.0 contributes 58 managed types and 21 data sources. A schema entry alone does not certify any particular ARM resource kind or relationship.
+
+To reproduce the AzAPI and AzureAD inventory, run the following from the repository root with Terraform 1.17.3:
+
+```sh
+terraform -chdir=tests/fixtures/azure/providers init -backend=false -lockfile=readonly
+terraform -chdir=tests/fixtures/azure/providers providers schema -json > /tmp/azure-schema.json
+node scripts/check-azure-types.cjs /tmp/azure-schema.json
+```
+
+Use the extra argument `--extract` to refresh these two snapshots after reviewing a provider upgrade. Running the checker without arguments compares the checked-in snapshots and catalog offline.
