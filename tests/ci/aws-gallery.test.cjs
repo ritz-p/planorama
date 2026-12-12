@@ -43,3 +43,26 @@ test('AWS gallery retains failures by ID without assigning zero measurements', a
   assert.match(html, /one\/diagram.svg/);
   assert.doesNotMatch(html, /two\/diagram.svg/);
 });
+
+test('AWS gallery clips unrelated frames in final coordinates once per edge', () => {
+  const {occlusions} = require('../../scripts/aws-occlusion.cjs');
+  const frame = (address,x,y) => ({identity:{address,state:null,deposed:null}, representation:'spatial',
+    bounds:{x,y,width:10,height:10}, scopes:[]});
+  const a = frame('a',100,100), b = frame('b',150,150), parent = frame('p',100,100);
+  parent.bounds.width = 50;
+  a.scopes.push({identity:{resource:parent.identity}});
+  const records = [a,b,parent,frame('c',120,100),frame('d',150,120),frame('e',130,105)];
+  const layout = {states:[{origin:[100,100],resources:6}], resource_geometry:{schema_version:1,records},
+    edges:[{id:'route', identity:{source:{id:'terraform:61-current',state:null},target:{id:'terraform:62-current',state:null}},
+      polyline:[[110,105],[155,105],[155,150]]}]};
+  const result = occlusions(layout);
+  assert.equal(result.count,1);
+  assert.deepEqual(result.findings.map(f => [f.blocker.address,f.interval]),
+    [['c',[[120,105],[130,105]]],['d',[[155,120],[155,130]]]]);
+  layout.edges[0].polyline = [[110,105],[115,105],[115,155],[150,155]];
+  assert.equal(occlusions(layout).count,0);
+  records[3].bounds = null;
+  assert.equal(occlusions(layout).count,null);
+  delete layout.resource_geometry;
+  assert.equal(occlusions(layout).count,null);
+});

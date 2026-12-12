@@ -4,15 +4,17 @@ const {run} = require('./aws-cases.cjs');
 const {validate} = require('./layout-quality.cjs');
 const {checkFiles} = require('./presentation-quality.cjs');
 
+const {occlusions} = require('./aws-occlusion.cjs');
+
 const columns = {
   nodes:'ノード', edges:'辺', crossings:'交差', independent:'独立線の重なり (px)',
-  overlap:'文字・バッジの重なり', 'badge-frame-intersection':'枠との交差',
+  occluded:'遮蔽された辺', overlap:'文字・バッジの重なり', 'badge-frame-intersection':'枠との交差',
   'content-overflow':'枠外', 'header-overflow':'見出し外', 'badge-text-overflow':'バッジ外',
 };
-const categories = Object.keys(columns).slice(4);
+const categories = Object.keys(columns).slice(5);
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-function measure(layout, report) {
+function measure(layout, report, visibility = occlusions(layout)) {
   validate(layout);
   if (report?.status === 'error') throw Error(report.error);
   if (!['passed','failed'].includes(report?.status) || report.schema_version !== 1 ||
@@ -22,7 +24,7 @@ function measure(layout, report) {
   const sections = layout.summary.visible_straight_sections;
   const metrics = {
     nodes:layout.states.reduce((sum, state) => sum + state.resources, 0),
-    edges:layout.edges.length, crossings:sections.crossings, independent:sections.independent_overlap_length,
+    occluded:visibility.count, edges:layout.edges.length, crossings:sections.crossings, independent:sections.independent_overlap_length,
     ...Object.fromEntries(categories.map(key => [key, 0])),
   };
   for (const {category} of report.findings) {
@@ -39,11 +41,11 @@ function gallery(cases, version) {
   const rows = cases.filter(c => !c.stage);
   const headers = Object.values(columns).map(label => '<th><button>' + label + '</button></th>').join('');
   const body = rows.map(({id, description, question, metrics}) => {
-    const cells = Object.keys(columns).map(key => '<td>' + metrics[key] + '</td>').join('');
+    const cells = Object.keys(columns).map(key => metrics[key] == null ? '<td>未計測</td>' : '<td data-value="' + metrics[key] + '">' + metrics[key] + '</td>').join('');
     return `<tr><td><a href="${id}/diagram.svg"><img loading="lazy" alt="${id}" src="${id}/diagram.svg"></a></td>
 <td><strong>${id}</strong><p>${escape(description)}</p><p>${escape(question)}</p>
 <a href="${id}/case.json">期待する関係</a> · <a href="${id}/plan.json">入力</a> ·
-<a href="${id}/layout.json">配線</a> · <a href="${id}/presentation.json">表示</a></td>${cells}</tr>`;
+<a href="${id}/occlusion.json">遮蔽</a> · <a href="${id}/layout.json">配線</a> · <a href="${id}/presentation.json">表示</a></td>${cells}</tr>`;
   }).join('');
   const failures = errors.map(c => `<li>${c.id} · ${c.stage} · ${escape(c.error)}</li>`).join('');
   return `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -59,16 +61,22 @@ li{color:#9c3219;overflow-wrap:anywhere}</style>
 <h1>AWS 構成の目視確認</h1><p>${escape(version)} · <a href="summary.json">計測完了 ${rows.length} 件 ／ 失敗 ${errors.length} 件</a></p>
 <p>列名で並べ替え、縮小図で原寸を開きます。ノードは診断上のリソース数、辺は配線数です。共有区間は独立線の重なりから除外しています。件数は確認の手がかりです。誤読の有無は入力と照合してください。</p>
 ${errors.length ? '<h2>失敗・未計測</h2><ul>' + failures + '</ul>' : ''}
+<p>遮蔽は両端とその親枠を除くカード内部を通る辺の数です。同じ辺は複数の枠や区間を通っても1件です。独立した空間枠を持たない論理注記と関係リソースは対象外です。枠や経路が不明な場合は未計測とし、判定できた区間は遮蔽レポートに残します。</p>
+<label><input type="checkbox" id="hidden-only"> 遮蔽のある図のみ</label>
 <table><thead><tr><th>原寸 SVG</th><th>構成と設問</th>${headers}</tr></thead><tbody>${body}</tbody></table>
 <script>
 const body = document.querySelector('tbody');
+document.getElementById('hidden-only').onchange = function () {
+  for (const row of body.rows) row.hidden = this.checked && !(Number(row.cells[${Object.keys(columns).indexOf('occluded')+2}].dataset.value) > 0);
+};
 for (const button of document.querySelectorAll('th button')) button.onclick = () => {
   const header = button.parentElement;
   const ascending = header.getAttribute('aria-sort') === 'descending';
   document.querySelectorAll('th').forEach(th => th.removeAttribute('aria-sort'));
   header.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
-  const value = row => Number(row.cells[header.cellIndex].textContent);
-  body.append(...[...body.rows].sort((a,b) => (value(a)-value(b)) * (ascending ? 1 : -1)));
+  const value = row => row.cells[header.cellIndex].dataset.value;
+  body.append(...[...body.rows].sort((a,b) => value(a) == null || value(b) == null
+    ? Number(value(a) == null) - Number(value(b) == null) : (value(a)-value(b)) * (ascending ? 1 : -1)));
 };
 </script></html>\n`;
 }
@@ -91,7 +99,10 @@ async function inspect(output, cases, version, check = checkFiles) {
     try {
       const report = reports.get(svg(c));
       if (report) fs.writeFileSync(path.join(dir, 'presentation.json'), JSON.stringify(report, null, 2) + '\n');
-      c.metrics = measure(read(path.join(dir, 'layout.json')), report);
+      const layout = read(path.join(dir, 'layout.json'));
+      const visibility = occlusions(layout);
+      c.metrics = measure(layout, report, visibility);
+      fs.writeFileSync(path.join(dir, 'occlusion.json'), JSON.stringify(visibility, null, 2) + '\n');
     } catch (error) {
       Object.assign(c, {stage:'diagnostics', error:error.message});
     }
