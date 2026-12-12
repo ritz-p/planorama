@@ -35,6 +35,10 @@ test('Google links exact cross-provider IDs without guessing from partial or mas
   subnet.change.after.network='main';
   assert.equal(links(net,subnet).length,0);
   assert.match(render([net,subnet],'svg'),/incomplete or unavailable identifier/);
+  const optional=resource('google_compute_forwarding_rule','optional',{network:null,subnetwork:null,backend_service:null});
+  assert.doesNotMatch(render([optional],'svg'),/Unresolved Google reference|incomplete or unavailable identifier/);
+  optional.change.after_unknown.network=true;
+  assert.match(render([optional],'svg'),/incomplete or unavailable identifier/);
   const west=resource('google_compute_subnetwork','west',{id:'projects/host/regions/west/subnetworks/main',region:'west'});
   const east=resource('google_compute_subnetwork','east',{id:'projects/host/regions/east/subnetworks/main',region:'east'});
   const forwarding=resource('google_compute_forwarding_rule','app',{subnetwork:east.change.after.id});
@@ -80,6 +84,12 @@ function contract(parentType,childType,field,relation) {
 
 test('Google hierarchy and IAM types render with distinct service contracts',{skip:!binary},()=>{
   verifyTypes(1987);
+  const source=resource('google_project','source',{});
+  const account=resource('google_service_account','consumer',{});
+  for(const [field,kind] of [['project_id','containment'],['labels["target_project"]','dependency']]){
+    account.expressions={project:{references:[source.address+'.'+field]}};
+    assert.deepEqual(render([source,account]).relationships.map(r=>r.kind),[kind]);
+  }
   contract('google_folder','google_project','folder_id','containment');
   contract('google_service_account','google_project_iam_member','member','dependency');
 });
