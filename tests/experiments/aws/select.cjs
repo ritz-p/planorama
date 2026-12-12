@@ -8,7 +8,8 @@ function decision(row,a,b) {
   for(const key of ['independent','occluded','crossings','overlap','badge-frame-intersection','content-overflow','header-overflow','badge-text-overflow','border','bends','parallel']){
     if(row.changes[key]>0) reason.push(key);
   }
-  for(const e of row.edges)if(e.delta.occluded>0 || e.delta.overlap>0 || e.delta.crossings>0)reason.push(e.edge);
+  for(const e of row.edges)if(e.delta.occluded>0 || e.delta.overlap>0 || e.delta.crossings>0 || e.delta.parallel>0)reason.push(e.edge);
+  if(row.status==='regressed' && !reason.length) reason.push('regression');
   const skew=r=>Math.max(r,1/r);
   if (skew(b.aspect_ratio)>Math.max(3,skew(a.aspect_ratio))) reason.push('aspect');
   if(row.changes.area>=0 && row.changes.length>=0 && row.changes.occluded>=0 && row.changes.independent>=0 && row.changes.crossings>=0) reason.push('no gain');
