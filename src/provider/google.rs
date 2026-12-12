@@ -185,6 +185,12 @@ pub(crate) fn resolve(
             let Some((attribute, ty)) = expected(key) else {
                 continue;
             };
+            if change["after"][key].is_null()
+                && change["after_unknown"] != true
+                && change["after_unknown"][key] != true
+            {
+                continue;
+            }
             if references
                 .iter()
                 .any(|r| r.target == consumer && r.attribute == *key && r.has_references)
