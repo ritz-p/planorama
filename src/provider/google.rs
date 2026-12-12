@@ -179,11 +179,12 @@ pub(crate) fn resolve(
     }
     let mut notes = Vec::new();
     for (consumer, _, change) in known {
-        for key in change["after"]
-            .as_object()
+        let keys = ["after", "after_unknown"]
             .into_iter()
-            .flat_map(|o| o.keys())
-        {
+            .filter_map(|field| change[field].as_object())
+            .flat_map(|fields| fields.keys())
+            .collect::<BTreeSet<_>>();
+        for key in keys {
             let Some((attribute, ty)) = expected(key) else {
                 continue;
             };
