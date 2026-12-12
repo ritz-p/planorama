@@ -184,10 +184,10 @@ async fn search_grid_step(
     let (initial_direction, final_direction) =
         ports.map_or((1, 1), |(a, b)| (direction(a), direction(b)));
     let initial = first * 3 + initial_direction;
-    let mut queue = BinaryHeap::from([Reverse((0, initial))]);
+    let mut queue = BinaryHeap::from([Reverse((0_u128, 0_u128, initial))]);
     distances[initial] = 0;
     let mut final_state = None;
-    while let Some(Reverse((distance, state))) = queue.pop() {
+    while let Some(Reverse((_, distance, state))) = queue.pop() {
         crate::work::search_work(1).await;
         crate::work::checkpoint().await;
         let (current, direction) = (state / 3, state % 3);
@@ -218,6 +218,11 @@ async fn search_grid_step(
                 continue;
             }
             let next_direction = if a.y == b.y { 1 } else { 2 };
+            let next_state = next * 3 + next_direction;
+            let base = distance + a.x.abs_diff(b.x) as u128 + a.y.abs_diff(b.y) as u128;
+            if base > distances[next_state] {
+                continue;
+            }
             let penalty = costs.as_mut().map_or(0, |costs| {
                 costs.segment(current, next, a, b)
                     + if direction == next_direction {
@@ -241,9 +246,15 @@ async fn search_grid_step(
                         0
                     }
             });
-            let candidate =
-                distance + a.x.abs_diff(b.x) as u128 + a.y.abs_diff(b.y) as u128 + penalty;
-            let next_state = next * 3 + next_direction;
+            let candidate = base + penalty;
+            if candidate == distances[next_state] {
+                if let Some(old) = previous[next_state] {
+                    if (distance, state) < (distances[old], old) {
+                        previous[next_state] = Some(state);
+                    }
+                }
+                continue;
+            }
             if candidate < distances[next_state] {
                 distances[next_state] = candidate;
                 previous[next_state] = Some(state);
@@ -259,7 +270,9 @@ async fn search_grid_step(
                         crate::work::check_allocation(queue.try_reserve(1).is_ok()).await;
                     }
                 }
-                queue.push(Reverse((candidate, next_state)));
+                let estimate = candidate
+                    + remaining_cost(b, end, next_direction, final_direction, scorer.is_some());
+                queue.push(Reverse((estimate, candidate, next_state)));
             }
         }
     }
@@ -275,6 +288,25 @@ async fn search_grid_step(
         path,
         super::Simplification::CollapseCollinear,
     ))
+}
+
+fn remaining_cost(
+    a: Point,
+    end: Point,
+    direction: usize,
+    final_direction: usize,
+    scored: bool,
+) -> u128 {
+    let dx = a.x.abs_diff(end.x);
+    let dy = a.y.abs_diff(end.y);
+    let turns = match (dx, dy) {
+        (0, 0) => 0,
+        (_, _) if !scored => 0,
+        (0, _) => u128::from(direction != 2) + u128::from(final_direction != 2),
+        (_, 0) => u128::from(direction != 1) + u128::from(final_direction != 1),
+        _ => 1 + u128::from(direction == final_direction),
+    };
+    dx as u128 + dy as u128 + turns * super::scoring::BEND_COST
 }
 
 fn reverses(side: Side, a: Point, b: Point) -> bool {
