@@ -131,6 +131,31 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
         (sources.len() == 1).then(|| *sources.first().unwrap())
     }
 
+    fn azurerm_read(&self, i: usize, facts: &mut Facts) {
+        let n = &self.nodes[i];
+        if drawing(n) != Some("Read") {
+            return;
+        }
+        if let Some(p) = self.resolve(
+            i,
+            "id",
+            "id",
+            |p| {
+                self.nodes[p].provider.source() == Some(super::PROVIDER)
+                    && self.nodes[p].mode == EntityMode::Managed
+                    && (self.nodes[p].resource_type == n.resource_type
+                        || n.resource_type == "azurerm_virtual_machine"
+                            && matches!(
+                                self.nodes[p].resource_type.as_str(),
+                                "azurerm_linux_virtual_machine" | "azurerm_windows_virtual_machine"
+                            ))
+            },
+            arm,
+        ) {
+            facts.links.insert((i, p, EdgeKind::Association));
+        }
+    }
+
     fn arm_resource(&self, p: usize) -> bool {
         let n = &self.nodes[p];
         n.mode == EntityMode::Managed
@@ -198,6 +223,8 @@ pub(super) fn collect<'a>(
                 ctx.azapi(i, facts);
             } else if node.provider.source() == Some(AZUREAD) {
                 ctx.directory(i, facts);
+            } else if node.provider.source() == Some(super::PROVIDER) {
+                ctx.azurerm_read(i, facts);
             }
         }
     }

@@ -230,6 +230,59 @@
     ]
   },
   {
+    "name": "Read identities retain address and lists never alias a result",
+    "nodes": [
+      {
+        "address": "azurerm_virtual_network.net",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "data.azurerm_virtual_network.lookup",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "data.azurerm_resources.all",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+          "resources": [
+            {
+              "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+              "secret": "DUMMY_LIST_CONTENT"
+            }
+          ]
+        }
+      }
+    ],
+    "labels": [
+      "List",
+      "Read"
+    ],
+    "edges": [
+      [
+        "association",
+        "data.azurerm_virtual_network.lookup",
+        "azurerm_virtual_network.net"
+      ]
+    ],
+    "forbidden": [
+      [
+        "association",
+        "data.azurerm_resources.all",
+        "azurerm_virtual_network.net"
+      ]
+    ],
+    "absent": [
+      "DUMMY_LIST_CONTENT"
+    ],
+    "private": [
+      "DUMMY_LIST_CONTENT"
+    ]
+  },
+  {
     "name": "New membership and privileged schedule endpoints",
     "nodes": [
       {
@@ -310,6 +363,30 @@
         "association",
         "azuread_application_password.password",
         "azuread_application_from_template.sample"
+      ]
+    ]
+  },
+  {
+    "name": "Generic VM read matches the OS-specific owner",
+    "nodes": [
+      {
+        "address": "azurerm_linux_virtual_machine.host",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/providers/Microsoft.Compute/virtualMachines/host"
+        }
+      },
+      {
+        "address": "data.azurerm_virtual_machine.host",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/providers/Microsoft.Compute/virtualMachines/host"
+        }
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "data.azurerm_virtual_machine.host",
+        "azurerm_linux_virtual_machine.host"
       ]
     ]
   }
