@@ -258,6 +258,21 @@ impl Index {
     ) -> Vec<(usize, usize)> {
         let mut hidden = Vec::new();
         for occluder in soft {
+            if occluder.step == 1 {
+                let b = occluder.bounds;
+                let (left, right, top, bottom) = if horizontal {
+                    (b.origin.x, b.right(), b.origin.y, b.origin.y + b.height)
+                } else {
+                    (b.origin.y, b.origin.y + b.height, b.origin.x, b.right())
+                };
+                if right <= low
+                    || left >= high
+                    || coordinate < top as f64
+                    || coordinate > bottom as f64
+                {
+                    continue;
+                }
+            }
             let Some((bounds, radius)) = self.cover(occluder) else {
                 continue;
             };
