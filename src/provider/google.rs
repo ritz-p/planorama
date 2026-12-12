@@ -253,6 +253,18 @@ fn parent(source: &str, target: &str, field: &str) -> bool {
 
 fn label(ty: &str, field: &str) -> &'static str {
     match field {
+        "network" => "VPC reference",
+        "subnetwork" => "Subnet reference",
+        "network_interface.network" => "NIC network",
+        "network_interface.subnetwork" => "NIC subnet",
+        "backend.group" => "Backend group",
+        "backend_service" => "Backend service",
+        "target" => "Configured target",
+        "url_map" => "URL map",
+        "default_service" => "Default backend",
+        "host_project" => "Shared VPC host",
+        "service_project" => "Shared VPC service project",
+        "managed_zone" => "DNS zone",
         "project" | "project_id" => "Project reference",
         "parent" | "folder_id" | "org_id" => "Hierarchy reference",
         "member" | "members" => "IAM principal",

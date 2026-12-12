@@ -228,7 +228,7 @@ registry.terraform.io/hashicorp/google	managed	google_clouddeploy_target	Cloudde
 registry.terraform.io/hashicorp/google	managed	google_clouddeploy_target_iam_binding	Clouddeploy	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_clouddeploy_target_iam_member	Clouddeploy	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_clouddeploy_target_iam_policy	Clouddeploy	1987	location	connection	location,project	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_clouddomains_registration	Clouddomains	1988	location	individual	location,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_clouddomains_registration	Clouddomains	1988	location	individual	location,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_cloudfunctions2_function	Cloudfunctions2	1989	location	individual	build_config.service_account,build_config.source.repo_source.project_id,build_config.source.storage_source.bucket,event_trigger.pubsub_topic,location,project,service_config.secret_environment_variables.project_id,service_config.secret_environment_variables.secret,service_config.secret_volumes.project_id,service_config.secret_volumes.secret,service_config.service	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_cloudfunctions2_function_iam_binding	Cloudfunctions2	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_cloudfunctions2_function_iam_member	Cloudfunctions2	1987	location	connection	location,project,role	implemented	verified
@@ -247,34 +247,34 @@ registry.terraform.io/hashicorp/google	managed	google_colab_schedule	Colab	1991	
 registry.terraform.io/hashicorp/google	managed	google_composer_environment	Composer	1991	region	individual	config.database_config.zone,config.node_config.network,config.node_config.service_account,config.node_config.subnetwork,config.node_config.zone,project,region,storage_config.bucket	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_composer_user_workloads_config_map	Composer	1991	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_composer_user_workloads_secret	Composer	1991	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_address	Compute Engine	1988	region	individual	network,project,region,subnetwork	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_address	Compute Engine	1988	region	individual	network,project,region,subnetwork	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_attached_disk	Compute Engine	1989	zone	individual	instance,project,zone	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_autoscaler	Compute Engine	1989	zone	individual	autoscaling_policy.cpu_utilization.target,autoscaling_policy.load_balancing_utilization.target,autoscaling_policy.metric.target,project,target,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_backend_bucket	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_backend_bucket_signed_url_key	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_backend_service	Compute Engine	1988	project	individual	backend.group,iap.oauth2_client_id,project,security_settings.aws_v4_authentication.access_key_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_backend_service_signed_url_key	Compute Engine	1988	project	individual	backend_service,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_backend_bucket	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_backend_bucket_signed_url_key	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_backend_service	Compute Engine	1988	project	individual	backend.group,iap.oauth2_client_id,project,security_settings.aws_v4_authentication.access_key_id	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_backend_service_signed_url_key	Compute Engine	1988	project	individual	backend_service,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_disk	Compute Engine	1989	zone	individual	disk_encryption_key.kms_key_self_link,disk_encryption_key.kms_key_service_account,project,source_image_encryption_key.kms_key_self_link,source_image_encryption_key.kms_key_service_account,source_image_encryption_key.raw_key,source_snapshot_encryption_key.kms_key_self_link,source_snapshot_encryption_key.kms_key_service_account,source_snapshot_encryption_key.raw_key,zone	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_disk_async_replication	Compute Engine	1989	unspecified	individual	no-typed-reference	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_disk_iam_binding	Compute Engine	1987	zone	connection	project,role,zone	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_disk_iam_member	Compute Engine	1987	zone	connection	project,role,zone	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_disk_iam_policy	Compute Engine	1987	zone	connection	project,zone	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_disk_resource_policy_attachment	Compute Engine	1989	zone	connection	project,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_external_vpn_gateway	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_firewall	Compute Engine	1988	project	individual	network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_firewall_policy	Compute Engine	1988	parent	individual	parent	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_firewall_policy_association	Compute Engine	1988	unspecified	connection	no-typed-reference	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_firewall_policy_rule	Compute Engine	1988	unspecified	individual	no-typed-reference	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_firewall_policy_with_rules	Compute Engine	1988	parent	individual	parent	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_forwarding_rule	Compute Engine	1988	region	individual	backend_service,network,project,region,service_directory_registrations.service,subnetwork,target	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_global_address	Compute Engine	1988	project	individual	network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_global_forwarding_rule	Compute Engine	1988	project	individual	network,project,subnetwork,target	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_global_network_endpoint	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_global_network_endpoint_group	Compute Engine	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_external_vpn_gateway	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_firewall	Compute Engine	1988	project	individual	network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_firewall_policy	Compute Engine	1988	parent	individual	parent	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_firewall_policy_association	Compute Engine	1988	unspecified	connection	no-typed-reference	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_firewall_policy_rule	Compute Engine	1988	unspecified	individual	no-typed-reference	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_firewall_policy_with_rules	Compute Engine	1988	parent	individual	parent	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_forwarding_rule	Compute Engine	1988	region	individual	backend_service,network,project,region,service_directory_registrations.service,subnetwork,target	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_global_address	Compute Engine	1988	project	individual	network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_global_forwarding_rule	Compute Engine	1988	project	individual	network,project,subnetwork,target	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_global_network_endpoint	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_global_network_endpoint_group	Compute Engine	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_ha_vpn_gateway	Compute Engine	1989	region	individual	network,project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_health_check	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_http_health_check	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_https_health_check	Compute Engine	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_health_check	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_http_health_check	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_https_health_check	Compute Engine	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_image	Compute Engine	1989	project	individual	image_encryption_key.kms_key_self_link,image_encryption_key.kms_key_service_account,project,raw_disk.source,source_disk_encryption_key.kms_key_self_link,source_disk_encryption_key.kms_key_service_account,source_image_encryption_key.kms_key_self_link,source_image_encryption_key.kms_key_service_account,source_snapshot_encryption_key.kms_key_self_link,source_snapshot_encryption_key.kms_key_service_account	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_image_iam_binding	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_image_iam_member	Compute Engine	1987	project	connection	project,role	implemented	verified
@@ -297,99 +297,99 @@ registry.terraform.io/hashicorp/google	managed	google_compute_instant_snapshot	C
 registry.terraform.io/hashicorp/google	managed	google_compute_instant_snapshot_iam_binding	Compute Engine	1987	zone	connection	project,role,zone	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_instant_snapshot_iam_member	Compute Engine	1987	zone	connection	project,role,zone	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_instant_snapshot_iam_policy	Compute Engine	1987	zone	connection	project,zone	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_compute_interconnect	Compute Engine	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_interconnect_attachment	Compute Engine	1988	region	connection	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_interconnect_attachment_group	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_interconnect_group	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_managed_ssl_certificate	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_network	Compute Engine	1988	project	container	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_network_attachment	Compute Engine	1988	region	connection	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_network_endpoint	Compute Engine	1988	zone	individual	instance,project,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_network_endpoint_group	Compute Engine	1988	zone	individual	network,project,subnetwork,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_network_endpoints	Compute Engine	1988	zone	individual	network_endpoints.instance,project,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_network_firewall_policy	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_network_firewall_policy_association	Compute Engine	1988	project	connection	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_network_firewall_policy_rule	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_network_firewall_policy_with_rules	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_network_peering	Compute Engine	1988	unspecified	connection	network,peer_network	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_network_peering_routes_config	Compute Engine	1988	project	individual	network,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_interconnect	Compute Engine	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_interconnect_attachment	Compute Engine	1988	region	connection	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_interconnect_attachment_group	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_interconnect_group	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_managed_ssl_certificate	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_network	Compute Engine	1988	project	container	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_network_attachment	Compute Engine	1988	region	connection	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_network_endpoint	Compute Engine	1988	zone	individual	instance,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_network_endpoint_group	Compute Engine	1988	zone	individual	network,project,subnetwork,zone	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_network_endpoints	Compute Engine	1988	zone	individual	network_endpoints.instance,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_network_firewall_policy	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_network_firewall_policy_association	Compute Engine	1988	project	connection	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_network_firewall_policy_rule	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_network_firewall_policy_with_rules	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_network_peering	Compute Engine	1988	unspecified	connection	network,peer_network	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_network_peering_routes_config	Compute Engine	1988	project	individual	network,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_node_group	Compute Engine	1989	zone	individual	project,share_settings.project_map.project_id,zone	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_node_template	Compute Engine	1989	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_packet_mirroring	Compute Engine	1988	region	individual	project,region	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_packet_mirroring	Compute Engine	1988	region	individual	project,region	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_per_instance_config	Compute Engine	1989	zone	individual	preserved_state.disk.source,project,zone	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_project_cloud_armor_tier	Compute Engine	1989	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_project_default_network_tier	Compute Engine	1989	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_project_metadata	Compute Engine	1989	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_project_metadata_item	Compute Engine	1989	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_public_advertised_prefix	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_public_delegated_prefix	Compute Engine	1988	region	individual	project,region	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_public_advertised_prefix	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_public_delegated_prefix	Compute Engine	1988	region	individual	project,region	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_region_autoscaler	Compute Engine	1989	region	individual	autoscaling_policy.cpu_utilization.target,autoscaling_policy.load_balancing_utilization.target,autoscaling_policy.metric.target,project,region,target	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_backend_service	Compute Engine	1988	region	individual	backend.group,ha_policy.leader.network_endpoint.instance,iap.oauth2_client_id,network,project,region	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_region_backend_service	Compute Engine	1988	region	individual	backend.group,ha_policy.leader.network_endpoint.instance,iap.oauth2_client_id,network,project,region	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_region_commitment	Compute Engine	1989	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_region_disk	Compute Engine	1989	region	individual	project,region,source_snapshot_encryption_key.raw_key	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_region_disk_iam_binding	Compute Engine	1987	region	connection	project,region,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_region_disk_iam_member	Compute Engine	1987	region	connection	project,region,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_region_disk_iam_policy	Compute Engine	1987	region	connection	project,region	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_region_disk_resource_policy_attachment	Compute Engine	1989	region	connection	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_health_check	Compute Engine	1988	region	individual	project,region	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_region_health_check	Compute Engine	1988	region	individual	project,region	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_region_instance_group_manager	Compute Engine	1989	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_region_instance_template	Compute Engine	1989	region	individual	disk.disk_encryption_key.kms_key_self_link,disk.disk_encryption_key.kms_key_service_account,disk.source,disk.source_image_encryption_key.kms_key_self_link,disk.source_image_encryption_key.kms_key_service_account,disk.source_snapshot_encryption_key.kms_key_self_link,disk.source_snapshot_encryption_key.kms_key_service_account,network_interface.network,network_interface.subnetwork,project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_network_endpoint	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_network_endpoint_group	Compute Engine	1988	region	individual	app_engine.service,cloud_run.service,network,project,psc_target_service,region,subnetwork	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_network_firewall_policy	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_network_firewall_policy_association	Compute Engine	1988	region	connection	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_network_firewall_policy_rule	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_network_firewall_policy_with_rules	Compute Engine	1988	region	individual	project,region	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_region_network_endpoint	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_network_endpoint_group	Compute Engine	1988	region	individual	app_engine.service,cloud_run.service,network,project,psc_target_service,region,subnetwork	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_network_firewall_policy	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_network_firewall_policy_association	Compute Engine	1988	region	connection	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_network_firewall_policy_rule	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_network_firewall_policy_with_rules	Compute Engine	1988	region	individual	project,region	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_region_per_instance_config	Compute Engine	1989	region	individual	preserved_state.disk.source,project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_security_policy	Compute Engine	1988	region	individual	project,region,rules.rate_limit_options.enforce_on_key	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_security_policy_rule	Compute Engine	1988	region	individual	project,rate_limit_options.enforce_on_key,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_ssl_certificate	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_ssl_policy	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_target_http_proxy	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_target_https_proxy	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_target_tcp_proxy	Compute Engine	1988	region	individual	backend_service,project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_region_url_map	Compute Engine	1988	region	individual	default_route_action.request_mirror_policy.backend_service,default_route_action.weighted_backend_services.backend_service,default_service,path_matcher.default_route_action.request_mirror_policy.backend_service,path_matcher.default_route_action.weighted_backend_services.backend_service,path_matcher.default_service,path_matcher.path_rule.route_action.request_mirror_policy.backend_service,path_matcher.path_rule.route_action.weighted_backend_services.backend_service,path_matcher.path_rule.service,path_matcher.route_rules.route_action.request_mirror_policy.backend_service,path_matcher.route_rules.route_action.weighted_backend_services.backend_service,path_matcher.route_rules.service,project,region,test.service	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_region_security_policy	Compute Engine	1988	region	individual	project,region,rules.rate_limit_options.enforce_on_key	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_security_policy_rule	Compute Engine	1988	region	individual	project,rate_limit_options.enforce_on_key,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_ssl_certificate	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_ssl_policy	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_target_http_proxy	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_target_https_proxy	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_target_tcp_proxy	Compute Engine	1988	region	individual	backend_service,project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_region_url_map	Compute Engine	1988	region	individual	default_route_action.request_mirror_policy.backend_service,default_route_action.weighted_backend_services.backend_service,default_service,path_matcher.default_route_action.request_mirror_policy.backend_service,path_matcher.default_route_action.weighted_backend_services.backend_service,path_matcher.default_service,path_matcher.path_rule.route_action.request_mirror_policy.backend_service,path_matcher.path_rule.route_action.weighted_backend_services.backend_service,path_matcher.path_rule.service,path_matcher.route_rules.route_action.request_mirror_policy.backend_service,path_matcher.route_rules.route_action.weighted_backend_services.backend_service,path_matcher.route_rules.service,project,region,test.service	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_reservation	Compute Engine	1989	zone	individual	project,share_settings.project_map.project_id,zone	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_resize_request	Compute Engine	1989	zone	individual	project,zone	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_resource_policy	Compute Engine	1989	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_resource_policy_attachment	Compute Engine	1989	zone	connection	instance,project,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_route	Compute Engine	1988	project	individual	network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_router	Compute Engine	1988	region	individual	network,project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_router_interface	Compute Engine	1988	region	individual	project,region,subnetwork	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_router_nat	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_router_nat_address	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_router_peer	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_router_route_policy	Compute Engine	1988	region	individual	project,region,terms.actions.location,terms.match.location	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_security_policy	Compute Engine	1988	project	individual	project,recaptcha_options_config.redirect_site_key,rule.rate_limit_options.enforce_on_key,rule.rate_limit_options.exceed_redirect_options.target,rule.redirect_options.target	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_security_policy_rule	Compute Engine	1988	project	individual	project,rate_limit_options.enforce_on_key,rate_limit_options.exceed_redirect_options.target,redirect_options.target	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_service_attachment	Compute Engine	1988	region	connection	project,region,target_service	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_shared_vpc_host_project	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_shared_vpc_service_project	Compute Engine	1988	unspecified	individual	no-typed-reference	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_route	Compute Engine	1988	project	individual	network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_router	Compute Engine	1988	region	individual	network,project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_router_interface	Compute Engine	1988	region	individual	project,region,subnetwork	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_router_nat	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_router_nat_address	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_router_peer	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_router_route_policy	Compute Engine	1988	region	individual	project,region,terms.actions.location,terms.match.location	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_security_policy	Compute Engine	1988	project	individual	project,recaptcha_options_config.redirect_site_key,rule.rate_limit_options.enforce_on_key,rule.rate_limit_options.exceed_redirect_options.target,rule.redirect_options.target	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_security_policy_rule	Compute Engine	1988	project	individual	project,rate_limit_options.enforce_on_key,rate_limit_options.exceed_redirect_options.target,redirect_options.target	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_service_attachment	Compute Engine	1988	region	connection	project,region,target_service	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_shared_vpc_host_project	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_shared_vpc_service_project	Compute Engine	1988	unspecified	individual	no-typed-reference	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_snapshot	Compute Engine	1989	zone	individual	project,snapshot_encryption_key.kms_key_self_link,snapshot_encryption_key.kms_key_service_account,source_disk_encryption_key.kms_key_self_link,source_disk_encryption_key.kms_key_service_account,zone	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_snapshot_iam_binding	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_snapshot_iam_member	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_snapshot_iam_policy	Compute Engine	1987	project	connection	project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_snapshot_settings	Compute Engine	1989	project	individual	project,storage_location.locations.location	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_ssl_certificate	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_ssl_policy	Compute Engine	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_ssl_certificate	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_ssl_policy	Compute Engine	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_storage_pool	Compute Engine	1989	zone	individual	project,zone	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_compute_storage_pool_iam_binding	Compute Engine	1987	zone	connection	project,role,zone	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_storage_pool_iam_member	Compute Engine	1987	zone	connection	project,role,zone	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_storage_pool_iam_policy	Compute Engine	1987	zone	connection	project,zone	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_compute_subnetwork	Compute Engine	1988	region	container	network,project,region,role	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_subnetwork	Compute Engine	1988	region	container	network,project,region,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_subnetwork_iam_binding	Compute Engine	1987	region	connection	project,region,role,subnetwork	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_subnetwork_iam_member	Compute Engine	1987	region	connection	project,region,role,subnetwork	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_compute_subnetwork_iam_policy	Compute Engine	1987	region	connection	project,region,subnetwork	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_compute_target_grpc_proxy	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_target_http_proxy	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_target_https_proxy	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_target_instance	Compute Engine	1988	zone	individual	instance,project,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_target_pool	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_target_ssl_proxy	Compute Engine	1988	project	individual	backend_service,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_target_tcp_proxy	Compute Engine	1988	project	individual	backend_service,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_url_map	Compute Engine	1988	project	individual	default_custom_error_response_policy.error_service,default_route_action.request_mirror_policy.backend_service,default_route_action.weighted_backend_services.backend_service,default_service,path_matcher.default_custom_error_response_policy.error_service,path_matcher.default_route_action.request_mirror_policy.backend_service,path_matcher.default_route_action.weighted_backend_services.backend_service,path_matcher.default_service,path_matcher.path_rule.custom_error_response_policy.error_service,path_matcher.path_rule.route_action.request_mirror_policy.backend_service,path_matcher.path_rule.route_action.weighted_backend_services.backend_service,path_matcher.path_rule.service,path_matcher.route_rules.custom_error_response_policy.error_service,path_matcher.route_rules.route_action.request_mirror_policy.backend_service,path_matcher.route_rules.route_action.weighted_backend_services.backend_service,path_matcher.route_rules.service,project,test.service	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_vpn_gateway	Compute Engine	1988	region	individual	network,project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_compute_vpn_tunnel	Compute Engine	1988	region	individual	project,region	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_compute_target_grpc_proxy	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_target_http_proxy	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_target_https_proxy	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_target_instance	Compute Engine	1988	zone	individual	instance,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_target_pool	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_target_ssl_proxy	Compute Engine	1988	project	individual	backend_service,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_target_tcp_proxy	Compute Engine	1988	project	individual	backend_service,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_url_map	Compute Engine	1988	project	individual	default_custom_error_response_policy.error_service,default_route_action.request_mirror_policy.backend_service,default_route_action.weighted_backend_services.backend_service,default_service,path_matcher.default_custom_error_response_policy.error_service,path_matcher.default_route_action.request_mirror_policy.backend_service,path_matcher.default_route_action.weighted_backend_services.backend_service,path_matcher.default_service,path_matcher.path_rule.custom_error_response_policy.error_service,path_matcher.path_rule.route_action.request_mirror_policy.backend_service,path_matcher.path_rule.route_action.weighted_backend_services.backend_service,path_matcher.path_rule.service,path_matcher.route_rules.custom_error_response_policy.error_service,path_matcher.route_rules.route_action.request_mirror_policy.backend_service,path_matcher.route_rules.route_action.weighted_backend_services.backend_service,path_matcher.route_rules.service,project,test.service	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_vpn_gateway	Compute Engine	1988	region	individual	network,project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_compute_vpn_tunnel	Compute Engine	1988	region	individual	project,region	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_contact_center_insights_analysis_rule	Contact	1992	location	individual	location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_contact_center_insights_view	Contact	1992	location	individual	location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_container_analysis_note	GKE	1989	project	individual	project	pending	pending
@@ -545,14 +545,14 @@ registry.terraform.io/hashicorp/google	managed	google_discovery_engine_schema	Di
 registry.terraform.io/hashicorp/google	managed	google_discovery_engine_search_engine	Discovery	1991	location	individual	collection_id,engine_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_discovery_engine_sitemap	Discovery	1991	location	individual	data_store_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_discovery_engine_target_site	Discovery	1991	location	individual	data_store_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_dns_managed_zone	Cloud DNS	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_dns_managed_zone	Cloud DNS	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_dns_managed_zone_iam_binding	Cloud DNS	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_dns_managed_zone_iam_member	Cloud DNS	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_dns_managed_zone_iam_policy	Cloud DNS	1987	project	connection	project	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_dns_policy	Cloud DNS	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_dns_record_set	Cloud DNS	1988	project	individual	project,routing_policy.geo.health_checked_targets.internal_load_balancers.project,routing_policy.geo.health_checked_targets.internal_load_balancers.region,routing_policy.geo.location,routing_policy.primary_backup.backup_geo.health_checked_targets.internal_load_balancers.project,routing_policy.primary_backup.backup_geo.health_checked_targets.internal_load_balancers.region,routing_policy.primary_backup.backup_geo.location,routing_policy.primary_backup.primary.internal_load_balancers.project,routing_policy.primary_backup.primary.internal_load_balancers.region,routing_policy.wrr.health_checked_targets.internal_load_balancers.project,routing_policy.wrr.health_checked_targets.internal_load_balancers.region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_dns_response_policy	Cloud DNS	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_dns_response_policy_rule	Cloud DNS	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_dns_policy	Cloud DNS	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_dns_record_set	Cloud DNS	1988	project	individual	project,routing_policy.geo.health_checked_targets.internal_load_balancers.project,routing_policy.geo.health_checked_targets.internal_load_balancers.region,routing_policy.geo.location,routing_policy.primary_backup.backup_geo.health_checked_targets.internal_load_balancers.project,routing_policy.primary_backup.backup_geo.health_checked_targets.internal_load_balancers.region,routing_policy.primary_backup.backup_geo.location,routing_policy.primary_backup.primary.internal_load_balancers.project,routing_policy.primary_backup.primary.internal_load_balancers.region,routing_policy.wrr.health_checked_targets.internal_load_balancers.project,routing_policy.wrr.health_checked_targets.internal_load_balancers.region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_dns_response_policy	Cloud DNS	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_dns_response_policy_rule	Cloud DNS	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_document_ai_processor	Document Ai	1991	location	individual	location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_document_ai_processor_default_version	Document Ai	1991	unspecified	individual	no-typed-reference	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_document_ai_warehouse_document_schema	Document Ai	1991	location	individual	location	pending	pending
@@ -560,9 +560,9 @@ registry.terraform.io/hashicorp/google	managed	google_document_ai_warehouse_loca
 registry.terraform.io/hashicorp/google	managed	google_edgecontainer_cluster	Edgecontainer	1989	location	individual	control_plane_encryption.kms_key,fleet.project,location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_edgecontainer_node_pool	Edgecontainer	1989	location	individual	cluster,local_disk_encryption.kms_key,location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_edgecontainer_vpn_connection	Edgecontainer	1989	location	individual	cluster,location,project,vpc_project.project_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_edgenetwork_interconnect_attachment	Edgenetwork	1988	zone	connection	interconnect_attachment_id,location,network,project,vlan_id,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_edgenetwork_network	Edgenetwork	1988	zone	individual	location,network_id,project,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_edgenetwork_subnet	Edgenetwork	1988	zone	individual	location,network,project,subnet_id,vlan_id,zone	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_edgenetwork_interconnect_attachment	Edgenetwork	1988	zone	connection	interconnect_attachment_id,location,network,project,vlan_id,zone	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_edgenetwork_network	Edgenetwork	1988	zone	individual	location,network_id,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_edgenetwork_subnet	Edgenetwork	1988	zone	individual	location,network,project,subnet_id,vlan_id,zone	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_endpoints_service	Endpoints	1992	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_endpoints_service_consumers_iam_binding	Endpoints	1987	unspecified	connection	role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_endpoints_service_consumers_iam_member	Endpoints	1987	unspecified	connection	role	implemented	verified
@@ -815,53 +815,53 @@ registry.terraform.io/hashicorp/google	managed	google_netapp_volume	Netapp	1990	
 registry.terraform.io/hashicorp/google	managed	google_netapp_volume_quota_rule	Netapp	1990	location	individual	location,project,target	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_netapp_volume_replication	Netapp	1990	location	individual	destination_volume_parameters.volume_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_netapp_volume_snapshot	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_connectivity_group	Network Connectivity	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_connectivity_hub	Network Connectivity	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_connectivity_internal_range	Network Connectivity	1988	project	individual	migration.source,migration.target,network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_connectivity_policy_based_route	Network Connectivity	1988	project	individual	interconnect_attachment.region,network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_connectivity_regional_endpoint	Network Connectivity	1988	location	individual	location,network,project,subnetwork	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_connectivity_service_connection_policy	Network Connectivity	1988	location	individual	location,network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_connectivity_spoke	Network Connectivity	1988	location	individual	group,linked_producer_vpc_network.network,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_management_connectivity_test	Network Management	1988	project	individual	destination.instance,destination.network,destination.project_id,project,source.instance,source.network,source.project_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_management_vpc_flow_logs_config	Network Management	1988	location	individual	location,project,vpc_flow_logs_config_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_address_group	Network Security	1988	location	individual	location,parent	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_network_connectivity_group	Network Connectivity	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_connectivity_hub	Network Connectivity	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_connectivity_internal_range	Network Connectivity	1988	project	individual	migration.source,migration.target,network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_connectivity_policy_based_route	Network Connectivity	1988	project	individual	interconnect_attachment.region,network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_connectivity_regional_endpoint	Network Connectivity	1988	location	individual	location,network,project,subnetwork	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_connectivity_service_connection_policy	Network Connectivity	1988	location	individual	location,network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_connectivity_spoke	Network Connectivity	1988	location	individual	group,linked_producer_vpc_network.network,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_management_connectivity_test	Network Management	1988	project	individual	destination.instance,destination.network,destination.project_id,project,source.instance,source.network,source.project_id	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_management_vpc_flow_logs_config	Network Management	1988	location	individual	location,project,vpc_flow_logs_config_id	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_address_group	Network Security	1988	location	individual	location,parent	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_network_security_address_group_iam_binding	Network Security	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_network_security_address_group_iam_member	Network Security	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_network_security_address_group_iam_policy	Network Security	1987	location	connection	location,project	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_network_security_authz_policy	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_backend_authentication_config	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_client_tls_policy	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_firewall_endpoint	Network Security	1988	location	individual	billing_project_id,location,parent	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_firewall_endpoint_association	Network Security	1988	location	connection	location,network,parent	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_gateway_security_policy	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_gateway_security_policy_rule	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_intercept_deployment	Network Security	1988	location	individual	intercept_deployment_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_intercept_deployment_group	Network Security	1988	location	individual	intercept_deployment_group_id,location,network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_intercept_endpoint_group	Network Security	1988	location	individual	intercept_endpoint_group_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_intercept_endpoint_group_association	Network Security	1988	location	connection	intercept_endpoint_group_association_id,location,network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_mirroring_deployment	Network Security	1988	location	individual	location,mirroring_deployment_id,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_mirroring_deployment_group	Network Security	1988	location	individual	location,mirroring_deployment_group_id,network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_mirroring_endpoint_group	Network Security	1988	location	individual	location,mirroring_endpoint_group_id,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_mirroring_endpoint_group_association	Network Security	1988	location	connection	location,mirroring_endpoint_group_association_id,network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_security_profile	Network Security	1988	location	individual	location,parent,threat_prevention_profile.threat_overrides.threat_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_security_profile_group	Network Security	1988	location	individual	location,parent	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_server_tls_policy	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_tls_inspection_policy	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_security_url_lists	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_authz_extension	Network Services	1988	location	individual	location,project,service	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_edge_cache_keyset	Network Services	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_edge_cache_origin	Network Services	1988	project	individual	aws_v4_authentication.access_key_id,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_edge_cache_service	Network Services	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_endpoint_policy	Network Services	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_gateway	Network Services	1988	location	individual	location,network,project,subnetwork	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_grpc_route	Network Services	1988	location	individual	location,project,rules.matches.method.grpc_service	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_http_route	Network Services	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_lb_route_extension	Network Services	1988	location	individual	extension_chains.extensions.service,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_lb_traffic_extension	Network Services	1988	location	individual	extension_chains.extensions.service,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_mesh	Network Services	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_service_binding	Network Services	1988	project	connection	project,service	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_tcp_route	Network Services	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_network_services_tls_route	Network Services	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_network_security_authz_policy	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_backend_authentication_config	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_client_tls_policy	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_firewall_endpoint	Network Security	1988	location	individual	billing_project_id,location,parent	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_firewall_endpoint_association	Network Security	1988	location	connection	location,network,parent	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_gateway_security_policy	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_gateway_security_policy_rule	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_intercept_deployment	Network Security	1988	location	individual	intercept_deployment_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_intercept_deployment_group	Network Security	1988	location	individual	intercept_deployment_group_id,location,network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_intercept_endpoint_group	Network Security	1988	location	individual	intercept_endpoint_group_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_intercept_endpoint_group_association	Network Security	1988	location	connection	intercept_endpoint_group_association_id,location,network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_mirroring_deployment	Network Security	1988	location	individual	location,mirroring_deployment_id,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_mirroring_deployment_group	Network Security	1988	location	individual	location,mirroring_deployment_group_id,network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_mirroring_endpoint_group	Network Security	1988	location	individual	location,mirroring_endpoint_group_id,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_mirroring_endpoint_group_association	Network Security	1988	location	connection	location,mirroring_endpoint_group_association_id,network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_security_profile	Network Security	1988	location	individual	location,parent,threat_prevention_profile.threat_overrides.threat_id	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_security_profile_group	Network Security	1988	location	individual	location,parent	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_server_tls_policy	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_tls_inspection_policy	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_security_url_lists	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_authz_extension	Network Services	1988	location	individual	location,project,service	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_edge_cache_keyset	Network Services	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_edge_cache_origin	Network Services	1988	project	individual	aws_v4_authentication.access_key_id,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_edge_cache_service	Network Services	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_endpoint_policy	Network Services	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_gateway	Network Services	1988	location	individual	location,network,project,subnetwork	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_grpc_route	Network Services	1988	location	individual	location,project,rules.matches.method.grpc_service	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_http_route	Network Services	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_lb_route_extension	Network Services	1988	location	individual	extension_chains.extensions.service,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_lb_traffic_extension	Network Services	1988	location	individual	extension_chains.extensions.service,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_mesh	Network Services	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_service_binding	Network Services	1988	project	connection	project,service	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_tcp_route	Network Services	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_network_services_tls_route	Network Services	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_notebooks_environment	Notebooks	1991	location	individual	location,project,vm_image.project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_notebooks_instance	Notebooks	1991	location	individual	kms_key,location,network,project,service_account,vm_image.project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_notebooks_instance_iam_binding	Notebooks	1987	location	connection	location,project,role	implemented	verified
@@ -1000,9 +1000,9 @@ registry.terraform.io/hashicorp/google	managed	google_service_account_iam_bindin
 registry.terraform.io/hashicorp/google	managed	google_service_account_iam_member	Service Account	1987	unspecified	connection	role,service_account_id	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_service_account_iam_policy	Service Account	1987	unspecified	connection	service_account_id	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_service_account_key	Service Account	1987	unspecified	individual	service_account_id	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_service_networking_connection	Service Networking	1988	unspecified	individual	network,service	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_service_networking_peered_dns_domain	Service Networking	1988	project	individual	network,project,service	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_service_networking_vpc_service_controls	Service Networking	1988	project	individual	network,project,service	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_service_networking_connection	Service Networking	1988	unspecified	individual	network,service	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_service_networking_peered_dns_domain	Service Networking	1988	project	individual	network,project,service	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_service_networking_vpc_service_controls	Service Networking	1988	project	individual	network,project,service	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_site_verification_owner	Site	1992	unspecified	individual	web_resource_id	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_site_verification_web_resource	Site	1992	unspecified	individual	no-typed-reference	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_sourcerepo_repository	Sourcerepo	1989	project	individual	project,pubsub_configs.topic	pending	pending
@@ -1089,7 +1089,7 @@ registry.terraform.io/hashicorp/google	managed	google_vmwareengine_network_peeri
 registry.terraform.io/hashicorp/google	managed	google_vmwareengine_network_policy	Vmwareengine	1989	location	individual	location,project,vmware_engine_network	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_vmwareengine_private_cloud	Vmwareengine	1989	location	individual	location,management_cluster.autoscaling_settings.autoscaling_policies.autoscale_policy_id,management_cluster.autoscaling_settings.autoscaling_policies.node_type_id,management_cluster.cluster_id,management_cluster.node_type_configs.node_type_id,network_config.vmware_engine_network,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_vmwareengine_subnet	Vmwareengine	1989	parent	individual	parent	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_vpc_access_connector	Vpc	1988	region	individual	network,project,region,subnet.project_id	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_vpc_access_connector	Vpc	1988	region	individual	network,project,region,subnet.project_id	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_workbench_instance	Workbench	1991	location	individual	gce_setup.boot_disk.kms_key,gce_setup.data_disks.kms_key,gce_setup.network_interfaces.network,gce_setup.vm_image.project,instance_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_workbench_instance_iam_binding	Workbench	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_workbench_instance_iam_member	Workbench	1987	location	connection	location,project,role	implemented	verified
@@ -1713,7 +1713,7 @@ registry.terraform.io/hashicorp/google-beta	managed	google_clouddeploy_target	Cl
 registry.terraform.io/hashicorp/google-beta	managed	google_clouddeploy_target_iam_binding	Clouddeploy	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_clouddeploy_target_iam_member	Clouddeploy	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_clouddeploy_target_iam_policy	Clouddeploy	1987	location	connection	location,project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_clouddomains_registration	Clouddomains	1988	location	individual	location,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_clouddomains_registration	Clouddomains	1988	location	individual	location,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_cloudfunctions2_function	Cloudfunctions2	1989	location	individual	build_config.service_account,build_config.source.repo_source.project_id,build_config.source.storage_source.bucket,event_trigger.pubsub_topic,location,project,service_config.secret_environment_variables.project_id,service_config.secret_environment_variables.secret,service_config.secret_volumes.project_id,service_config.secret_volumes.secret,service_config.service	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_cloudfunctions2_function_iam_binding	Cloudfunctions2	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_cloudfunctions2_function_iam_member	Cloudfunctions2	1987	location	connection	location,project,role	implemented	verified
@@ -1732,19 +1732,19 @@ registry.terraform.io/hashicorp/google-beta	managed	google_colab_schedule	Colab	
 registry.terraform.io/hashicorp/google-beta	managed	google_composer_environment	Composer	1991	region	individual	config.database_config.zone,config.node_config.network,config.node_config.service_account,config.node_config.subnetwork,config.node_config.zone,project,region,storage_config.bucket	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_composer_user_workloads_config_map	Composer	1991	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_composer_user_workloads_secret	Composer	1991	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_address	Compute Engine	1988	region	individual	network,project,region,subnetwork	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_address	Compute Engine	1988	region	individual	network,project,region,subnetwork	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_attached_disk	Compute Engine	1989	zone	individual	instance,project,zone	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_autoscaler	Compute Engine	1989	zone	individual	autoscaling_policy.cpu_utilization.target,autoscaling_policy.load_balancing_utilization.target,autoscaling_policy.metric.target,project,target,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_bucket	Compute Engine	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_bucket	Compute Engine	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_bucket_iam_binding	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_bucket_iam_member	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_bucket_iam_policy	Compute Engine	1987	project	connection	project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_bucket_signed_url_key	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_service	Compute Engine	1988	project	individual	backend.group,iap.oauth2_client_id,project,security_settings.aws_v4_authentication.access_key_id	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_bucket_signed_url_key	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_service	Compute Engine	1988	project	individual	backend.group,iap.oauth2_client_id,project,security_settings.aws_v4_authentication.access_key_id	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_service_iam_binding	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_service_iam_member	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_service_iam_policy	Compute Engine	1987	project	connection	project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_service_signed_url_key	Compute Engine	1988	project	individual	backend_service,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_backend_service_signed_url_key	Compute Engine	1988	project	individual	backend_service,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_cross_site_network	Compute Engine	1989	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_disk	Compute Engine	1989	zone	individual	disk_encryption_key.kms_key_self_link,disk_encryption_key.kms_key_service_account,project,source_image_encryption_key.kms_key_self_link,source_image_encryption_key.kms_key_service_account,source_image_encryption_key.raw_key,source_snapshot_encryption_key.kms_key_self_link,source_snapshot_encryption_key.kms_key_service_account,source_snapshot_encryption_key.raw_key,zone	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_disk_async_replication	Compute Engine	1989	unspecified	individual	no-typed-reference	pending	pending
@@ -1752,22 +1752,22 @@ registry.terraform.io/hashicorp/google-beta	managed	google_compute_disk_iam_bind
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_disk_iam_member	Compute Engine	1987	zone	connection	project,role,zone	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_disk_iam_policy	Compute Engine	1987	zone	connection	project,zone	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_disk_resource_policy_attachment	Compute Engine	1989	zone	connection	project,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_external_vpn_gateway	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_firewall	Compute Engine	1988	project	individual	network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_firewall_policy	Compute Engine	1988	parent	individual	parent	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_firewall_policy_association	Compute Engine	1988	unspecified	connection	no-typed-reference	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_firewall_policy_rule	Compute Engine	1988	unspecified	individual	no-typed-reference	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_firewall_policy_with_rules	Compute Engine	1988	parent	individual	parent	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_forwarding_rule	Compute Engine	1988	region	individual	backend_service,network,project,region,service_directory_registrations.service,subnetwork,target	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_external_vpn_gateway	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_firewall	Compute Engine	1988	project	individual	network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_firewall_policy	Compute Engine	1988	parent	individual	parent	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_firewall_policy_association	Compute Engine	1988	unspecified	connection	no-typed-reference	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_firewall_policy_rule	Compute Engine	1988	unspecified	individual	no-typed-reference	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_firewall_policy_with_rules	Compute Engine	1988	parent	individual	parent	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_forwarding_rule	Compute Engine	1988	region	individual	backend_service,network,project,region,service_directory_registrations.service,subnetwork,target	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_future_reservation	Compute Engine	1989	project	individual	project,share_settings.project_map.project_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_global_address	Compute Engine	1988	project	individual	network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_global_forwarding_rule	Compute Engine	1988	project	individual	network,project,subnetwork,target	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_global_network_endpoint	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_global_network_endpoint_group	Compute Engine	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_global_address	Compute Engine	1988	project	individual	network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_global_forwarding_rule	Compute Engine	1988	project	individual	network,project,subnetwork,target	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_global_network_endpoint	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_global_network_endpoint_group	Compute Engine	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_ha_vpn_gateway	Compute Engine	1989	region	individual	network,project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_health_check	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_http_health_check	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_https_health_check	Compute Engine	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_health_check	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_http_health_check	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_https_health_check	Compute Engine	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_image	Compute Engine	1989	project	individual	image_encryption_key.kms_key_self_link,image_encryption_key.kms_key_service_account,project,raw_disk.source,source_disk_encryption_key.kms_key_self_link,source_disk_encryption_key.kms_key_service_account,source_image_encryption_key.kms_key_self_link,source_image_encryption_key.kms_key_service_account,source_snapshot_encryption_key.kms_key_self_link,source_snapshot_encryption_key.kms_key_service_account	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_image_iam_binding	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_image_iam_member	Compute Engine	1987	project	connection	project,role	implemented	verified
@@ -1791,44 +1791,44 @@ registry.terraform.io/hashicorp/google-beta	managed	google_compute_instant_snaps
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_instant_snapshot_iam_binding	Compute Engine	1987	zone	connection	project,role,zone	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_instant_snapshot_iam_member	Compute Engine	1987	zone	connection	project,role,zone	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_instant_snapshot_iam_policy	Compute Engine	1987	zone	connection	project,zone	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_interconnect	Compute Engine	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_interconnect_attachment	Compute Engine	1988	region	connection	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_interconnect_attachment_group	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_interconnect_group	Compute Engine	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_interconnect	Compute Engine	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_interconnect_attachment	Compute Engine	1988	region	connection	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_interconnect_attachment_group	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_interconnect_group	Compute Engine	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_machine_image	Compute Engine	1989	project	individual	machine_image_encryption_key.kms_key_service_account,machine_image_encryption_key.raw_key,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_machine_image_iam_binding	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_machine_image_iam_member	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_machine_image_iam_policy	Compute Engine	1987	project	connection	project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_managed_ssl_certificate	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network	Compute Engine	1988	project	container	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_attachment	Compute Engine	1988	region	connection	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_edge_security_service	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_endpoint	Compute Engine	1988	zone	individual	instance,project,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_endpoint_group	Compute Engine	1988	zone	individual	network,project,subnetwork,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_endpoints	Compute Engine	1988	zone	individual	network_endpoints.instance,project,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_firewall_policy	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_firewall_policy_association	Compute Engine	1988	project	connection	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_firewall_policy_packet_mirroring_rule	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_firewall_policy_rule	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_firewall_policy_with_rules	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_peering	Compute Engine	1988	unspecified	connection	network,peer_network	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_peering_routes_config	Compute Engine	1988	project	individual	network,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_managed_ssl_certificate	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network	Compute Engine	1988	project	container	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_attachment	Compute Engine	1988	region	connection	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_edge_security_service	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_endpoint	Compute Engine	1988	zone	individual	instance,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_endpoint_group	Compute Engine	1988	zone	individual	network,project,subnetwork,zone	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_endpoints	Compute Engine	1988	zone	individual	network_endpoints.instance,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_firewall_policy	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_firewall_policy_association	Compute Engine	1988	project	connection	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_firewall_policy_packet_mirroring_rule	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_firewall_policy_rule	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_firewall_policy_with_rules	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_peering	Compute Engine	1988	unspecified	connection	network,peer_network	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_network_peering_routes_config	Compute Engine	1988	project	individual	network,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_node_group	Compute Engine	1989	zone	individual	project,share_settings.project_map.project_id,zone	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_node_template	Compute Engine	1989	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_organization_security_policy	Compute Engine	1989	parent	individual	parent	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_organization_security_policy_association	Compute Engine	1989	unspecified	connection	attachment_id,policy_id	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_organization_security_policy_rule	Compute Engine	1989	unspecified	individual	policy_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_packet_mirroring	Compute Engine	1988	region	individual	project,region	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_packet_mirroring	Compute Engine	1988	region	individual	project,region	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_per_instance_config	Compute Engine	1989	zone	individual	preserved_state.disk.source,project,zone	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_preview_feature	Compute Engine	1989	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_project_cloud_armor_tier	Compute Engine	1989	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_project_default_network_tier	Compute Engine	1989	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_project_metadata	Compute Engine	1989	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_project_metadata_item	Compute Engine	1989	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_public_advertised_prefix	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_public_delegated_prefix	Compute Engine	1988	region	individual	project,region	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_public_advertised_prefix	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_public_delegated_prefix	Compute Engine	1988	region	individual	project,region	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_autoscaler	Compute Engine	1989	region	individual	autoscaling_policy.cpu_utilization.target,autoscaling_policy.load_balancing_utilization.target,autoscaling_policy.metric.target,project,region,target	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_backend_service	Compute Engine	1988	region	individual	backend.group,ha_policy.leader.network_endpoint.instance,iap.oauth2_client_id,network,project,region	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_backend_service	Compute Engine	1988	region	individual	backend.group,ha_policy.leader.network_endpoint.instance,iap.oauth2_client_id,network,project,region	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_backend_service_iam_binding	Compute Engine	1987	region	connection	project,region,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_backend_service_iam_member	Compute Engine	1987	region	connection	project,region,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_backend_service_iam_policy	Compute Engine	1987	region	connection	project,region	implemented	verified
@@ -1838,66 +1838,66 @@ registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_disk_i
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_disk_iam_member	Compute Engine	1987	region	connection	project,region,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_disk_iam_policy	Compute Engine	1987	region	connection	project,region	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_disk_resource_policy_attachment	Compute Engine	1989	region	connection	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_health_check	Compute Engine	1988	region	individual	project,region	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_health_check	Compute Engine	1988	region	individual	project,region	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_instance_group_manager	Compute Engine	1989	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_instance_template	Compute Engine	1989	region	individual	disk.disk_encryption_key.kms_key_self_link,disk.disk_encryption_key.kms_key_service_account,disk.source,disk.source_image_encryption_key.kms_key_self_link,disk.source_image_encryption_key.kms_key_service_account,disk.source_snapshot_encryption_key.kms_key_self_link,disk.source_snapshot_encryption_key.kms_key_service_account,network_interface.network,network_interface.subnetwork,project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_endpoint	Compute Engine	1988	region	individual	instance,project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_endpoint_group	Compute Engine	1988	region	individual	app_engine.service,cloud_run.service,network,project,psc_target_service,region,serverless_deployment.resource,subnetwork	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_firewall_policy	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_firewall_policy_association	Compute Engine	1988	region	connection	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_firewall_policy_rule	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_firewall_policy_with_rules	Compute Engine	1988	region	individual	project,region	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_endpoint	Compute Engine	1988	region	individual	instance,project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_endpoint_group	Compute Engine	1988	region	individual	app_engine.service,cloud_run.service,network,project,psc_target_service,region,serverless_deployment.resource,subnetwork	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_firewall_policy	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_firewall_policy_association	Compute Engine	1988	region	connection	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_firewall_policy_rule	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_network_firewall_policy_with_rules	Compute Engine	1988	region	individual	project,region	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_per_instance_config	Compute Engine	1989	region	individual	preserved_state.disk.source,project,region	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_resize_request	Compute Engine	1989	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_security_policy	Compute Engine	1988	region	individual	project,region,rules.rate_limit_options.enforce_on_key	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_security_policy_rule	Compute Engine	1988	region	individual	project,rate_limit_options.enforce_on_key,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_ssl_certificate	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_ssl_policy	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_target_http_proxy	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_target_https_proxy	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_target_tcp_proxy	Compute Engine	1988	region	individual	backend_service,project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_url_map	Compute Engine	1988	region	individual	default_route_action.request_mirror_policy.backend_service,default_route_action.weighted_backend_services.backend_service,default_service,path_matcher.default_route_action.request_mirror_policy.backend_service,path_matcher.default_route_action.weighted_backend_services.backend_service,path_matcher.default_service,path_matcher.path_rule.route_action.request_mirror_policy.backend_service,path_matcher.path_rule.route_action.weighted_backend_services.backend_service,path_matcher.path_rule.service,path_matcher.route_rules.route_action.request_mirror_policy.backend_service,path_matcher.route_rules.route_action.weighted_backend_services.backend_service,path_matcher.route_rules.service,project,region,test.service	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_security_policy	Compute Engine	1988	region	individual	project,region,rules.rate_limit_options.enforce_on_key	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_security_policy_rule	Compute Engine	1988	region	individual	project,rate_limit_options.enforce_on_key,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_ssl_certificate	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_ssl_policy	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_target_http_proxy	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_target_https_proxy	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_target_tcp_proxy	Compute Engine	1988	region	individual	backend_service,project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_region_url_map	Compute Engine	1988	region	individual	default_route_action.request_mirror_policy.backend_service,default_route_action.weighted_backend_services.backend_service,default_service,path_matcher.default_route_action.request_mirror_policy.backend_service,path_matcher.default_route_action.weighted_backend_services.backend_service,path_matcher.default_service,path_matcher.path_rule.route_action.request_mirror_policy.backend_service,path_matcher.path_rule.route_action.weighted_backend_services.backend_service,path_matcher.path_rule.service,path_matcher.route_rules.route_action.request_mirror_policy.backend_service,path_matcher.route_rules.route_action.weighted_backend_services.backend_service,path_matcher.route_rules.service,project,region,test.service	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_reservation	Compute Engine	1989	zone	individual	project,share_settings.project_map.project_id,zone	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_resize_request	Compute Engine	1989	zone	individual	project,zone	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_resource_policy	Compute Engine	1989	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_resource_policy_attachment	Compute Engine	1989	zone	connection	instance,project,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_route	Compute Engine	1988	project	individual	network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_router	Compute Engine	1988	region	individual	network,project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_router_interface	Compute Engine	1988	region	individual	project,region,subnetwork	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_router_nat	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_router_nat_address	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_router_peer	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_router_route_policy	Compute Engine	1988	region	individual	project,region,terms.actions.location,terms.match.location	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_security_policy	Compute Engine	1988	project	individual	project,recaptcha_options_config.redirect_site_key,rule.rate_limit_options.enforce_on_key,rule.rate_limit_options.exceed_redirect_options.target,rule.redirect_options.target	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_security_policy_rule	Compute Engine	1988	project	individual	project,rate_limit_options.enforce_on_key,rate_limit_options.exceed_redirect_options.target,redirect_options.target	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_service_attachment	Compute Engine	1988	region	connection	project,region,target_service	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_shared_vpc_host_project	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_shared_vpc_service_project	Compute Engine	1988	unspecified	individual	no-typed-reference	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_route	Compute Engine	1988	project	individual	network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_router	Compute Engine	1988	region	individual	network,project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_router_interface	Compute Engine	1988	region	individual	project,region,subnetwork	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_router_nat	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_router_nat_address	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_router_peer	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_router_route_policy	Compute Engine	1988	region	individual	project,region,terms.actions.location,terms.match.location	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_security_policy	Compute Engine	1988	project	individual	project,recaptcha_options_config.redirect_site_key,rule.rate_limit_options.enforce_on_key,rule.rate_limit_options.exceed_redirect_options.target,rule.redirect_options.target	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_security_policy_rule	Compute Engine	1988	project	individual	project,rate_limit_options.enforce_on_key,rate_limit_options.exceed_redirect_options.target,redirect_options.target	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_service_attachment	Compute Engine	1988	region	connection	project,region,target_service	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_shared_vpc_host_project	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_shared_vpc_service_project	Compute Engine	1988	unspecified	individual	no-typed-reference	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_snapshot	Compute Engine	1989	zone	individual	project,snapshot_encryption_key.kms_key_self_link,snapshot_encryption_key.kms_key_service_account,source_disk_encryption_key.kms_key_self_link,source_disk_encryption_key.kms_key_service_account,zone	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_snapshot_iam_binding	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_snapshot_iam_member	Compute Engine	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_snapshot_iam_policy	Compute Engine	1987	project	connection	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_snapshot_settings	Compute Engine	1989	project	individual	project,storage_location.locations.location	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_ssl_certificate	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_ssl_policy	Compute Engine	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_ssl_certificate	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_ssl_policy	Compute Engine	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_storage_pool	Compute Engine	1989	zone	individual	project,zone	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_storage_pool_iam_binding	Compute Engine	1987	zone	connection	project,role,zone	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_storage_pool_iam_member	Compute Engine	1987	zone	connection	project,role,zone	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_storage_pool_iam_policy	Compute Engine	1987	zone	connection	project,zone	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_subnetwork	Compute Engine	1988	region	container	network,project,region,role	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_subnetwork	Compute Engine	1988	region	container	network,project,region,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_subnetwork_iam_binding	Compute Engine	1987	region	connection	project,region,role,subnetwork	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_subnetwork_iam_member	Compute Engine	1987	region	connection	project,region,role,subnetwork	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_subnetwork_iam_policy	Compute Engine	1987	region	connection	project,region,subnetwork	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_grpc_proxy	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_http_proxy	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_https_proxy	Compute Engine	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_instance	Compute Engine	1988	zone	individual	instance,network,project,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_pool	Compute Engine	1988	region	individual	project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_ssl_proxy	Compute Engine	1988	project	individual	backend_service,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_tcp_proxy	Compute Engine	1988	project	individual	backend_service,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_url_map	Compute Engine	1988	project	individual	default_custom_error_response_policy.error_service,default_route_action.request_mirror_policy.backend_service,default_route_action.weighted_backend_services.backend_service,default_service,path_matcher.default_custom_error_response_policy.error_service,path_matcher.default_route_action.request_mirror_policy.backend_service,path_matcher.default_route_action.weighted_backend_services.backend_service,path_matcher.default_service,path_matcher.path_rule.custom_error_response_policy.error_service,path_matcher.path_rule.route_action.request_mirror_policy.backend_service,path_matcher.path_rule.route_action.weighted_backend_services.backend_service,path_matcher.path_rule.service,path_matcher.route_rules.custom_error_response_policy.error_service,path_matcher.route_rules.route_action.request_mirror_policy.backend_service,path_matcher.route_rules.route_action.weighted_backend_services.backend_service,path_matcher.route_rules.service,project,test.service	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_vpn_gateway	Compute Engine	1988	region	individual	network,project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_compute_vpn_tunnel	Compute Engine	1988	region	individual	project,region	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_grpc_proxy	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_http_proxy	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_https_proxy	Compute Engine	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_instance	Compute Engine	1988	zone	individual	instance,network,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_pool	Compute Engine	1988	region	individual	project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_ssl_proxy	Compute Engine	1988	project	individual	backend_service,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_target_tcp_proxy	Compute Engine	1988	project	individual	backend_service,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_url_map	Compute Engine	1988	project	individual	default_custom_error_response_policy.error_service,default_route_action.request_mirror_policy.backend_service,default_route_action.weighted_backend_services.backend_service,default_service,path_matcher.default_custom_error_response_policy.error_service,path_matcher.default_route_action.request_mirror_policy.backend_service,path_matcher.default_route_action.weighted_backend_services.backend_service,path_matcher.default_service,path_matcher.path_rule.custom_error_response_policy.error_service,path_matcher.path_rule.route_action.request_mirror_policy.backend_service,path_matcher.path_rule.route_action.weighted_backend_services.backend_service,path_matcher.path_rule.service,path_matcher.route_rules.custom_error_response_policy.error_service,path_matcher.route_rules.route_action.request_mirror_policy.backend_service,path_matcher.route_rules.route_action.weighted_backend_services.backend_service,path_matcher.route_rules.service,project,test.service	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_vpn_gateway	Compute Engine	1988	region	individual	network,project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_compute_vpn_tunnel	Compute Engine	1988	region	individual	project,region	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_compute_wire_group	Compute Engine	1989	project	individual	cross_site_network,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_contact_center_insights_analysis_rule	Contact	1992	location	individual	location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_contact_center_insights_view	Contact	1992	location	individual	location,project	pending	pending
@@ -2061,14 +2061,14 @@ registry.terraform.io/hashicorp/google-beta	managed	google_discovery_engine_sche
 registry.terraform.io/hashicorp/google-beta	managed	google_discovery_engine_search_engine	Discovery	1991	location	individual	collection_id,engine_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_discovery_engine_sitemap	Discovery	1991	location	individual	data_store_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_discovery_engine_target_site	Discovery	1991	location	individual	data_store_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_dns_managed_zone	Cloud DNS	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_dns_managed_zone	Cloud DNS	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_dns_managed_zone_iam_binding	Cloud DNS	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_dns_managed_zone_iam_member	Cloud DNS	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_dns_managed_zone_iam_policy	Cloud DNS	1987	project	connection	project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_dns_policy	Cloud DNS	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_dns_record_set	Cloud DNS	1988	project	individual	project,routing_policy.geo.health_checked_targets.internal_load_balancers.project,routing_policy.geo.health_checked_targets.internal_load_balancers.region,routing_policy.geo.location,routing_policy.primary_backup.backup_geo.health_checked_targets.internal_load_balancers.project,routing_policy.primary_backup.backup_geo.health_checked_targets.internal_load_balancers.region,routing_policy.primary_backup.backup_geo.location,routing_policy.primary_backup.primary.internal_load_balancers.project,routing_policy.primary_backup.primary.internal_load_balancers.region,routing_policy.wrr.health_checked_targets.internal_load_balancers.project,routing_policy.wrr.health_checked_targets.internal_load_balancers.region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_dns_response_policy	Cloud DNS	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_dns_response_policy_rule	Cloud DNS	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_dns_policy	Cloud DNS	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_dns_record_set	Cloud DNS	1988	project	individual	project,routing_policy.geo.health_checked_targets.internal_load_balancers.project,routing_policy.geo.health_checked_targets.internal_load_balancers.region,routing_policy.geo.location,routing_policy.primary_backup.backup_geo.health_checked_targets.internal_load_balancers.project,routing_policy.primary_backup.backup_geo.health_checked_targets.internal_load_balancers.region,routing_policy.primary_backup.backup_geo.location,routing_policy.primary_backup.primary.internal_load_balancers.project,routing_policy.primary_backup.primary.internal_load_balancers.region,routing_policy.wrr.health_checked_targets.internal_load_balancers.project,routing_policy.wrr.health_checked_targets.internal_load_balancers.region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_dns_response_policy	Cloud DNS	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_dns_response_policy_rule	Cloud DNS	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_document_ai_processor	Document Ai	1991	location	individual	location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_document_ai_processor_default_version	Document Ai	1991	unspecified	individual	no-typed-reference	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_document_ai_warehouse_document_schema	Document Ai	1991	location	individual	location	pending	pending
@@ -2076,9 +2076,9 @@ registry.terraform.io/hashicorp/google-beta	managed	google_document_ai_warehouse
 registry.terraform.io/hashicorp/google-beta	managed	google_edgecontainer_cluster	Edgecontainer	1989	location	individual	control_plane_encryption.kms_key,fleet.project,location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_edgecontainer_node_pool	Edgecontainer	1989	location	individual	cluster,local_disk_encryption.kms_key,location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_edgecontainer_vpn_connection	Edgecontainer	1989	location	individual	cluster,location,project,vpc_project.project_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_edgenetwork_interconnect_attachment	Edgenetwork	1988	zone	connection	interconnect_attachment_id,location,network,project,vlan_id,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_edgenetwork_network	Edgenetwork	1988	zone	individual	location,network_id,project,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_edgenetwork_subnet	Edgenetwork	1988	zone	individual	location,network,project,subnet_id,vlan_id,zone	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_edgenetwork_interconnect_attachment	Edgenetwork	1988	zone	connection	interconnect_attachment_id,location,network,project,vlan_id,zone	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_edgenetwork_network	Edgenetwork	1988	zone	individual	location,network_id,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_edgenetwork_subnet	Edgenetwork	1988	zone	individual	location,network,project,subnet_id,vlan_id,zone	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_endpoints_service	Endpoints	1992	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_endpoints_service_consumers_iam_binding	Endpoints	1987	unspecified	connection	role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_endpoints_service_consumers_iam_member	Endpoints	1987	unspecified	connection	role	implemented	verified
@@ -2352,55 +2352,55 @@ registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume	Netapp	
 registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume_quota_rule	Netapp	1990	location	individual	location,project,target	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume_replication	Netapp	1990	location	individual	destination_volume_parameters.volume_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume_snapshot	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_group	Network Connectivity	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_hub	Network Connectivity	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_internal_range	Network Connectivity	1988	project	individual	migration.source,migration.target,network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_policy_based_route	Network Connectivity	1988	project	individual	interconnect_attachment.region,network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_regional_endpoint	Network Connectivity	1988	location	individual	location,network,project,subnetwork	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_service_connection_policy	Network Connectivity	1988	location	individual	location,network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_spoke	Network Connectivity	1988	location	individual	group,linked_producer_vpc_network.network,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_management_connectivity_test	Network Management	1988	project	individual	destination.instance,destination.network,destination.project_id,project,source.instance,source.network,source.project_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_management_vpc_flow_logs_config	Network Management	1988	location	individual	location,network,project,vpc_flow_logs_config_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_address_group	Network Security	1988	location	individual	location,parent	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_group	Network Connectivity	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_hub	Network Connectivity	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_internal_range	Network Connectivity	1988	project	individual	migration.source,migration.target,network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_policy_based_route	Network Connectivity	1988	project	individual	interconnect_attachment.region,network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_regional_endpoint	Network Connectivity	1988	location	individual	location,network,project,subnetwork	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_service_connection_policy	Network Connectivity	1988	location	individual	location,network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_spoke	Network Connectivity	1988	location	individual	group,linked_producer_vpc_network.network,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_management_connectivity_test	Network Management	1988	project	individual	destination.instance,destination.network,destination.project_id,project,source.instance,source.network,source.project_id	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_management_vpc_flow_logs_config	Network Management	1988	location	individual	location,network,project,vpc_flow_logs_config_id	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_address_group	Network Security	1988	location	individual	location,parent	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_network_security_address_group_iam_binding	Network Security	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_network_security_address_group_iam_member	Network Security	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_network_security_address_group_iam_policy	Network Security	1987	location	connection	location,project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_authorization_policy	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_authz_policy	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_backend_authentication_config	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_client_tls_policy	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_firewall_endpoint	Network Security	1988	location	individual	billing_project_id,location,parent	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_firewall_endpoint_association	Network Security	1988	location	connection	location,network,parent	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_gateway_security_policy	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_gateway_security_policy_rule	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_intercept_deployment	Network Security	1988	location	individual	intercept_deployment_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_intercept_deployment_group	Network Security	1988	location	individual	intercept_deployment_group_id,location,network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_intercept_endpoint_group	Network Security	1988	location	individual	intercept_endpoint_group_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_intercept_endpoint_group_association	Network Security	1988	location	connection	intercept_endpoint_group_association_id,location,network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_mirroring_deployment	Network Security	1988	location	individual	location,mirroring_deployment_id,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_mirroring_deployment_group	Network Security	1988	location	individual	location,mirroring_deployment_group_id,network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_mirroring_endpoint_group	Network Security	1988	location	individual	location,mirroring_endpoint_group_id,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_mirroring_endpoint_group_association	Network Security	1988	location	connection	location,mirroring_endpoint_group_association_id,network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_security_profile	Network Security	1988	location	individual	location,parent,threat_prevention_profile.threat_overrides.threat_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_security_profile_group	Network Security	1988	location	individual	location,parent	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_server_tls_policy	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_tls_inspection_policy	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_security_url_lists	Network Security	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_authz_extension	Network Services	1988	location	individual	location,project,service	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_edge_cache_keyset	Network Services	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_edge_cache_origin	Network Services	1988	project	individual	aws_v4_authentication.access_key_id,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_edge_cache_service	Network Services	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_endpoint_policy	Network Services	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_gateway	Network Services	1988	location	individual	location,network,project,subnetwork	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_grpc_route	Network Services	1988	location	individual	location,project,rules.matches.method.grpc_service	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_http_route	Network Services	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_lb_route_extension	Network Services	1988	location	individual	extension_chains.extensions.service,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_lb_traffic_extension	Network Services	1988	location	individual	extension_chains.extensions.service,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_mesh	Network Services	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_service_binding	Network Services	1988	project	connection	project,service	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_service_lb_policies	Network Services	1988	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_tcp_route	Network Services	1988	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_network_services_tls_route	Network Services	1988	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_authorization_policy	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_authz_policy	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_backend_authentication_config	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_client_tls_policy	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_firewall_endpoint	Network Security	1988	location	individual	billing_project_id,location,parent	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_firewall_endpoint_association	Network Security	1988	location	connection	location,network,parent	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_gateway_security_policy	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_gateway_security_policy_rule	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_intercept_deployment	Network Security	1988	location	individual	intercept_deployment_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_intercept_deployment_group	Network Security	1988	location	individual	intercept_deployment_group_id,location,network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_intercept_endpoint_group	Network Security	1988	location	individual	intercept_endpoint_group_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_intercept_endpoint_group_association	Network Security	1988	location	connection	intercept_endpoint_group_association_id,location,network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_mirroring_deployment	Network Security	1988	location	individual	location,mirroring_deployment_id,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_mirroring_deployment_group	Network Security	1988	location	individual	location,mirroring_deployment_group_id,network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_mirroring_endpoint_group	Network Security	1988	location	individual	location,mirroring_endpoint_group_id,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_mirroring_endpoint_group_association	Network Security	1988	location	connection	location,mirroring_endpoint_group_association_id,network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_security_profile	Network Security	1988	location	individual	location,parent,threat_prevention_profile.threat_overrides.threat_id	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_security_profile_group	Network Security	1988	location	individual	location,parent	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_server_tls_policy	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_tls_inspection_policy	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_security_url_lists	Network Security	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_authz_extension	Network Services	1988	location	individual	location,project,service	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_edge_cache_keyset	Network Services	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_edge_cache_origin	Network Services	1988	project	individual	aws_v4_authentication.access_key_id,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_edge_cache_service	Network Services	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_endpoint_policy	Network Services	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_gateway	Network Services	1988	location	individual	location,network,project,subnetwork	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_grpc_route	Network Services	1988	location	individual	location,project,rules.matches.method.grpc_service	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_http_route	Network Services	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_lb_route_extension	Network Services	1988	location	individual	extension_chains.extensions.service,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_lb_traffic_extension	Network Services	1988	location	individual	extension_chains.extensions.service,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_mesh	Network Services	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_service_binding	Network Services	1988	project	connection	project,service	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_service_lb_policies	Network Services	1988	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_tcp_route	Network Services	1988	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_network_services_tls_route	Network Services	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_notebooks_environment	Notebooks	1991	location	individual	location,project,vm_image.project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_notebooks_instance	Notebooks	1991	location	individual	kms_key,location,network,project,service_account,vm_image.project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_notebooks_instance_iam_binding	Notebooks	1987	location	connection	location,project,role	implemented	verified
@@ -2557,9 +2557,9 @@ registry.terraform.io/hashicorp/google-beta	managed	google_service_directory_ser
 registry.terraform.io/hashicorp/google-beta	managed	google_service_directory_service_iam_binding	Service Directory	1987	unspecified	connection	role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_service_directory_service_iam_member	Service Directory	1987	unspecified	connection	role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_service_directory_service_iam_policy	Service Directory	1987	unspecified	connection	no-typed-reference	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_service_networking_connection	Service Networking	1988	unspecified	individual	network,service	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_service_networking_peered_dns_domain	Service Networking	1988	project	individual	network,project,service	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_service_networking_vpc_service_controls	Service Networking	1988	project	individual	network,project,service	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_service_networking_connection	Service Networking	1988	unspecified	individual	network,service	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_service_networking_peered_dns_domain	Service Networking	1988	project	individual	network,project,service	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_service_networking_vpc_service_controls	Service Networking	1988	project	individual	network,project,service	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_service_usage_consumer_quota_override	Service Usage	1992	project	individual	project,service	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_site_verification_owner	Site	1992	unspecified	individual	web_resource_id	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_site_verification_web_resource	Site	1992	unspecified	individual	no-typed-reference	pending	pending
@@ -2668,7 +2668,7 @@ registry.terraform.io/hashicorp/google-beta	managed	google_vmwareengine_network_
 registry.terraform.io/hashicorp/google-beta	managed	google_vmwareengine_network_policy	Vmwareengine	1989	location	individual	location,project,vmware_engine_network	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_vmwareengine_private_cloud	Vmwareengine	1989	location	individual	location,management_cluster.autoscaling_settings.autoscaling_policies.autoscale_policy_id,management_cluster.autoscaling_settings.autoscaling_policies.node_type_id,management_cluster.cluster_id,management_cluster.node_type_configs.node_type_id,network_config.vmware_engine_network,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_vmwareengine_subnet	Vmwareengine	1989	parent	individual	parent	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_vpc_access_connector	Vpc	1988	region	individual	network,project,region,subnet.project_id	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_vpc_access_connector	Vpc	1988	region	individual	network,project,region,subnet.project_id	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_workbench_instance	Workbench	1991	location	individual	gce_setup.boot_disk.kms_key,gce_setup.data_disks.kms_key,gce_setup.network_interfaces.network,gce_setup.vm_image.project,instance_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_workbench_instance_iam_binding	Workbench	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_workbench_instance_iam_member	Workbench	1987	location	connection	location,project,role	implemented	verified
