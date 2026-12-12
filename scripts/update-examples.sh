@@ -8,6 +8,12 @@ set --
 
 while IFS= read -r output || [ -n "$output" ]; do
     case "$output" in
+        examples/azurerm/private-dns/before.svg)
+            sh scripts/render-azurerm-example.sh "$binary" private-dns
+            ;;
+        examples/azurerm/private-dns/after.svg)
+            test -s "$output"
+            ;;
         examples/azurerm/*.svg)
             name=${output##*/}
             sh scripts/render-azurerm-example.sh "$binary" "${name%.svg}"

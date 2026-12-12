@@ -2,6 +2,8 @@ examples/azurerm/captured.svg
 examples/azurerm/network.svg
 examples/azurerm/mixed.svg
 examples/azurerm/workload-identity.svg
+examples/azurerm/private-dns/before.svg
+examples/azurerm/private-dns/after.svg
 examples/association.svg
 examples/kubernetes/ingress.svg
 examples/kubernetes/rbac.svg

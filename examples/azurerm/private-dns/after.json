@@ -1,0 +1,212 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "azurerm_storage_account.archive",
+      "type": "azurerm_storage_account",
+      "name": "archive",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Storage/storageAccounts/demoarchive",
+          "name": "demoarchive"
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Storage/storageAccounts/demoarchive",
+          "name": "demoarchive"
+        }
+      }
+    },
+    {
+      "address": "azurerm_virtual_network.services",
+      "type": "azurerm_virtual_network",
+      "name": "services",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/virtualNetworks/services",
+          "name": "services"
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/virtualNetworks/services",
+          "name": "services"
+        }
+      }
+    },
+    {
+      "address": "azurerm_subnet.endpoints",
+      "type": "azurerm_subnet",
+      "name": "endpoints",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/virtualNetworks/services/subnets/endpoints",
+          "name": "endpoints"
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/virtualNetworks/services/subnets/endpoints",
+          "name": "endpoints"
+        }
+      }
+    },
+    {
+      "address": "azurerm_virtual_network.apps",
+      "type": "azurerm_virtual_network",
+      "name": "apps",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/virtualNetworks/apps",
+          "name": "apps"
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/virtualNetworks/apps",
+          "name": "apps"
+        }
+      }
+    },
+    {
+      "address": "azurerm_private_endpoint.blob",
+      "type": "azurerm_private_endpoint",
+      "name": "blob",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/privateEndpoints/blob",
+          "name": "blob",
+          "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/virtualNetworks/services/subnets/endpoints",
+          "private_service_connection": [
+            {
+              "name": "blob",
+              "private_connection_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Storage/storageAccounts/demoarchive",
+              "subresource_names": [
+                "blob"
+              ]
+            }
+          ]
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/privateEndpoints/blob",
+          "name": "blob",
+          "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/virtualNetworks/services/subnets/endpoints",
+          "private_service_connection": [
+            {
+              "name": "blob",
+              "private_connection_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Storage/storageAccounts/demoarchive",
+              "subresource_names": [
+                "blob"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "azurerm_private_dns_zone.blob",
+      "type": "azurerm_private_dns_zone",
+      "name": "blob",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/privateDnsZones/privatelink.blob.core.windows.net",
+          "name": "privatelink.blob.core.windows.net"
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/privateDnsZones/privatelink.blob.core.windows.net",
+          "name": "privatelink.blob.core.windows.net"
+        }
+      }
+    },
+    {
+      "address": "azapi_resource.blob_zone_group",
+      "type": "azapi_resource",
+      "name": "blob_zone_group",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/azure/azapi",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/privateEndpoints/blob/privateDnsZoneGroups/blob",
+          "name": "blob",
+          "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01",
+          "parent_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/privateEndpoints/blob",
+          "body": {
+            "properties": {
+              "privateDnsZoneConfigs": [
+                {
+                  "name": "blob",
+                  "properties": {
+                    "privateDnsZoneId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/privateDnsZones/privatelink.blob.core.windows.net"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/privateEndpoints/blob/privateDnsZoneGroups/blob",
+          "name": "blob",
+          "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01",
+          "parent_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/privateEndpoints/blob",
+          "body": {
+            "properties": {
+              "privateDnsZoneConfigs": [
+                {
+                  "name": "blob",
+                  "properties": {
+                    "privateDnsZoneId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/privateDnsZones/privatelink.blob.core.windows.net"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "address": "azurerm_private_dns_zone_virtual_network_link.apps_blob",
+      "type": "azurerm_private_dns_zone_virtual_network_link",
+      "name": "apps_blob",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "apps-blob",
+          "private_dns_zone_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/privateDnsZones/privatelink.blob.core.windows.net",
+          "virtual_network_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/archive/providers/Microsoft.Network/virtualNetworks/apps",
+          "registration_enabled": false
+        }
+      }
+    }
+  ]
+}

@@ -352,6 +352,35 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             }
         }
     }
+    fn private_dns_zone_group(&self, i: usize, facts: &mut Facts) {
+        let snap = self.snapshot(i, i);
+        let Some(configs) = snap
+            .0
+            .pointer("/body/properties/privateDnsZoneConfigs")
+            .and_then(Value::as_array)
+        else {
+            return;
+        };
+        for slot in 0..configs.len() {
+            let key =
+                format!("body.properties.privateDnsZoneConfigs.{slot}.properties.privateDnsZoneId");
+            if let Some(zone) = self.resolve(
+                i,
+                &key,
+                "id",
+                |p, _| {
+                    self.arm_resource(p)
+                        && (self.nodes[p].resource_type == "azurerm_private_dns_zone"
+                            || arm_type(self.snapshot(i, p)).is_some_and(|(kind, _)| {
+                                kind.eq_ignore_ascii_case("Microsoft.Network/privateDnsZones")
+                            }))
+                },
+                arm,
+            ) {
+                facts.links.insert((i, zone, EdgeKind::Association));
+            }
+        }
+    }
     fn azapi(&self, i: usize, facts: &mut Facts) {
         let snapshot = self.snapshot(i, i);
         if let Some((kind, version)) = arm_type(snapshot) {
@@ -374,6 +403,14 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             facts
                 .notes
                 .push((i, "api_version", "API version", version.to_owned()));
+        }
+        if self.nodes[i].mode == EntityMode::Managed
+            && self.nodes[i].resource_type == "azapi_resource"
+            && arm_type(snapshot).is_some_and(|(kind, _)| {
+                kind.eq_ignore_ascii_case("Microsoft.Network/privateEndpoints/privateDnsZoneGroups")
+            })
+        {
+            self.private_dns_zone_group(i, facts);
         }
         if self.nodes[i].mode == EntityMode::Data {
             let ty = self.nodes[i].resource_type.as_str();
