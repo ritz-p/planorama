@@ -24,3 +24,14 @@ test('AWS comparisons flag a single regressed edge despite unchanged totals', ()
   assert.equal(split('sns-5-3'),'tuning');
   assert.equal(split('sns-5-4'),'holdout');
 });
+
+test('AWS shared paths distinguish branch clearance and backward travel', () => {
+  const {branch,measure}=require('../experiments/aws/branches.cjs');
+  const first=[[0,0],[20,0],[20,20]];
+  const second=[[0,0],[32,0],[32,20]];
+  assert.deepEqual(branch(first,second,8),{shared:20,gap:Math.hypot(8,8)});
+  assert.deepEqual(branch(first,[[0,0],[16,0]],8),{shared:16,termination:true});
+  assert.equal(branch(first,[[0,0],[0,20]],8),undefined);
+  const identity={kind:'dependency',directionality:'directed',source:'a',target:'b'};
+  assert.equal(measure({edges:[{identity,polyline:[...first,[12,20]]}],policy:{}}).backtrack,8);
+});
