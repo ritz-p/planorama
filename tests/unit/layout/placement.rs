@@ -33,7 +33,8 @@ fn numbered_cycles_reserve_both_terminal_clearances_between_flat_rows() {
                 16
             };
         for height in [super::super::NODE_HEIGHT, 180] {
-            let placed = place_with_heights(&graph, &ranks, &vec![height; graph.nodes.len()]);
+            let placed =
+                place_with_heights(&graph, &mut ranks.clone(), &vec![height; graph.nodes.len()]);
             assert_eq!(placed.positions[from].x, placed.positions[to].x);
             assert!(placed.positions[from].y.abs_diff(placed.positions[to].y) >= height + required);
         }
@@ -120,4 +121,67 @@ fn long_edges_order_through_three_ranks_deterministically() {
         place(&reordered, &ranks).positions,
         "rotating long edges changed tied barycentric row order"
     );
+}
+
+fn isolated_buckets(count: usize) -> Graph {
+    let rows: Vec<_> = (0..count)
+        .map(|i| {
+            serde_json::json!({
+                "address": format!("aws_s3_bucket.n{i:03}"),
+                "type": "aws_s3_bucket",
+                "name": format!("n{i:03}"),
+                "mode": "managed",
+                "change": {"actions":["create"], "after":{}}
+            })
+        })
+        .collect();
+    let plan = serde_json::json!({"format_version":"1.2","resource_changes":rows});
+    crate::semantic::transform(&crate::plan::parse(&plan.to_string()).unwrap()).0
+}
+
+#[test]
+fn isolated_cards_wrap_in_reading_order_and_keep_positions_on_append() {
+    use crate::layout::Layout;
+    let graph = isolated_buckets(100);
+    let layout = Layout::new(&graph);
+    assert_eq!(layout.bounds.len(), 100);
+    assert!(layout.width.max(layout.height) < 14_336);
+    assert!(layout.bounds.windows(2).all(|pair| {
+        let (a, b) = (pair[0], pair[1]);
+        a.origin.y + a.height <= b.origin.y || (a.origin.y == b.origin.y && a.right() <= b.origin.x)
+    }));
+    let more = isolated_buckets(101);
+    let extended = Layout::new(&more);
+    assert_eq!(layout.bounds, extended.bounds[..100]);
+}
+
+#[test]
+fn mixed_isolates_stay_in_module_bands_below_connected_rows() {
+    use crate::layout::Layout;
+    let mut graph = isolated_buckets(42);
+    graph.edges.push(crate::model::Edge::from((0, 1)));
+    for node in &mut graph.nodes[22..] {
+        node.module = "module.other".into();
+    }
+    let layout = Layout::new(&graph);
+    assert_eq!(layout.paths.len(), 1);
+    assert!(!layout.paths[0].is_empty());
+    assert_eq!(layout.bands.len(), 2);
+    let bottom = layout.bounds[..2]
+        .iter()
+        .map(|b| b.origin.y + b.height)
+        .max()
+        .unwrap();
+    assert!(layout.bounds[2..22].iter().all(|b| b.origin.y > bottom));
+    for (band, cards) in layout
+        .bands
+        .iter()
+        .zip([&layout.bounds[..22], &layout.bounds[22..]])
+    {
+        assert!(
+            cards
+                .iter()
+                .all(|b| b.origin.y >= band.top && b.origin.y + b.height <= band.top + band.height)
+        );
+    }
 }
