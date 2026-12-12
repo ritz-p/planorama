@@ -162,6 +162,18 @@ docker compose exec -T dev cargo run --locked -- output/terraform-plan.json -o o
 provider evidence の追加検証は [専用手順](docs/provider-evidence.md#privacy-and-validation) にあります。
 この検証では Docker 内に検証済みの Terraform / AWS Provider の組合せごとの作業ディレクトリを準備し、外部ネットワークなしで保存済み plan を照合します。再採取時はローカル STS を使用します。開発イメージの既定 Terraform は変更しません。
 
+### AWS の合成 plan を目視確認する
+
+リポジトリ直下でビルド済みの CLI と新しい出力先を指定します。末尾の ID を省くと全100件を実行します。AWS 接続は不要です。
+
+```sh
+cargo build --locked --release --bin planorama
+node scripts/aws-cases.cjs target/release/planorama output/aws-all
+node scripts/aws-cases.cjs target/release/planorama output/aws-one alb-5-2
+```
+
+`summary.json` に CLI の版、成否、失敗 ID と理由、所要時間を記録します。各 ID の `case.json` に設問、期待する参照元・属性・接続先と `plan.json` の SHA-256 を保存します。入力の参照方向とサービスの通信方向は異なる場合があります。出力は一時ファイルです。
+
 ## CI・配布
 
 - [PR ごとのキャンセル制御](docs/ci.md#cancelling-superseded-validation)、[依存キャッシュと MSRV](docs/ci.md#toolchain-and-dependency-cache)、[マージ後の検証](docs/ci.md#validation-after-merging)
