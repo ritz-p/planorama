@@ -53,3 +53,20 @@ test('AWS listener approaches separate independent runs without swapping targets
       ids.includes(f.edge) && ids.includes(f.peer)),[]);
   }
 });
+
+test('AWS DLQ labels require a resolved queue reference and preserve dependency direction', {skip:!binary}, t => {
+  for (const keep of [null,/errors_0$|worker_2$/]) {
+    const {svg, layout} = diagram(t,'lambda-5-1',keep);
+    const count = keep ? 1 : 5;
+    assert.equal(layout.edges.length,count);
+    assert.equal(svg.match(/data-dlq-reference="true"/g)?.length,count);
+    for (const {identity} of layout.edges) {
+      assert.equal(identity.kind,'dependency');
+      assert.equal(address(identity.source),'aws_sqs_queue.errors_0');
+      assert.match(address(identity.target),/^aws_lambda_function\.worker_/);
+    }
+  }
+  const events = execFileSync(binary, ['tests/fixtures/lambda-events-plan.json','-o','-'],{encoding:'utf8'});
+  assert.match(events,/data-edge-kind="eventsource"/);
+  assert.doesNotMatch(events,/data-dlq-reference/);
+});
