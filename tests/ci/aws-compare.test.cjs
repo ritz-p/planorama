@@ -35,3 +35,21 @@ test('AWS shared paths distinguish branch clearance and backward travel', () => 
   const identity={kind:'dependency',directionality:'directed',source:'a',target:'b'};
   assert.equal(measure({edges:[{identity,polyline:[...first,[12,20]]}],policy:{}}).backtrack,8);
 });
+
+test('AWS experiment summaries keep regressions and unavailable runs separate', () => {
+  const {summarize} = require('../experiments/aws/report.cjs');
+  const {decision} = require('../experiments/aws/select.cjs');
+  const x = {id:'az-8-4',status:'changed',changes:{area:-40,crossings:0},edges:[]};
+  const y = {id:'alb-8-3',status:'regressed',changes:{area:-80,independent:12},edges:[]};
+  const z = {id:'unmeasured',status:'failed'};
+  const summary=summarize([x,y,z]);
+  assert.deepEqual(summary.counts,{improved:1,regressed:1,same:0,neutral:0,unavailable:1});
+  assert.deepEqual(summary.worst.independent,{id:'alb-8-3',delta:12});
+  const frame={aspect_ratio:1};
+  assert.equal(decision(x,frame,frame).choice,'trial');
+  assert.equal(decision(x,frame,{aspect_ratio:5}).choice,'control');
+  assert.equal(decision(y,frame,frame).choice,'control');
+  assert.equal(decision({...x,edges:[{edge:'close',delta:{parallel:1}}]},frame,frame).choice,'control');
+  assert.equal(decision(z).choice,'control');
+  assert.equal(decision({...x,edges:[{edge:'blocked',delta:{occluded:1}}]},frame,frame).choice,'control');
+});
