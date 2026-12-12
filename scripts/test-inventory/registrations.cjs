@@ -98,6 +98,10 @@ function matrixCases() {
     add('layout','scripts/presentation-quality.cjs',f.id,'Rendered SVG geometry',f.id+'.svg from layout-quality',
       'Chromium finds text and frames, completes its comparison and reports no overlap or overflow');
   }
+  const dense = 'tests/benchmarks/dense-routing.cjs';
+  for (const id of require(path.resolve(dense))) {
+    cases.push({kind:'benchmark',source:dense,id});
+  }
   const stability = 'tests/layout-stability/pairs.cjs';
   for (const pair of require(path.resolve(stability)).pairs) {
     add('layout',stability,pair.id,'Layout stability: '+pair.description, pair.description,
