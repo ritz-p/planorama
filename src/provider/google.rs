@@ -252,6 +252,21 @@ fn parent(source: &str, target: &str, field: &str) -> bool {
                 "google_container_node_pool",
                 "cluster"
             )
+            | (
+                "google_storage_bucket",
+                "google_storage_bucket_object",
+                "bucket"
+            )
+            | (
+                "google_sql_database_instance",
+                "google_sql_database",
+                "instance"
+            )
+            | (
+                "google_spanner_instance",
+                "google_spanner_database",
+                "instance"
+            )
             | ("google_project", _, "project")
     )
 }
@@ -280,6 +295,17 @@ fn label(ty: &str, field: &str) -> &'static str {
         "source_archive_bucket" => "Source bucket",
         "instance_template" => "Instance template",
         "source_instance_template" => "Template source",
+        "bucket" => "Bucket reference",
+        "instance" if ty.starts_with("google_sql_") || ty.starts_with("google_spanner_") => {
+            "Database instance"
+        }
+        "instance" => "Instance reference",
+        "master_instance_name" => "Replica source",
+        "source_instance" => "Backup source",
+        "database" => "Database reference",
+        "encryption_key_name" => "Encryption key",
+        "private_network" => "Private network",
+        "backup" => "Backup reference",
         "project" | "project_id" => "Project reference",
         "parent" | "folder_id" | "org_id" => "Hierarchy reference",
         "member" | "members" => "IAM principal",
