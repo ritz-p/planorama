@@ -66,3 +66,18 @@ test('AWS gallery clips unrelated frames in final coordinates once per edge', ()
   delete layout.resource_geometry;
   assert.equal(occlusions(layout).count,null);
 });
+
+test('AWS gallery retains raw viewport ratios and distinguishes missing dimensions', () => {
+  const sample = (width,height,aspect_ratio,whitespace_ratio) => measure({...report,canvas:{width,height},
+    summary:{...report.summary,viewport_coverage:{aspect_ratio,whitespace_ratio,occupancy_ratio:1-whitespace_ratio}}},observed);
+  const tall = sample(123,456,123/456,0.356789);
+  assert.equal(tall.aspect_ratio,123/456);
+  assert.equal(tall.whitespace_ratio,0.356789);
+  assert.equal(tall.width,123);
+  assert.equal(tall.height,456);
+  const wide = sample(200,100,2,0);
+  assert.deepEqual([wide.aspect_ratio,wide.occupancy_ratio,wide.whitespace_ratio],[2,1,0]);
+  const missing = sample(undefined,100,Infinity,-1);
+  assert.deepEqual([missing.width,missing.height,missing.aspect_ratio,missing.occupancy_ratio,missing.whitespace_ratio,missing.overlap],
+    [null,100,null,null,null,1]);
+});
