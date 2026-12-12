@@ -78,5 +78,7 @@ for (const item of matrix.cases) {
 }
 if (failed) process.exitCode = 1;
 if (!selected.length) {
-  execFileSync(process.execPath, ['--test', path.join(root, 'tests/compatibility/provider-scope.test.cjs')], { stdio: 'inherit' });
+  const directory = path.join(root, 'tests/compatibility');
+  const suites = fs.readdirSync(directory).filter(name => name.endsWith('.test.cjs')).sort();
+  execFileSync(process.execPath, ['--test', ...suites.map(name => path.join(directory, name))], { stdio: 'inherit' });
 }
