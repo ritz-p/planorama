@@ -182,6 +182,18 @@ node scripts/aws-gallery.cjs target/release/planorama output/aws-gallery
 
 `layout.json` と `presentation.json` が揃い、計測が完了した図だけを並べ替えの対象にします。重なりの検出は計測成功に含めます。入力・描画・計測の失敗は別掲し、終了コードを 1 にします。コマンド引数や起動時のエラーは 2 です。
 
+### AWS routing experiments
+
+Run opt-in comparisons in separate new directories. The final argument of capture identifies the search configuration. Add a case ID after it for a single-case run.
+
+```sh
+node scripts/aws-compare.cjs capture target/release/planorama output/control baseline
+node scripts/aws-compare.cjs capture output/candidate/target/release/planorama output/trial candidate
+node scripts/aws-compare.cjs compare output/control output/trial output/comparison
+```
+
+Review output/comparison/index.html and the corresponding comparison.json. The gallery uses an equal scale within each pair. Keep all three directories together. Each run records the executable digest and version, input digests, search name and arguments, and three CLI timings per diagram with four workers. Browser inspection runs separately after rendering. The report gives the median and 95th percentile of the per-case medians in milliseconds. Compare runs on the same host under similar load. Cases ending in -4 are held out from tuning.
+
 ## CI・配布
 
 - [PR ごとのキャンセル制御](docs/ci.md#cancelling-superseded-validation)、[依存キャッシュと MSRV](docs/ci.md#toolchain-and-dependency-cache)、[マージ後の検証](docs/ci.md#validation-after-merging)
@@ -275,15 +287,3 @@ minimal synthetic fixture for historical actions, missing evidence or multiple
 account identities that neither path can establish. Never substitute synthetic
 IDs into a native capture. Comparison failures require reviewing actual changes
 to the HCL, provider output and SVG.
-
-## AWS routing experiments
-
-Run opt-in comparisons in separate new directories. The final argument of capture identifies the search configuration. Add a case ID after it for a single-case run.
-
-```sh
-node scripts/aws-compare.cjs capture target/release/planorama output/control baseline
-node scripts/aws-compare.cjs capture output/candidate/target/release/planorama output/trial candidate
-node scripts/aws-compare.cjs compare output/control output/trial output/comparison
-```
-
-Review output/comparison/index.html and the corresponding comparison.json. The gallery uses an equal scale within each pair. Keep all three directories together. Each run records the executable digest and version, input digests, search name and arguments, and three CLI timings per diagram with four workers. Browser inspection runs separately after rendering. The report gives the median and 95th percentile of the per-case medians in milliseconds. Compare runs on the same host under similar load. Cases ending in -4 are held out from tuning.
