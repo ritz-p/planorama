@@ -247,6 +247,11 @@ fn parent(source: &str, target: &str, field: &str) -> bool {
         (source, target, field),
         ("google_folder", "google_folder", "parent")
             | ("google_folder", "google_project", "folder_id")
+            | (
+                "google_container_cluster",
+                "google_container_node_pool",
+                "cluster"
+            )
             | ("google_project", _, "project")
     )
 }
@@ -265,6 +270,16 @@ fn label(ty: &str, field: &str) -> &'static str {
         "host_project" => "Shared VPC host",
         "service_project" => "Shared VPC service project",
         "managed_zone" => "DNS zone",
+        "cluster" => "Cluster reference",
+        "source_image" => "Image source",
+        "source_disk" => "Disk source",
+        "boot_disk.source" => "Boot disk",
+        "node_config.service_account" => "Node identity",
+        "template.service_account" => "Runtime identity",
+        "template.containers.image" => "Deployment image",
+        "source_archive_bucket" => "Source bucket",
+        "instance_template" => "Instance template",
+        "source_instance_template" => "Template source",
         "project" | "project_id" => "Project reference",
         "parent" | "folder_id" | "org_id" => "Hierarchy reference",
         "member" | "members" => "IAM principal",
