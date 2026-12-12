@@ -99,6 +99,8 @@ pub(super) fn enrich(plan: &Value, nodes: &mut [TerraformEntity]) {
                 node.provider.source(),
                 Some(
                     crate::provider::kubernetes::PROVIDER
+                        | crate::provider::google::STABLE
+                        | crate::provider::google::BETA
                         | crate::provider::azurerm::PROVIDER
                         | crate::provider::azurerm::extended::AZAPI
                         | crate::provider::azurerm::extended::AZUREAD
