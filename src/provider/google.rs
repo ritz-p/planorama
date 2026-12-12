@@ -231,7 +231,9 @@ pub(crate) fn role(entity: &TerraformEntity) -> Option<crate::model::ResourceRol
     match d.shape {
         "container" => Some(ResourceRole::Container),
         "connection" => Some(ResourceRole::Connector),
-        "individual" | "read" => Some(ResourceRole::Node),
+        "individual" | "read-object" | "read-policy" | "read-list" | "read-calculated" => {
+            Some(ResourceRole::Node)
+        }
         _ => None,
     }
 }
@@ -361,11 +363,39 @@ pub(crate) fn apply(plan: &crate::model::TerraformPlan, graph: &mut crate::model
         };
         let node = &mut graph.nodes[i];
         node.service_name = Some(d.service);
+        if entity.mode == EntityMode::Data {
+            let kind = match d.shape {
+                "read-policy" => "Data · policy generation",
+                "read-calculated" => "Data · configuration or calculation",
+                "read-list" => "Data · collection lookup",
+                _ => "Data · resource lookup",
+            };
+            node.references.push(crate::model::ResourceReference {
+                kind: crate::model::ReferenceKind::Information,
+                preserve_spatial: false,
+                show_spatial: true,
+                attribute: "data".into(),
+                label: kind,
+                targets: Vec::new(),
+                complete: true,
+                dependency: false,
+                issues: Default::default(),
+            });
+        }
         for r in &mut node.references {
             if r.dependency || r.kind != crate::model::ReferenceKind::Configured {
                 continue;
             }
-            r.label = label(&node.resource_type, &r.attribute);
+            r.label = if entity.mode == EntityMode::Data {
+                "Lookup input"
+            } else if r.targets.iter().all(|target| {
+                target.id.address.starts_with("data.") || target.id.address.contains(".data.")
+            }) && !r.targets.is_empty()
+            {
+                "Data result"
+            } else {
+                label(&node.resource_type, &r.attribute)
+            };
             r.show_spatial = true;
         }
     }

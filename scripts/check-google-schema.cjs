@@ -50,14 +50,17 @@ function fields(block,prefix='') {
   return result.sort();
 }
 
-const implemented = [1987,1988,1989,1990,1991,1992];
+const implemented = [1987,1988,1989,1990,1991,1992,1993];
 
 function classify([source,mode,type], block) {
   const name = type.replace(/^google_/,'');
   const service = name.match(/^(?:access_context_manager|active_directory|api_gateway|app_engine|artifact_registry|assured_workloads|beyondcorp|binary_authorization|certificate_manager|cloud_[a-z0-9]+|data_[a-z0-9]+|deployment_manager|document_ai|identity_platform|network_[a-z0-9]+|org_policy|resource_manager|secret_manager|service_[a-z0-9]+|vertex_ai|[a-z0-9]+)/)[0];
   const props = fields(block);
   const scope = ['zone','region','location','project','project_id','folder','org_id','parent'].find(field => props.includes(field)) || 'unspecified';
-  const shape = mode === 'data' ? 'read'
+  const readKind = name === 'iam_policy' ? 'read-policy'
+    : /(^client_|_token$|_access_token$|_jwt$|_config$|_config_default$|_versions$|_key$)/.test(name) ? 'read-calculated'
+    : /(_list$|_search$|s$)/.test(name) && !/(_address|_access|_status|_dns)$/.test(name) ? 'read-list' : 'read-object';
+  const shape = mode === 'data' ? readKind
     : /^(folder|project|compute_network|compute_subnetwork|container_cluster|storage_bucket|sql_database_instance|spanner_instance|bigquery_dataset|kms_key_ring|kms_crypto_key|secret_manager_secret)$/.test(name) ? 'container'
     : /_iam_(binding|member|policy)$|_(attachment|association|binding|membership|peering)$/.test(name) ? 'connection' : 'individual';
   const issue=owner(mode,name);
@@ -79,8 +82,8 @@ function audit(types, rows) {
     const [,mode,type,service,issue,scope,shape,fields,status,verification] = row;
     if (Number(issue) !== owner(mode,type.replace(/^google_/,''))) errors.push('unassigned '+id);
     if (row.length !== header.length || !service || !scope || !fields ||
-        !['container','connection','individual','read'].includes(shape) ||
-        (mode === 'data') !== (shape === 'read') ||
+        !['container','connection','individual','read-policy','read-calculated','read-list','read-object'].includes(shape) ||
+        (mode === 'data') !== shape.startsWith('read-') ||
         !['pending','implemented'].includes(status) || !['pending','verified'].includes(verification))
       errors.push('unclassified '+id);
   }

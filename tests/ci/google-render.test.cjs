@@ -118,3 +118,19 @@ test('Google KMS, secrets and operations types render with distinct service cont
   contract('google_secret_manager_secret','google_secret_manager_secret_version','secret','containment');
   contract('google_monitoring_notification_channel','google_monitoring_alert_policy','notification_channels','dependency');
 });
+
+test('Google reads retain data mode and consumers without inferring same-name resources',{skip:!binary},()=>{
+  verifyTypes(1993);
+  const net=resource('google_compute_network','main',{name:'internal'});
+  const read=resource(net.type,'main',{name:'internal'},provider+'-beta','data');
+  const subnet=resource('google_compute_subnetwork','app',{});
+  subnet.expressions={network:{references:[read.address+'.id']}};
+  const result=render([net,read,subnet]);
+  assert.equal(result.relationships.length,1);
+  assert.equal(result.relationships[0].from.id,'terraform:'+Buffer.from(read.address).toString('hex')+'-current');
+  for (const format of ['svg','html']) {
+    const output=render([net,read,subnet],format);
+    assert.match(output,/data-mode="data"/);
+    assert.match(output,/resource lookup/);
+  }
+});
