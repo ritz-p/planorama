@@ -135,3 +135,29 @@ test('Google KMS, secrets and operations types render with distinct service cont
   contract('google_secret_manager_secret','google_secret_manager_secret_version','secret','containment');
   contract('google_monitoring_notification_channel','google_monitoring_alert_policy','notification_channels','dependency');
 });
+
+test('Google reads retain data mode and consumers without inferring same-name resources',{skip:!binary},()=>{
+  verifyTypes(1993);
+  const managed=resource('google_compute_network','main',{});
+  const consumer=resource('google_compute_subnetwork','app',{});
+  consumer.expressions={network:{references:[managed.address+'.id']}};
+  const resources=[managed,consumer];
+  const modulePlan={format_version:'1.2',terraform_version:'1.12.2',
+    resource_changes:resources.map(r=>({...r,address:'module.data.'+r.address,module_address:'module.data'})),
+    configuration:{root_module:{module_calls:{data:{module:{resources}}}}}};
+  const moduleSvg=execFileSync(binary,['-','-o','-'],{input:JSON.stringify(modulePlan),encoding:'utf8'});
+  assert.match(moduleSvg,/data-edge-kind="dependency"/);
+  assert.doesNotMatch(moduleSvg,/Data result/);
+  const net=resource('google_compute_network','main',{name:'internal'});
+  const read=resource(net.type,'main',{name:'internal'},provider+'-beta','data');
+  const subnet=resource('google_compute_subnetwork','app',{});
+  subnet.expressions={network:{references:[read.address+'.id']}};
+  const result=render([net,read,subnet]);
+  assert.equal(result.relationships.length,1);
+  assert.equal(result.relationships[0].from.id,'terraform:'+Buffer.from(read.address).toString('hex')+'-current');
+  for (const format of ['svg','html']) {
+    const output=render([net,read,subnet],format);
+    assert.match(output,/data-mode="data"/);
+    assert.match(output,/resource lookup/);
+  }
+});

@@ -237,7 +237,9 @@ pub(crate) fn role(entity: &TerraformEntity) -> Option<crate::model::ResourceRol
     match d.shape {
         "container" => Some(ResourceRole::Container),
         "connection" => Some(ResourceRole::Connector),
-        "individual" | "read" => Some(ResourceRole::Node),
+        "individual" | "read-object" | "read-policy" | "read-list" | "read-calculated" => {
+            Some(ResourceRole::Node)
+        }
         _ => None,
     }
 }
@@ -360,6 +362,12 @@ pub(crate) fn apply(plan: &crate::model::TerraformPlan, graph: &mut crate::model
         .enumerate()
         .map(|(i, n)| ((n.address.clone(), n.deposed_key.clone()), i))
         .collect();
+    let reads: BTreeSet<_> = plan
+        .nodes
+        .iter()
+        .filter(|n| n.mode == EntityMode::Data)
+        .map(|n| (&n.address, &n.deposed_key))
+        .collect();
     let mut parents = BTreeMap::<usize, BTreeSet<(usize, bool)>>::new();
     for entity in &plan.nodes {
         let Some(d) = drawing(entity).filter(|d| d.implemented) else {
@@ -370,11 +378,40 @@ pub(crate) fn apply(plan: &crate::model::TerraformPlan, graph: &mut crate::model
         };
         let node = &mut graph.nodes[i];
         node.service_name = Some(d.service);
+        if entity.mode == EntityMode::Data {
+            let kind = match d.shape {
+                "read-policy" => "Data · policy generation",
+                "read-calculated" => "Data · configuration or calculation",
+                "read-list" => "Data · collection lookup",
+                _ => "Data · resource lookup",
+            };
+            node.references.push(crate::model::ResourceReference {
+                kind: crate::model::ReferenceKind::Information,
+                preserve_spatial: false,
+                show_spatial: true,
+                attribute: "data".into(),
+                label: kind,
+                targets: Vec::new(),
+                complete: true,
+                dependency: false,
+                issues: Default::default(),
+            });
+        }
         for r in &mut node.references {
             if r.dependency || r.kind != crate::model::ReferenceKind::Configured {
                 continue;
             }
-            r.label = label(&node.resource_type, &r.attribute);
+            r.label = if entity.mode == EntityMode::Data {
+                "Lookup input"
+            } else if r.targets.iter().all(|target| {
+                target.state.is_none()
+                    && reads.contains(&(&target.id.address, &target.id.deposed_key))
+            }) && !r.targets.is_empty()
+            {
+                "Data result"
+            } else {
+                label(&node.resource_type, &r.attribute)
+            };
             r.show_spatial = true;
         }
     }
