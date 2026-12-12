@@ -91,6 +91,17 @@ function audit(types, rows) {
   return errors;
 }
 
+function digests(schema) {
+  const hash = require('node:crypto').createHash;
+  const result = {};
+  for (const row of keys(extract(schema))) {
+    const [source,mode,type]=row;
+    const entry=schema.provider_schemas[source][modes[mode]][type];
+    result[key(row)]=hash('sha256').update(JSON.stringify(entry)).digest('hex');
+  }
+  return result;
+}
+
 function counts(types) {
   for (const mode of Object.keys(modes)) {
     const [stable,beta] = sources.map(source => new Set(types[source][mode]));
@@ -104,7 +115,9 @@ if (require.main === module) {
   const [action='check',file] = process.argv.slice(2);
   if (!['check','generate'].includes(action)) throw Error('Expected check [schema.json] or generate schema.json');
   const schema = file && JSON.parse(read(file));
+  const signatures=path.join(root,'tests/fixtures/google/schema-digests.json');
   if (action === 'generate') {
+    fs.writeFileSync(signatures,JSON.stringify(digests(schema),null,2)+'\n');
     const types = extract(schema);
     const rows = keys(types).map(([source,mode,type]) => classify([source,mode,type],
       schema.provider_schemas[source][modes[mode]][type].block));
@@ -115,6 +128,15 @@ if (require.main === module) {
   const [columns,...rows] = read(catalog).trimEnd().split('\n').map(line => line.split('\t'));
   if (columns.join() !== header.join()) throw Error('Invalid catalog header');
   const errors = audit(types,rows);
+  const hashes=JSON.parse(read(signatures));
+  const actual=schema && digests(schema);
+  for (const row of rows) {
+    const id=key(row);
+    if (row[8]!=='implemented' || row[9]!=='verified') errors.push('incomplete '+id+' #'+row[4]);
+    if (!/^[a-f0-9]{64}$/.test(hashes[id])) errors.push('missing digest '+id);
+    if (actual && actual[id]!==hashes[id]) errors.push('schema changed '+id+' #'+row[4]);
+  }
+  if (Object.keys(hashes).length!==rows.length) errors.push('digest inventory mismatch');
   if (schema) errors.push(...audit(extract(schema),rows));
   counts(types);
   if (errors.length) throw Error(errors.join('\n'));

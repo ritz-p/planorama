@@ -51,6 +51,7 @@ test('Google links exact cross-provider IDs without guessing from partial or mas
 const fs = require('node:fs');
 const types = fs.readFileSync('src/provider/google/resources.tsv','utf8').trimEnd().split('\n').slice(1).map(r=>r.split('\t'));
 
+const verified = new Set();
 function verifyTypes(owner) {
   const rows = types.filter(r=>Number(r[4])===owner);
   assert.ok(rows.length>0);
@@ -59,9 +60,26 @@ function verifyTypes(owner) {
     const resources=group.map(([source,mode,type],i)=>resource(type,'item_'+i,{},source,mode));
     for (const format of ['svg','html']) {
       const output=render(resources,format);
+      const safe=render(resources,format,['--anonymize']);
+      const cards=output.split('data-terraform-address="').slice(1);
+      assert.equal(cards.length,resources.length);
       for (const [i,r] of resources.entries()) {
-        assert.ok(output.includes(r.address),r.address);
-        assert.ok(output.includes('data-service-full-name="'+group[i][3]+'"'),r.type);
+        const card=cards.find(c=>c.startsWith(r.address+'"'));
+        assert.ok(card,r.address);
+        assert.ok(card.includes('data-service-full-name="'+group[i][3]+'"'),r.type);
+        const idTag='resource-'+Buffer.from(r.address).toString('hex')+'-current';
+        const frame=output.split('data-container="'+idTag+'"')[1]?.split('</g>')[0];
+        if(group[i][6]==='container') {
+          assert.ok(frame?.includes('data-mode="'+r.mode+'"'),r.address);
+          assert.ok(card.includes('data-presentation-header='),r.address);
+        } else {
+          assert.ok(card.includes('data-mode="'+r.mode+'"'),r.address);
+          assert.equal(frame,undefined,r.address);
+        }
+        assert.ok(!safe.includes(r.address),r.address);
+        const id=[r.provider_name,r.mode,r.type,format].join('/');
+        assert.ok(!verified.has(id),'duplicate '+id);
+        verified.add(id);
       }
     }
   }
@@ -190,4 +208,17 @@ test('Shared VPC keeps hosts, consumers, IAM and failed delivery distinct',{skip
     assert.ok(!safe.includes('demo-host') && !safe.includes('demo-app'));
     assert.ok(!safe.includes('google_compute_instance.worker'));
   }
+});
+
+test('Google rendering coverage exactly matches the pinned keys for both formats',{skip:!binary},()=>{
+  const inventory = require('../fixtures/google/types.json');
+  const wanted=new Set();
+  for(const [source,modes] of Object.entries(inventory)) for(const [mode,names] of Object.entries(modes)) {
+    for(const name of names) for(const format of ['svg','html']){
+      const id=[source,mode,name,format].join('/');
+      assert.ok(!wanted.has(id),'duplicate '+id);
+      wanted.add(id);
+    }
+  }
+  assert.deepEqual([...verified].sort(),[...wanted].sort());
 });
