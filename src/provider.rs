@@ -1,6 +1,7 @@
 pub(crate) mod aws;
 pub(crate) mod azurerm;
 pub(crate) mod cloudflare;
+pub(crate) mod google;
 pub(crate) mod kubernetes;
 pub(crate) mod terraform;
 
