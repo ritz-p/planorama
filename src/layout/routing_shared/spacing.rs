@@ -306,7 +306,9 @@ mod parallel;
 mod plan;
 mod quality;
 mod reroute;
+mod separate;
 pub(in crate::layout) use quality::Shape;
+pub(in crate::layout) use separate::separate_step;
 
 pub(in crate::layout) use reroute::clear_occluded_routes_step;
 

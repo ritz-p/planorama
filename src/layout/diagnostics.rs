@@ -191,6 +191,42 @@ pub(in crate::layout) fn preserves_visible_pairs<const N: usize>(
     true
 }
 
+pub(in crate::layout) fn separation_cost(
+    graph: &Graph,
+    layout: &Layout<'_>,
+    edge: usize,
+    peer: usize,
+    path: &[Point],
+) -> Option<usize> {
+    let index = borders::Index::new(borders::frames(graph, layout));
+    let route = |i: usize, path: &[Point]| Route {
+        identity: json!({"source": graph.edges[i].from, "target": graph.edges[i].to}),
+        path: path.to_vec(),
+        stroke: geometry::relationship_stroke(graph.edges[i].kind),
+        soft: super::containers::routing::soft_obstacles(layout, &graph.edges[i]),
+        rounded: true,
+    };
+    let old = route(edge, &layout.paths[edge]);
+    let new = route(edge, path);
+    let before = visible_segments(&old, &index);
+    let after = visible_segments(&new, &index);
+    let mut deficit = 0;
+    for (i, p) in layout.paths.iter().enumerate() {
+        if i == edge {
+            continue;
+        }
+        let other = route(i, p);
+        let segments = visible_segments(&other, &index);
+        let was = pair_metrics(&old, &other, &before, &segments);
+        let now = pair_metrics(&new, &other, &after, &segments);
+        if now[0] > was[0] || now[1] > was[1] || (i == peer && (was[1] == 0 || now[1] != 0)) {
+            return None;
+        }
+        deficit += now[2].saturating_sub(was[2]);
+    }
+    Some(deficit)
+}
+
 fn point(p: Point) -> Value {
     json!([p.x, p.y])
 }
