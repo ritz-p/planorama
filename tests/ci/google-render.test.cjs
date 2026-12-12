@@ -134,3 +134,33 @@ test('Google reads retain data mode and consumers without inferring same-name re
     assert.match(output,/resource lookup/);
   }
 });
+
+test('Shared VPC keeps hosts, consumers, IAM and failed delivery distinct',{skip:!binary},()=>{
+  const fixture='examples/google/shared.json';
+  const run=(args,input)=>execFileSync(binary,[...(input?['-']:[fixture]),...args,'-o','-'],
+    {encoding:'utf8',input,maxBuffer:16*1024*1024});
+  const decode=object=>Buffer.from(object.id.split(':')[1].split('-')[0],'hex').toString();
+  const graph=JSON.parse(run(['--format','json']));
+  const pairs=graph.relationships.map(r=>[decode(r.from),decode(r.to),r.kind].join('/'));
+  assert.equal(new Set(pairs).size,pairs.length);
+  const expect=(a,b,kind='dependency')=>assert.ok(pairs.includes('google_'+a+'/google_'+b+'/'+kind),a+' -> '+b);
+  expect('project.host','compute_subnetwork.apps','containment');
+  expect('project.app','compute_instance.worker','containment');
+  expect('compute_subnetwork.apps','compute_instance.worker');
+  expect('service_account.worker','storage_bucket_iam_member.write');
+  expect('storage_bucket.archive','storage_bucket_iam_member.write');
+  expect('pubsub_topic.events','pubsub_subscription.work');
+  expect('pubsub_topic.failed','pubsub_subscription.work');
+  const chain=['compute_instance.worker','compute_instance_group.pool','compute_backend_service.api','compute_url_map.api','compute_target_http_proxy.api','compute_global_forwarding_rule.front'];
+  for(let i=1;i<chain.length;i++) expect(chain[i-1],chain[i]);
+  assert.ok(!pairs.some(p=>p.startsWith('google_compute_subnetwork.other/google_compute_instance.worker/')));
+  assert.ok(!pairs.includes('google_project.host/google_compute_instance.worker/containment'));
+  const plan=JSON.parse(fs.readFileSync(fixture));
+  for(const format of ['svg','html']){
+    const out=run(['--format',format]);
+    for(const item of plan.resource_changes)assert.ok(out.includes(item.address),item.address);
+    const safe=run(['--format',format,'--anonymize']);
+    assert.ok(!safe.includes('demo-host') && !safe.includes('demo-app'));
+    assert.ok(!safe.includes('google_compute_instance.worker'));
+  }
+});
