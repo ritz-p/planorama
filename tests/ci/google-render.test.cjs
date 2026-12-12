@@ -104,3 +104,10 @@ test('Google Storage and databases types render with distinct service contracts'
   contract('google_sql_database_instance','google_sql_database','instance','containment');
   contract('google_spanner_instance','google_spanner_database','instance','containment');
 });
+
+test('Google Analytics, messaging and AI types render with distinct service contracts',{skip:!binary},()=>{
+  verifyTypes(1991);
+  contract('google_bigquery_dataset','google_bigquery_table','dataset_id','containment');
+  contract('google_pubsub_topic','google_pubsub_subscription','topic','dependency');
+  contract('google_pubsub_topic','google_pubsub_subscription','dead_letter_policy.dead_letter_topic','dependency');
+});

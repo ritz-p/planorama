@@ -261,6 +261,11 @@ fn parent(source: &str, target: &str, field: &str) -> bool {
                 "google_spanner_database",
                 "instance"
             )
+            | (
+                "google_bigquery_dataset",
+                "google_bigquery_table",
+                "dataset_id"
+            )
             | ("google_project", _, "project")
     )
 }
@@ -297,6 +302,16 @@ fn label(ty: &str, field: &str) -> &'static str {
         "encryption_key_name" => "Encryption key",
         "private_network" => "Private network",
         "backup" => "Backup reference",
+        "dataset_id" => "Dataset",
+        "topic" => "Subscription topic",
+        "dead_letter_policy.dead_letter_topic" => "Dead-letter topic",
+        "push_config.push_endpoint" => "Push endpoint",
+        "destination_table" => "Configured output",
+        "input_data_config" => "Configured input",
+        "model" => "Model reference",
+        "endpoint" => "Configured endpoint",
+        "event_trigger.pubsub_topic" => "Event topic",
+        "subscription" => "Subscription reference",
         "project" | "project_id" => "Project reference",
         "parent" | "folder_id" | "org_id" => "Hierarchy reference",
         "member" | "members" => "IAM principal",
