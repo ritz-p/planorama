@@ -1,6 +1,6 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {compare} = require('../../scripts/test-inventory.cjs');
+const {compare,cargoRows} = require('../../scripts/test-inventory.cjs');
 const {measurements} = require('../../scripts/test-inventory/mutation-report.cjs');
 
 test('inventory rejects missing, stale, duplicate and reclassified cases', () => {
@@ -41,4 +41,14 @@ test('mutation history distinguishes latest misses, improvements, repeats and un
   assert.equal(report.measurements,12);
   assert.deepEqual(report.histories[0].records.map(r => [r.suite,r.line]), [['default',3],['extended',2]]);
   assert.equal(report.histories.find(g => g.mutation === 'unknown').ordered,false);
+});
+
+test('Cargo discovery excludes standalone rustc tools but still detects stale libtests', () => {
+  const tool = {source:'tools/example.rs',id:'standalone',kind:'tooling',runner:'rustc example.rs -o example'};
+  const test = {source:'tests/unit/check.rs',id:'check',kind:'unit',runner:'planorama::check [ignored]'};
+  const rows = cargoRows([tool,test]);
+  assert.deepEqual(rows,[test]);
+  assert.throws(()=>compare(rows,[],['runner']),/Stale/);
+  assert.throws(()=>compare(rows,[{...test,runner:'planorama::check'}],['runner']),/Changed runner/);
+  assert.throws(()=>compare([],[test],['runner']),/Missing/);
 });
