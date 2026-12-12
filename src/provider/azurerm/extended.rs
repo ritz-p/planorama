@@ -128,6 +128,13 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
         (sources.len() == 1).then(|| *sources.first().unwrap())
     }
 
+    fn arm_resource(&self, p: usize) -> bool {
+        let n = &self.nodes[p];
+        n.mode == EntityMode::Managed
+            && ((n.provider.source() == Some(AZAPI) && n.resource_type == "azapi_resource")
+                || super::role(n).is_some())
+    }
+
     fn azapi(&self, i: usize, facts: &mut Facts) {
         let snapshot = self.snapshot(i, i);
         if let Some((kind, version)) = arm_type(snapshot) {
@@ -148,18 +155,19 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                 .notes
                 .push((i, "api_version", "API version", version.to_owned()));
         }
-        if let Some(parent) = self.resolve(
-            i,
-            "parent_id",
-            "id",
-            |p| {
-                self.nodes[p].mode == EntityMode::Managed
-                    && ((self.nodes[p].provider.source() == Some(AZAPI)
-                        && self.nodes[p].resource_type == "azapi_resource")
-                        || super::role(&self.nodes[p]).is_some())
-            },
-            arm,
-        ) {
+        match self.nodes[i].resource_type.as_str() {
+            "azapi_data_plane_resource" => return,
+            "azapi_resource_action" | "azapi_update_resource" => {
+                if let Some(target) =
+                    self.resolve(i, "resource_id", "id", |p| self.arm_resource(p), arm)
+                {
+                    facts.links.insert((i, target, EdgeKind::Association));
+                }
+                return;
+            }
+            _ => {}
+        }
+        if let Some(parent) = self.resolve(i, "parent_id", "id", |p| self.arm_resource(p), arm) {
             facts.links.insert((parent, i, EdgeKind::Containment));
         }
     }
