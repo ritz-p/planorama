@@ -187,6 +187,12 @@ pub(crate) fn resolve(
             let Some((attribute, ty)) = expected(key) else {
                 continue;
             };
+            if change["after"][key].is_null()
+                && change["after_unknown"] != true
+                && change["after_unknown"][key] != true
+            {
+                continue;
+            }
             if references
                 .iter()
                 .any(|r| r.target == consumer && r.attribute == *key && r.has_references)
@@ -306,7 +312,10 @@ fn label(ty: &str, field: &str) -> &'static str {
         "instance_template" => "Instance template",
         "source_instance_template" => "Template source",
         "bucket" => "Bucket reference",
-        "instance" => "Database instance",
+        "instance" if ty.starts_with("google_sql_") || ty.starts_with("google_spanner_") => {
+            "Database instance"
+        }
+        "instance" => "Instance reference",
         "master_instance_name" => "Replica source",
         "source_instance" => "Backup source",
         "database" => "Database reference",
@@ -381,6 +390,16 @@ pub(crate) fn apply(plan: &crate::model::TerraformPlan, graph: &mut crate::model
         if role(s) != Some(crate::model::ResourceRole::Container)
             || role(t).is_none()
             || t.mode != EntityMode::Managed
+            || r.source_attributes.len() != 1
+            || !r
+                .source_attributes
+                .iter()
+                .all(|key| match s.resource_type.as_str() {
+                    "google_project" => matches!(key.as_str(), "project_id" | "id" | "number"),
+                    "google_folder" => matches!(key.as_str(), "name" | "folder_id" | "id"),
+                    "google_bigquery_dataset" => matches!(key.as_str(), "dataset_id" | "id"),
+                    _ => matches!(key.as_str(), "name" | "id"),
+                })
             || !parent(&s.resource_type, &t.resource_type, &r.attribute)
         {
             continue;
