@@ -5,11 +5,22 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const escape = text => String(text).replace(/[&<>"']/g, ch => ({
-  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&apos;'
 })[ch]);
 
 function label(node) {
-  return node.state + ' · ' + node.address + (node.deposed == null ? '' : ' (deposed ' + node.deposed + ')');
+  return node.state + ' · ' + node.address + (node.deposed == null ? '' : ' · deposed ' + node.deposed);
+}
+
+function parsePlan(text) {
+  return JSON.parse(text.replace(/^\uFEFF+/, ''));
+}
+
+function removedLinks(diff) {
+  const key = r => JSON.stringify([r.state, r.address, r.deposed ?? null, !!r.component]);
+  const originals = new Map(diff.resources.changed.map(c => [key(c.after), c.before]));
+  const old = r => originals.get(key(r)) ?? r;
+  return diff.relationships.removed.map(link => ({...link, from:old(link.from), to:old(link.to)}));
 }
 
 function replacements(plan) {
@@ -19,11 +30,11 @@ function replacements(plan) {
   }).map(r => ({state:'default', address:r.address, deposed:r.deposed ?? null}));
 }
 
-function marks(diff, side, planned) {
+function marks(diff, side, planned, removed = removedLinks(diff)) {
   const colors = new Map();
   const add = (r, color) => colors.set(label(r), color);
   const after = side === 'after';
-  for (const link of diff.relationships[after ? 'added' : 'removed']) {
+  for (const link of after ? diff.relationships.added : removed) {
     add(link.from, '#4762ad');
     add(link.to, '#4762ad');
   }
@@ -46,13 +57,14 @@ function report(diff, before, after, plan) {
   if (diff.schema_version !== 1) throw new Error('Unsupported Planorama diff schema');
   const {resources:r, relationships:e} = diff;
   const planned = replacements(plan);
+  const removed = removedLinks(diff);
   const card = (name, color, items) => '<section style="--accent:'+color+'"><h2>'+name+
     ' <b>'+items.length+'</b></h2>' + (items.length ? '<ul>'+items.map(i => '<li>'+escape(i)+'</li>').join('')+'</ul>' : '') + '</section>';
   const edge = link => label(link.from) + (link.direction === 'directed' ? ' → ' : ' ↔ ') +
     label(link.to) + ' · ' + link.kind;
   const change = row => label(row.before) + ' → ' + label(row.after) +
     (row.fields.length ? ' · ' + row.fields.join(', ') : '');
-  const diagram = (side, svg) => '<img alt="'+side+' architecture" src="'+picture(svg,marks(diff,side,planned))+'">';
+  const diagram = (side, svg) => '<img alt="'+side+' architecture" src="'+picture(svg,marks(diff,side,planned,removed))+'">';
   return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'">'+
     '<title>Planorama · Architecture comparison</title><style>'+
@@ -70,7 +82,7 @@ function report(diff, before, after, plan) {
     diagram('before',before)+diagram('after',after)+'</article><aside>'+
     card('Added','#007652',r.added.map(label))+card('Removed','#bb3150',r.removed.map(label))+
     card('Changed or moved','#955000',r.changed.map(change))+card('New links','#4762ad',e.added.map(edge))+
-    card('Removed links','#4762ad',e.removed.map(edge))+card('Unknown matches','#58616c',r.unknown.map(label))+
+    card('Removed links','#4762ad',removed.map(edge))+card('Unknown matches','#58616c',r.unknown.map(label))+
     card('Planned replacements','#773ec2',planned.map(label))+
     '</aside><p>Blue outlines mark endpoints of changed links. Resource status takes priority. See the lists for overlapping changes.</p></main></html>';
 }
@@ -84,11 +96,11 @@ function build(cli, before, after, output) {
   const diff = JSON.parse(run());
   run('--svg-dir', path.join(root,'diagrams'));
   run('--format','markdown','-o',path.join(root,'changes.md'));
-  const page = report(diff,read('diagrams/before.svg'),read('diagrams/after.svg'),JSON.parse(fs.readFileSync(inputs[1],'utf8')));
+  const page = report(diff,read('diagrams/before.svg'),read('diagrams/after.svg'),parsePlan(fs.readFileSync(inputs[1],'utf8')));
   fs.writeFileSync(path.join(root,'index.html'),page,{flag:'wx'});
 }
 
-module.exports = {report, replacements, marks};
+module.exports = {report, replacements, marks, parsePlan};
 if (require.main === module) {
   if (process.argv.length !== 6) throw new Error('Expected CLI, before plan, after plan and a new directory');
   build(...process.argv.slice(2));

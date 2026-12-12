@@ -31,3 +31,39 @@ test('comparison shows link endpoints moves and planned replacement separately',
   assert.match(html,/aws_subnet.c → default · aws_instance.b/);
   assert.match(Buffer.from([...html.matchAll(/base64,([^"]+)/g)][1][1],'base64').toString(),/stroke-width="3"/);
 });
+
+test('comparison accepts leading plan byte order marks while preserving embedded text', () => {
+  const {parsePlan} = require('../../scripts/compare-plans.cjs');
+  const plan = {resource_changes:[{address:'a.\uFEFFb',change:{actions:['create','delete']}}]};
+  for (const prefix of ['', '\uFEFF', '\uFEFF\uFEFF'])
+    assert.deepEqual(parsePlan(prefix + JSON.stringify(plan)), plan);
+  assert.throws(() => parsePlan('\uFEFF{'), SyntaxError);
+});
+
+test('comparison outlines only the matching deposed instance', () => {
+  const diff = empty();
+  diff.resources.removed.push({...node("aws_instance.a['name']"),deposed:'d123'});
+  const svg = ['',' · deposed d123',' · deposed d456'].map((suffix,i) =>
+    '<g id="slot-'+i+'"><title>default · aws_instance.a[&apos;name&apos;]'+suffix+'</title><rect stroke="#94a3b8"/></g>').join('');
+  const page = report(diff,svg,svg,{});
+  const [before,after] = [...page.matchAll(/base64,([^"]+)/g)].map(m => Buffer.from(m[1],'base64').toString());
+  assert.match(before,/deposed d123<\/title><rect stroke="#bb3150" stroke-width="3"/);
+  assert.equal(before.match(/stroke-width/g).length,1);
+  assert.equal(after,svg);
+});
+
+test('comparison restores both removed endpoints without rewriting added or unrelated links', () => {
+  const diff = empty();
+  const a = node('a'), b = node('b'), c = node('c'), d = node('d');
+  diff.resources.changed.push({before:a,after:b,fields:[]},{before:c,after:d,fields:[]});
+  const edge = {from:b,to:d,kind:'dependency',direction:'directed'};
+  diff.relationships.removed.push(edge,{...edge,from:{...b,state:'other'},to:{...d,deposed:'v1'}});
+  diff.relationships.added.push(edge);
+  const copy = structuredClone(diff);
+  const page = report(diff,'','',{});
+  assert.match(page,/New links[^<]*<b>1<\/b><\/h2><ul><li>default · b → default · d/);
+  assert.match(page,/Removed links[^<]*<b>2<\/b><\/h2><ul><li>default · a → default · c/);
+  assert.ok(page.includes('other · b → default · d · deposed v1'));
+  assert.ok(!marks(diff,'before',[]).has('default · b'));
+  assert.deepEqual(diff,copy);
+});
