@@ -11,6 +11,7 @@ while IFS= read -r output || [ -n "$output" ]; do
         examples/google/*.svg)
             "$binary" "${output%.svg}.json" -o "$output"
             "$binary" "${output%.svg}.json" --format html -o "${output%.svg}.html"
+            sed -i -E '/^<script id="viewer-generation" type="application\/json">/s/"revision":"[0-9a-f]+(-dirty)?"/"revision":null/' "${output%.svg}.html"
             ;;
         examples/azurerm/private-dns/before.svg)
             sh scripts/render-azurerm-example.sh "$binary" private-dns
