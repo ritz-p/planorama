@@ -296,7 +296,10 @@ fn label(ty: &str, field: &str) -> &'static str {
         "instance_template" => "Instance template",
         "source_instance_template" => "Template source",
         "bucket" => "Bucket reference",
-        "instance" => "Database instance",
+        "instance" if ty.starts_with("google_sql_") || ty.starts_with("google_spanner_") => {
+            "Database instance"
+        }
+        "instance" => "Instance reference",
         "master_instance_name" => "Replica source",
         "source_instance" => "Backup source",
         "database" => "Database reference",

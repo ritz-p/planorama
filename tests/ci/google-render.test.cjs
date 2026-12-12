@@ -110,6 +110,13 @@ test('Google Compute Engine, GKE and runtime types render with distinct service 
 
 test('Google Storage and databases types render with distinct service contracts',{skip:!binary},()=>{
   verifyTypes(1990);
+  const vm=resource('google_compute_instance','vm',{});
+  const disk=resource('google_compute_attached_disk','attachment',{});
+  disk.expressions={instance:{references:[vm.address+'.id']}};
+  for (const format of ['svg','html']) {
+    const diagram=render([vm,disk],format);
+    assert.doesNotMatch(diagram,/Database instance/);
+  }
   contract('google_storage_bucket','google_storage_bucket_object','bucket','containment');
   contract('google_sql_database_instance','google_sql_database','instance','containment');
   contract('google_spanner_instance','google_spanner_database','instance','containment');
