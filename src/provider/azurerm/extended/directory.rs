@@ -21,11 +21,11 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                     i,
                     "object_id",
                     "object_id",
-                    |p| {
+                    |p, explicit| {
                         self.nodes[p].provider.source() == Some(AZUREAD)
                             && self.nodes[p].mode == EntityMode::Managed
-                            && tenant.is_some()
-                            && tenant == self.tenant(p)
+                            && (tenant.is_some() && tenant == self.tenant(p)
+                                || explicit && (tenant.is_none() || self.tenant(p).is_none()))
                             && (self.nodes[i].resource_type == "azuread_directory_object"
                                 && matches!(
                                     self.nodes[p].resource_type.as_str(),
@@ -92,11 +92,21 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                 "object_id",
                 &["azuread_administrative_unit"],
             ),
+            (
+                "role_id",
+                "object_id",
+                &["azuread_directory_role", "azuread_custom_directory_role"],
+            ),
             ("member_object_id", "object_id", &[]),
             ("owner_object_id", "object_id", &[]),
             ("principal_object_id", "object_id", &[]),
             ("user_object_id", "object_id", &["azuread_user"]),
         ] {
+            if key == "role_id"
+                && self.nodes[i].resource_type != "azuread_directory_role_assignment"
+            {
+                continue;
+            }
             if matches!(key, "group_id" | "principal_id")
                 && !schedule
                 && self.nodes[i].resource_type
@@ -104,12 +114,11 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
             {
                 continue;
             }
-            let explicit = text(snap, key).is_none();
             if let Some(p) = self.resolve(
                 i,
                 key,
                 field,
-                |p| {
+                |p, explicit| {
                     directory_target(p)
                         && (same_tenant(p)
                             || explicit && (tenant.is_none() || self.tenant(p).is_none()))
@@ -122,6 +131,58 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                 uuid,
             ) {
                 facts.links.insert((i, p, EdgeKind::Association));
+            }
+        }
+        if self.nodes[i].resource_type == "azuread_app_role_assignment" {
+            if let Some(role) = self.resolve(
+                i,
+                "app_role_id",
+                "role_id",
+                |p, explicit| {
+                    let t = self.tenant(p);
+                    self.nodes[p].provider.source() == Some(AZUREAD)
+                        && self.nodes[p].mode == EntityMode::Managed
+                        && self.nodes[p].resource_type == "azuread_application_app_role"
+                        && (tenant.is_some() && tenant == t
+                            || explicit && (tenant.is_none() || t.is_none()))
+                },
+                uuid,
+            ) {
+                let owner = text(self.snapshot(i, role), "application_id");
+                let sp_id = text(snap, "resource_object_id");
+                let service = sp_id.and_then(uuid).and_then(|id| {
+                    let mut services = (0..self.nodes.len()).filter(|&p| {
+                        directory_target(p)
+                            && self.live(i, p)
+                            && same_tenant(p)
+                            && self.nodes[p].resource_type == "azuread_service_principal"
+                            && text(self.snapshot(i, p), "object_id")
+                                .and_then(uuid)
+                                .as_ref()
+                                == Some(&id)
+                    });
+                    let first = services.next()?;
+                    services.next().is_none().then_some(first)
+                });
+                if owner.zip(service).is_some_and(|(owner, sp)| {
+                    let application_client = text(self.snapshot(i, sp), "client_id").and_then(uuid);
+                    application_client.is_some()
+                        && (0..self.nodes.len()).any(|p| {
+                            directory_target(p)
+                                && self.live(i, p)
+                                && same_tenant(p)
+                                && matches!(
+                                    self.nodes[p].resource_type.as_str(),
+                                    "azuread_application" | "azuread_application_registration"
+                                )
+                                && text(self.snapshot(i, p), "id")
+                                    .is_some_and(|id| id.eq_ignore_ascii_case(owner))
+                                && text(self.snapshot(i, p), "client_id").and_then(uuid)
+                                    == application_client
+                        })
+                }) {
+                    facts.links.insert((i, role, EdgeKind::Association));
+                }
             }
         }
         self.application(i, facts);
@@ -263,13 +324,13 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                 i,
                 key,
                 field,
-                |p| {
+                |p, explicit| {
                     let other = self.tenant(p);
                     self.nodes[p].provider.source() == Some(AZUREAD)
                         && self.nodes[p].mode == EntityMode::Managed
                         && eligible.contains(&self.nodes[p].resource_type.as_str())
                         && (tenant.is_some() && tenant == other
-                            || text(snap, key).is_none() && (tenant.is_none() || other.is_none()))
+                            || explicit && (tenant.is_none() || other.is_none()))
                 },
                 normalize,
             );
@@ -280,14 +341,13 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
                     i,
                     key,
                     key,
-                    |p| {
+                    |p, explicit| {
                         let other = self.tenant(p);
                         self.nodes[p].mode == EntityMode::Managed
                             && self.nodes[p].provider.source() == Some(AZUREAD)
                             && self.nodes[p].resource_type == "azuread_application_from_template"
                             && (tenant.is_some() && tenant == other
-                                || text(snap, key).is_none()
-                                    && (tenant.is_none() || other.is_none()))
+                                || explicit && (tenant.is_none() || other.is_none()))
                     },
                     normalize,
                 )

@@ -549,6 +549,178 @@
     ]
   },
   {
+    "name": "RBAC explicit object ID without a configured tenant",
+    "nodes": [
+      {
+        "address": "data.azuread_group.lookup",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        }
+      },
+      {
+        "address": "azurerm_role_assignment.r",
+        "values": {
+          "principal_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "refs": {
+          "principal_id": [
+            "data.azuread_group.lookup.object_id"
+          ]
+        }
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "azurerm_role_assignment.r",
+        "data.azuread_group.lookup"
+      ]
+    ]
+  },
+  {
+    "name": "Sensitive target, foreign provider and ambiguous ARM writes",
+    "nodes": [
+      {
+        "address": "azapi_resource.parent",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "azapi_resource.duplicate",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "azapi_resource.child",
+        "values": {
+          "parent_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+          "type": "Microsoft.Network/virtualNetworks/subnets@2025-01-01-preview"
+        }
+      },
+      {
+        "address": "azapi_resource.foreign",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps"
+        },
+        "provider": "untrusted/azapi"
+      },
+      {
+        "address": "azapi_resource.redacted",
+        "values": {},
+        "change": {
+          "actions": [
+            "create"
+          ],
+          "after": {
+            "parent_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+            "type": "Microsoft.Network/virtualNetworks/subnets@2025-01-01-preview"
+          },
+          "after_sensitive": {
+            "parent_id": true
+          }
+        }
+      }
+    ],
+    "forbidden": [
+      [
+        "containment",
+        "azapi_resource.parent",
+        "azapi_resource.child"
+      ],
+      [
+        "containment",
+        "azapi_resource.duplicate",
+        "azapi_resource.child"
+      ],
+      [
+        "containment",
+        "azapi_resource.parent",
+        "azapi_resource.redacted"
+      ]
+    ]
+  },
+  {
+    "name": "Deleted operation uses the replaced parent before image",
+    "nodes": [
+      {
+        "address": "azapi_resource.parent",
+        "values": {},
+        "change": {
+          "actions": [
+            "delete",
+            "create"
+          ],
+          "before": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+          },
+          "after": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps"
+          }
+        }
+      },
+      {
+        "address": "azapi_update_resource.deleted",
+        "values": {},
+        "change": {
+          "actions": [
+            "delete"
+          ],
+          "before": {
+            "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+          }
+        }
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "azapi_update_resource.deleted",
+        "azapi_resource.parent"
+      ]
+    ]
+  },
+  {
+    "name": "Deferred read, preview name, sensitive response and absent owner",
+    "nodes": [
+      {
+        "address": "data.azapi_resource.future",
+        "values": {},
+        "change": {
+          "actions": [
+            "read"
+          ],
+          "after": {
+            "type": "Example.Preview/widgets@v1-preview",
+            "name": "sample-private-name",
+            "output": {
+              "secret": "UNSAFE_RESPONSE"
+            }
+          },
+          "after_sensitive": {
+            "output": true
+          },
+          "after_unknown": {
+            "resource_id": true
+          }
+        }
+      }
+    ],
+    "labels": [
+      "Example.Preview/widgets",
+      "v1-preview",
+      "sample-private-name"
+    ],
+    "absent": [
+      "UNSAFE_RESPONSE"
+    ],
+    "private": [
+      "sample-private-name",
+      "UNSAFE_RESPONSE"
+    ]
+  },
+  {
     "name": "New membership and privileged schedule endpoints",
     "nodes": [
       {
@@ -679,6 +851,93 @@
         "association",
         "data.azuread_directory_object.item",
         "azuread_user.staff"
+      ]
+    ]
+  },
+  {
+    "name": "Complete ARM child IDs and equivalent AzureRM reads",
+    "nodes": [
+      {
+        "address": "azapi_resource.parent",
+        "values": {
+          "type": "Microsoft.Network/virtualNetworks@2022-01-01",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "azapi_resource.child",
+        "values": {
+          "type": "Microsoft.Network/virtualNetworks/subnets@2025-01-01-preview",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps"
+        }
+      },
+      {
+        "address": "data.azurerm_subnet.lookup",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared/subnets/apps"
+        }
+      }
+    ],
+    "edges": [
+      [
+        "containment",
+        "azapi_resource.parent",
+        "azapi_resource.child"
+      ],
+      [
+        "association",
+        "data.azurerm_subnet.lookup",
+        "azapi_resource.child"
+      ]
+    ]
+  },
+  {
+    "name": "Permission definition belongs to the resource service principal application",
+    "nodes": [
+      {
+        "address": "azuread_application.api",
+        "values": {
+          "id": "/applications/10000000-0000-0000-0000-000000000001",
+          "object_id": "10000000-0000-0000-0000-000000000001",
+          "client_id": "30000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_service_principal.api",
+        "values": {
+          "object_id": "80000000-0000-0000-0000-000000000001",
+          "client_id": "30000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_application_app_role.read",
+        "values": {
+          "application_id": "/applications/10000000-0000-0000-0000-000000000001",
+          "role_id": "70000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_app_role_assignment.read",
+        "values": {
+          "resource_object_id": "80000000-0000-0000-0000-000000000001",
+          "app_role_id": "70000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "azuread_app_role_assignment.read",
+        "azuread_application_app_role.read"
+      ],
+      [
+        "association",
+        "azuread_app_role_assignment.read",
+        "azuread_service_principal.api"
       ]
     ]
   }

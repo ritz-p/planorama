@@ -147,6 +147,8 @@ function registrations() {
   for (const fixture of require('../../tests/fixtures/azure/render-cases.json')) {
     cases.push({kind:'tooling',source:'scripts/azure-render-cases.cjs',id:fixture.name});
   }
+  cases.push({kind:'tooling',source:'scripts/azure-render-cases.cjs',id:'state boundaries and changed-only view'});
+  cases.push({kind:'tooling',source:'scripts/azure-render-inventory.cjs',id:'all registered Azure rendering contracts'});
 
   for (const source of [...files('src'), ...files('tests'), ...files('examples').filter(p => p.endsWith('.rs'))]) {
     if (source.endsWith('.rs')) cases.push(...rustCases(source, fs.readFileSync(source,'utf8')));

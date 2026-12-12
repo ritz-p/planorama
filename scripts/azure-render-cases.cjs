@@ -37,3 +37,26 @@ for (const scenario of cases) {
   }
 }
 console.log(cases.length+' Azure relationship scenarios verified in SVG and HTML');
+const os = require('node:os');
+const path = require('node:path');
+const temporary = fs.mkdtempSync(path.join(os.tmpdir(),'azure-states-'));
+try {
+  const id = '/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/lab';
+  function write(name, address, type, change) {
+    const file = path.join(temporary,name+'.json');
+    fs.writeFileSync(file, JSON.stringify({format_version:'1.2',resource_changes:[{address,type,mode:'managed',provider_name:'registry.terraform.io/azure/azapi',change}]}));
+    return name+'='+file;
+  }
+  const parent = write('owner','azapi_resource.outside','azapi_resource',{actions:['no-op'],before:{id},after:{id}});
+  const child = write('consumer','azapi_update_resource.patch','azapi_update_resource',{actions:['create'],after:{resource_id:id}});
+  for(const format of ['svg','html']) {
+    const args=['--state',parent,'--state',child,'-o','-','--format',format];
+    const output=execFileSync(binary,args,{encoding:'utf8'});
+    assert.ok(output.includes('azapi_resource.outside') && output.includes('azapi_update_resource.patch'));
+    assert.ok(!output.includes('data-edge-kind="association"'),'Matched an ARM ID across state boundaries');
+    const filtered=execFileSync(binary,[...args,'--changed-only'],{encoding:'utf8'});
+    assert.ok(filtered.includes('azapi_update_resource.patch') && !filtered.includes('data-terraform-address="azapi_resource.outside"'));
+  }
+} finally {
+  fs.rmSync(temporary,{recursive:true,force:true});
+}
