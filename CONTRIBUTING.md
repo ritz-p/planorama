@@ -174,6 +174,14 @@ node scripts/aws-cases.cjs target/release/planorama output/aws-one alb-5-2
 
 `summary.json` に CLI の版、成否、失敗 ID と理由、所要時間を記録します。各 ID の `case.json` に設問、期待する参照元・属性・接続先と `plan.json` の SHA-256 を保存します。入力の参照方向とサービスの通信方向は異なる場合があります。出力は一時ファイルです。
 
+配線とブラウザーでの表示も検査する場合は、Chromium と ChromeDriver を用意して次を実行し、出力先の `index.html` を開きます。末尾に ID を付けると単独で実行できます。
+
+```sh
+node scripts/aws-gallery.cjs target/release/planorama output/aws-gallery
+```
+
+`layout.json` と `presentation.json` が揃い、計測が完了した図だけを並べ替えの対象にします。重なりの検出は計測成功に含めます。入力・描画・計測の失敗は別掲し、終了コードを 1 にします。コマンド引数や起動時のエラーは 2 です。
+
 ## CI・配布
 
 - [PR ごとのキャンセル制御](docs/ci.md#cancelling-superseded-validation)、[依存キャッシュと MSRV](docs/ci.md#toolchain-and-dependency-cache)、[マージ後の検証](docs/ci.md#validation-after-merging)
