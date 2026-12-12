@@ -521,7 +521,12 @@ pub(super) fn repeated_paths(resource: &str) -> &'static [&'static str] {
             "ip_configuration.subnet_id",
             "ip_configuration.public_ip_address_id",
         ],
-        "azurerm_lb" | "azurerm_application_gateway" => &[
+        "azurerm_application_gateway" => &[
+            "gateway_ip_configuration.subnet_id",
+            "frontend_ip_configuration.public_ip_address_id",
+            "frontend_ip_configuration.subnet_id",
+        ],
+        "azurerm_lb" => &[
             "frontend_ip_configuration.public_ip_address_id",
             "frontend_ip_configuration.subnet_id",
         ],
