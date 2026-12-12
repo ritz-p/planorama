@@ -65,11 +65,16 @@ function compare(rows, cases, fields) {
   if (errors.length) throw Error(errors.join('\n'));
 }
 
+function cargoRows(rows) {
+  return rows.filter(row => row.source.endsWith('.rs') &&
+    !(row.kind === 'tooling' && row.runner.startsWith('rustc ')));
+}
+
 function check(rows, cargo) {
   compare(rows, registrations(), ['kind']);
   if (cargo) {
     const cases = cargoRegistrations().map(c => ({...c, runner:c.runner+(c.ignored ? ' [ignored]' : '')}));
-    compare(rows.filter(r => r.source.endsWith('.rs')), cases, ['runner']);
+    compare(cargoRows(rows), cases, ['runner']);
   }
 }
 
@@ -104,7 +109,7 @@ function main([command, flag, ...extra]) {
   console.log(tables.rows.length+' test cases, '+tables.mutations.length+' mutation results; '+command+' OK');
 }
 
-module.exports = {compare,loadTables};
+module.exports = {compare,loadTables,cargoRows};
 
 if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exitCode = 1; }
