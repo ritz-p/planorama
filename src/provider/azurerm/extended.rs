@@ -35,6 +35,7 @@ pub(crate) fn drawing(node: &TerraformEntity) -> Option<&'static str> {
 }
 
 mod directory;
+mod workload;
 
 type Snapshot<'a> = (&'a Value, [&'a Value; 3]);
 
@@ -427,17 +428,19 @@ pub(super) fn collect<'a>(
     nodes: &'a [TerraformEntity],
     references: &'a [AttributeReference],
     values: impl Fn(usize, bool) -> Snapshot<'a>,
+    kubernetes: &crate::provider::kubernetes::Facts,
     facts: &mut Facts,
 ) {
-    if !nodes.iter().any(|n| drawing(n).is_some()) {
-        return;
-    }
     let ctx = Context {
         providers,
         nodes,
         references,
         values,
     };
+    ctx.workload_identity(kubernetes, facts);
+    if !nodes.iter().any(|n| drawing(n).is_some()) {
+        return;
+    }
     for (i, node) in nodes.iter().enumerate() {
         if node.provider.source() == Some(super::PROVIDER)
             && node.mode == EntityMode::Managed

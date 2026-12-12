@@ -131,9 +131,10 @@ pub(crate) fn parse_with_provider_bindings(
         &symbols,
         true,
     );
+    let kubernetes = crate::provider::kubernetes::collect(&plan, &nodes);
     Ok(TerraformPlan {
-        kubernetes: crate::provider::kubernetes::collect(&plan, &nodes),
-        azurerm: crate::provider::azurerm::collect(&plan, &nodes, &attributes),
+        azurerm: crate::provider::azurerm::collect(&plan, &nodes, &attributes, &kubernetes),
+        kubernetes,
         configured_value_matches,
         modules: crate::model::modules::Inventory::collect(&plan, &nodes)?,
         remote_references: remote::collect(&plan["configuration"]["root_module"], &nodes),
