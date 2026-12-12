@@ -388,6 +388,9 @@ pub(crate) fn scope(
 }
 
 pub(crate) fn entity_placement(entity: &crate::model::TerraformEntity) -> crate::model::Placement {
+    if google::role(entity).is_some() {
+        return crate::model::Placement::Spatial;
+    }
     if azurerm::role(entity).is_some() || azurerm::extended::drawing(entity).is_some() {
         return crate::model::Placement::Spatial;
     }

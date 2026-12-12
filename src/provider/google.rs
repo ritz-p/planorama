@@ -9,6 +9,7 @@ pub(crate) const BETA: &str = "registry.terraform.io/hashicorp/google-beta";
 type Key = (&'static str, &'static str, &'static str);
 #[derive(Clone, Copy)]
 struct Drawing {
+    implemented: bool,
     service: &'static str,
     shape: &'static str,
     owner: &'static str,
@@ -34,6 +35,7 @@ fn drawing(entity: &TerraformEntity) -> Option<Drawing> {
                     (
                         (fields[0], fields[1], fields[2]),
                         Drawing {
+                            implemented: fields[8] == "implemented",
                             service: fields[3],
                             owner: fields[4],
                             shape: fields[6],
@@ -217,5 +219,135 @@ pub(crate) fn resolve(
             "Unresolved Google reference",
             format!("{attribute} ({reason})"),
         ));
+    }
+}
+
+pub(crate) fn role(entity: &TerraformEntity) -> Option<crate::model::ResourceRole> {
+    use crate::model::ResourceRole;
+    let d = drawing(entity)?;
+    if !d.implemented {
+        return None;
+    }
+    match d.shape {
+        "container" => Some(ResourceRole::Container),
+        "connection" => Some(ResourceRole::Connector),
+        "individual" | "read" => Some(ResourceRole::Node),
+        _ => None,
+    }
+}
+
+fn parent(source: &str, target: &str, field: &str) -> bool {
+    matches!(
+        (source, target, field),
+        ("google_folder", "google_folder", "parent")
+            | ("google_folder", "google_project", "folder_id")
+            | ("google_project", _, "project")
+    )
+}
+
+fn label(ty: &str, field: &str) -> &'static str {
+    match field {
+        "project" | "project_id" => "Project reference",
+        "parent" | "folder_id" | "org_id" => "Hierarchy reference",
+        "member" | "members" => "IAM principal",
+        "role" => "IAM role",
+        "service_account" | "service_account_id" | "service_account.email" => "Service account",
+        _ if ty.contains("_iam_") => "IAM target",
+        _ => "Configuration reference",
+    }
+}
+
+pub(crate) fn apply(plan: &crate::model::TerraformPlan, graph: &mut crate::model::Graph) {
+    use crate::model::{Edge, EdgeKind};
+    if !plan.nodes.iter().any(|n| role(n).is_some()) {
+        return;
+    }
+    let indexes: BTreeMap<_, _> = graph
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| ((n.address.clone(), n.deposed_key.clone()), i))
+        .collect();
+    let mut parents = BTreeMap::<usize, BTreeSet<(usize, bool)>>::new();
+    for entity in &plan.nodes {
+        let Some(d) = drawing(entity).filter(|d| d.implemented) else {
+            continue;
+        };
+        let Some(&i) = indexes.get(&(entity.address.clone(), entity.deposed_key.clone())) else {
+            continue;
+        };
+        let node = &mut graph.nodes[i];
+        node.service_name = Some(d.service);
+        for r in &mut node.references {
+            if r.dependency || r.kind != crate::model::ReferenceKind::Configured {
+                continue;
+            }
+            r.label = label(&node.resource_type, &r.attribute);
+            r.show_spatial = true;
+        }
+    }
+    for r in &plan.attributes {
+        if !r.complete || r.sources.len() != 1 || !r.has_references {
+            continue;
+        }
+        let Some(&p) = r.sources.first() else {
+            continue;
+        };
+        let s = &plan.nodes[p];
+        let t = &plan.nodes[r.target];
+        if role(s) != Some(crate::model::ResourceRole::Container)
+            || role(t).is_none()
+            || t.mode != EntityMode::Managed
+            || !parent(&s.resource_type, &t.resource_type, &r.attribute)
+        {
+            continue;
+        }
+        let lookup = |e: &TerraformEntity| {
+            indexes
+                .get(&(e.address.clone(), e.deposed_key.clone()))
+                .copied()
+        };
+        if let (Some(from), Some(to)) = (lookup(s), lookup(t)) {
+            if from != to {
+                parents
+                    .entry(to)
+                    .or_default()
+                    .insert((from, s.resource_type == "google_project"));
+            }
+        }
+    }
+    for (to, options) in parents {
+        let specific = options.iter().any(|(_, project)| !*project);
+        let mut matching = options.iter().filter(|(_, project)| *project != specific);
+        let Some(&(from, _)) = matching.next() else {
+            continue;
+        };
+        if matching.next().is_some() {
+            continue;
+        }
+        let mut ancestor = from;
+        let mut seen = BTreeSet::new();
+        while seen.insert(ancestor) {
+            let Some(edge) = graph
+                .edges
+                .iter()
+                .find(|e| e.to == ancestor && e.kind == EdgeKind::Containment)
+            else {
+                break;
+            };
+            ancestor = edge.from;
+        }
+        if seen.contains(&to) {
+            continue;
+        }
+        graph
+            .edges
+            .retain(|e| !(e.from == from && e.to == to && e.kind == EdgeKind::Dependency));
+        graph.edges.push(Edge {
+            from,
+            to,
+            kind: EdgeKind::Containment,
+            change: None,
+        });
     }
 }

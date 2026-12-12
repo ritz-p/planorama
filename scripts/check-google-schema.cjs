@@ -50,6 +50,8 @@ function fields(block,prefix='') {
   return result.sort();
 }
 
+const implemented = [1987];
+
 function classify([source,mode,type], block) {
   const name = type.replace(/^google_/,'');
   const service = name.match(/^(?:access_context_manager|active_directory|api_gateway|app_engine|artifact_registry|assured_workloads|beyondcorp|binary_authorization|certificate_manager|cloud_[a-z0-9]+|data_[a-z0-9]+|deployment_manager|document_ai|identity_platform|network_[a-z0-9]+|org_policy|resource_manager|secret_manager|service_[a-z0-9]+|vertex_ai|[a-z0-9]+)/)[0];
@@ -58,7 +60,11 @@ function classify([source,mode,type], block) {
   const shape = mode === 'data' ? 'read'
     : /^(folder|project|compute_network|compute_subnetwork|container_cluster|storage_bucket|sql_database_instance|spanner_instance|bigquery_dataset|kms_key_ring|kms_crypto_key|secret_manager_secret)$/.test(name) ? 'container'
     : /_iam_(binding|member|policy)$|_(attachment|association|binding|membership|peering)$/.test(name) ? 'connection' : 'individual';
-  return [source,mode,type,service,owner(mode,name),scope,shape,props.join(',') || 'no-typed-reference','pending','pending'];
+  const issue=owner(mode,name);
+  const active=implemented.includes(issue);
+  const title=({iam:'IAM',kms:'Cloud KMS',compute:'Compute Engine',sql:'Cloud SQL',storage:'Cloud Storage',bigquery:'BigQuery',pubsub:'Pub/Sub',dns:'Cloud DNS',container:'GKE',cloud_run:'Cloud Run',vertex_ai:'Vertex AI',project:'Resource Manager',folder:'Resource Manager',secret_manager:'Secret Manager'})[service] ||
+    service.split('_').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+  return [source,mode,type,title,issue,scope,shape,props.join(',') || 'no-typed-reference',active?'implemented':'pending',active?'verified':'pending'];
 }
 
 function audit(types, rows) {
