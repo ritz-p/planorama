@@ -123,8 +123,14 @@ pub(crate) fn parse_with_provider_bindings(
         &symbols,
         false,
     );
-    let configured_value_matches =
+    let mut configured_value_matches =
         collections::annotate(&plan, &mut nodes, &mut attributes, recover, bind);
+    crate::provider::google::resolve(
+        &plan,
+        &mut nodes,
+        &attributes,
+        &mut configured_value_matches,
+    );
     let graph_references = attributes::collect(
         &plan["configuration"]["root_module"],
         &nodes,

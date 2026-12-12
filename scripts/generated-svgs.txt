@@ -1,3 +1,5 @@
+examples/google/simple.svg
+examples/google/shared.svg
 examples/azurerm/captured.svg
 examples/azurerm/network.svg
 examples/azurerm/mixed.svg

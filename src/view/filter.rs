@@ -415,8 +415,12 @@ pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, Stri
                 .filter(|(i, _)| remap.contains_key(i))
                 .map(|(_, n)| {
                     let mut node = n.clone();
-                    node.service_name = if n.provider.source()
-                        == Some(crate::provider::azurerm::PROVIDER)
+                    node.service_name = if matches!(
+                        n.provider.source(),
+                        Some(crate::provider::google::STABLE | crate::provider::google::BETA)
+                    ) {
+                        n.service_name
+                    } else if n.provider.source() == Some(crate::provider::azurerm::PROVIDER)
                         && n.mode == crate::model::EntityMode::Managed
                     {
                         crate::provider::azurerm::service_name(&n.resource_type)
