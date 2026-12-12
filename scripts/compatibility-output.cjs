@@ -77,3 +77,6 @@ for (const item of matrix.cases) {
   }
 }
 if (failed) process.exitCode = 1;
+if (!selected.length) {
+  execFileSync(process.execPath, ['--test', path.join(root, 'tests/compatibility/provider-scope.test.cjs')], { stdio: 'inherit' });
+}
