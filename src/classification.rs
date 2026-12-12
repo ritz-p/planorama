@@ -1,6 +1,9 @@
 use crate::model::ResourceRole;
 
 pub(crate) fn classify_entity(entity: &crate::model::TerraformEntity) -> ResourceRole {
+    if let Some(role) = crate::provider::google::role(entity) {
+        return role;
+    }
     if crate::provider::azurerm::extended::drawing(entity).is_some() {
         return ResourceRole::Node;
     }

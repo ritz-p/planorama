@@ -47,3 +47,49 @@ test('Google links exact cross-provider IDs without guessing from partial or mas
   subnet.expressions={network:{references:[net.address+'.id']}};
   assert.equal(render([net,subnet]).relationships.filter(r=>r.kind==='dependency').length,1);
 });
+
+const fs = require('node:fs');
+const types = fs.readFileSync('src/provider/google/resources.tsv','utf8').trimEnd().split('\n').slice(1).map(r=>r.split('\t'));
+
+function verifyTypes(owner) {
+  const rows = types.filter(r=>Number(r[4])===owner);
+  assert.ok(rows.length>0);
+  for (let index=0;index<rows.length;index+=12) {
+    const group=rows.slice(index,index+12);
+    const resources=group.map(([source,mode,type],i)=>resource(type,'item_'+i,{},source,mode));
+    for (const format of ['svg','html']) {
+      const output=render(resources,format);
+      for (const [i,r] of resources.entries()) {
+        assert.ok(output.includes(r.address),r.address);
+        assert.ok(output.includes('data-service-full-name="'+group[i][3]+'"'),r.type);
+      }
+    }
+  }
+}
+
+function contract(parentType,childType,field,relation) {
+  const parent=resource(parentType,'source',{});
+  const child=resource(childType,'consumer',{private_value:'SHOULD_NEVER_BE_VISIBLE'},provider+'-beta');
+  child.change.after_sensitive={private_value:true};
+  assert.equal(render([parent,child]).relationships.length,0);
+  child.expressions={[field]:{references:[parent.address+'.id']}};
+  const graph=render([parent,child]);
+  assert.ok(graph.relationships.some(r=>r.kind===relation),JSON.stringify(graph.relationships));
+  for (const format of ['svg','html']) {
+    const out=render([parent,child],format);
+    assert.ok(!out.includes('SHOULD_NEVER_BE_VISIBLE'));
+    assert.ok(out.includes(parent.address) && out.includes(child.address));
+  }
+}
+
+test('Google hierarchy and IAM types render with distinct service contracts',{skip:!binary},()=>{
+  verifyTypes(1987);
+  const source=resource('google_project','source',{});
+  const account=resource('google_service_account','consumer',{});
+  for(const [field,kind] of [['project_id','containment'],['labels["target_project"]','dependency']]){
+    account.expressions={project:{references:[source.address+'.'+field]}};
+    assert.deepEqual(render([source,account]).relationships.map(r=>r.kind),[kind]);
+  }
+  contract('google_folder','google_project','folder_id','containment');
+  contract('google_service_account','google_project_iam_member','member','dependency');
+});
