@@ -235,3 +235,23 @@ fn dense_bipartite_graph_expands_gutters_without_crossing_cards() {
     assert!(layout.positions[8].x - layout.positions[0].x > 420);
     assert_eq!(layout.paths, Layout::new(&graph).paths);
 }
+
+#[test]
+fn small_bipartite_routes_are_complete_deterministic_and_bounded() {
+    use super::routing_shared::search::GRID_SEARCH_COUNT;
+    let edges = (0..3).flat_map(|i| (3..6).map(move |j| (i, j))).collect();
+    let graph = graph(6, edges);
+    let run = || {
+        GRID_SEARCH_COUNT.set(0);
+        let layout = check_geometry(&graph);
+        let searches = GRID_SEARCH_COUNT.get();
+        let measured = metrics::measure(&layout.paths);
+        assert!(searches <= 80, "{searches} grid searches");
+        assert!(measured.crossing_count <= 10, "{measured:?}");
+        assert!(measured.overlap_distance <= 46, "{measured:?}");
+        assert_eq!(layout.paths.len(), 9);
+        assert!(layout.paths.iter().all(|p| p.len() >= 2));
+        layout.paths
+    };
+    assert_eq!(run(), run());
+}
