@@ -33,7 +33,10 @@ impl Resolver<'_> {
             self.facts.links.retain(|&(parent, child, k)| {
                 child != i
                     || k != kind
-                    || self.nodes[parent].resource_type != "azurerm_resource_group"
+                    || !matches!(
+                        self.nodes[parent].resource_type.as_str(),
+                        "azurerm_resource_group" | "azurerm_subscription"
+                    )
             });
         }
         let (from, to) = if matches!(kind, EdgeKind::Association | EdgeKind::EventTarget) {
