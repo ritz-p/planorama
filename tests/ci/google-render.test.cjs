@@ -111,3 +111,10 @@ test('Google Analytics, messaging and AI types render with distinct service cont
   contract('google_pubsub_topic','google_pubsub_subscription','topic','dependency');
   contract('google_pubsub_topic','google_pubsub_subscription','dead_letter_policy.dead_letter_topic','dependency');
 });
+
+test('Google KMS, secrets and operations types render with distinct service contracts',{skip:!binary},()=>{
+  verifyTypes(1992);
+  contract('google_kms_key_ring','google_kms_crypto_key','key_ring','containment');
+  contract('google_secret_manager_secret','google_secret_manager_secret_version','secret','containment');
+  contract('google_monitoring_notification_channel','google_monitoring_alert_policy','notification_channels','dependency');
+});
