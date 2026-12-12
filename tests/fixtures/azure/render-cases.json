@@ -940,5 +940,418 @@
         "azuread_service_principal.api"
       ]
     ]
+  },
+  {
+    "name": "Microsoft Graph objects and typed AzureAD reads",
+    "nodes": [
+      {
+        "address": "msgraph_resource.operators",
+        "provider": "microsoft/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "url": "groups",
+          "id": "20000000-0000-0000-0000-000000000001",
+          "body": {
+            "displayName": "Fictional Operators",
+            "mailNickname": "private-operator-preview"
+          },
+          "output": {
+            "all": {
+              "mail": "operator@example.test"
+            }
+          },
+          "response_export_values": {
+            "all": "@"
+          }
+        }
+      },
+      {
+        "address": "msgraph_resource.portal",
+        "provider": "microsoft/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "url": "/applications",
+          "id": "30000000-0000-0000-0000-000000000003",
+          "body": {
+            "displayName": "Fictional Portal"
+          },
+          "response_export_values": {
+            "client": "appId",
+            "all": "@"
+          },
+          "output": {
+            "client": "40000000-0000-0000-0000-000000000004",
+            "all": {
+              "passwordCredentials": [
+                {
+                  "secretText": "dummy-graph-secret"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "address": "data.azuread_group.operators",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "object_id": "20000000-0000-0000-0000-000000000001"
+        }
+      },
+      {
+        "address": "data.azuread_application.portal",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "object_id": "30000000-0000-0000-0000-000000000003"
+        }
+      },
+      {
+        "address": "msgraph_resource.unknown",
+        "provider": "microsoft/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "url": "servicePrincipals",
+          "id": "10000000-0000-0000-0000-000000000002"
+        }
+      }
+    ],
+    "labels": [
+      "Entra group",
+      "Entra application",
+      "servicePrincipals"
+    ],
+    "private": [
+      "private-operator-preview",
+      "operator@example.test",
+      "dummy-graph-secret",
+      "Fictional Operators",
+      "Fictional Portal",
+      "20000000-0000-0000-0000-000000000001",
+      "40000000-0000-0000-0000-000000000004"
+    ],
+    "edges": [
+      [
+        "association",
+        "data.azuread_group.operators",
+        "msgraph_resource.operators"
+      ],
+      [
+        "association",
+        "data.azuread_application.portal",
+        "msgraph_resource.portal"
+      ]
+    ]
+  },
+  {
+    "name": "Graph object IDs require tenant and collection agreement",
+    "nodes": [
+      {
+        "address": "msgraph_resource.operators",
+        "provider": "microsoft/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "url": "groups",
+          "id": "20000000-0000-0000-0000-000000000001",
+          "body": {
+            "displayName": "Fictional Operators"
+          }
+        }
+      },
+      {
+        "address": "msgraph_resource.portal",
+        "provider": "microsoft/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "url": "applications",
+          "id": "30000000-0000-0000-0000-000000000003"
+        }
+      },
+      {
+        "address": "data.azuread_group.operators",
+        "tenant": "10000000-0000-0000-0000-000000000002",
+        "values": {
+          "object_id": "20000000-0000-0000-0000-000000000001"
+        },
+        "alias": "azuread.other"
+      },
+      {
+        "address": "data.azuread_application.portal",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "object_id": "40000000-0000-0000-0000-000000000004"
+        }
+      },
+      {
+        "address": "data.azuread_group.wrong_kind",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "object_id": "30000000-0000-0000-0000-000000000003"
+        }
+      },
+      {
+        "address": "msgraph_resource.other_tenant",
+        "provider": "microsoft/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000002",
+        "values": {
+          "url": "groups",
+          "id": "20000000-0000-0000-0000-000000000001",
+          "body": {
+            "displayName": "Fictional Operators"
+          }
+        },
+        "alias": "msgraph.other"
+      }
+    ],
+    "forbidden": [
+      [
+        "association",
+        "data.azuread_group.operators",
+        "msgraph_resource.operators"
+      ],
+      [
+        "association",
+        "data.azuread_application.portal",
+        "msgraph_resource.portal"
+      ],
+      [
+        "association",
+        "data.azuread_group.wrong_kind",
+        "msgraph_resource.portal"
+      ]
+    ],
+    "edges": [
+      [
+        "association",
+        "data.azuread_group.operators",
+        "msgraph_resource.other_tenant"
+      ]
+    ]
+  },
+  {
+    "name": "Graph object matches reject collisions, masks and alternate provider sources",
+    "nodes": [
+      {
+        "address": "msgraph_resource.operators",
+        "provider": "microsoft/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "url": "groups",
+          "id": "20000000-0000-0000-0000-000000000001"
+        }
+      },
+      {
+        "address": "msgraph_resource.copy",
+        "provider": "microsoft/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "url": "/groups",
+          "id": "20000000-0000-0000-0000-000000000001"
+        }
+      },
+      {
+        "address": "data.azuread_group.operators",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "object_id": "20000000-0000-0000-0000-000000000001"
+        }
+      },
+      {
+        "address": "msgraph_resource.masked",
+        "provider": "microsoft/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "url": "groups",
+          "id": "30000000-0000-0000-0000-000000000003"
+        },
+        "change": {
+          "actions": [
+            "create"
+          ],
+          "after": {
+            "url": "groups",
+            "id": "30000000-0000-0000-0000-000000000003"
+          },
+          "after_sensitive": {
+            "id": true
+          }
+        }
+      },
+      {
+        "address": "data.azuread_group.masked",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "object_id": "30000000-0000-0000-0000-000000000003"
+        }
+      },
+      {
+        "address": "msgraph_resource.foreign",
+        "provider": "example/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "url": "groups",
+          "id": "10000000-0000-0000-0000-000000000002"
+        },
+        "alias": "other"
+      },
+      {
+        "address": "data.azuread_group.foreign",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000002"
+        }
+      }
+    ],
+    "forbidden": [
+      [
+        "association",
+        "data.azuread_group.operators",
+        "msgraph_resource.operators"
+      ],
+      [
+        "association",
+        "data.azuread_group.operators",
+        "msgraph_resource.copy"
+      ],
+      [
+        "association",
+        "data.azuread_group.masked",
+        "msgraph_resource.masked"
+      ],
+      [
+        "association",
+        "data.azuread_group.foreign",
+        "msgraph_resource.foreign"
+      ]
+    ]
+  },
+  {
+    "name": "Explicit Graph ID reference can resolve an apply-time unknown",
+    "nodes": [
+      {
+        "address": "msgraph_resource.operators",
+        "provider": "microsoft/msgraph",
+        "values": {
+          "url": "groups"
+        },
+        "change": {
+          "actions": [
+            "create"
+          ],
+          "after": {
+            "url": "groups"
+          },
+          "after_unknown": {
+            "id": true
+          }
+        }
+      },
+      {
+        "address": "data.azuread_group.operators",
+        "values": {},
+        "change": {
+          "actions": [
+            "read"
+          ],
+          "after": {},
+          "after_unknown": {
+            "object_id": true
+          }
+        },
+        "refs": {
+          "object_id": [
+            "msgraph_resource.operators.id"
+          ]
+        }
+      },
+      {
+        "address": "data.azuread_group.unresolved",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {},
+        "change": {
+          "actions": [
+            "read"
+          ],
+          "after": {},
+          "after_unknown": {
+            "object_id": true
+          }
+        }
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "data.azuread_group.operators",
+        "msgraph_resource.operators"
+      ]
+    ],
+    "forbidden": [
+      [
+        "association",
+        "data.azuread_group.unresolved",
+        "msgraph_resource.operators"
+      ]
+    ]
+  },
+  {
+    "name": "Graph membership URLs and application client exports cannot identify group reads",
+    "nodes": [
+      {
+        "address": "msgraph_resource.operators",
+        "provider": "microsoft/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "url": "groups/20000000-0000-0000-0000-000000000001/members/$ref",
+          "id": "20000000-0000-0000-0000-000000000001"
+        }
+      },
+      {
+        "address": "data.azuread_group.operators",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "object_id": "20000000-0000-0000-0000-000000000001"
+        }
+      },
+      {
+        "address": "msgraph_resource.portal",
+        "provider": "microsoft/msgraph",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {
+          "url": "applications",
+          "id": "30000000-0000-0000-0000-000000000003"
+        }
+      },
+      {
+        "address": "data.azuread_application.portal",
+        "tenant": "10000000-0000-0000-0000-000000000001",
+        "values": {},
+        "change": {
+          "actions": [
+            "read"
+          ],
+          "after": {},
+          "after_unknown": {
+            "object_id": true
+          }
+        },
+        "refs": {
+          "object_id": [
+            "msgraph_resource.portal.output.client"
+          ]
+        }
+      }
+    ],
+    "forbidden": [
+      [
+        "association",
+        "data.azuread_group.operators",
+        "msgraph_resource.operators"
+      ],
+      [
+        "association",
+        "data.azuread_application.portal",
+        "msgraph_resource.portal"
+      ]
+    ]
   }
 ]

@@ -102,6 +102,7 @@ pub(super) fn enrich(plan: &Value, nodes: &mut [TerraformEntity]) {
                         | crate::provider::azurerm::PROVIDER
                         | crate::provider::azurerm::extended::AZAPI
                         | crate::provider::azurerm::extended::AZUREAD
+                        | crate::provider::azurerm::extended::MSGRAPH
                 )
             ) && (*ambiguous || node.provider != *provider)
             {

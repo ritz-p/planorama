@@ -10,6 +10,10 @@ private_link_service_endpoint_connections public_ips public_maintenance_configur
 storage_table_entities subscriptions system_center_virtual_machine_manager_inventory_items`.split(/\s+/));
 function expectedLabel(provider, mode, name) {
   if (mode === 'managed' && provider === 'azuread') return name.replaceAll('_', ' ');
+  if (provider === 'msgraph') {
+    if (mode === 'data' && name === 'resource') return 'Graph read';
+    return {resource:'Graph object', resource_action:'Graph action', resource_collection:'Graph collection membership', update_resource:'Graph update'}[name];
+  }
   if (provider === 'azapi') {
     if (mode === 'managed') return {resource:'ARM resource',update_resource:'Partial update',resource_action:'Action',data_plane_resource:'Data plane resource'}[name];
     return {resource:'Read',resource_id:'Computed ID',client_config:'Context',resource_action:'Action',resource_list:'List',data_plane_resource:'Data plane read'}[name];

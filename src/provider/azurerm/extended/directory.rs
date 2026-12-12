@@ -17,34 +17,7 @@ impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
         let tenant = self.tenant(i);
         if self.nodes[i].mode == EntityMode::Data {
             if super::drawing(&self.nodes[i]) == Some("Read") {
-                if let Some(p) = self.resolve(
-                    i,
-                    "object_id",
-                    "object_id",
-                    |p, explicit| {
-                        self.nodes[p].provider.source() == Some(AZUREAD)
-                            && self.nodes[p].mode == EntityMode::Managed
-                            && (tenant.is_some() && tenant == self.tenant(p)
-                                || explicit && (tenant.is_none() || self.tenant(p).is_none()))
-                            && (self.nodes[i].resource_type == "azuread_directory_object"
-                                && matches!(
-                                    self.nodes[p].resource_type.as_str(),
-                                    "azuread_user"
-                                        | "azuread_group"
-                                        | "azuread_group_without_members"
-                                        | "azuread_service_principal"
-                                        | "azuread_application"
-                                        | "azuread_application_registration"
-                                        | "azuread_administrative_unit"
-                                        | "azuread_directory_role"
-                                )
-                                || self.nodes[i].resource_type == self.nodes[p].resource_type
-                                || self.nodes[i].resource_type == "azuread_group"
-                                    && self.nodes[p].resource_type
-                                        == "azuread_group_without_members")
-                    },
-                    uuid,
-                ) {
+                if let Some(p) = self.directory_read(i) {
                     facts.links.insert((i, p, EdgeKind::Association));
                 }
             }

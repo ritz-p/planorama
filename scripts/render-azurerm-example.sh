@@ -12,7 +12,7 @@ case "$name" in
         exit 0
         ;;
     captured) input=tests/fixtures/azemu/create.json ;;
-    network|mixed|workload-identity) input=examples/azurerm/$name.json ;;
+    network|mixed|workload-identity|graph-directory) input=examples/azurerm/$name.json ;;
     *) exit 1 ;;
 esac
 output=examples/azurerm/$name
