@@ -143,3 +143,30 @@ from parsing and layout. The benchmark uses the same sparse/dense generator at
 case. Graph fingerprints include order, labels, completeness and provenance;
 compare with the same compiler/build options. Formatting fingerprints and dropping
 graphs happen outside the timed interval. There are no timing assertions.
+
+## Offline corpus replay
+
+Use a local JSON Lines manifest of synthetic cases, one object per line with a
+unique nonempty string `id` and a `plan` object. Order it once with a representative
+fast sample first. The nested tiers `pr`, `main`, `nightly` and `full` take up to
+75, 500, 3,000 and all rows. Run in Linux with GNU time, coreutils, util-linux
+and the project Node version. No Terraform execution or network is needed.
+
+```sh
+cargo build --locked --release --bin planorama
+export REPLAY_JOBS=2
+node scripts/corpus-replay.cjs target/release/planorama cases.jsonl pr base.json
+node scripts/corpus-replay.cjs target/release/planorama cases.jsonl pr candidate.json base.json
+```
+
+Keep the manifest private. Results include case IDs, digests, counts, viewports,
+wall milliseconds and peak KiB per command, including wrapper overhead. They
+exclude raw plan values. Use fresh output names. Compare the same ordered
+inputs and build settings on the same host. A changed input invalidates the
+comparison. Collection also writes a report if cases fail. Exit 1 means review
+a failure, timeout or output change. Exit 2 means the harness failed. The
+8-second timeout and 1,500,000,000-byte address-space limit apply per format.
+An SVG byte change may be intentional. Check resource and edge digests, visible
+address metadata and viewports first. Recovery is a separate event. Retain
+reports per revision outside the checkout. Choose tiers explicitly in a trusted
+runner with a local manifest and measured time budget.
