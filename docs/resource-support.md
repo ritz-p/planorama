@@ -254,3 +254,30 @@ foreign sources stay in the totals. This grouping says nothing about whether
 a specific resource is needed in a diagram. It leaves addresses, references
 and the CLI coverage report unchanged. Inventory membership alone cannot
 establish placement, icon support or correct relationships.
+
+## Additional managed providers
+
+Planorama shows a named service badge for the following managed resources when
+the plan explicitly supplies a matching provider source. The source and
+resource type must both match. Other sources, unlisted types and data sources
+keep their existing fallback behavior. The vSphere entries also accept the
+legacy `hashicorp/vsphere` source.
+
+| Source | Service | Managed types |
+| --- | --- | --- |
+| [hashicorp/helm](https://github.com/hashicorp/terraform-provider-helm/tree/0e0a60f31821ab5d2948daecb882a1ac27a98405/docs/resources) | Helm | `helm_release` |
+| [integrations/github](https://github.com/integrations/terraform-provider-github/tree/8416df3fa43ce59bb036f0b271e109374cd887a3/docs/resources) | GitHub | `github_repository`, `github_branch`, `github_team`, `github_repository_file`, `github_team_repository`, `github_team_membership`, `github_branch_protection` |
+| [datadog/datadog](https://github.com/DataDog/terraform-provider-datadog/tree/6e0444db0cee9e663330cd3b58e1162b23ed1ec3/docs/resources) | Datadog | `datadog_monitor`, `datadog_dashboard`, `datadog_synthetics_test`, `datadog_service_level_objective` |
+| [snowflakedb/snowflake](https://github.com/snowflakedb/terraform-provider-snowflake/tree/8bd8edd0e2626a8ed654a01bbfd5a441cde0a777/docs/resources) | Snowflake | `snowflake_database`, `snowflake_schema`, `snowflake_warehouse`, `snowflake_task` |
+| [oracle/oci](https://github.com/oracle/terraform-provider-oci/tree/d48929160dad50295354e01c6e5264159f0ad030/website/docs/r) | OCI | `oci_core_vcn`, `oci_core_subnet`, `oci_core_instance`, `oci_core_internet_gateway`, `oci_core_security_list` |
+| [kreuzwerker/docker](https://github.com/kreuzwerker/terraform-provider-docker/tree/ec6c8d508526085915047c7672bb38288c15dae4/docs/resources) | Docker | `docker_container`, `docker_image`, `docker_network`, `docker_volume` |
+| [vmware/vsphere](https://github.com/vmware/terraform-provider-vsphere/tree/7afb1efaf79526f80d59fa02c464176210191ed6/docs/resources) | vSphere | `vsphere_virtual_machine`, `vsphere_folder`, `vsphere_tag`, `vsphere_tag_category` |
+| [terraform-provider-openstack/openstack](https://github.com/terraform-provider-openstack/terraform-provider-openstack/tree/c386ebefae43d2dfaf48bbd6b2df8e06918e6468/docs/resources) | OpenStack | `openstack_compute_instance_v2`, `openstack_networking_port_v2`, `openstack_networking_network_v2`, `openstack_networking_subnet_v2` |
+| [aliyun/alicloud](https://github.com/aliyun/terraform-provider-alicloud/tree/7fc1ab3da032f05d2e5570931da18e3798487cbb/website/docs/r) | Alibaba Cloud | `alicloud_instance`, `alicloud_vswitch`, `alicloud_vpc`, `alicloud_security_group` |
+| [okta/okta](https://github.com/okta/terraform-provider-okta/tree/d3c78c135538e1e9f57e0d30de33ffd702049eb8/docs/resources) | Okta | `okta_group`, `okta_user`, `okta_app_oauth`, `okta_auth_server` |
+
+These are spatial cards with standard Terraform reference edges. A label does
+not establish that two resources share an account, cluster or namespace.
+In particular a Helm release and a Kubernetes namespace with matching names
+can belong to different clusters. A Terraform reference records a dependency
+without inferring ownership. No provider API, credentials or logo files are required.

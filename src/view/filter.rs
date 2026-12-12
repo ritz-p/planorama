@@ -398,6 +398,10 @@ pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, Stri
                         crate::provider::azurerm::service_name(&n.resource_type)
                     } else if n.provider.is_cloudflare() {
                         crate::provider::cloudflare::service_name(&n.resource_type, n.mode)
+                    } else if let Some(service) =
+                        crate::provider::additional::service(&n.provider, n.mode, &n.resource_type)
+                    {
+                        Some(service)
                     } else {
                         match options.icon_mode {
                             crate::icons::IconMode::Icon => (crate::icons::for_node(n).is_none()
