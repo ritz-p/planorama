@@ -24,3 +24,17 @@ test('replay reports rewired edges missing addresses and timeout recovery indepe
   assert.deepEqual(differences(late,base),['svg.recovered']);
   assert.throws(() => inspect('svg','oops'));
 });
+
+test('synthetic replay checks actual counts and rejects incomplete runs', () => {
+  const {sample, check} = require('../../scripts/synthetic-corpus.cjs');
+  const rows = Array.from({length:75}, (_,i) => {
+    const {id, plan} = sample(i);
+    const edges = plan.configuration.root_module.resources.flatMap(r => r.expressions.input.references).length;
+    return {id,json:{status:'ok',resources:plan.resource_changes.length,edges},svg:{status:'ok',visible:7}};
+  });
+  const data = {tier:'pr',version:1,rows,ms:1};
+  assert.match(check(data,'pr'), /75/);
+  assert.throws(() => check(data,'full'));
+  rows.at(-1).json.edges++;
+  assert.throws(() => check(data,'pr'));
+});

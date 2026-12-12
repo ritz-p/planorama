@@ -170,3 +170,14 @@ An SVG byte change may be intentional. Check resource and edge digests, visible
 address metadata and viewports first. Recovery is a separate event. Retain
 reports per revision outside the checkout. Choose tiers explicitly in a trusted
 runner with a local manifest and measured time budget.
+
+The [synthetic workflow](../.github/workflows/corpus_replay.yml) runs on
+manual dispatch. To enable recurring checks set the repository variable
+`PLANORAMA_CORPUS_REPLAY` to `enabled`. It selects the PR tier for relevant
+changes, main on pushes to main, nightly on Monday through Saturday and full
+on Sunday at 17:17 UTC. Leave the variable unset to avoid automatic runner
+costs. The workflow generates seven-node directed acyclic graphs using distinct
+reference masks. It checks expected resource, edge and SVG metadata counts and
+retains the report for 14 days. It never downloads public configurations.
+Use the separate manifest and baseline comparison above for other providers
+or changes to individual edges and drawings.
