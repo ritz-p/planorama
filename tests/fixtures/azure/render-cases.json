@@ -283,6 +283,67 @@
     ]
   },
   {
+    "name": "Typed AzAPI reads check the requested kind and separate list scope from results",
+    "nodes": [
+      {
+        "address": "azapi_resource.parent",
+        "values": {
+          "type": "Microsoft.Network/virtualNetworks@2024-01-01",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "data.azapi_resource.read",
+        "values": {
+          "type": "Microsoft.Network/virtualNetworks@2024-01-01",
+          "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "data.azapi_resource.wrong",
+        "values": {
+          "type": "Microsoft.Network/virtualNetworks/subnets@2025-01-01-preview",
+          "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared"
+        }
+      },
+      {
+        "address": "data.azapi_resource_list.items",
+        "values": {
+          "type": "Microsoft.Network/virtualNetworks/subnets@2025-01-01-preview",
+          "parent_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+          "output": [
+            {
+              "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Network/virtualNetworks/shared",
+              "value": "DUMMY_RESPONSE"
+            }
+          ]
+        }
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "data.azapi_resource.read",
+        "azapi_resource.parent"
+      ],
+      [
+        "association",
+        "data.azapi_resource_list.items",
+        "azapi_resource.parent"
+      ]
+    ],
+    "forbidden": [
+      [
+        "association",
+        "data.azapi_resource.wrong",
+        "azapi_resource.parent"
+      ]
+    ],
+    "absent": [
+      "DUMMY_RESPONSE"
+    ]
+  },
+  {
     "name": "New membership and privileged schedule endpoints",
     "nodes": [
       {
