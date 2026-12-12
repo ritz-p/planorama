@@ -267,3 +267,16 @@ minimal synthetic fixture for historical actions, missing evidence or multiple
 account identities that neither path can establish. Never substitute synthetic
 IDs into a native capture. Comparison failures require reviewing actual changes
 to the HCL, provider output and SVG.
+
+## Google provider inventory
+
+Use Terraform 1.12.2 and the locked HashiCorp google and google-beta 6.50.0 providers. No project, credentials, plan or apply is needed. Run the offline comparison with `node scripts/check-google-schema.cjs check`. To compare the published schemas, run the following from the repository root.
+
+```sh
+mkdir -p output
+terraform -chdir=tests/fixtures/google init -backend=false -lockfile=readonly
+terraform -chdir=tests/fixtures/google providers schema -json > output/google-schema.json
+node scripts/check-google-schema.cjs check output/google-schema.json
+```
+
+For an intentional provider update, change the pins in `tests/fixtures/google/main.tf`, refresh the lock with `init -upgrade` and export the schema again. Run `node scripts/check-google-schema.cjs generate output/google-schema.json` and review the type snapshot and catalog together. Keys include the full source, mode and Terraform type. The fields column lists candidate inputs from the schema. A field alone does not establish a relationship. Track implementation and verification separately.
