@@ -344,6 +344,64 @@
     ]
   },
   {
+    "name": "Directory reads use tenant and object ID and leave lists independent",
+    "nodes": [
+      {
+        "address": "azuread_group.staff",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_group.foreign",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "alias": "foreign",
+        "tenant": "40000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "data.azuread_group.staff",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "data.azuread_groups.all",
+        "values": {
+          "object_ids": [
+            "10000000-0000-0000-0000-000000000001"
+          ]
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "data.azuread_group.staff",
+        "azuread_group.staff"
+      ]
+    ],
+    "forbidden": [
+      [
+        "association",
+        "data.azuread_group.staff",
+        "azuread_group.foreign"
+      ],
+      [
+        "association",
+        "data.azuread_groups.all",
+        "azuread_group.staff"
+      ]
+    ],
+    "private": [
+      "10000000-0000-0000-0000-000000000001"
+    ]
+  },
+  {
     "name": "New membership and privileged schedule endpoints",
     "nodes": [
       {
@@ -448,6 +506,32 @@
         "association",
         "data.azurerm_virtual_machine.host",
         "azurerm_linux_virtual_machine.host"
+      ]
+    ]
+  },
+  {
+    "name": "Generic directory read identifies a user by tenant and object ID",
+    "nodes": [
+      {
+        "address": "azuread_user.staff",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "data.azuread_directory_object.item",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "data.azuread_directory_object.item",
+        "azuread_user.staff"
       ]
     ]
   }
