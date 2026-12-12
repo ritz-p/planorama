@@ -705,3 +705,36 @@ fn duplicate_resource_change_identities_are_rejected_before_overwrite() {
         );
     }
 }
+
+#[test]
+fn indexed_sources_distinguish_dotted_keys_and_neighboring_module_names() {
+    let addresses = [
+        r#"module.app[0].test.src["a.b"]"#,
+        r#"module.app[0].test.src["a"]"#,
+        r#"module.app[1].test.src["a.b"]"#,
+        r#"module.application[0].test.src["a.b"]"#,
+    ];
+    let changes:Vec<_> = addresses.iter().map(|a|serde_json::json!({"address":a, "type":"test", "mode":"managed","change":{"actions":["create"]}})).collect();
+    let parsed =
+        parse(&serde_json::json!({"format_version":"1.2","resource_changes":changes}).to_string())
+            .unwrap();
+    let index = references::instance_map(&parsed.nodes);
+    let lookup = |r: &str| {
+        let result =
+            references::resolve_sources(&BTreeSet::from([r.to_owned()]), &index, &BTreeMap::new());
+        result
+            .sources
+            .into_iter()
+            .map(|i| parsed.nodes[i].address.as_str())
+            .collect::<BTreeSet<_>>()
+    };
+    assert_eq!(
+        lookup(&format!("{}.id", addresses[0])),
+        BTreeSet::from([addresses[0]])
+    );
+    assert_eq!(
+        lookup("module.app[0]"),
+        BTreeSet::from([addresses[0], addresses[1]])
+    );
+    assert!(lookup("module.ap").is_empty());
+}
