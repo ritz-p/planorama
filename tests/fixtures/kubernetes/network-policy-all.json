@@ -1,0 +1,204 @@
+{
+  "format_version": "1.2",
+  "configuration": {
+    "provider_config": {
+      "kubernetes": {
+        "name": "kubernetes",
+        "full_name": "registry.terraform.io/hashicorp/kubernetes"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "kubernetes_namespace_v1.apps",
+          "mode": "managed",
+          "type": "kubernetes_namespace_v1",
+          "name": "apps",
+          "provider_config_key": "kubernetes"
+        },
+        {
+          "address": "kubernetes_deployment_v1.frontend",
+          "mode": "managed",
+          "type": "kubernetes_deployment_v1",
+          "name": "frontend",
+          "provider_config_key": "kubernetes"
+        },
+        {
+          "address": "kubernetes_deployment_v1.backend",
+          "mode": "managed",
+          "type": "kubernetes_deployment_v1",
+          "name": "backend",
+          "provider_config_key": "kubernetes"
+        },
+        {
+          "address": "kubernetes_network_policy_v1.ingress",
+          "mode": "managed",
+          "type": "kubernetes_network_policy_v1",
+          "name": "ingress",
+          "provider_config_key": "kubernetes"
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "kubernetes_namespace_v1.apps",
+      "mode": "managed",
+      "type": "kubernetes_namespace_v1",
+      "name": "apps",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "apps"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_deployment_v1.frontend",
+      "mode": "managed",
+      "type": "kubernetes_deployment_v1",
+      "name": "frontend",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "frontend",
+              "namespace": "apps"
+            }
+          ],
+          "spec": [
+            {
+              "replicas": 1,
+              "selector": [
+                {
+                  "match_labels": {
+                    "app": "frontend"
+                  }
+                }
+              ],
+              "template": [
+                {
+                  "metadata": [
+                    {
+                      "labels": {
+                        "app": "frontend"
+                      }
+                    }
+                  ],
+                  "spec": [
+                    {
+                      "container": [
+                        {
+                          "name": "frontend",
+                          "image": "registry.example.test/frontend:1"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_deployment_v1.backend",
+      "mode": "managed",
+      "type": "kubernetes_deployment_v1",
+      "name": "backend",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "backend",
+              "namespace": "apps"
+            }
+          ],
+          "spec": [
+            {
+              "replicas": 1,
+              "selector": [
+                {
+                  "match_labels": {
+                    "app": "backend"
+                  }
+                }
+              ],
+              "template": [
+                {
+                  "metadata": [
+                    {
+                      "labels": {
+                        "app": "backend"
+                      }
+                    }
+                  ],
+                  "spec": [
+                    {
+                      "container": [
+                        {
+                          "name": "backend",
+                          "image": "registry.example.test/backend:1"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_network_policy_v1.ingress",
+      "mode": "managed",
+      "type": "kubernetes_network_policy_v1",
+      "name": "ingress",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "ingress",
+              "namespace": "apps"
+            }
+          ],
+          "spec": [
+            {
+              "policy_types": [
+                "Ingress"
+              ],
+              "pod_selector": [
+                {}
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

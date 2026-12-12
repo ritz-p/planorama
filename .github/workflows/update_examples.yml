@@ -115,7 +115,15 @@ jobs:
                   || name.split('/').some(part => ['', '.', '..'].includes(part)))) {
               throw new Error('Invalid generated SVG manifest');
             }
-            if (paths.includes('examples/kubernetes/ingress.svg')) paths.push('examples/kubernetes/ingress.html');
+            for (const name of ['simple', 'shared']) {
+              if (paths.includes(`examples/google/${name}.svg`)) paths.push(`examples/google/${name}.html`);
+            }
+            for (const name of ['captured', 'network']) {
+              if (paths.includes(`examples/azurerm/${name}.svg`)) paths.push(`examples/azurerm/${name}.html`);
+            }
+            for (const name of ['ingress', 'rbac', 'pod-storage', 'workload', 'provider-aliases', 'endpoint-slice', 'manifest-labels', 'admission-webhook', 'network-policy-backend', 'network-policy-all']) {
+              if (paths.includes(`examples/kubernetes/${name}.svg`)) paths.push(`examples/kubernetes/${name}.html`);
+            }
             const readOutput = relative => {
               let current = root;
               const parts = relative.split('/');
@@ -277,7 +285,15 @@ jobs:
                   throw new Error('Generated SVG manifest contains an invalid path.');
                 }
               }
-              if (paths.includes('examples/kubernetes/ingress.svg')) paths.push('examples/kubernetes/ingress.html');
+              for (const name of ['simple', 'shared']) {
+                if (paths.includes(`examples/google/${name}.svg`)) paths.push(`examples/google/${name}.html`);
+              }
+              for (const name of ['captured', 'network']) {
+                if (paths.includes(`examples/azurerm/${name}.svg`)) paths.push(`examples/azurerm/${name}.html`);
+              }
+              for (const name of ['ingress', 'rbac', 'pod-storage', 'workload', 'provider-aliases', 'endpoint-slice', 'manifest-labels', 'admission-webhook', 'network-policy-backend', 'network-policy-all']) {
+                if (paths.includes(`examples/kubernetes/${name}.svg`)) paths.push(`examples/kubernetes/${name}.html`);
+              }
               return new Set(paths);
             }
 

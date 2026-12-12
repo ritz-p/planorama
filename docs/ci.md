@@ -191,7 +191,7 @@ Adding an example may also require its input command in the script.
 
 PR creation/push does not regenerate all SVGs. The local script also refreshes
 `examples/coverage.md`. Manual writeback includes the listed SVGs and the exact
-`examples/kubernetes/ingress.html` companion when its SVG is listed. Other HTML
+Kubernetes HTML companions named in the workflow when their SVGs are listed. Other HTML
 examples have their own generation steps. The combined multi-account example uses release mode;
 its expensive full snapshot is opt-in, with fast topology coverage on ordinary PRs.
 

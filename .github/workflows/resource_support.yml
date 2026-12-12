@@ -4,9 +4,20 @@ on:
   pull_request:
     paths:
       - 'src/**'
+      - 'tests/fixtures/google/**'
+      - 'tests/ci/google-*.test.cjs'
+      - 'scripts/check-google-schema.cjs'
+      - 'examples/google/**'
       - 'tests/unit/resource_support*'
       - 'tests/unit/aws_inventory.rs'
       - 'tests/fixtures/aws-inventory/**'
+      - 'tests/fixtures/azurerm/**'
+      - 'tests/fixtures/azure/**'
+      - 'scripts/*azure*.cjs'
+      - 'tests/support/azure*.cjs'
+      - 'examples/azurerm/**'
+      - 'scripts/*azurerm*.cjs'
+      - 'tests/support/azurerm-*.test.cjs'
       - 'tests/support/aws-inventory.test.cjs'
       - 'tests/support/aws-inventory-diff.test.cjs'
       - 'scripts/*cloudflare*'
@@ -93,3 +104,20 @@ jobs:
           node scripts/update-cloudflare-types.cjs
           cargo fmt --all --check
           git diff --exit-code -- src/provider/cloudflare/types.rs
+
+      - name: Verify every AzureRM managed card and relationship contract
+        run: |
+          node scripts/check-azure-types.cjs
+          node --test tests/support/azurerm-*.test.cjs
+          sh scripts/update-resource-support.sh azurerm_
+      - name: Verify mixed Azure providers and every registered read
+        run: |
+          node --test tests/support/azure-schema.test.cjs tests/support/azure-workload.test.cjs tests/support/azure-private-dns.test.cjs
+          node scripts/azure-render-cases.cjs target/release/planorama
+          node scripts/azure-render-inventory.cjs target/release/planorama
+      - name: Verify Google provider inventory and both rendering formats
+        env:
+          LAYOUT_QUALITY_BINARY: target/release/planorama
+        run: |
+          node scripts/check-google-schema.cjs check
+          node --test tests/ci/google-schema.test.cjs tests/ci/google-render.test.cjs

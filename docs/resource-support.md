@@ -27,6 +27,72 @@ The [pinned inventory](aws-inventory.md) defines registered managed types; it do
 not establish data-source support. [AWS contracts](aws.md) define evidence limits;
 [semantic queries](aws-semantic-audit.md) expose type-specific review decisions.
 
+### Google Cloud
+
+The [catalog](../src/provider/google/resources.tsv) is keyed by provider source, mode and Terraform type. [Terraform 1.12.2 and the two pinned 6.50.0 providers](../tests/fixtures/google/main.tf) generated the [offline inventory](../tests/fixtures/google/types.json). The two providers share 1,096 managed types and 373 data types. Google Beta adds 119 managed types and 33 data types. This gives 1,215 managed and 406 data types after deduplication within each mode, or 3,090 keys when each provider is counted separately.
+
+| Synthetic input | SVG | Offline HTML |
+| --- | --- | --- |
+| [One project, VPC and subnet](../examples/google/simple.json) | [Network](../examples/google/simple.svg) | [Explore the project](../examples/google/simple.html) |
+| [Shared VPC and service project](../examples/google/shared.json) | [Cross-project diagram](../examples/google/shared.svg) | [Trace references](../examples/google/shared.html) |
+
+No Google account or Terraform credentials are required to reproduce the drawings. Run the following from the repository root.
+
+```sh
+cargo build --release --locked --bin planorama
+for name in simple shared; do
+  for format in svg html; do
+    target/release/planorama "examples/google/$name.json" --format "$format" -o "examples/google/$name.$format"
+  done
+done
+node scripts/check-google-schema.cjs check
+LAYOUT_QUALITY_BINARY=target/release/planorama node --test tests/ci/google-*.test.cjs
+```
+
+Search the shared viewer for `google_compute_instance.worker`. Its owner is the service project. Its NIC refers to the host subnet in us-central1. A subnet in europe-west1 has the same name. Dependency arrows point from a referenced object to its consumer. Neither IAM permissions in effect nor reachable network paths can be inferred from these arrows.
+
+The offline test renders every registered key in both formats and checks anonymization. It uses synthetic plans, including minimal cards, and selected positive and negative relationship contracts. Service and lookup categories are classifications. A matching type alone does not establish a relationship. Explicit Terraform references take priority over literal matching. The latter covers selected top-level fields and unique, qualified IDs in resource changes in the same state. Partial names, unsupported paths and ambiguous targets are left unresolved. Project numbers are not converted to project IDs. See the [schema refresh procedure](../CONTRIBUTING.md#google-provider-inventory) and [tested examples](../tests/ci/google-render.test.cjs).
+
+### AzureRM
+
+The [catalog](../src/provider/azurerm/resources.tsv) assigns each managed type to a service and issue. Scope describes the typical ARM or data-plane context. The drawing class and reference fields describe the implementation. A name field requires a scoped identity or an explicit Terraform reference. Run `sh scripts/update-resource-support.sh azurerm_` to render each managed type in both SVG and HTML against independently maintained container and endpoint expectations. The ownership cases use explicit references from the pinned provider examples with unknown resource IDs and verify the visible parent in both formats. The resulting `output/resource-support/azurerm.tsv` lists schema versions, owning issue, implementation, checked relationships and azemu lifecycle coverage per type. The offline synthetic checks cover all 1,153 managed types. The captured lifecycle covers resource groups, virtual networks and subnets.
+
+Terraform 1.17.3 produced the pinned [5.16.0 schema inventory](../tests/fixtures/azurerm/5.16.0-types.json) (1,115 managed types) and [4.81.0 inventory](../tests/fixtures/azurerm/4.81.0-types.json) (1,141). Version 5.16.0 was the stable release checked on 2026-12-11. The second pin covers the v4 line used by azemu. Each inventory includes 399 data source types in a separate list. The union contains 1,153 managed types.
+
+| Example | Input | SVG | Self-contained HTML |
+| --- | --- | --- | --- |
+| Resource Group → VNet → Subnet, captured with azemu | [Allowlisted create plan](../tests/fixtures/azemu/create.json) | [SVG](../examples/azurerm/captured.svg) | [HTML](../examples/azurerm/captured.html) |
+| VM and NIC in one of two subscriptions, synthetic | [Plan](../examples/azurerm/network.json) | [SVG](../examples/azurerm/network.svg) | [HTML](../examples/azurerm/network.html) |
+
+In the synthetic example both VNets are named `shared` and both subnets are named `apps`. The VM attaches to `azurerm_network_interface.web` and that interface connects only to `azurerm_subnet.workload`. Search for the NIC's Terraform address in the downloaded HTML to select it offline. Rebuild the published examples with `sh scripts/update-examples.sh` from the repository root. To reproduce the capture, see the [azemu lifecycle instructions](../CONTRIBUTING.md#terraform-samples-with-azemu).
+
+Azure management groups, subscriptions and resource groups are containers.
+Resource group location describes the group itself, including when members run
+elsewhere. Full ARM IDs resolve in one state and lifecycle phase. An explicit
+group-name reference requires the same provider configuration; a management
+group ID reference can cross provider aliases. Ambiguous ID matches leave
+the relationship unresolved.
+
+Run the offline inventory check with `node scripts/check-azurerm-schema.cjs`. To compare with the signed provider binaries, run the following from the repository root with Terraform 1.17.3:
+
+```sh
+set -eu
+for version in 4.81.0 5.16.0; do
+    dir=$(mktemp -d)
+    cat > "$dir/main.tf" <<HCL
+terraform {
+  required_version = "= 1.17.3"
+  required_providers {
+    azurerm = { source = "hashicorp/azurerm", version = "= $version" }
+  }
+}
+HCL
+    terraform -chdir="$dir" init -backend=false
+    terraform -chdir="$dir" providers schema -json > "$dir/schema.json"
+    node scripts/check-azurerm-schema.cjs "$version" "$dir/schema.json"
+done
+```
+
 ### Kubernetes
 
 The [managed-type inventory](../src/provider/kubernetes/resources.tsv) covers
@@ -58,8 +124,32 @@ can read this same fixture from their pinned engine checkout. Run
 root to regenerate both outputs with the default CLI settings. The full
 `sh scripts/update-examples.sh` run includes this pair. The maintained HTML
 omits the build revision so checkout changes alone do not change the sample.
-The Ingress card shows the Service backend for `/api`. The Service card shows
-the complete selector and connects to the matching Deployment template.
+The Ingress card shows `api.example.test /api → api-service port http` and links the TLS Secret in `app`. The Service card shows
+the complete selector and connects to the matching api Deployment template. The worker and partial label match stay unlinked, as do the empty and partly unknown selectors.
+
+Compare the Service selector [before (blue)](../examples/kubernetes/selector/before.svg)
+and [after (green)](../examples/kubernetes/selector/after.svg). Both Deployments
+keep their positions as the Service association switches targets. The public
+[before](../tests/fixtures/kubernetes/selector-before.json) and
+[after](../tests/fixtures/kubernetes/selector-after.json) inputs reproduce the
+selector change from the kind scenario with synthetic values. Regenerate the
+shared layout with `sh scripts/render-kubernetes-selector.sh target/release/planorama`.
+
+Open the RBAC [SVG](../examples/kubernetes/rbac.svg) or [HTML viewer](../examples/kubernetes/rbac.html). Select the RoleBinding in `app` to follow its roleRef to the cluster-wide ClusterRole and its subject to the ServiceAccount in `system`. Regenerate the [input](../tests/fixtures/kubernetes/rbac.json) with `sh scripts/render-kubernetes-example.sh target/release/planorama rbac`.
+
+In the Pod storage [SVG](../examples/kubernetes/pod-storage.svg) and [HTML viewer](../examples/kubernetes/pod-storage.html), follow the Pod to its envFrom ConfigMap, image pull Secret and mounted claim. The claim points to the cluster-wide StorageClass. Regenerate the [synthetic input](../tests/fixtures/kubernetes/pod-storage.json) with `sh scripts/render-kubernetes-example.sh target/release/planorama pod-storage`.
+
+In the workload [SVG](../examples/kubernetes/workload.svg) and [HTML viewer](../examples/kubernetes/workload.html), the HPA names the api Deployment in its scaleTargetRef. The PDB selects the same Deployment by its Pod template labels. The worker matches neither. Regenerate the [input](../tests/fixtures/kubernetes/workload.json) with `sh scripts/render-kubernetes-example.sh target/release/planorama workload`.
+
+The two-cluster [SVG](../examples/kubernetes/provider-aliases.svg) and [offline HTML](../examples/kubernetes/provider-aliases.html) show two copies of the `apps` Namespace. Both Services are named `api` and use `app=api`. Select `kubernetes_service_v1.east` or `kubernetes_service_v1.west` to follow its edge to the Deployment with the same provider alias. The [plan](../tests/fixtures/kubernetes/provider-aliases.json) binds each address to its cluster.
+
+In the selectorless Service [SVG](../examples/kubernetes/endpoint-slice.svg) and [offline HTML](../examples/kubernetes/endpoint-slice.html), `kubernetes.io/service-name=catalog` on the manually managed EndpointSlice identifies the Service it belongs to. The Service has no selector, so the catalog Deployment has no Service association. Compare the [input](../tests/fixtures/kubernetes/endpoint-slice.json) with the [blue](../examples/kubernetes/selector/before.svg) and [green](../examples/kubernetes/selector/after.svg) selector diagrams.
+
+In the partial management [SVG](../examples/kubernetes/manifest-labels.svg) and [offline HTML](../examples/kubernetes/manifest-labels.html), `kubernetes_manifest.api` defines the `apps/v1` Deployment named `api` in Namespace `apps`. Its card includes `kubernetes_labels.ownership`, which manages the additional `team=platform` label on that Deployment. See the two Terraform addresses in the [input](../tests/fixtures/kubernetes/manifest-labels.json).
+
+The admission webhook [SVG](../examples/kubernetes/admission-webhook.svg) and [offline HTML](../examples/kubernetes/admission-webhook.html) show two lookups. The cluster-scoped ValidatingWebhookConfiguration names the `validator` Service in Namespace `admission`; that Service selects the Deployment labeled `app=validator`. A second Service named `validator` in `other` shows the namespace boundary. Inspect the [plan](../tests/fixtures/kubernetes/admission-webhook.json) for the webhook client configuration and selector.
+
+Compare the same NetworkPolicy with two Pod selectors. In the backend-only [SVG](../examples/kubernetes/network-policy-backend.svg), [offline HTML](../examples/kubernetes/network-policy-backend.html) and [plan](../tests/fixtures/kubernetes/network-policy-backend.json), `app=backend` matches the backend Pod template. With an empty `podSelector: {}`, the [SVG](../examples/kubernetes/network-policy-all.svg), [offline HTML](../examples/kubernetes/network-policy-all.html) and [plan](../tests/fixtures/kubernetes/network-policy-all.json) show both workloads in `apps`. Each line identifies a workload whose Pods the policy applies to. Determining traffic permissions requires evaluating the applicable policies and rules.
 
 Typed resources and native Ingress, Service and Deployment manifests use the
 same routing lookup. Each Ingress backend note identifies a rule or the default
@@ -98,5 +188,52 @@ kinds with unverified cluster scope leave the read unlinked. The association
 uses query fields only. Returned object bodies and Secret payloads do not
 appear on the link. The read keeps its Terraform address and expression edges.
 
-Coverage uses recorded provider schemas and synthetic Terraform plans.
-Live cluster access and permissions are outside this verification.
+For a live routing check, install kind v0.30.0, Docker, kubectl, Terraform
+1.9.8 and Node.js. From the repository root run `cargo build --locked` then
+`sh tests/kind/run.sh ingress`. The runner creates a dedicated Kubernetes
+v1.34.0 cluster, uses the locked 3.5.0 provider, renders the saved plan in
+both formats and removes the cluster, kubeconfig, plans and state on exit.
+If interrupted before cleanup, use `kind get clusters` and delete the run
+with `kind delete cluster --name <planorama-kind-name>`, then remove its
+corresponding temporary directory.
+
+The [type evidence table](../tests/fixtures/kubernetes/evidence.tsv) indexes
+the pinned schemas above by Terraform mode, type and provider version. A named
+live scenario uses provider 3.5.0 and can be replayed with
+`sh tests/kind/run.sh <scenario>`. A dash in the live column marks a pending
+capture. Current API types remain candidates for live coverage. A named
+removed API explains why its type uses the pinned synthetic card fixture only.
+Run `pinned_schema_types_have_individual_svg_and_html_identities` for managed
+card coverage and `pinned_data_sources_preserve_mode_and_explicit_references`
+for data cards. The last column names a focused Kubernetes integration test or a `kind:` scenario,
+or records an unverified relationship. For list and server information reads,
+single-object matching is inapplicable. Check the table against both schema
+snapshots with `node --test tests/ci/kubernetes-evidence.test.cjs`.
+
+### Azure Provider schema inventory
+
+The [Azure catalog](../src/provider/azure/types.tsv) keys each type by full provider source and Terraform mode. AzureRM managed types remain in the existing AzureRM catalog. AzureRM 4.81.0 and 5.16.0 contribute 399 data sources each, with 393 shared and six unique to each version. AzAPI 2.14.0 contributes four managed types and six data sources. AzureAD 3.10.0 contributes 58 managed types and 21 data sources. A schema entry alone does not certify any particular ARM resource kind or relationship.
+
+To reproduce the AzAPI, AzureAD and Microsoft Graph inventory, run the following from the repository root with Terraform 1.17.3:
+
+```sh
+terraform -chdir=tests/fixtures/azure/providers init -backend=false -lockfile=readonly
+terraform -chdir=tests/fixtures/azure/providers providers schema -json > /tmp/azure-schema.json
+node scripts/check-azure-types.cjs /tmp/azure-schema.json
+```
+
+Use the extra argument `--extract` to refresh these two snapshots after reviewing a provider upgrade. Running the checker without arguments compares the checked-in snapshots and catalog offline.
+
+The [mixed synthetic plan](../examples/azurerm/mixed.json) uses two subscriptions with identically named subnets. In the [SVG](../examples/azurerm/mixed.svg) and [offline HTML viewer](../examples/azurerm/mixed.html), follow `azapi_resource.apps` to `azurerm_network_interface.web`. Select `azurerm_role_assignment.subnet_reader` to inspect the grant at that subnet and its principal, `data.azuread_group.operators`. Rebuild with `sh scripts/update-examples.sh`. The earlier azemu example is a provider capture. The mixed plan uses fictional inputs and identifiers.
+
+The [ARM type map](../src/provider/azure/arm-types.tsv) lists the specific resource kinds shared with AzureRM. Other known type strings retain their name and API version. Unresolved identities keep their Terraform address. A lookup matches a managed resource only with sufficient identity evidence. List reads keep their own card. Directory UUID matches use an explicit tenant ID from provider configuration or a verified Terraform reference. Data-plane endpoints and response payloads do not establish ARM containment.
+
+Run `node scripts/azure-render-inventory.cjs target/release/planorama` after building the CLI to produce `output/resource-support/azure.tsv`. Each row records schema versions, synthetic SVG and HTML checks, dedicated relationship scenarios and capture coverage separately. The extended catalog has 500 synthetic drawing contracts and no live capture claims. The existing 1,153 AzureRM managed contracts remain independently verified.
+
+The [AKS workload identity example](../examples/azurerm/workload-identity.svg) and its [offline viewer](../examples/azurerm/workload-identity.html) follow the Deployment's pod label and namespaced ServiceAccount through an AKS issuer, federated credential and user-assigned identity to the Storage Blob Data Reader assignment. The Kubernetes provider host identifies the cluster through its AKS host reference or a matching HTTPS FQDN. The token audience, subject and annotated client ID establish federation. The assignment uses the identity's principal ID and the storage account's ARM scope. The synthetic plan can be rendered without Azure credentials.
+
+Compare the Blob Private Endpoint [before](../examples/azurerm/private-dns/before.svg) and [after](../examples/azurerm/private-dns/after.svg) adding `azurerm_private_dns_zone_virtual_network_link.apps_blob`. The endpoint stays in the services VNet and targets the storage account's Blob subresource. Its AzAPI-managed DNS zone group points to `privatelink.blob.core.windows.net` in both snapshots. The new link joins that zone to the apps VNet. These diagrams show Terraform configuration. Client lookups also depend on which DNS server the client uses and whether custom resolvers forward the storage namespace to a resolver that can see the linked zone.
+
+The [Microsoft Graph example](../examples/azurerm/graph-directory.svg) and [offline HTML](../examples/azurerm/graph-directory.html) use synthetic request and response values. The pinned `microsoft/msgraph` 0.6.0 schema contains four managed types and two data sources. The six Terraform types have individual rendering contracts. A managed `msgraph_resource` with collection URL `groups` or `applications` also identifies its Entra kind. Other single-segment collections retain their collection name. Update, action, reference and membership operations keep their Terraform identities.
+
+An AzureAD group or application read can follow the corresponding Graph object's exported `id` directly or match a unique object ID of the same kind in the same known tenant. Application client IDs and display names do not establish that relationship. Request bodies and response payloads are excluded from the Graph labels.

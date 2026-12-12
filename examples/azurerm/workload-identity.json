@@ -1,0 +1,238 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.3",
+  "resource_changes": [
+    {
+      "address": "azurerm_kubernetes_cluster.apps",
+      "mode": "managed",
+      "type": "azurerm_kubernetes_cluster",
+      "name": "apps",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "apps",
+          "fqdn": "apps.example.test",
+          "oidc_issuer_enabled": true,
+          "workload_identity_enabled": true,
+          "oidc_issuer_url": "https://eastus.oic.prod-aks.azure.com/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000002/"
+        }
+      }
+    },
+    {
+      "address": "kubernetes_deployment_v1.reader",
+      "mode": "managed",
+      "type": "kubernetes_deployment_v1",
+      "name": "reader",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "namespace": "reports",
+              "name": "reader"
+            }
+          ],
+          "spec": [
+            {
+              "template": [
+                {
+                  "metadata": [
+                    {
+                      "labels": {
+                        "azure.workload.identity/use": "true"
+                      }
+                    }
+                  ],
+                  "spec": [
+                    {
+                      "service_account_name": "reader"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_service_account_v1.reader",
+      "mode": "managed",
+      "type": "kubernetes_service_account_v1",
+      "name": "reader",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "namespace": "reports",
+              "name": "reader",
+              "annotations": {
+                "azure.workload.identity/client-id": "10000000-0000-0000-0000-000000000001"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "azurerm_federated_identity_credential.reports",
+      "mode": "managed",
+      "type": "azurerm_federated_identity_credential",
+      "name": "reports",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "reports",
+          "user_assigned_identity_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.ManagedIdentity/userAssignedIdentities/reader",
+          "issuer": "https://eastus.oic.prod-aks.azure.com/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000002/",
+          "subject": "system:serviceaccount:reports:reader",
+          "audience": [
+            "api://AzureADTokenExchange"
+          ]
+        }
+      }
+    },
+    {
+      "address": "azurerm_user_assigned_identity.reader",
+      "mode": "managed",
+      "type": "azurerm_user_assigned_identity",
+      "name": "reader",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.ManagedIdentity/userAssignedIdentities/reader",
+          "name": "reader",
+          "client_id": "10000000-0000-0000-0000-000000000001",
+          "principal_id": "20000000-0000-0000-0000-000000000002"
+        }
+      }
+    },
+    {
+      "address": "azurerm_role_assignment.blob_reader",
+      "mode": "managed",
+      "type": "azurerm_role_assignment",
+      "name": "blob_reader",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "scope": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Storage/storageAccounts/demoarchive",
+          "principal_id": "20000000-0000-0000-0000-000000000002",
+          "role_definition_name": "Storage Blob Data Reader"
+        }
+      }
+    },
+    {
+      "address": "azurerm_storage_account.archive",
+      "mode": "managed",
+      "type": "azurerm_storage_account",
+      "name": "archive",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/demo/providers/Microsoft.Storage/storageAccounts/demoarchive",
+          "name": "demoarchive"
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "azurerm": {
+        "full_name": "registry.terraform.io/hashicorp/azurerm"
+      },
+      "kubernetes": {
+        "full_name": "registry.terraform.io/hashicorp/kubernetes",
+        "expressions": {
+          "host": {
+            "references": [
+              "azurerm_kubernetes_cluster.apps.kube_config.0.host",
+              "azurerm_kubernetes_cluster.apps"
+            ]
+          }
+        }
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "azurerm_kubernetes_cluster.apps",
+          "mode": "managed",
+          "type": "azurerm_kubernetes_cluster",
+          "name": "apps",
+          "provider_config_key": "azurerm"
+        },
+        {
+          "address": "kubernetes_deployment_v1.reader",
+          "mode": "managed",
+          "type": "kubernetes_deployment_v1",
+          "name": "reader",
+          "provider_config_key": "kubernetes"
+        },
+        {
+          "address": "kubernetes_service_account_v1.reader",
+          "mode": "managed",
+          "type": "kubernetes_service_account_v1",
+          "name": "reader",
+          "provider_config_key": "kubernetes"
+        },
+        {
+          "address": "azurerm_federated_identity_credential.reports",
+          "mode": "managed",
+          "type": "azurerm_federated_identity_credential",
+          "name": "reports",
+          "provider_config_key": "azurerm"
+        },
+        {
+          "address": "azurerm_user_assigned_identity.reader",
+          "mode": "managed",
+          "type": "azurerm_user_assigned_identity",
+          "name": "reader",
+          "provider_config_key": "azurerm"
+        },
+        {
+          "address": "azurerm_role_assignment.blob_reader",
+          "mode": "managed",
+          "type": "azurerm_role_assignment",
+          "name": "blob_reader",
+          "provider_config_key": "azurerm"
+        },
+        {
+          "address": "azurerm_storage_account.archive",
+          "mode": "managed",
+          "type": "azurerm_storage_account",
+          "name": "archive",
+          "provider_config_key": "azurerm"
+        }
+      ]
+    }
+  }
+}

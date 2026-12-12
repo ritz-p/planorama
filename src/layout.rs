@@ -114,6 +114,8 @@ impl<'a> Layout<'a> {
         let _timing = crate::timing::span("routing_spacing", &[]);
         routing_shared::spacing::refine_step(graph, &mut layout).await;
         routing_shared::refinement::extend_step(graph, &mut layout).await;
+        routing_shared::spacing::clear_occluded_routes_step(graph, &mut layout).await;
+        routing_shared::spacing::separate_step(graph, &mut layout).await;
         layout
     }
 

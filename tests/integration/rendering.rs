@@ -1,4 +1,5 @@
 mod aurora;
+mod azurerm;
 mod efs;
 mod elasticache;
 mod kubernetes;

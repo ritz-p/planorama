@@ -25,6 +25,160 @@ pub(super) fn movable(layout: &Layout<'_>, index: usize) -> bool {
     layout.paths[index].len() >= 2 && !bundled(layout, index)
 }
 
+fn bypass(
+    path: &[Point],
+    obstacles: &[Bounds],
+    clearances: [Terminal; 2],
+    layout: &Layout<'_>,
+    scorer: &Scorer,
+) -> Option<Vec<Point>> {
+    let &[a, b] = path else { return None };
+    let horizontal = a.y == b.y;
+    let start = terminal(path, 0);
+    let end = terminal(path, 1);
+    let mut lanes = std::collections::BTreeSet::new();
+    for &frame in obstacles {
+        if !super::super::crosses(a, b, frame) {
+            continue;
+        }
+        let (low, high) = if horizontal {
+            (frame.origin.y, frame.origin.y + frame.height)
+        } else {
+            (frame.origin.x, frame.right())
+        };
+        for gap in [16, 32, 48, 64] {
+            lanes.insert(low.saturating_sub(gap));
+            lanes.insert(high + gap);
+        }
+    }
+    let mut best = None;
+    for lane in lanes {
+        let on_lane = |p: Point| {
+            if horizontal {
+                Point { x: p.x, y: lane }
+            } else {
+                Point { x: lane, y: p.y }
+            }
+        };
+        for i in [0, 16, 32] {
+            for j in [0, 16, 32] {
+                let first = start.outward(clearances[0].clearance + i);
+                let last = end.outward(clearances[1].clearance + j);
+                let candidate = [a, first, on_lane(first), on_lane(last), last, b];
+                if candidate
+                    .iter()
+                    .any(|p| p.x >= layout.width || p.y >= layout.height)
+                    || length(&candidate) > 3 * length(path)
+                    || !ports::valid_with_clearances(&candidate, start, end, obstacles, clearances)
+                    || !scorer.safe_border_change(path, &candidate)
+                {
+                    continue;
+                }
+                let cost = scorer.readability_cost(&candidate);
+                if best.as_ref().is_none_or(|(old, _)| cost < *old) {
+                    best = Some((cost, candidate));
+                }
+            }
+        }
+    }
+    best.map(|(_, path)| path.to_vec())
+}
+
+pub(in crate::layout) async fn clear_occluded_routes_step(graph: &Graph, layout: &mut Layout<'_>) {
+    let mut order = Vec::new();
+    for (index, edge) in graph.edges.iter().enumerate() {
+        crate::work::checkpoint().await;
+        let path = &layout.paths[index];
+        if path.len() >= 2
+            && (layout.occluders(edge).into_iter().any(|node| {
+                path.windows(2)
+                    .any(|p| super::super::crosses(p[0], p[1], layout.bounds[node]))
+            }) || (path.len() == 2
+                && layout.bounds.iter().enumerate().any(|(node, &frame)| {
+                    node != edge.from
+                        && node != edge.to
+                        && !layout.containers.contains(&node)
+                        && super::super::crosses(path[0], path[1], frame)
+                })))
+            && !bundled(layout, index)
+        {
+            order.push(index);
+        }
+    }
+    if order.is_empty() {
+        return;
+    }
+    order.sort_by_key(|&i| {
+        let edge = &graph.edges[i];
+        (
+            &graph.nodes[edge.from].entity.id,
+            &graph.nodes[edge.to].entity.id,
+            edge.kind,
+            edge.change.as_ref().map(|c| (&c.address, c.action)),
+        )
+    });
+    let numbers = relationship_markers::numbers(graph);
+    let mut scorer = Scorer::default();
+    scorer.set_layout(graph, layout);
+    for path in &layout.paths {
+        crate::work::checkpoint().await;
+        scorer.insert(path.clone());
+    }
+    for index in order {
+        crate::work::checkpoint().await;
+        let edge = &graph.edges[index];
+        scorer.remove(index);
+        scorer.set_kind(edge.kind);
+        scorer.set_soft(crate::layout::containers::routing::soft_obstacles(
+            layout, edge,
+        ));
+        let path = &layout.paths[index];
+        let start = terminal(path, 0);
+        let end = terminal(path, 1);
+        let clearances =
+            relationship_markers::terminals(graph, index, numbers[index], [start.side, end.side]);
+        let mut obstacles = barriers(graph, layout, index);
+        obstacles.extend(
+            layout
+                .occluders(edge)
+                .into_iter()
+                .map(|n| layout.bounds[n].container_mask()),
+        );
+        if let Some(candidate) =
+            ports::connect_with_clearances_step(start, end, &obstacles, Some(&scorer), clearances)
+                .await
+        {
+            if candidate.len() <= path.len() + 2
+                && length(&candidate) <= 2 * length(path)
+                && candidate
+                    .iter()
+                    .all(|p| p.x < layout.width && p.y < layout.height)
+                && scorer.safe_border_change(path, &candidate)
+                && crate::layout::diagnostics::preserves_visible_pairs(
+                    graph,
+                    layout,
+                    [index],
+                    std::slice::from_ref(&candidate),
+                )
+            {
+                layout.paths[index] = candidate;
+            }
+        }
+        if layout.paths[index].len() == 2 {
+            if let Some(candidate) = bypass(
+                &layout.paths[index],
+                &obstacles,
+                clearances,
+                layout,
+                &scorer,
+            ) {
+                layout.paths[index] = candidate;
+            }
+        }
+        scorer.replace(index, layout.paths[index].clone());
+    }
+}
+
 fn lane_candidates(
     path: &[Point],
     corridor: &plan::Corridor,

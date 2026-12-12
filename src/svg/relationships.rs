@@ -182,3 +182,53 @@ pub(super) fn markers(graph: &Graph) -> String {
     }
     markers
 }
+
+pub(super) fn dlq_reference(graph: &Graph, edge: &Edge, points: &[crate::layout::Point]) -> String {
+    let queue = &graph.nodes[edge.from];
+    let function = &graph.nodes[edge.to];
+    if edge.kind != EdgeKind::Dependency
+        || queue.resource_type != "aws_sqs_queue"
+        || function.resource_type != "aws_lambda_function"
+        || !function.references.iter().any(|r| {
+            r.attribute == "dead_letter_config.target_arn"
+                && r.complete
+                && r.targets.iter().any(|target| {
+                    target.state.is_none()
+                        && target.id.address == queue.address
+                        && target.id.deposed_key == queue.deposed_key
+                })
+        })
+    {
+        return String::new();
+    }
+    let Some(segment) = points
+        .windows(2)
+        .rev()
+        .find(|w| w[0].x.abs_diff(w[1].x) + w[0].y.abs_diff(w[1].y) >= 36)
+    else {
+        return String::new();
+    };
+    let (a, b) = (segment[0], segment[1]);
+    let (x, y, rotation) = if a.y == b.y {
+        (
+            if a.x < b.x { b.x - 21 } else { b.x + 21 },
+            b.y.saturating_sub(5),
+            0,
+        )
+    } else {
+        (
+            if points.last().is_some_and(|p| p.x == b.x + 16) {
+                b.x + 11
+            } else {
+                b.x.saturating_sub(5)
+            },
+            if a.y < b.y { b.y - 21 } else { b.y + 21 },
+            -90,
+        )
+    };
+    let source = super::identity::resource(&graph.nodes[edge.from]);
+    let target = super::identity::resource(&graph.nodes[edge.to]);
+    format!(
+        r##"<text data-dlq-reference="true" data-source="{source}" data-target="{target}" transform="translate({x} {y}) rotate({rotation})" text-anchor="middle" font-size="10" font-weight="700" fill="#334155" stroke="white" stroke-width="2" paint-order="stroke"><title>Dead-letter queue reference</title>DLQ</text>"##
+    )
+}

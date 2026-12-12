@@ -122,6 +122,19 @@ docker compose exec -T dev sh scripts/update-resource-support.sh aws_lambda_
 生成した表は output 配下の一時ファイルで、コミットや一致チェックは不要です。
 基本分類の検証は `cargo test --locked --lib provider::aws::basic` で実行します。
 
+## Google provider inventory
+
+Use Terraform 1.12.2 and the locked HashiCorp google and google-beta 6.50.0 providers. No project, credentials, plan or apply is needed. Run the offline comparison with `node scripts/check-google-schema.cjs check`. To compare the published schemas, run the following from the repository root.
+
+```sh
+mkdir -p output
+terraform -chdir=tests/fixtures/google init -backend=false -lockfile=readonly
+terraform -chdir=tests/fixtures/google providers schema -json > output/google-schema.json
+node scripts/check-google-schema.cjs check output/google-schema.json
+```
+
+For an intentional provider update, change the pins in `tests/fixtures/google/main.tf`, refresh the lock with `init -upgrade` and export the schema again. Run `node scripts/check-google-schema.cjs generate output/google-schema.json` and review the type snapshot and catalog together. Keys include the full source, mode and Terraform type. The fields column lists candidate inputs from the schema. A field alone does not establish a relationship. Track implementation and verification separately.
+
 ## SVG の更新
 
 レンダリングの挙動・生成入力・fixture・生成スクリプトを変更した場合は、準備済みの Docker または WSL 内で再生成し、差分と表示を確認して実装と同じ PR に含めます。生成入力・fixture・生成スクリプトの変更は、図に差分が出ない想定でも再生成して確認します。
@@ -162,6 +175,38 @@ docker compose exec -T dev cargo run --locked -- output/terraform-plan.json -o o
 provider evidence の追加検証は [専用手順](docs/provider-evidence.md#privacy-and-validation) にあります。
 この検証では Docker 内に検証済みの Terraform / AWS Provider の組合せごとの作業ディレクトリを準備し、外部ネットワークなしで保存済み plan を照合します。再採取時はローカル STS を使用します。開発イメージの既定 Terraform は変更しません。
 
+### AWS の合成 plan を目視確認する
+
+リポジトリ直下でビルド済みの CLI と新しい出力先を指定します。末尾の ID を省くと全100件を実行します。AWS 接続は不要です。
+
+```sh
+cargo build --locked --release --bin planorama
+node scripts/aws-cases.cjs target/release/planorama output/aws-all
+node scripts/aws-cases.cjs target/release/planorama output/aws-one alb-5-2
+```
+
+`summary.json` に CLI の版、成否、失敗 ID と理由、所要時間を記録します。各 ID の `case.json` に設問、期待する参照元・属性・接続先と `plan.json` の SHA-256 を保存します。入力の参照方向とサービスの通信方向は異なる場合があります。出力は一時ファイルです。
+
+配線とブラウザーでの表示も検査する場合は、Chromium と ChromeDriver を用意して次を実行し、出力先の `index.html` を開きます。末尾に ID を付けると単独で実行できます。
+
+```sh
+node scripts/aws-gallery.cjs target/release/planorama output/aws-gallery
+```
+
+`layout.json` と `presentation.json` が揃い、計測が完了した図だけを並べ替えの対象にします。重なりの検出は計測成功に含めます。入力・描画・計測の失敗は別掲し、終了コードを 1 にします。コマンド引数や起動時のエラーは 2 です。
+
+### AWS routing experiments
+
+Run opt-in comparisons in separate new directories. The final argument of capture identifies the search configuration. Add a case ID after it for a single-case run.
+
+```sh
+node scripts/aws-compare.cjs capture target/release/planorama output/control baseline
+node scripts/aws-compare.cjs capture output/candidate/target/release/planorama output/trial candidate
+node scripts/aws-compare.cjs compare output/control output/trial output/comparison
+```
+
+Review output/comparison/index.html and the corresponding comparison.json. The gallery uses an equal scale within each pair. Keep all three directories together. Each run records the executable digest and version, input digests, search name and arguments, and three CLI timings per diagram with four workers. Browser inspection runs separately after rendering. The report gives the median and 95th percentile of the per-case medians in milliseconds. Compare runs on the same host under similar load. Cases ending in -4 are held out from tuning.
+
 ## CI・配布
 
 - [PR ごとのキャンセル制御](docs/ci.md#cancelling-superseded-validation)、[依存キャッシュと MSRV](docs/ci.md#toolchain-and-dependency-cache)、[マージ後の検証](docs/ci.md#validation-after-merging)
@@ -169,6 +214,40 @@ provider evidence の追加検証は [専用手順](docs/provider-evidence.md#pr
 - [ネイティブ CLI の公開・再実行手順](docs/releases.md#開発者向け公開手順)
 
 ブランチ・PR・レビューの進め方は [AGENTS.md](AGENTS.md#ブランチ運用) に従います。
+
+### Terraform samples with azemu
+
+On Linux amd64 with user and network namespaces enabled, install dependencies
+with `sh scripts/azemu/prepare.sh`, then build the renderer with
+`cargo build --locked --release --bin planorama`. Run
+`sh scripts/azemu/capture.sh target/release/planorama`. The preparation step
+verifies Terraform 1.17.3 and azemu 0.3.0 against pinned SHA-256 digests,
+and installs AzureRM 4.81.0 with the provider lock file. The capture runs
+with only loopback networking, a fresh environment, a local metadata endpoint,
+ephemeral TLS trust and dummy credentials.
+
+The private directory printed by the capture contains saved plans, state, test
+keys and logs. Keep it private and remove it after inspection. Each plan is
+read with `terraform show -json` and rendered as SVG and self-contained HTML.
+The verified sequence creates a Resource Group, VNet and Subnet, refreshes with
+zero changes, changes the Subnet prefix, applies the update, and destroys all
+three resources. This measures those operations for these three types.
+
+The Terraform emulator samples workflow runs this same lifecycle every Tuesday at
+04:17 UTC. For a manual run use `gh workflow run emulator_samples.yml -f provider=azurerm`.
+The job uses a read-only checkout and a temporary filesystem in a container
+with only loopback networking. Only the failed phase or the success summary is
+printed. The CI compares operations and endpoints by Terraform address so a new
+runtime ID does not invalidate the result. Other types, including NICs and VMs,
+have synthetic coverage only because this lifecycle does not provision them.
+To update the pins, update the download versions and SHA-256 values in
+`scripts/azemu/prepare.sh`, the fixture constraints and lock file, then repeat
+the four phases and inspect the allowlisted projection before replacing it.
+
+Only the allowlisted projection of the create plan is maintained. Reproduce
+it with `node scripts/azemu/create-snapshot.cjs <private-directory>/create.json <output-file>`
+and compare it to [the fixture](tests/fixtures/azemu/create.json). The projection
+retains the three identities, selected network fields and direct references.
 
 ### Terraform samples with AWS Emulator
 

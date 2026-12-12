@@ -1,5 +1,7 @@
 pub(crate) mod aws;
+pub(crate) mod azurerm;
 pub(crate) mod cloudflare;
+pub(crate) mod google;
 pub(crate) mod kubernetes;
 pub(crate) mod terraform;
 
@@ -7,6 +9,9 @@ pub(crate) fn has_indexed_service_references(
     provider: &crate::model::ProviderIdentity,
     resource: &str,
 ) -> bool {
+    if provider.source() == Some(azurerm::PROVIDER) {
+        return !azurerm::repeated_paths(resource).is_empty();
+    }
     provider.is_aws()
         && (resource == "aws_dsql_cluster"
             || aws::emr::resource(resource)
@@ -200,6 +205,9 @@ pub(crate) fn indexed_service_reference(
     resource: &str,
     attribute: &str,
 ) -> bool {
+    if provider.source() == Some(azurerm::PROVIDER) {
+        return azurerm::indexed_reference(resource, attribute).is_some();
+    }
     provider.is_aws()
         && ((resource == "aws_dsql_cluster" && attribute == "multi_region_properties.0.clusters")
             || aws::emr::indexed(resource, attribute)
@@ -380,6 +388,12 @@ pub(crate) fn scope(
 }
 
 pub(crate) fn entity_placement(entity: &crate::model::TerraformEntity) -> crate::model::Placement {
+    if google::role(entity).is_some() {
+        return crate::model::Placement::Spatial;
+    }
+    if azurerm::role(entity).is_some() || azurerm::extended::drawing(entity).is_some() {
+        return crate::model::Placement::Spatial;
+    }
     if entity.mode == crate::model::EntityMode::Managed
         && entity.provider.source() == Some(kubernetes::PROVIDER)
         && kubernetes::resource_type(&entity.resource_type).is_some()

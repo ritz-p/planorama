@@ -556,6 +556,9 @@ fn render_with_index(
         let indexed = relationship_index.edge_attributes(index);
         writeln!(svg, r##"<path d="{path}"{relation}{previous}{operation}{indexed} role="img" tabindex="0" data-directionality="{direction}" data-source="{source}" data-target="{target}" fill="none" stroke="{stroke}" {style} stroke-linejoin="round"{arrow}{mask}><title>{title}</title></path>"##).unwrap();
     }
+    for (edge, points) in graph.edges.iter().zip(&layout.paths) {
+        svg.push_str(&relationships::dlq_reference(graph, edge, points));
+    }
     for point in &layout.junctions {
         let members: Vec<_> = graph
             .edges
