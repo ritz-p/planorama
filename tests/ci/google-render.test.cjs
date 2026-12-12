@@ -97,3 +97,10 @@ test('Google Compute Engine, GKE and runtime types render with distinct service 
   contract('google_compute_disk','google_compute_attached_disk','disk','dependency');
   contract('google_compute_network','google_compute_instance','network_interface.network','dependency');
 });
+
+test('Google Storage and databases types render with distinct service contracts',{skip:!binary},()=>{
+  verifyTypes(1990);
+  contract('google_storage_bucket','google_storage_bucket_object','bucket','containment');
+  contract('google_sql_database_instance','google_sql_database','instance','containment');
+  contract('google_spanner_instance','google_spanner_database','instance','containment');
+});

@@ -20,10 +20,10 @@ registry.terraform.io/hashicorp/google	managed	google_access_context_manager_ser
 registry.terraform.io/hashicorp/google	managed	google_access_context_manager_service_perimeters	Access Context Manager	1987	parent	individual	parent,service_perimeters.spec.egress_policies.egress_from.sources.resource,service_perimeters.spec.ingress_policies.ingress_from.sources.resource,service_perimeters.status.egress_policies.egress_from.sources.resource,service_perimeters.status.ingress_policies.ingress_from.sources.resource	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_active_directory_domain	Active Directory	1992	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_active_directory_domain_trust	Active Directory	1992	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_alloydb_backup	Alloydb	1990	location	individual	backup_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_alloydb_cluster	Alloydb	1990	location	individual	automated_backup_policy.location,cluster_id,location,network_config.network,project,restore_continuous_backup_source.cluster	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_alloydb_instance	Alloydb	1990	unspecified	individual	cluster,instance_id,psc_instance_config.psc_auto_connections.consumer_network	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_alloydb_user	Alloydb	1990	unspecified	individual	cluster,user_id	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_alloydb_backup	Alloydb	1990	location	individual	backup_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_alloydb_cluster	Alloydb	1990	location	individual	automated_backup_policy.location,cluster_id,location,network_config.network,project,restore_continuous_backup_source.cluster	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_alloydb_instance	Alloydb	1990	unspecified	individual	cluster,instance_id,psc_instance_config.psc_auto_connections.consumer_network	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_alloydb_user	Alloydb	1990	unspecified	individual	cluster,user_id	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_apigee_addons_config	Apigee	1992	unspecified	individual	no-typed-reference	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_apigee_api	Apigee	1992	org_id	individual	org_id	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_apigee_api_product	Apigee	1992	org_id	individual	grpc_operation_group.operation_configs.service,operation_group.operation_configs.operations.resource,org_id	pending	pending
@@ -81,11 +81,11 @@ registry.terraform.io/hashicorp/google	managed	google_artifact_registry_reposito
 registry.terraform.io/hashicorp/google	managed	google_artifact_registry_repository_iam_member	Artifact Registry	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_artifact_registry_repository_iam_policy	Artifact Registry	1987	location	connection	location,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_assured_workloads_workload	Assured Workloads	1992	location	individual	billing_account,location,partner_services_billing_account,resource_settings.resource_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_backup_dr_backup_plan	Backup	1990	location	individual	backup_plan_id,backup_rules.rule_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_backup_dr_backup_plan_association	Backup	1990	location	connection	backup_plan_association_id,location,project,resource	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_backup_dr_backup_vault	Backup	1990	location	individual	backup_vault_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_backup_dr_management_server	Backup	1990	location	individual	location,networks.network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_backup_dr_service_config	Backup	1990	location	individual	location,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_backup_dr_backup_plan	Backup	1990	location	individual	backup_plan_id,backup_rules.rule_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_backup_dr_backup_plan_association	Backup	1990	location	connection	backup_plan_association_id,location,project,resource	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_backup_dr_backup_vault	Backup	1990	location	individual	backup_vault_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_backup_dr_management_server	Backup	1990	location	individual	location,networks.network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_backup_dr_service_config	Backup	1990	location	individual	location,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_beyondcorp_app_connection	Beyondcorp	1992	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_beyondcorp_app_connector	Beyondcorp	1992	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_beyondcorp_app_gateway	Beyondcorp	1992	region	individual	project,region	pending	pending
@@ -138,17 +138,17 @@ registry.terraform.io/hashicorp/google	managed	google_bigquery_table	BigQuery	19
 registry.terraform.io/hashicorp/google	managed	google_bigquery_table_iam_binding	BigQuery	1987	project	connection	dataset_id,project,role,table_id	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_bigquery_table_iam_member	BigQuery	1987	project	connection	dataset_id,project,role,table_id	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_bigquery_table_iam_policy	BigQuery	1987	project	connection	dataset_id,project,table_id	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_bigtable_app_profile	Bigtable	1990	project	individual	app_profile_id,instance,project,single_cluster_routing.cluster_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_bigtable_authorized_view	Bigtable	1990	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_bigtable_gc_policy	Bigtable	1990	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_bigtable_instance	Bigtable	1990	project	individual	cluster.cluster_id,cluster.zone,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_bigtable_app_profile	Bigtable	1990	project	individual	app_profile_id,instance,project,single_cluster_routing.cluster_id	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_bigtable_authorized_view	Bigtable	1990	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_bigtable_gc_policy	Bigtable	1990	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_bigtable_instance	Bigtable	1990	project	individual	cluster.cluster_id,cluster.zone,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_bigtable_instance_iam_binding	Bigtable	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_bigtable_instance_iam_member	Bigtable	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_bigtable_instance_iam_policy	Bigtable	1987	project	connection	instance,project	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_bigtable_logical_view	Bigtable	1990	project	individual	instance,logical_view_id,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_bigtable_materialized_view	Bigtable	1990	project	individual	instance,materialized_view_id,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_bigtable_schema_bundle	Bigtable	1990	project	individual	instance,project,schema_bundle_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_bigtable_table	Bigtable	1990	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_bigtable_logical_view	Bigtable	1990	project	individual	instance,logical_view_id,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_bigtable_materialized_view	Bigtable	1990	project	individual	instance,materialized_view_id,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_bigtable_schema_bundle	Bigtable	1990	project	individual	instance,project,schema_bundle_id	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_bigtable_table	Bigtable	1990	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_bigtable_table_iam_binding	Bigtable	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_bigtable_table_iam_member	Bigtable	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_bigtable_table_iam_policy	Bigtable	1987	project	connection	instance,project	implemented	verified
@@ -434,9 +434,9 @@ registry.terraform.io/hashicorp/google	managed	google_data_loss_prevention_inspe
 registry.terraform.io/hashicorp/google	managed	google_data_loss_prevention_job_trigger	Data Loss	1991	parent	individual	inspect_job.actions.deidentify.transformation_details_storage_config.table.dataset_id,inspect_job.actions.deidentify.transformation_details_storage_config.table.project_id,inspect_job.actions.deidentify.transformation_details_storage_config.table.table_id,inspect_job.actions.pub_sub.topic,inspect_job.actions.save_findings.output_config.table.dataset_id,inspect_job.actions.save_findings.output_config.table.project_id,inspect_job.actions.save_findings.output_config.table.table_id,inspect_job.storage_config.big_query_options.table_reference.dataset_id,inspect_job.storage_config.big_query_options.table_reference.project_id,inspect_job.storage_config.big_query_options.table_reference.table_id,inspect_job.storage_config.datastore_options.partition_id.namespace_id,inspect_job.storage_config.datastore_options.partition_id.project_id,parent,trigger_id	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_data_loss_prevention_stored_info_type	Data Loss	1991	parent	individual	large_custom_dictionary.big_query_field.table.dataset_id,large_custom_dictionary.big_query_field.table.project_id,large_custom_dictionary.big_query_field.table.table_id,parent,stored_info_type_id	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_data_pipeline_pipeline	Data Pipeline	1991	region	individual	project,region,workload.dataflow_flex_template_request.launch_parameter.environment.network,workload.dataflow_flex_template_request.launch_parameter.environment.subnetwork,workload.dataflow_flex_template_request.launch_parameter.environment.zone,workload.dataflow_flex_template_request.location,workload.dataflow_flex_template_request.project_id,workload.dataflow_launch_template_request.launch_parameters.environment.network,workload.dataflow_launch_template_request.launch_parameters.environment.subnetwork,workload.dataflow_launch_template_request.launch_parameters.environment.zone,workload.dataflow_launch_template_request.location,workload.dataflow_launch_template_request.project_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_database_migration_service_connection_profile	Database	1990	location	individual	alloydb.cluster_id,alloydb.settings.vpc_network,cloudsql.settings.ip_config.private_network,cloudsql.settings.source_id,cloudsql.settings.zone,connection_profile_id,location,mysql.cloud_sql_id,oracle.database_service,postgresql.alloydb_cluster_id,postgresql.cloud_sql_id,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_database_migration_service_migration_job	Database	1990	location	individual	destination,location,migration_job_id,project,source	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_database_migration_service_private_connection	Database	1990	location	individual	location,private_connection_id,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_database_migration_service_connection_profile	Database	1990	location	individual	alloydb.cluster_id,alloydb.settings.vpc_network,cloudsql.settings.ip_config.private_network,cloudsql.settings.source_id,cloudsql.settings.zone,connection_profile_id,location,mysql.cloud_sql_id,oracle.database_service,postgresql.alloydb_cluster_id,postgresql.cloud_sql_id,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_database_migration_service_migration_job	Database	1990	location	individual	destination,location,migration_job_id,project,source	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_database_migration_service_private_connection	Database	1990	location	individual	location,private_connection_id,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_dataflow_job	Dataflow	1991	zone	individual	network,project,region,subnetwork,zone	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_dataplex_aspect_type	Dataplex	1991	location	individual	aspect_type_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_dataplex_aspect_type_iam_binding	Dataplex	1987	location	connection	aspect_type_id,location,project,role	implemented	verified
@@ -578,9 +578,9 @@ registry.terraform.io/hashicorp/google	managed	google_eventarc_google_channel_co
 registry.terraform.io/hashicorp/google	managed	google_eventarc_message_bus	Eventarc	1991	location	individual	location,message_bus_id,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_eventarc_pipeline	Eventarc	1991	location	individual	destinations.authentication_config.google_oidc.service_account,destinations.authentication_config.oauth_token.service_account,destinations.topic,location,pipeline_id,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_eventarc_trigger	Eventarc	1991	location	individual	destination.cloud_run_service.region,destination.cloud_run_service.service,destination.gke.cluster,destination.gke.location,destination.gke.service,location,project,service_account,transport.pubsub.topic	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_filestore_backup	Filestore	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_filestore_instance	Filestore	1990	zone	individual	initial_replication.role,location,networks.network,project,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_filestore_snapshot	Filestore	1990	location	individual	instance,location,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_filestore_backup	Filestore	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_filestore_instance	Filestore	1990	zone	individual	initial_replication.role,location,networks.network,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_filestore_snapshot	Filestore	1990	location	individual	instance,location,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_firebase_app_check_app_attest_config	Firebase	1992	project	individual	app_id,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_firebase_app_check_debug_token	Firebase	1992	project	individual	app_id,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_firebase_app_check_device_check_config	Firebase	1992	project	individual	app_id,key_id,project	pending	pending
@@ -596,11 +596,11 @@ registry.terraform.io/hashicorp/google	managed	google_firebase_app_hosting_traff
 registry.terraform.io/hashicorp/google	managed	google_firebase_data_connect_service	Firebase	1992	location	individual	location,project,service_id	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_firebaserules_release	Firebaserules	1992	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_firebaserules_ruleset	Firebaserules	1992	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_firestore_backup_schedule	Firestore	1990	project	individual	database,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_firestore_database	Firestore	1990	project	individual	location_id,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_firestore_document	Firestore	1990	project	individual	database,document_id,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_firestore_field	Firestore	1990	project	individual	database,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_firestore_index	Firestore	1990	project	individual	database,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_firestore_backup_schedule	Firestore	1990	project	individual	database,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_firestore_database	Firestore	1990	project	individual	location_id,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_firestore_document	Firestore	1990	project	individual	database,document_id,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_firestore_field	Firestore	1990	project	individual	database,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_firestore_index	Firestore	1990	project	individual	database,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_folder	Resource Manager	1987	parent	container	parent	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_folder_access_approval_settings	Resource Manager	1987	unspecified	individual	folder_id	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_folder_iam_audit_config	Resource Manager	1987	folder	individual	folder,service	implemented	verified
@@ -783,13 +783,13 @@ registry.terraform.io/hashicorp/google	managed	google_logging_project_bucket_con
 registry.terraform.io/hashicorp/google	managed	google_logging_project_exclusion	Logging	1992	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_logging_project_sink	Logging	1992	project	individual	destination,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_looker_instance	Looker	1991	region	individual	consumer_network,oauth_config.client_id,project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_lustre_instance	Lustre	1990	location	individual	instance_id,location,network,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_lustre_instance	Lustre	1990	location	individual	instance_id,location,network,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_managed_kafka_acl	Managed	1992	location	individual	acl_id,cluster,location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_managed_kafka_cluster	Managed	1992	location	individual	cluster_id,gcp_config.kms_key,location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_managed_kafka_topic	Managed	1992	location	individual	cluster,location,project,topic_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_memcache_instance	Memcache	1990	region	individual	authorized_network,project,region,reserved_ip_range_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_memorystore_instance	Memorystore	1990	location	individual	cross_instance_replication_config.primary_instance.instance,cross_instance_replication_config.secondary_instances.instance,desired_auto_created_endpoints.network,desired_auto_created_endpoints.project_id,desired_psc_auto_connections.network,desired_psc_auto_connections.project_id,instance_id,kms_key,location,project,zone_distribution_config.zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_memorystore_instance_desired_user_created_endpoints	Memorystore	1990	region	individual	desired_user_created_endpoints.connections.psc_connection.network,desired_user_created_endpoints.connections.psc_connection.project_id,desired_user_created_endpoints.connections.psc_connection.psc_connection_id,project,region	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_memcache_instance	Memcache	1990	region	individual	authorized_network,project,region,reserved_ip_range_id	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_memorystore_instance	Memorystore	1990	location	individual	cross_instance_replication_config.primary_instance.instance,cross_instance_replication_config.secondary_instances.instance,desired_auto_created_endpoints.network,desired_auto_created_endpoints.project_id,desired_psc_auto_connections.network,desired_psc_auto_connections.project_id,instance_id,kms_key,location,project,zone_distribution_config.zone	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_memorystore_instance_desired_user_created_endpoints	Memorystore	1990	region	individual	desired_user_created_endpoints.connections.psc_connection.network,desired_user_created_endpoints.connections.psc_connection.project_id,desired_user_created_endpoints.connections.psc_connection.psc_connection_id,project,region	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_migration_center_group	Migration	1992	location	individual	group_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_migration_center_preference_set	Migration	1992	location	individual	location,preference_set_id,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_ml_engine_model	Ml	1991	project	individual	project	pending	pending
@@ -805,16 +805,16 @@ registry.terraform.io/hashicorp/google	managed	google_monitoring_notification_ch
 registry.terraform.io/hashicorp/google	managed	google_monitoring_service	Monitoring	1992	project	individual	project,service_id	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_monitoring_slo	Monitoring	1992	project	individual	basic_sli.location,project,service,slo_id,windows_based_sli.good_total_ratio_threshold.basic_sli_performance.location	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_monitoring_uptime_check_config	Monitoring	1992	project	individual	project,resource_group.group_id	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_netapp_active_directory	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_netapp_backup	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_netapp_backup_policy	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_netapp_backup_vault	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_netapp_kmsconfig	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_netapp_storage_pool	Netapp	1990	zone	individual	location,network,project,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_netapp_volume	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_netapp_volume_quota_rule	Netapp	1990	location	individual	location,project,target	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_netapp_volume_replication	Netapp	1990	location	individual	destination_volume_parameters.volume_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_netapp_volume_snapshot	Netapp	1990	location	individual	location,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_netapp_active_directory	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_netapp_backup	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_netapp_backup_policy	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_netapp_backup_vault	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_netapp_kmsconfig	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_netapp_storage_pool	Netapp	1990	zone	individual	location,network,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_netapp_volume	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_netapp_volume_quota_rule	Netapp	1990	location	individual	location,project,target	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_netapp_volume_replication	Netapp	1990	location	individual	destination_volume_parameters.volume_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_netapp_volume_snapshot	Netapp	1990	location	individual	location,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_network_connectivity_group	Network Connectivity	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_network_connectivity_hub	Network Connectivity	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_network_connectivity_internal_range	Network Connectivity	1988	project	individual	migration.source,migration.target,network,project	implemented	verified
@@ -872,11 +872,11 @@ registry.terraform.io/hashicorp/google	managed	google_notebooks_runtime	Notebook
 registry.terraform.io/hashicorp/google	managed	google_notebooks_runtime_iam_binding	Notebooks	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_notebooks_runtime_iam_member	Notebooks	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_notebooks_runtime_iam_policy	Notebooks	1987	location	connection	location,project	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_oracle_database_autonomous_database	Oracle	1990	location	individual	autonomous_database_id,database,location,network,odb_network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_oracle_database_cloud_exadata_infrastructure	Oracle	1990	location	individual	cloud_exadata_infrastructure_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_oracle_database_cloud_vm_cluster	Oracle	1990	location	individual	cloud_vm_cluster_id,location,network,odb_network,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_oracle_database_odb_network	Oracle	1990	location	individual	location,network,odb_network_id,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_oracle_database_odb_subnet	Oracle	1990	location	individual	location,odb_subnet_id,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_oracle_database_autonomous_database	Oracle	1990	location	individual	autonomous_database_id,database,location,network,odb_network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_oracle_database_cloud_exadata_infrastructure	Oracle	1990	location	individual	cloud_exadata_infrastructure_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_oracle_database_cloud_vm_cluster	Oracle	1990	location	individual	cloud_vm_cluster_id,location,network,odb_network,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_oracle_database_odb_network	Oracle	1990	location	individual	location,network,odb_network_id,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_oracle_database_odb_subnet	Oracle	1990	location	individual	location,odb_subnet_id,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_org_policy_custom_constraint	Org Policy	1987	parent	individual	parent	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_org_policy_policy	Org Policy	1987	parent	individual	dry_run_spec.rules.condition.location,parent,spec.rules.condition.location	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_organization_access_approval_settings	Organization	1987	unspecified	individual	organization_id	implemented	verified
@@ -892,7 +892,7 @@ registry.terraform.io/hashicorp/google	managed	google_os_config_v2_policy_orches
 registry.terraform.io/hashicorp/google	managed	google_os_config_v2_policy_orchestrator_for_folder	Os	1989	unspecified	individual	folder_id,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.exec.enforce.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.exec.validate.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.file.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.deb.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.msi.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.rpm.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.repository.apt.gpg_key,policy_orchestrator_id	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_os_config_v2_policy_orchestrator_for_organization	Os	1989	unspecified	individual	orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.exec.enforce.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.exec.validate.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.file.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.deb.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.msi.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.rpm.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.repository.apt.gpg_key,organization_id,policy_orchestrator_id	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_os_login_ssh_public_key	Os	1989	project	individual	project	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_parallelstore_instance	Parallelstore	1990	location	individual	instance_id,location,network,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_parallelstore_instance	Parallelstore	1990	location	individual	instance_id,location,network,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_parameter_manager_parameter	Parameter	1992	project	individual	kms_key,parameter_id,project	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_parameter_manager_parameter_version	Parameter	1992	unspecified	individual	parameter_version_id	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_parameter_manager_regional_parameter	Parameter	1992	location	individual	kms_key,location,parameter_id,project	pending	pending
@@ -937,9 +937,9 @@ registry.terraform.io/hashicorp/google	managed	google_pubsub_topic_iam_binding	P
 registry.terraform.io/hashicorp/google	managed	google_pubsub_topic_iam_member	Pub/Sub	1987	project	connection	project,role,topic	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_pubsub_topic_iam_policy	Pub/Sub	1987	project	connection	project,topic	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_recaptcha_enterprise_key	Recaptcha	1992	project	individual	project,waf_settings.waf_service	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_redis_cluster	Redis	1990	region	individual	cross_cluster_replication_config.primary_cluster.cluster,cross_cluster_replication_config.secondary_clusters.cluster,kms_key,project,psc_configs.network,region,zone_distribution_config.zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_redis_cluster_user_created_connections	Redis	1990	region	individual	cluster_endpoints.connections.psc_connection.network,cluster_endpoints.connections.psc_connection.project_id,cluster_endpoints.connections.psc_connection.psc_connection_id,project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_redis_instance	Redis	1990	region	individual	alternative_location_id,authorized_network,customer_managed_key,location_id,project,region	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_redis_cluster	Redis	1990	region	individual	cross_cluster_replication_config.primary_cluster.cluster,cross_cluster_replication_config.secondary_clusters.cluster,kms_key,project,psc_configs.network,region,zone_distribution_config.zone	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_redis_cluster_user_created_connections	Redis	1990	region	individual	cluster_endpoints.connections.psc_connection.network,cluster_endpoints.connections.psc_connection.project_id,cluster_endpoints.connections.psc_connection.psc_connection_id,project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_redis_instance	Redis	1990	region	individual	alternative_location_id,authorized_network,customer_managed_key,location_id,project,region	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_resource_manager_lien	Resource Manager	1987	parent	individual	parent	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_scc_event_threat_detection_custom_module	Scc	1992	unspecified	individual	no-typed-reference	pending	pending
 registry.terraform.io/hashicorp/google	managed	google_scc_folder_custom_module	Scc	1992	folder	individual	custom_config.custom_output.properties.value_expression.location,custom_config.predicate.location,folder	pending	pending
@@ -1009,49 +1009,49 @@ registry.terraform.io/hashicorp/google	managed	google_sourcerepo_repository	Sour
 registry.terraform.io/hashicorp/google	managed	google_sourcerepo_repository_iam_binding	Sourcerepo	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_sourcerepo_repository_iam_member	Sourcerepo	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_sourcerepo_repository_iam_policy	Sourcerepo	1987	project	connection	project	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_spanner_backup_schedule	Spanner	1990	project	individual	database,instance,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_spanner_database	Spanner	1990	project	individual	instance,project	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_spanner_backup_schedule	Spanner	1990	project	individual	database,instance,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_spanner_database	Spanner	1990	project	individual	instance,project	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_spanner_database_iam_binding	Spanner	1987	project	connection	database,instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_spanner_database_iam_member	Spanner	1987	project	connection	database,instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_spanner_database_iam_policy	Spanner	1987	project	connection	database,instance,project	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_spanner_instance	Spanner	1990	project	container	autoscaling_config.asymmetric_autoscaling_options.replica_selection.location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_spanner_instance_config	Spanner	1990	project	individual	project,replicas.location	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_spanner_instance	Spanner	1990	project	container	autoscaling_config.asymmetric_autoscaling_options.replica_selection.location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_spanner_instance_config	Spanner	1990	project	individual	project,replicas.location	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_spanner_instance_iam_binding	Spanner	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_spanner_instance_iam_member	Spanner	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_spanner_instance_iam_policy	Spanner	1987	project	connection	instance,project	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_spanner_instance_partition	Spanner	1990	project	individual	instance,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_sql_database	Cloud SQL	1990	project	individual	instance,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_sql_database_instance	Cloud SQL	1990	region	container	project,region,replica_configuration.client_key,restore_backup_context.backup_run_id,restore_backup_context.instance_id,restore_backup_context.project,settings.backup_configuration.location,settings.ip_configuration.private_network,settings.ip_configuration.psc_config.psc_auto_connections.consumer_network,settings.ip_configuration.psc_config.psc_auto_connections.consumer_service_project_id,settings.location_preference.zone,settings.sql_server_audit_config.bucket	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_sql_source_representation_instance	Cloud SQL	1990	region	individual	client_key,project,region	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_sql_ssl_cert	Cloud SQL	1990	project	individual	instance,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_sql_user	Cloud SQL	1990	project	individual	instance,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_anywhere_cache	Cloud Storage	1990	zone	individual	bucket,zone	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_batch_operations_job	Cloud Storage	1990	project	individual	bucket_list.buckets.bucket,job_id,project,rewrite_object.kms_key	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_bucket	Cloud Storage	1990	location	container	ip_filter.vpc_network_sources.network,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_bucket_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_bucket_acl	Cloud Storage	1990	unspecified	individual	bucket	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_spanner_instance_partition	Spanner	1990	project	individual	instance,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_sql_database	Cloud SQL	1990	project	individual	instance,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_sql_database_instance	Cloud SQL	1990	region	container	project,region,replica_configuration.client_key,restore_backup_context.backup_run_id,restore_backup_context.instance_id,restore_backup_context.project,settings.backup_configuration.location,settings.ip_configuration.private_network,settings.ip_configuration.psc_config.psc_auto_connections.consumer_network,settings.ip_configuration.psc_config.psc_auto_connections.consumer_service_project_id,settings.location_preference.zone,settings.sql_server_audit_config.bucket	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_sql_source_representation_instance	Cloud SQL	1990	region	individual	client_key,project,region	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_sql_ssl_cert	Cloud SQL	1990	project	individual	instance,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_sql_user	Cloud SQL	1990	project	individual	instance,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_anywhere_cache	Cloud Storage	1990	zone	individual	bucket,zone	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_batch_operations_job	Cloud Storage	1990	project	individual	bucket_list.buckets.bucket,job_id,project,rewrite_object.kms_key	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_bucket	Cloud Storage	1990	location	container	ip_filter.vpc_network_sources.network,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_bucket_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_bucket_acl	Cloud Storage	1990	unspecified	individual	bucket	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_storage_bucket_iam_binding	Cloud Storage	1987	unspecified	connection	bucket,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_storage_bucket_iam_member	Cloud Storage	1987	unspecified	connection	bucket,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_storage_bucket_iam_policy	Cloud Storage	1987	unspecified	connection	bucket	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_storage_bucket_object	Cloud Storage	1990	unspecified	individual	bucket,source	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_control_folder_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_control_organization_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_control_project_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_default_object_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_default_object_acl	Cloud Storage	1990	unspecified	individual	bucket	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_folder	Cloud Storage	1990	unspecified	individual	bucket	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_hmac_key	Cloud Storage	1990	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_insights_dataset_config	Cloud Storage	1990	location	individual	dataset_config_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_insights_report_config	Cloud Storage	1990	location	individual	location,object_metadata_report_options.storage_destination_options.bucket,object_metadata_report_options.storage_filters.bucket,project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_managed_folder	Cloud Storage	1990	unspecified	individual	bucket	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_storage_bucket_object	Cloud Storage	1990	unspecified	individual	bucket,source	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_control_folder_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_control_organization_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_control_project_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_default_object_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_default_object_acl	Cloud Storage	1990	unspecified	individual	bucket	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_folder	Cloud Storage	1990	unspecified	individual	bucket	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_hmac_key	Cloud Storage	1990	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_insights_dataset_config	Cloud Storage	1990	location	individual	dataset_config_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_insights_report_config	Cloud Storage	1990	location	individual	location,object_metadata_report_options.storage_destination_options.bucket,object_metadata_report_options.storage_filters.bucket,project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_managed_folder	Cloud Storage	1990	unspecified	individual	bucket	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_storage_managed_folder_iam_binding	Cloud Storage	1987	unspecified	connection	bucket,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_storage_managed_folder_iam_member	Cloud Storage	1987	unspecified	connection	bucket,role	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_storage_managed_folder_iam_policy	Cloud Storage	1987	unspecified	connection	bucket	implemented	verified
-registry.terraform.io/hashicorp/google	managed	google_storage_notification	Cloud Storage	1990	unspecified	individual	bucket,topic	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_object_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_object_acl	Cloud Storage	1990	unspecified	individual	bucket	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_transfer_agent_pool	Cloud Storage	1990	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google	managed	google_storage_transfer_job	Cloud Storage	1990	project	individual	notification_config.pubsub_topic,project,replication_spec.transfer_options.metadata_options.kms_key,transfer_spec.aws_s3_data_source.managed_private_network,transfer_spec.azure_blob_storage_data_source.storage_account,transfer_spec.transfer_options.metadata_options.kms_key	pending	pending
+registry.terraform.io/hashicorp/google	managed	google_storage_notification	Cloud Storage	1990	unspecified	individual	bucket,topic	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_object_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_object_acl	Cloud Storage	1990	unspecified	individual	bucket	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_transfer_agent_pool	Cloud Storage	1990	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google	managed	google_storage_transfer_job	Cloud Storage	1990	project	individual	notification_config.pubsub_topic,project,replication_spec.transfer_options.metadata_options.kms_key,transfer_spec.aws_s3_data_source.managed_private_network,transfer_spec.azure_blob_storage_data_source.storage_account,transfer_spec.transfer_options.metadata_options.kms_key	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_tags_location_tag_binding	Tags	1987	location	connection	location,parent	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_tags_tag_binding	Tags	1987	parent	connection	parent	implemented	verified
 registry.terraform.io/hashicorp/google	managed	google_tags_tag_key	Tags	1987	parent	individual	parent	implemented	verified
@@ -1490,10 +1490,10 @@ registry.terraform.io/hashicorp/google-beta	managed	google_access_context_manage
 registry.terraform.io/hashicorp/google-beta	managed	google_active_directory_domain	Active Directory	1992	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_active_directory_domain_trust	Active Directory	1992	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_active_directory_peering	Active Directory	1992	project	connection	authorized_network,peering_id,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_alloydb_backup	Alloydb	1990	location	individual	backup_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_alloydb_cluster	Alloydb	1990	location	individual	automated_backup_policy.location,cluster_id,location,network_config.network,project,restore_continuous_backup_source.cluster	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_alloydb_instance	Alloydb	1990	unspecified	individual	cluster,instance_id,psc_instance_config.psc_auto_connections.consumer_network	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_alloydb_user	Alloydb	1990	unspecified	individual	cluster,user_id	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_alloydb_backup	Alloydb	1990	location	individual	backup_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_alloydb_cluster	Alloydb	1990	location	individual	automated_backup_policy.location,cluster_id,location,network_config.network,project,restore_continuous_backup_source.cluster	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_alloydb_instance	Alloydb	1990	unspecified	individual	cluster,instance_id,psc_instance_config.psc_auto_connections.consumer_network	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_alloydb_user	Alloydb	1990	unspecified	individual	cluster,user_id	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_api_gateway_api	Api Gateway	1992	project	individual	api_id,managed_service,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_api_gateway_api_config	Api Gateway	1992	project	individual	api_config_id,gateway_config.backend_config.google_service_account,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_api_gateway_api_config_iam_binding	Api Gateway	1987	project	connection	project,role	implemented	verified
@@ -1564,11 +1564,11 @@ registry.terraform.io/hashicorp/google-beta	managed	google_artifact_registry_rep
 registry.terraform.io/hashicorp/google-beta	managed	google_artifact_registry_repository_iam_policy	Artifact Registry	1987	location	connection	location,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_artifact_registry_vpcsc_config	Artifact Registry	1989	location	individual	location,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_assured_workloads_workload	Assured Workloads	1992	location	individual	billing_account,location,partner_services_billing_account,resource_settings.resource_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_backup_dr_backup_plan	Backup	1990	location	individual	backup_plan_id,backup_rules.rule_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_backup_dr_backup_plan_association	Backup	1990	location	connection	backup_plan_association_id,location,project,resource	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_backup_dr_backup_vault	Backup	1990	location	individual	backup_vault_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_backup_dr_management_server	Backup	1990	location	individual	location,networks.network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_backup_dr_service_config	Backup	1990	location	individual	location,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_backup_dr_backup_plan	Backup	1990	location	individual	backup_plan_id,backup_rules.rule_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_backup_dr_backup_plan_association	Backup	1990	location	connection	backup_plan_association_id,location,project,resource	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_backup_dr_backup_vault	Backup	1990	location	individual	backup_vault_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_backup_dr_management_server	Backup	1990	location	individual	location,networks.network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_backup_dr_service_config	Backup	1990	location	individual	location,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_beyondcorp_app_connection	Beyondcorp	1992	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_beyondcorp_app_connector	Beyondcorp	1992	region	individual	project,region	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_beyondcorp_app_gateway	Beyondcorp	1992	region	individual	project,region	pending	pending
@@ -1622,17 +1622,17 @@ registry.terraform.io/hashicorp/google-beta	managed	google_bigquery_table	BigQue
 registry.terraform.io/hashicorp/google-beta	managed	google_bigquery_table_iam_binding	BigQuery	1987	project	connection	dataset_id,project,role,table_id	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_bigquery_table_iam_member	BigQuery	1987	project	connection	dataset_id,project,role,table_id	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_bigquery_table_iam_policy	BigQuery	1987	project	connection	dataset_id,project,table_id	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_app_profile	Bigtable	1990	project	individual	app_profile_id,instance,project,single_cluster_routing.cluster_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_authorized_view	Bigtable	1990	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_gc_policy	Bigtable	1990	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_instance	Bigtable	1990	project	individual	cluster.cluster_id,cluster.zone,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_app_profile	Bigtable	1990	project	individual	app_profile_id,instance,project,single_cluster_routing.cluster_id	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_authorized_view	Bigtable	1990	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_gc_policy	Bigtable	1990	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_instance	Bigtable	1990	project	individual	cluster.cluster_id,cluster.zone,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_instance_iam_binding	Bigtable	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_instance_iam_member	Bigtable	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_instance_iam_policy	Bigtable	1987	project	connection	instance,project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_logical_view	Bigtable	1990	project	individual	instance,logical_view_id,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_materialized_view	Bigtable	1990	project	individual	instance,materialized_view_id,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_schema_bundle	Bigtable	1990	project	individual	instance,project,schema_bundle_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_table	Bigtable	1990	project	individual	project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_logical_view	Bigtable	1990	project	individual	instance,logical_view_id,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_materialized_view	Bigtable	1990	project	individual	instance,materialized_view_id,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_schema_bundle	Bigtable	1990	project	individual	instance,project,schema_bundle_id	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_table	Bigtable	1990	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_table_iam_binding	Bigtable	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_table_iam_member	Bigtable	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_bigtable_table_iam_policy	Bigtable	1987	project	connection	instance,project	implemented	verified
@@ -1943,9 +1943,9 @@ registry.terraform.io/hashicorp/google-beta	managed	google_data_loss_prevention_
 registry.terraform.io/hashicorp/google-beta	managed	google_data_loss_prevention_job_trigger	Data Loss	1991	parent	individual	inspect_job.actions.deidentify.transformation_details_storage_config.table.dataset_id,inspect_job.actions.deidentify.transformation_details_storage_config.table.project_id,inspect_job.actions.deidentify.transformation_details_storage_config.table.table_id,inspect_job.actions.pub_sub.topic,inspect_job.actions.save_findings.output_config.table.dataset_id,inspect_job.actions.save_findings.output_config.table.project_id,inspect_job.actions.save_findings.output_config.table.table_id,inspect_job.storage_config.big_query_options.table_reference.dataset_id,inspect_job.storage_config.big_query_options.table_reference.project_id,inspect_job.storage_config.big_query_options.table_reference.table_id,inspect_job.storage_config.datastore_options.partition_id.namespace_id,inspect_job.storage_config.datastore_options.partition_id.project_id,parent,trigger_id	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_data_loss_prevention_stored_info_type	Data Loss	1991	parent	individual	large_custom_dictionary.big_query_field.table.dataset_id,large_custom_dictionary.big_query_field.table.project_id,large_custom_dictionary.big_query_field.table.table_id,parent,stored_info_type_id	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_data_pipeline_pipeline	Data Pipeline	1991	region	individual	project,region,workload.dataflow_flex_template_request.launch_parameter.environment.network,workload.dataflow_flex_template_request.launch_parameter.environment.subnetwork,workload.dataflow_flex_template_request.launch_parameter.environment.zone,workload.dataflow_flex_template_request.location,workload.dataflow_flex_template_request.project_id,workload.dataflow_launch_template_request.launch_parameters.environment.network,workload.dataflow_launch_template_request.launch_parameters.environment.subnetwork,workload.dataflow_launch_template_request.launch_parameters.environment.zone,workload.dataflow_launch_template_request.location,workload.dataflow_launch_template_request.project_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_database_migration_service_connection_profile	Database	1990	location	individual	alloydb.cluster_id,alloydb.settings.vpc_network,cloudsql.settings.ip_config.private_network,cloudsql.settings.source_id,cloudsql.settings.zone,connection_profile_id,location,mysql.cloud_sql_id,oracle.database_service,postgresql.alloydb_cluster_id,postgresql.cloud_sql_id,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_database_migration_service_migration_job	Database	1990	location	individual	destination,location,migration_job_id,project,source	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_database_migration_service_private_connection	Database	1990	location	individual	location,private_connection_id,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_database_migration_service_connection_profile	Database	1990	location	individual	alloydb.cluster_id,alloydb.settings.vpc_network,cloudsql.settings.ip_config.private_network,cloudsql.settings.source_id,cloudsql.settings.zone,connection_profile_id,location,mysql.cloud_sql_id,oracle.database_service,postgresql.alloydb_cluster_id,postgresql.cloud_sql_id,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_database_migration_service_migration_job	Database	1990	location	individual	destination,location,migration_job_id,project,source	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_database_migration_service_private_connection	Database	1990	location	individual	location,private_connection_id,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_dataflow_flex_template_job	Dataflow	1991	region	individual	network,project,region,subnetwork	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_dataflow_job	Dataflow	1991	zone	individual	network,project,region,subnetwork,zone	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_dataform_repository	Dataform	1991	region	individual	git_remote_settings.ssh_authentication_config.host_public_key,project,region,service_account	pending	pending
@@ -2094,9 +2094,9 @@ registry.terraform.io/hashicorp/google-beta	managed	google_eventarc_google_chann
 registry.terraform.io/hashicorp/google-beta	managed	google_eventarc_message_bus	Eventarc	1991	location	individual	location,message_bus_id,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_eventarc_pipeline	Eventarc	1991	location	individual	destinations.authentication_config.google_oidc.service_account,destinations.authentication_config.oauth_token.service_account,destinations.topic,location,pipeline_id,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_eventarc_trigger	Eventarc	1991	location	individual	destination.cloud_run_service.region,destination.cloud_run_service.service,destination.gke.cluster,destination.gke.location,destination.gke.service,location,project,service_account,transport.pubsub.topic	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_filestore_backup	Filestore	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_filestore_instance	Filestore	1990	zone	individual	file_shares.nfs_export_options.network,initial_replication.role,location,networks.network,project,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_filestore_snapshot	Filestore	1990	location	individual	instance,location,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_filestore_backup	Filestore	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_filestore_instance	Filestore	1990	zone	individual	file_shares.nfs_export_options.network,initial_replication.role,location,networks.network,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_filestore_snapshot	Filestore	1990	location	individual	instance,location,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_firebase_android_app	Firebase	1992	project	individual	api_key_id,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_firebase_app_check_app_attest_config	Firebase	1992	project	individual	app_id,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_firebase_app_check_debug_token	Firebase	1992	project	individual	app_id,project	pending	pending
@@ -2124,11 +2124,11 @@ registry.terraform.io/hashicorp/google-beta	managed	google_firebase_storage_buck
 registry.terraform.io/hashicorp/google-beta	managed	google_firebase_web_app	Firebase	1992	project	individual	api_key_id,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_firebaserules_release	Firebaserules	1992	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_firebaserules_ruleset	Firebaserules	1992	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_firestore_backup_schedule	Firestore	1990	project	individual	database,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_firestore_database	Firestore	1990	project	individual	location_id,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_firestore_document	Firestore	1990	project	individual	database,document_id,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_firestore_field	Firestore	1990	project	individual	database,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_firestore_index	Firestore	1990	project	individual	database,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_firestore_backup_schedule	Firestore	1990	project	individual	database,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_firestore_database	Firestore	1990	project	individual	location_id,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_firestore_document	Firestore	1990	project	individual	database,document_id,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_firestore_field	Firestore	1990	project	individual	database,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_firestore_index	Firestore	1990	project	individual	database,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_folder	Resource Manager	1987	parent	container	parent	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_folder_access_approval_settings	Resource Manager	1987	unspecified	individual	folder_id	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_folder_iam_audit_config	Resource Manager	1987	folder	individual	folder,service	implemented	verified
@@ -2318,15 +2318,15 @@ registry.terraform.io/hashicorp/google-beta	managed	google_logging_project_bucke
 registry.terraform.io/hashicorp/google-beta	managed	google_logging_project_exclusion	Logging	1992	project	individual	project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_logging_project_sink	Logging	1992	project	individual	destination,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_looker_instance	Looker	1991	region	individual	consumer_network,oauth_config.client_id,project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_lustre_instance	Lustre	1990	location	individual	instance_id,location,network,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_lustre_instance	Lustre	1990	location	individual	instance_id,location,network,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_managed_kafka_acl	Managed	1992	location	individual	acl_id,cluster,location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_managed_kafka_cluster	Managed	1992	location	individual	cluster_id,gcp_config.kms_key,location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_managed_kafka_connect_cluster	Managed	1992	location	individual	connect_cluster_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_managed_kafka_connector	Managed	1992	location	individual	connector_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_managed_kafka_topic	Managed	1992	location	individual	cluster,location,project,topic_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_memcache_instance	Memcache	1990	region	individual	authorized_network,project,region,reserved_ip_range_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_memorystore_instance	Memorystore	1990	location	individual	cross_instance_replication_config.primary_instance.instance,cross_instance_replication_config.secondary_instances.instance,desired_auto_created_endpoints.network,desired_auto_created_endpoints.project_id,desired_psc_auto_connections.network,desired_psc_auto_connections.project_id,instance_id,kms_key,location,project,zone_distribution_config.zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_memorystore_instance_desired_user_created_endpoints	Memorystore	1990	region	individual	desired_user_created_endpoints.connections.psc_connection.network,desired_user_created_endpoints.connections.psc_connection.project_id,desired_user_created_endpoints.connections.psc_connection.psc_connection_id,project,region	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_memcache_instance	Memcache	1990	region	individual	authorized_network,project,region,reserved_ip_range_id	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_memorystore_instance	Memorystore	1990	location	individual	cross_instance_replication_config.primary_instance.instance,cross_instance_replication_config.secondary_instances.instance,desired_auto_created_endpoints.network,desired_auto_created_endpoints.project_id,desired_psc_auto_connections.network,desired_psc_auto_connections.project_id,instance_id,kms_key,location,project,zone_distribution_config.zone	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_memorystore_instance_desired_user_created_endpoints	Memorystore	1990	region	individual	desired_user_created_endpoints.connections.psc_connection.network,desired_user_created_endpoints.connections.psc_connection.project_id,desired_user_created_endpoints.connections.psc_connection.psc_connection_id,project,region	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_migration_center_group	Migration	1992	location	individual	group_id,location,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_migration_center_preference_set	Migration	1992	location	individual	location,preference_set_id,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_ml_engine_model	Ml	1991	project	individual	project	pending	pending
@@ -2342,16 +2342,16 @@ registry.terraform.io/hashicorp/google-beta	managed	google_monitoring_notificati
 registry.terraform.io/hashicorp/google-beta	managed	google_monitoring_service	Monitoring	1992	project	individual	project,service_id	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_monitoring_slo	Monitoring	1992	project	individual	basic_sli.location,project,service,slo_id,windows_based_sli.good_total_ratio_threshold.basic_sli_performance.location	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_monitoring_uptime_check_config	Monitoring	1992	project	individual	project,resource_group.group_id	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_netapp_active_directory	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_netapp_backup	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_netapp_backup_policy	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_netapp_backup_vault	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_netapp_kmsconfig	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_netapp_storage_pool	Netapp	1990	zone	individual	location,network,project,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume	Netapp	1990	location	individual	location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume_quota_rule	Netapp	1990	location	individual	location,project,target	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume_replication	Netapp	1990	location	individual	destination_volume_parameters.volume_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume_snapshot	Netapp	1990	location	individual	location,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_netapp_active_directory	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_netapp_backup	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_netapp_backup_policy	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_netapp_backup_vault	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_netapp_kmsconfig	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_netapp_storage_pool	Netapp	1990	zone	individual	location,network,project,zone	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume	Netapp	1990	location	individual	location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume_quota_rule	Netapp	1990	location	individual	location,project,target	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume_replication	Netapp	1990	location	individual	destination_volume_parameters.volume_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_netapp_volume_snapshot	Netapp	1990	location	individual	location,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_group	Network Connectivity	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_hub	Network Connectivity	1988	project	individual	project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_network_connectivity_internal_range	Network Connectivity	1988	project	individual	migration.source,migration.target,network,project	implemented	verified
@@ -2411,11 +2411,11 @@ registry.terraform.io/hashicorp/google-beta	managed	google_notebooks_runtime	Not
 registry.terraform.io/hashicorp/google-beta	managed	google_notebooks_runtime_iam_binding	Notebooks	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_notebooks_runtime_iam_member	Notebooks	1987	location	connection	location,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_notebooks_runtime_iam_policy	Notebooks	1987	location	connection	location,project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_oracle_database_autonomous_database	Oracle	1990	location	individual	autonomous_database_id,database,location,network,odb_network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_oracle_database_cloud_exadata_infrastructure	Oracle	1990	location	individual	cloud_exadata_infrastructure_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_oracle_database_cloud_vm_cluster	Oracle	1990	location	individual	cloud_vm_cluster_id,location,network,odb_network,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_oracle_database_odb_network	Oracle	1990	location	individual	location,network,odb_network_id,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_oracle_database_odb_subnet	Oracle	1990	location	individual	location,odb_subnet_id,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_oracle_database_autonomous_database	Oracle	1990	location	individual	autonomous_database_id,database,location,network,odb_network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_oracle_database_cloud_exadata_infrastructure	Oracle	1990	location	individual	cloud_exadata_infrastructure_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_oracle_database_cloud_vm_cluster	Oracle	1990	location	individual	cloud_vm_cluster_id,location,network,odb_network,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_oracle_database_odb_network	Oracle	1990	location	individual	location,network,odb_network_id,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_oracle_database_odb_subnet	Oracle	1990	location	individual	location,odb_subnet_id,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_org_policy_custom_constraint	Org Policy	1987	parent	individual	parent	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_org_policy_policy	Org Policy	1987	parent	individual	dry_run_spec.rules.condition.location,parent,spec.rules.condition.location	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_organization_access_approval_settings	Organization	1987	unspecified	individual	organization_id	implemented	verified
@@ -2432,7 +2432,7 @@ registry.terraform.io/hashicorp/google-beta	managed	google_os_config_v2_policy_o
 registry.terraform.io/hashicorp/google-beta	managed	google_os_config_v2_policy_orchestrator_for_folder	Os	1989	unspecified	individual	folder_id,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.exec.enforce.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.exec.validate.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.file.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.deb.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.msi.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.rpm.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.repository.apt.gpg_key,policy_orchestrator_id	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_os_config_v2_policy_orchestrator_for_organization	Os	1989	unspecified	individual	orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.exec.enforce.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.exec.validate.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.file.file.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.deb.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.msi.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.pkg.rpm.source.gcs.bucket,orchestrated_resource.os_policy_assignment_v1_payload.os_policies.resource_groups.resources.repository.apt.gpg_key,organization_id,policy_orchestrator_id	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_os_login_ssh_public_key	Os	1989	project	individual	project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_parallelstore_instance	Parallelstore	1990	location	individual	instance_id,location,network,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_parallelstore_instance	Parallelstore	1990	location	individual	instance_id,location,network,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_parameter_manager_parameter	Parameter	1992	project	individual	kms_key,parameter_id,project	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_parameter_manager_parameter_version	Parameter	1992	unspecified	individual	parameter_version_id	pending	pending
 registry.terraform.io/hashicorp/google-beta	managed	google_parameter_manager_regional_parameter	Parameter	1992	location	individual	kms_key,location,parameter_id,project	pending	pending
@@ -2478,9 +2478,9 @@ registry.terraform.io/hashicorp/google-beta	managed	google_pubsub_topic_iam_bind
 registry.terraform.io/hashicorp/google-beta	managed	google_pubsub_topic_iam_member	Pub/Sub	1987	project	connection	project,role,topic	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_pubsub_topic_iam_policy	Pub/Sub	1987	project	connection	project,topic	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_recaptcha_enterprise_key	Recaptcha	1992	project	individual	project,waf_settings.waf_service	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_redis_cluster	Redis	1990	region	individual	cross_cluster_replication_config.primary_cluster.cluster,cross_cluster_replication_config.secondary_clusters.cluster,kms_key,project,psc_configs.network,region,zone_distribution_config.zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_redis_cluster_user_created_connections	Redis	1990	region	individual	cluster_endpoints.connections.psc_connection.network,cluster_endpoints.connections.psc_connection.project_id,cluster_endpoints.connections.psc_connection.psc_connection_id,project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_redis_instance	Redis	1990	region	individual	alternative_location_id,authorized_network,customer_managed_key,location_id,project,region	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_redis_cluster	Redis	1990	region	individual	cross_cluster_replication_config.primary_cluster.cluster,cross_cluster_replication_config.secondary_clusters.cluster,kms_key,project,psc_configs.network,region,zone_distribution_config.zone	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_redis_cluster_user_created_connections	Redis	1990	region	individual	cluster_endpoints.connections.psc_connection.network,cluster_endpoints.connections.psc_connection.project_id,cluster_endpoints.connections.psc_connection.psc_connection_id,project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_redis_instance	Redis	1990	region	individual	alternative_location_id,authorized_network,customer_managed_key,location_id,project,region	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_resource_manager_capability	Resource Manager	1987	parent	individual	parent	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_resource_manager_lien	Resource Manager	1987	parent	individual	parent	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_runtimeconfig_config	Runtimeconfig	1992	project	individual	project	pending	pending
@@ -2567,49 +2567,49 @@ registry.terraform.io/hashicorp/google-beta	managed	google_sourcerepo_repository
 registry.terraform.io/hashicorp/google-beta	managed	google_sourcerepo_repository_iam_binding	Sourcerepo	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_sourcerepo_repository_iam_member	Sourcerepo	1987	project	connection	project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_sourcerepo_repository_iam_policy	Sourcerepo	1987	project	connection	project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_spanner_backup_schedule	Spanner	1990	project	individual	database,instance,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_spanner_database	Spanner	1990	project	individual	instance,project	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_spanner_backup_schedule	Spanner	1990	project	individual	database,instance,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_spanner_database	Spanner	1990	project	individual	instance,project	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_spanner_database_iam_binding	Spanner	1987	project	connection	database,instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_spanner_database_iam_member	Spanner	1987	project	connection	database,instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_spanner_database_iam_policy	Spanner	1987	project	connection	database,instance,project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_spanner_instance	Spanner	1990	project	container	autoscaling_config.asymmetric_autoscaling_options.replica_selection.location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_spanner_instance_config	Spanner	1990	project	individual	project,replicas.location	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_spanner_instance	Spanner	1990	project	container	autoscaling_config.asymmetric_autoscaling_options.replica_selection.location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_spanner_instance_config	Spanner	1990	project	individual	project,replicas.location	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_spanner_instance_iam_binding	Spanner	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_spanner_instance_iam_member	Spanner	1987	project	connection	instance,project,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_spanner_instance_iam_policy	Spanner	1987	project	connection	instance,project	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_spanner_instance_partition	Spanner	1990	project	individual	instance,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_sql_database	Cloud SQL	1990	project	individual	instance,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_sql_database_instance	Cloud SQL	1990	region	container	project,region,replica_configuration.client_key,restore_backup_context.backup_run_id,restore_backup_context.instance_id,restore_backup_context.project,settings.backup_configuration.location,settings.ip_configuration.private_network,settings.ip_configuration.psc_config.psc_auto_connections.consumer_network,settings.ip_configuration.psc_config.psc_auto_connections.consumer_service_project_id,settings.location_preference.zone,settings.sql_server_audit_config.bucket	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_sql_source_representation_instance	Cloud SQL	1990	region	individual	client_key,project,region	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_sql_ssl_cert	Cloud SQL	1990	project	individual	instance,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_sql_user	Cloud SQL	1990	project	individual	instance,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_anywhere_cache	Cloud Storage	1990	zone	individual	bucket,zone	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_batch_operations_job	Cloud Storage	1990	project	individual	bucket_list.buckets.bucket,job_id,project,rewrite_object.kms_key	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_bucket	Cloud Storage	1990	location	container	ip_filter.vpc_network_sources.network,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_bucket_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_bucket_acl	Cloud Storage	1990	unspecified	individual	bucket	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_spanner_instance_partition	Spanner	1990	project	individual	instance,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_sql_database	Cloud SQL	1990	project	individual	instance,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_sql_database_instance	Cloud SQL	1990	region	container	project,region,replica_configuration.client_key,restore_backup_context.backup_run_id,restore_backup_context.instance_id,restore_backup_context.project,settings.backup_configuration.location,settings.ip_configuration.private_network,settings.ip_configuration.psc_config.psc_auto_connections.consumer_network,settings.ip_configuration.psc_config.psc_auto_connections.consumer_service_project_id,settings.location_preference.zone,settings.sql_server_audit_config.bucket	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_sql_source_representation_instance	Cloud SQL	1990	region	individual	client_key,project,region	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_sql_ssl_cert	Cloud SQL	1990	project	individual	instance,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_sql_user	Cloud SQL	1990	project	individual	instance,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_anywhere_cache	Cloud Storage	1990	zone	individual	bucket,zone	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_batch_operations_job	Cloud Storage	1990	project	individual	bucket_list.buckets.bucket,job_id,project,rewrite_object.kms_key	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_bucket	Cloud Storage	1990	location	container	ip_filter.vpc_network_sources.network,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_bucket_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_bucket_acl	Cloud Storage	1990	unspecified	individual	bucket	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_storage_bucket_iam_binding	Cloud Storage	1987	unspecified	connection	bucket,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_storage_bucket_iam_member	Cloud Storage	1987	unspecified	connection	bucket,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_storage_bucket_iam_policy	Cloud Storage	1987	unspecified	connection	bucket	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_bucket_object	Cloud Storage	1990	unspecified	individual	bucket,source	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_control_folder_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_control_organization_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_control_project_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_default_object_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_default_object_acl	Cloud Storage	1990	unspecified	individual	bucket	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_folder	Cloud Storage	1990	unspecified	individual	bucket	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_hmac_key	Cloud Storage	1990	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_insights_dataset_config	Cloud Storage	1990	location	individual	dataset_config_id,location,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_insights_report_config	Cloud Storage	1990	location	individual	location,object_metadata_report_options.storage_destination_options.bucket,object_metadata_report_options.storage_filters.bucket,project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_managed_folder	Cloud Storage	1990	unspecified	individual	bucket	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_bucket_object	Cloud Storage	1990	unspecified	individual	bucket,source	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_control_folder_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_control_organization_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_control_project_intelligence_config	Cloud Storage	1990	unspecified	individual	no-typed-reference	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_default_object_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_default_object_acl	Cloud Storage	1990	unspecified	individual	bucket	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_folder	Cloud Storage	1990	unspecified	individual	bucket	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_hmac_key	Cloud Storage	1990	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_insights_dataset_config	Cloud Storage	1990	location	individual	dataset_config_id,location,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_insights_report_config	Cloud Storage	1990	location	individual	location,object_metadata_report_options.storage_destination_options.bucket,object_metadata_report_options.storage_filters.bucket,project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_managed_folder	Cloud Storage	1990	unspecified	individual	bucket	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_storage_managed_folder_iam_binding	Cloud Storage	1987	unspecified	connection	bucket,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_storage_managed_folder_iam_member	Cloud Storage	1987	unspecified	connection	bucket,role	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_storage_managed_folder_iam_policy	Cloud Storage	1987	unspecified	connection	bucket	implemented	verified
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_notification	Cloud Storage	1990	unspecified	individual	bucket,topic	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_object_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_object_acl	Cloud Storage	1990	unspecified	individual	bucket	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_transfer_agent_pool	Cloud Storage	1990	project	individual	project	pending	pending
-registry.terraform.io/hashicorp/google-beta	managed	google_storage_transfer_job	Cloud Storage	1990	project	individual	notification_config.pubsub_topic,project,replication_spec.transfer_options.metadata_options.kms_key,transfer_spec.aws_s3_data_source.managed_private_network,transfer_spec.azure_blob_storage_data_source.storage_account,transfer_spec.transfer_options.metadata_options.kms_key	pending	pending
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_notification	Cloud Storage	1990	unspecified	individual	bucket,topic	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_object_access_control	Cloud Storage	1990	unspecified	individual	bucket,role	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_object_acl	Cloud Storage	1990	unspecified	individual	bucket	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_transfer_agent_pool	Cloud Storage	1990	project	individual	project	implemented	verified
+registry.terraform.io/hashicorp/google-beta	managed	google_storage_transfer_job	Cloud Storage	1990	project	individual	notification_config.pubsub_topic,project,replication_spec.transfer_options.metadata_options.kms_key,transfer_spec.aws_s3_data_source.managed_private_network,transfer_spec.azure_blob_storage_data_source.storage_account,transfer_spec.transfer_options.metadata_options.kms_key	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_tags_location_tag_binding	Tags	1987	location	connection	location,parent	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_tags_tag_binding	Tags	1987	parent	connection	parent	implemented	verified
 registry.terraform.io/hashicorp/google-beta	managed	google_tags_tag_key	Tags	1987	parent	individual	parent	implemented	verified
