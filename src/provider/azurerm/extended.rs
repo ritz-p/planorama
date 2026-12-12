@@ -1,0 +1,189 @@
+use super::{Facts, arm, sensitive_path};
+use crate::model::{Action, AttributeReference, EdgeKind, EntityMode, TerraformEntity};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
+
+pub(crate) const AZAPI: &str = "registry.terraform.io/azure/azapi";
+pub(crate) const AZUREAD: &str = "registry.terraform.io/hashicorp/azuread";
+
+pub(crate) fn drawing(node: &TerraformEntity) -> Option<&'static str> {
+    type Catalog = BTreeMap<(&'static str, &'static str, &'static str), &'static str>;
+    static TYPES: OnceLock<Catalog> = OnceLock::new();
+    let source = node
+        .provider
+        .source()?
+        .strip_prefix("registry.terraform.io/")?;
+    let mode = if node.mode == EntityMode::Data {
+        "data"
+    } else {
+        "managed"
+    };
+    TYPES
+        .get_or_init(|| {
+            include_str!("../azure/types.tsv")
+                .lines()
+                .skip(1)
+                .filter_map(|line| {
+                    let f: Vec<_> = line.split('\t').collect();
+                    (f[8] == "implemented").then_some(((f[0], f[1], f[2]), f[6]))
+                })
+                .collect()
+        })
+        .get(&(source, mode, node.resource_type.as_str()))
+        .copied()
+}
+
+type Snapshot<'a> = (&'a Value, [&'a Value; 3]);
+
+fn text<'a>((v, m): Snapshot<'a>, key: &str) -> Option<&'a str> {
+    (!m.iter().any(|mask| sensitive_path(mask, key)))
+        .then(|| v.get(key)?.as_str())
+        .flatten()
+}
+
+fn arm_type(snapshot: Snapshot<'_>) -> Option<(&str, &str)> {
+    let (kind, version) = text(snapshot, "type")?.split_once('@')?;
+    let mut parts = kind.split('/');
+    if !parts.next()?.contains('.')
+        || parts.clone().next().is_none()
+        || !parts.all(|s| !s.is_empty())
+        || !kind
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"./_-".contains(&b))
+        || version.is_empty()
+        || !version
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    {
+        return None;
+    }
+    Some((kind, version))
+}
+
+struct Context<'a, F> {
+    nodes: &'a [TerraformEntity],
+    references: &'a [AttributeReference],
+    values: F,
+}
+
+impl<'a, F: Fn(usize, bool) -> Snapshot<'a>> Context<'a, F> {
+    fn snapshot(&self, i: usize, p: usize) -> Snapshot<'a> {
+        (self.values)(
+            p,
+            self.nodes[i].action == Action::Delete && self.nodes[p].action != Action::Unchanged,
+        )
+    }
+
+    fn resolve(
+        &self,
+        i: usize,
+        key: &str,
+        field: &str,
+        accept: impl Fn(usize) -> bool,
+        normalize: impl Fn(&str) -> Option<String>,
+    ) -> Option<usize> {
+        let (v, m) = self.snapshot(i, i);
+        let deleted = self.nodes[i].action == Action::Delete;
+        if [m[0], m[2]].iter().any(|s| sensitive_path(s, key)) {
+            return None;
+        }
+        let eligible = |p: usize| {
+            p != i
+                && (deleted || self.nodes[p].action != Action::Delete)
+                && (!deleted || self.nodes[p].action != Action::Create)
+                && accept(p)
+        };
+        if let Some(raw) = text((v, m), key) {
+            let id = normalize(raw)?;
+            let mut matched = (0..self.nodes.len()).filter(|&p| {
+                eligible(p)
+                    && text(self.snapshot(i, p), field)
+                        .and_then(&normalize)
+                        .as_ref()
+                        == Some(&id)
+            });
+            let first = matched.next()?;
+            return matched.next().is_none().then_some(first);
+        }
+        if deleted || (v.get(key).is_some() && !sensitive_path(m[1], key)) {
+            return None;
+        }
+        let mut sources = BTreeSet::new();
+        for r in self
+            .references
+            .iter()
+            .filter(|r| r.target == i && r.attribute == key)
+        {
+            if !r.complete || r.sources.len() != 1 || !r.source_attributes.iter().eq([field]) {
+                return None;
+            }
+            let p = r.sources[0];
+            let (_, m) = self.snapshot(i, p);
+            if !eligible(p) || [m[0], m[2]].iter().any(|s| sensitive_path(s, field)) {
+                return None;
+            }
+            sources.insert(p);
+        }
+        (sources.len() == 1).then(|| *sources.first().unwrap())
+    }
+
+    fn azapi(&self, i: usize, facts: &mut Facts) {
+        let snapshot = self.snapshot(i, i);
+        if let Some((kind, version)) = arm_type(snapshot) {
+            if let Some((_, resource)) = include_str!("../azure/arm-types.tsv")
+                .lines()
+                .skip(1)
+                .filter_map(|row| row.split_once('\t'))
+                .find(|(name, _)| name.eq_ignore_ascii_case(kind))
+            {
+                if let Some(service) = super::service_name(resource) {
+                    facts
+                        .notes
+                        .push((i, "service", "Azure service", service.into()));
+                }
+            }
+            facts.notes.push((i, "type", "ARM type", kind.to_owned()));
+            facts
+                .notes
+                .push((i, "api_version", "API version", version.to_owned()));
+        }
+        if let Some(parent) = self.resolve(
+            i,
+            "parent_id",
+            "id",
+            |p| {
+                self.nodes[p].mode == EntityMode::Managed
+                    && ((self.nodes[p].provider.source() == Some(AZAPI)
+                        && self.nodes[p].resource_type == "azapi_resource")
+                        || super::role(&self.nodes[p]).is_some())
+            },
+            arm,
+        ) {
+            facts.links.insert((parent, i, EdgeKind::Containment));
+        }
+    }
+}
+
+pub(super) fn collect<'a>(
+    nodes: &'a [TerraformEntity],
+    references: &'a [AttributeReference],
+    values: impl Fn(usize, bool) -> Snapshot<'a>,
+    facts: &mut Facts,
+) {
+    let ctx = Context {
+        nodes,
+        references,
+        values,
+    };
+    for (i, node) in nodes.iter().enumerate() {
+        if let Some(label) = drawing(node) {
+            facts
+                .notes
+                .push((i, "drawing", "Azure resource", label.into()));
+            if node.provider.source() == Some(AZAPI) {
+                ctx.azapi(i, facts);
+            }
+        }
+    }
+}

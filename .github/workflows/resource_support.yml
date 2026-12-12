@@ -104,3 +104,4 @@ jobs:
           node scripts/check-azure-types.cjs
           node --test tests/support/azurerm-*.test.cjs
           sh scripts/update-resource-support.sh azurerm_
+          node scripts/azure-render-cases.cjs target/release/planorama

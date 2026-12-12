@@ -6,7 +6,7 @@ azure/azapi	data	azapi_resource_action	2.14.0	1940	ARM	Action	id,resource_id,typ
 azure/azapi	data	azapi_resource_id	2.14.0	1940	ARM	Computed ID	id,parent_id,resource_id,subscription_id,type	planned
 azure/azapi	data	azapi_resource_list	2.14.0	1940	ARM	List	id,parent_id,type	planned
 azure/azapi	managed	azapi_data_plane_resource	2.14.0	1936	data-plane	Data plane resource	id,parent_id,type	planned
-azure/azapi	managed	azapi_resource	2.14.0	1935	ARM	ARM resource	id,parent_id,type	planned
+azure/azapi	managed	azapi_resource	2.14.0	1935	ARM	ARM resource	id,parent_id,type	implemented
 azure/azapi	managed	azapi_resource_action	2.14.0	1936	ARM	Action	id,resource_id,type	planned
 azure/azapi	managed	azapi_update_resource	2.14.0	1936	ARM	Partial update	id,parent_id,resource_id,type	planned
 hashicorp/azuread	data	azuread_access_package	3.10.0	1941	tenant	Read	catalog_id,id,object_id	planned
