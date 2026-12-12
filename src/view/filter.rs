@@ -232,8 +232,13 @@ pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, Stri
     }
     let mut selected = if let Some(focus) = &options.focus {
         if matches.len() != 1 {
+            let address = if options.anonymize {
+                String::new()
+            } else {
+                format!(" {focus:?}")
+            };
             return Err(format!(
-                "{} focus address {focus:?}; use an exact Terraform address, qualified as STATE:ADDRESS for named states (deposed instances may be ambiguous)",
+                "{} focus address{address}; use an exact Terraform address, qualified as STATE:ADDRESS for named states (deposed instances may be ambiguous)",
                 if matches.is_empty() {
                     "unknown"
                 } else {
