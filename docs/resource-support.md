@@ -237,3 +237,20 @@ Compare the Blob Private Endpoint [before](../examples/azurerm/private-dns/befor
 The [Microsoft Graph example](../examples/azurerm/graph-directory.svg) and [offline HTML](../examples/azurerm/graph-directory.html) use synthetic request and response values. The pinned `microsoft/msgraph` 0.6.0 schema contains four managed types and two data sources. The six Terraform types have individual rendering contracts. A managed `msgraph_resource` with collection URL `groups` or `applications` also identifies its Entra kind. Other single-segment collections retain their collection name. Update, action, reference and membership operations keep their Terraform identities.
 
 An AzureAD group or application read can follow the corresponding Graph object's exported `id` directly or match a unique object ID of the same kind in the same known tenant. Application client IDs and display names do not establish that relationship. Request bodies and response payloads are excluded from the Graph labels.
+
+## Managed change counts
+
+Run `node scripts/inventory-coverage.cjs plan.json` to count managed entries in
+`resource_changes` by full provider source and type. More input files add to
+the totals. Repeated entries count repeatedly. Other modes are separate.
+Output includes provider and type names, so treat it as local data.
+
+`managed` includes all managed entries. `inventoryDenominator` covers only the
+pinned provider sources. AzureRM and Kubernetes use the union of the two
+checked-in versions. Google and Google Beta have separate inventories.
+`nonHelperDenominator` removes only the three explicit HashiCorp provider
+addresses for random, local and null on registry.terraform.io. Missing or
+foreign sources stay in the totals. This grouping says nothing about whether
+a specific resource is needed in a diagram. It leaves addresses, references
+and the CLI coverage report unchanged. Inventory membership alone cannot
+establish placement, icon support or correct relationships.
