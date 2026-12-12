@@ -27,6 +27,32 @@ The [pinned inventory](aws-inventory.md) defines registered managed types; it do
 not establish data-source support. [AWS contracts](aws.md) define evidence limits;
 [semantic queries](aws-semantic-audit.md) expose type-specific review decisions.
 
+### Google Cloud
+
+The [catalog](../src/provider/google/resources.tsv) is keyed by provider source, mode and Terraform type. [Terraform 1.12.2 and the two pinned 6.50.0 providers](../tests/fixtures/google/main.tf) generated the [offline inventory](../tests/fixtures/google/types.json). The two providers share 1,096 managed types and 373 data types. Google Beta adds 119 managed types and 33 data types. This gives 1,215 managed and 406 data types after deduplication within each mode, or 3,090 keys when each provider is counted separately.
+
+| Synthetic input | SVG | Offline HTML |
+| --- | --- | --- |
+| [One project, VPC and subnet](../examples/google/simple.json) | [Network](../examples/google/simple.svg) | [Explore the project](../examples/google/simple.html) |
+| [Shared VPC and service project](../examples/google/shared.json) | [Cross-project diagram](../examples/google/shared.svg) | [Trace references](../examples/google/shared.html) |
+
+No Google account or Terraform credentials are required to reproduce the drawings. Run the following from the repository root.
+
+```sh
+cargo build --release --locked --bin planorama
+for name in simple shared; do
+  for format in svg html; do
+    target/release/planorama "examples/google/$name.json" --format "$format" -o "examples/google/$name.$format"
+  done
+done
+node scripts/check-google-schema.cjs check
+LAYOUT_QUALITY_BINARY=target/release/planorama node --test tests/ci/google-*.test.cjs
+```
+
+Search the shared viewer for `google_compute_instance.worker`. Its owner is the service project. Its NIC refers to the host subnet in us-central1. A subnet in europe-west1 has the same name. Dependency arrows point from a referenced object to its consumer. Neither IAM permissions in effect nor reachable network paths can be inferred from these arrows.
+
+The offline test renders every registered key in both formats and checks anonymization. It uses synthetic plans, including minimal cards, and selected positive and negative relationship contracts. Service and lookup categories are classifications. A matching type alone does not establish a relationship. Explicit Terraform references take priority over literal matching. The latter covers selected top-level fields and unique, qualified IDs in resource changes in the same state. Partial names, unsupported paths and ambiguous targets are left unresolved. Project numbers are not converted to project IDs. See the [schema refresh procedure](../CONTRIBUTING.md#google-provider-inventory) and [tested examples](../tests/ci/google-render.test.cjs).
+
 ### AzureRM
 
 The [catalog](../src/provider/azurerm/resources.tsv) assigns each managed type to a service and issue. Scope describes the typical ARM or data-plane context. The drawing class and reference fields describe the implementation. A name field requires a scoped identity or an explicit Terraform reference. Run `sh scripts/update-resource-support.sh azurerm_` to render each managed type in both SVG and HTML against independently maintained container and endpoint expectations. The ownership cases use explicit references from the pinned provider examples with unknown resource IDs and verify the visible parent in both formats. The resulting `output/resource-support/azurerm.tsv` lists schema versions, owning issue, implementation, checked relationships and azemu lifecycle coverage per type. The offline synthetic checks cover all 1,153 managed types. The captured lifecycle covers resource groups, virtual networks and subnets.
