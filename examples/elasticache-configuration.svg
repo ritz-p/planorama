@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1460" height="2418" viewBox="0 0 1460 2418" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
 <desc id="description">11 resources (5 spatial cards, 6 logical resources in 5 group cards) · 11 relationships Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker></defs>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
 <text x="40" y="45" font-size="25" font-weight="700" fill="#0f172a">Terraform plan</text>
@@ -89,7 +89,7 @@ Cache user membership: module.root.aws_elasticache_user.first [user_id; direct a
 <g data-edge-kind="dependency" data-source="resource-6177735f656c6173746963616368655f676c6f62616c5f7265706c69636174696f6e5f67726f75702e676c6f62616c-current" data-target="resource-6177735f656c6173746963616368655f7265706c69636174696f6e5f67726f75702e7365636f6e64617279-current"><title>module.root.aws_elasticache_global_replication_group.global → module.root.aws_elasticache_replication_group.secondary</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f656c6173746963616368655f706172616d657465725f67726f75702e706172616d73-current" data-target="resource-6177735f656c6173746963616368655f636c75737465722e7374616e64616c6f6e65-current"><title>module.root.aws_elasticache_parameter_group.params → module.root.aws_elasticache_cluster.standalone</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f656c6173746963616368655f706172616d657465725f67726f75702e706172616d73-current" data-target="resource-6177735f656c6173746963616368655f7265706c69636174696f6e5f67726f75702e7072696d617279-current"><title>module.root.aws_elasticache_parameter_group.params → module.root.aws_elasticache_replication_group.primary</title></g>
-<path d="M 1060 430 L 1060 390 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f656c6173746963616368655f7265706c69636174696f6e5f67726f75702e7072696d617279-current" data-target="resource-6177735f656c6173746963616368655f636c75737465722e6d656d626572-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.aws_elasticache_replication_group.primary → module.root.aws_elasticache_cluster.member</title></path>
+<path d="M 1060 430 L 1060 390 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f656c6173746963616368655f7265706c69636174696f6e5f67726f75702e7072696d617279-current" data-target="resource-6177735f656c6173746963616368655f636c75737465722e6d656d626572-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.aws_elasticache_replication_group.primary → module.root.aws_elasticache_cluster.member</title></path>
 <g data-edge-kind="dependency" data-source="resource-6177735f656c6173746963616368655f7265706c69636174696f6e5f67726f75702e7072696d617279-current" data-target="resource-6177735f656c6173746963616368655f676c6f62616c5f7265706c69636174696f6e5f67726f75702e676c6f62616c-current"><title>module.root.aws_elasticache_replication_group.primary → module.root.aws_elasticache_global_replication_group.global</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f656c6173746963616368655f757365722e6669727374-current" data-target="resource-6177735f656c6173746963616368655f757365725f67726f75702e7573657273-current"><title>module.root.aws_elasticache_user.first → module.root.aws_elasticache_user_group.users</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f656c6173746963616368655f757365722e6669727374-current" data-target="resource-6177735f656c6173746963616368655f757365725f67726f75705f6173736f63696174696f6e2e6d656d626572-current"><title>module.root.aws_elasticache_user.first → module.root.aws_elasticache_user_group_association.member</title></g>
@@ -138,7 +138,7 @@ References: module.root.aws_elasticache_global_replication_group.global [global_
 </a></g>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f656c6173746963616368655f7265706c69636174696f6e5f67726f75702e7072696d617279-current" data-target="resource-6177735f656c6173746963616368655f636c75737465722e6d656d626572-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="1060" cy="430" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="1060" cy="430" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 </g>
 </g>
 </svg>

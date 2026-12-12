@@ -111,6 +111,64 @@ fn rendering_uses_final_lines_and_positions_without_measuring_again() {
 }
 
 #[test]
+fn neutral_dependency_arrow_contrasts_with_canvas_and_action_surfaces() {
+    use crate::model::architecture::Action;
+    fn luminance(hex: &str) -> f64 {
+        let channel = |start| {
+            let v = u8::from_str_radix(&hex[start..start + 2], 16).unwrap() as f64 / 255.0;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        channel(1) * 0.2126 + channel(3) * 0.7152 + channel(5) * 0.0722
+    }
+    let input = include_str!("../../fixtures/association-plan.json");
+    let graph = crate::semantic::transform(&crate::plan::parse(input).unwrap()).0;
+    let svg = crate::svg::render(&graph, &crate::layout::Layout::new(&graph));
+    let doc = roxmltree::Document::parse(&svg).unwrap();
+    let arrow = doc
+        .descendants()
+        .find(|n| n.attribute("id") == Some("arrow"))
+        .unwrap();
+    let fill = arrow
+        .children()
+        .find(|n| n.has_tag_name("path"))
+        .unwrap()
+        .attribute("fill")
+        .unwrap();
+    assert_eq!(fill, crate::svg::relationships::action_stroke(None));
+    assert_ne!(
+        fill,
+        crate::svg::relationships::action_stroke(Some(Action::Unchanged))
+    );
+    let canvas = doc
+        .root_element()
+        .children()
+        .find(|n| n.has_tag_name("rect"))
+        .unwrap()
+        .attribute("fill")
+        .unwrap();
+    let surfaces = [
+        Action::Create,
+        Action::Update,
+        Action::Delete,
+        Action::Replace,
+        Action::Read,
+        Action::Unchanged,
+        Action::Other,
+    ]
+    .map(|a| crate::svg::color(a).0);
+    for bg in std::iter::once(canvas).chain(surfaces) {
+        assert!(
+            (luminance(bg) + 0.05) / (luminance(fill) + 0.05) >= 3.0,
+            "{fill} on {bg}"
+        );
+    }
+}
+
+#[test]
 fn relationship_legend_explains_colors_and_omits_line_free_graphs() {
     let raw = crate::plan::parse(include_str!("../../fixtures/association-plan.json")).unwrap();
     let mut graph = crate::semantic::transform(&raw);
@@ -243,7 +301,7 @@ fn relationship_legend_explains_colors_and_omits_line_free_graphs() {
                 && node.attribute("data-relationship-marker").is_none()
                 && node.attribute("data-relationship-entry").is_none()
         }));
-        for (label, stroke) in [("none", "#94a3b8"), ("unchanged", "#64748b")] {
+        for (label, stroke) in [("none", "#475569"), ("unchanged", "#64748b")] {
             let swatch = document
                 .descendants()
                 .find(|node| node.attribute("data-legend-action") == Some(label))

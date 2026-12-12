@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1396" height="1986" viewBox="0 0 1396 1986" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
 <desc id="description">9 resources (2 spatial cards, 7 logical resources in 7 group cards) · 12 relationships Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker></defs>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
 <text x="40" y="45" font-size="25" font-weight="700" fill="#0f172a">Terraform plan</text>
@@ -114,7 +114,7 @@ Pod or capability role: module.root.aws_iam_role.main [role_arn; direct attribut
 <g data-edge-kind="dependency" data-source="resource-6177735f656b735f636c75737465722e6d61696e-current" data-target="resource-6177735f656b735f6163636573735f706f6c6963795f6173736f63696174696f6e2e6d61696e-current"><title>module.root.aws_eks_cluster.main → module.root.aws_eks_access_policy_association.main</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f656b735f636c75737465722e6d61696e-current" data-target="resource-6177735f656b735f6164646f6e2e6d61696e-current"><title>module.root.aws_eks_cluster.main → module.root.aws_eks_addon.main</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f656b735f636c75737465722e6d61696e-current" data-target="resource-6177735f656b735f6361706162696c6974792e6d61696e-current"><title>module.root.aws_eks_cluster.main → module.root.aws_eks_capability.main</title></g>
-<path d="M 380 304 L 420 304 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f656b735f636c75737465722e6d61696e-current" data-target="resource-6177735f656b735f6e6f64655f67726f75702e6d61696e-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.aws_eks_cluster.main → module.root.aws_eks_node_group.main</title></path>
+<path d="M 380 304 L 420 304 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f656b735f636c75737465722e6d61696e-current" data-target="resource-6177735f656b735f6e6f64655f67726f75702e6d61696e-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.aws_eks_cluster.main → module.root.aws_eks_node_group.main</title></path>
 <g data-edge-kind="dependency" data-source="resource-6177735f656b735f636c75737465722e6d61696e-current" data-target="resource-6177735f656b735f706f645f6964656e746974795f6173736f63696174696f6e2e6d61696e-current"><title>module.root.aws_eks_cluster.main → module.root.aws_eks_pod_identity_association.main</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f69616d5f726f6c652e6d61696e-current" data-target="resource-6177735f656b735f6163636573735f656e7472792e6d61696e-current"><title>module.root.aws_iam_role.main → module.root.aws_eks_access_entry.main</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f69616d5f726f6c652e6d61696e-current" data-target="resource-6177735f656b735f6164646f6e2e6d61696e-current"><title>module.root.aws_iam_role.main → module.root.aws_eks_addon.main</title></g>
@@ -140,7 +140,7 @@ Versioned launch template: module.root.aws_launch_template.main [launch_template
 <text x="432" y="396" font-size="10" fill="#64748b" data-role="controller"><title>root</title>controller · root</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f656b735f636c75737465722e6d61696e-current" data-target="resource-6177735f656b735f6e6f64655f67726f75702e6d61696e-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="380" cy="304" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="380" cy="304" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 </g>
 </g>
 </svg>

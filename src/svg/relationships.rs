@@ -9,7 +9,7 @@ pub(super) fn stroke(edge: &Edge) -> &'static str {
 }
 
 pub(super) fn action_stroke(action: Option<Action>) -> &'static str {
-    action.map_or("#94a3b8", |action| color(action).1)
+    action.map_or("#475569", |action| color(action).1)
 }
 
 fn marker_id(action: Option<Action>) -> String {
