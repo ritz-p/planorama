@@ -83,3 +83,10 @@ test('Google hierarchy and IAM types render with distinct service contracts',{sk
   contract('google_folder','google_project','folder_id','containment');
   contract('google_service_account','google_project_iam_member','member','dependency');
 });
+
+test('Google VPC, load balancing and DNS types render with distinct service contracts',{skip:!binary},()=>{
+  verifyTypes(1988);
+  contract('google_compute_network','google_compute_subnetwork','network','dependency');
+  contract('google_compute_target_http_proxy','google_compute_global_forwarding_rule','target','dependency');
+  contract('google_dns_managed_zone','google_dns_record_set','managed_zone','dependency');
+});
