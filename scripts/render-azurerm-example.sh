@@ -4,7 +4,7 @@ binary=$1
 name=$2
 case "$name" in
     captured) input=tests/fixtures/azemu/create.json ;;
-    network) input=examples/azurerm/network.json ;;
+    network|mixed) input=examples/azurerm/$name.json ;;
     *) exit 1 ;;
 esac
 output=examples/azurerm/$name

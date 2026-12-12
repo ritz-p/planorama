@@ -197,3 +197,9 @@ node scripts/check-azure-types.cjs /tmp/azure-schema.json
 ```
 
 Use the extra argument `--extract` to refresh these two snapshots after reviewing a provider upgrade. Running the checker without arguments compares the checked-in snapshots and catalog offline.
+
+The [mixed synthetic plan](../examples/azurerm/mixed.json) uses two subscriptions with identically named subnets. In the [SVG](../examples/azurerm/mixed.svg) and [offline HTML viewer](../examples/azurerm/mixed.html), follow `azapi_resource.apps` to `azurerm_network_interface.web`. Select `azurerm_role_assignment.subnet_reader` to inspect the grant at that subnet and its principal, `data.azuread_group.operators`. Rebuild with `sh scripts/update-examples.sh`. The earlier azemu example is a provider capture. The mixed plan uses fictional inputs and identifiers.
+
+The [ARM type map](../src/provider/azure/arm-types.tsv) lists the specific resource kinds shared with AzureRM. Other known type strings retain their name and API version. Unresolved identities keep their Terraform address. A lookup matches a managed resource only with sufficient identity evidence. List reads keep their own card. Directory UUID matches use an explicit tenant ID from provider configuration or a verified Terraform reference. Data-plane endpoints and response payloads do not establish ARM containment.
+
+Run `node scripts/azure-render-inventory.cjs target/release/planorama` after building the CLI to produce `output/resource-support/azure.tsv`. Each row records schema versions, synthetic SVG and HTML checks, dedicated relationship scenarios and capture coverage separately. The extended catalog has 494 synthetic drawing contracts and no live capture claims. The existing 1,153 AzureRM managed contracts remain independently verified.

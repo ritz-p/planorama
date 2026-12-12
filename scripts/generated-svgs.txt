@@ -1,5 +1,6 @@
 examples/azurerm/captured.svg
 examples/azurerm/network.svg
+examples/azurerm/mixed.svg
 examples/association.svg
 examples/kubernetes/ingress.svg
 examples/kubernetes/rbac.svg

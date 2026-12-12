@@ -452,6 +452,7 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
         .iter()
         .filter_map(|(i, attribute, label, value)| Some((lookup(*i)?, *attribute, *label, value)))
         .collect();
+    let mut represented = BTreeSet::new();
     let mut containers = BTreeSet::new();
     for &(p, c, kind) in &plan.azurerm.links {
         if let (Some(from), Some(to)) = (lookup(p), lookup(c)) {
@@ -461,6 +462,11 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
                 && plan.nodes[p].mode == EntityMode::Managed
             {
                 containers.insert(from);
+            }
+            if extended::drawing(&plan.nodes[p]).is_some()
+                || extended::drawing(&plan.nodes[c]).is_some()
+            {
+                represented.insert((from.min(to), from.max(to)));
             }
             graph.edges.push(Edge {
                 from,
@@ -476,6 +482,10 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
             });
         }
     }
+    graph.edges.retain(|edge| {
+        edge.kind != EdgeKind::Dependency
+            || !represented.contains(&(edge.from.min(edge.to), edge.from.max(edge.to)))
+    });
     for parent in containers {
         graph.nodes[parent].role = ResourceRole::Container;
     }
