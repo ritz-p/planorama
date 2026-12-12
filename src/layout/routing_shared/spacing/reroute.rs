@@ -148,7 +148,8 @@ pub(in crate::layout) async fn clear_occluded_routes_step(graph: &Graph, layout:
             ports::connect_with_clearances_step(start, end, &obstacles, Some(&scorer), clearances)
                 .await
         {
-            if candidate.len() <= path.len() + 2
+            let max_points = if path.len() == 2 { 6 } else { path.len() + 2 };
+            if candidate.len() <= max_points
                 && length(&candidate) <= 2 * length(path)
                 && candidate
                     .iter()

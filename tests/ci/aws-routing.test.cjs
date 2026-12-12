@@ -27,10 +27,15 @@ function diagram(t, id, keep) {
 }
 
 test('AWS routes avoid sibling subnets and topics while preserving association and delivery', {skip:!binary}, t => {
-  for (const [id,keep] of [['az-8-4'],['az-8-4',/network$|routes_[012]$|(?:zone|bind)_[0126]$/],['sns-5-3']]) {
+  for (const [id,keep] of [['az-7-4'],['az-8-4'],['az-8-4',/network$|routes_[012]$|(?:zone|bind)_[0126]$/],['sns-5-3']]) {
     const {layout} = diagram(t,id,keep);
     const sns = id.startsWith('sns');
-    assert.equal(occlusions(layout).count,0);
+    assert.equal(occlusions(layout).count,0,id);
+    if (id==='az-7-4') {
+      const metrics=layout.summary.visible_straight_sections;
+      assert.ok(metrics.crossings<=2);
+      assert.equal(metrics.independent_overlap_length,0);
+    }
     const relation = sns ? 'aws_sns_topic_subscription.sub_3_0' : 'aws_route_table_association.bind_1';
     const {identity} = layout.edges.find(e => e.identity.relationship_resource === relation);
     assert.deepEqual([address(identity.source),address(identity.target),identity.directionality], sns
