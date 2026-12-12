@@ -59,7 +59,10 @@ test('AWS DLQ labels require a resolved queue reference and preserve dependency 
     const {svg, layout} = diagram(t,'lambda-5-1',keep);
     const count = keep ? 1 : 5;
     assert.equal(layout.edges.length,count);
-    assert.equal(svg.match(/data-dlq-reference="true"/g)?.length,count);
+    const pairs = (tag,attr) => [...svg.matchAll(new RegExp('<'+tag+' [^>]*'+attr+'[^>]*data-source="([^"]+)" data-target="([^"]+)"','g'))].map(m=>m.slice(1)).sort();
+    const labels = pairs('text','data-dlq-reference="true"');
+    assert.equal(labels.length,count);
+    assert.deepEqual(labels,pairs('path','data-edge-kind="dependency"'));
     for (const {identity} of layout.edges) {
       assert.equal(identity.kind,'dependency');
       assert.equal(address(identity.source),'aws_sqs_queue.errors_0');

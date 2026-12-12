@@ -226,7 +226,9 @@ pub(super) fn dlq_reference(graph: &Graph, edge: &Edge, points: &[crate::layout:
             -90,
         )
     };
+    let source = super::identity::resource(&graph.nodes[edge.from]);
+    let target = super::identity::resource(&graph.nodes[edge.to]);
     format!(
-        r##"<text data-dlq-reference="true" transform="translate({x} {y}) rotate({rotation})" text-anchor="middle" font-size="10" font-weight="700" fill="#334155" stroke="white" stroke-width="2" paint-order="stroke"><title>Dead-letter queue reference</title>DLQ</text>"##
+        r##"<text data-dlq-reference="true" data-source="{source}" data-target="{target}" transform="translate({x} {y}) rotate({rotation})" text-anchor="middle" font-size="10" font-weight="700" fill="#334155" stroke="white" stroke-width="2" paint-order="stroke"><title>Dead-letter queue reference</title>DLQ</text>"##
     )
 }
