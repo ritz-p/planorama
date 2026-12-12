@@ -69,26 +69,9 @@ fn placement_available(
     selected: impl Fn(usize) -> bool,
 ) -> bool {
     let node = &graph.nodes[child];
-    if matches!(
-        node.resource_type.as_str(),
-        "aws_verifiedaccess_endpoint"
-            | "aws_redshift_cluster"
-            | "aws_vpn_gateway"
-            | "aws_kinesisanalyticsv2_application"
-            | "aws_mwaa_environment"
-            | "aws_m2_environment"
-            | "aws_imagebuilder_infrastructure_configuration"
-            | "aws_networkfirewall_vpc_endpoint_association"
-            | "aws_networkmonitor_probe"
-            | "aws_directory_service_directory"
-            | "aws_directory_service_region"
-            | "aws_redshift_endpoint_access"
-            | "aws_docdb_cluster"
-            | "aws_neptune_cluster"
-            | "aws_dms_replication_instance"
-            | "aws_memorydb_cluster"
-            | "aws_dax_cluster"
-    ) {
+    use crate::provider::aws::{PlacementEvidence, placement_evidence};
+    let evidence = placement_evidence(&node.resource_type);
+    if evidence == PlacementEvidence::AllReferences {
         return graph
             .relationships
             .iter()
@@ -114,23 +97,7 @@ fn placement_available(
                 })
             });
     }
-    if !matches!(
-        node.resource_type.as_str(),
-        "aws_elasticache_replication_group"
-            | "aws_msk_cluster"
-            | "aws_msk_serverless_cluster"
-            | "aws_msk_vpc_connection"
-            | "aws_mq_broker"
-            | "aws_redshiftserverless_workgroup"
-            | "aws_redshiftserverless_endpoint_access"
-            | "aws_apprunner_vpc_connector"
-            | "aws_opensearchserverless_vpc_endpoint"
-            | "aws_osis_pipeline"
-            | "aws_osis_pipeline_endpoint"
-            | "aws_glue_connection"
-            | "aws_glue_dev_endpoint"
-            | "aws_transfer_web_app"
-    ) {
+    if evidence == PlacementEvidence::None {
         return true;
     }
     graph
