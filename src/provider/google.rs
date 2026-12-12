@@ -362,6 +362,12 @@ pub(crate) fn apply(plan: &crate::model::TerraformPlan, graph: &mut crate::model
         .enumerate()
         .map(|(i, n)| ((n.address.clone(), n.deposed_key.clone()), i))
         .collect();
+    let reads: BTreeSet<_> = plan
+        .nodes
+        .iter()
+        .filter(|n| n.mode == EntityMode::Data)
+        .map(|n| (&n.address, &n.deposed_key))
+        .collect();
     let mut parents = BTreeMap::<usize, BTreeSet<(usize, bool)>>::new();
     for entity in &plan.nodes {
         let Some(d) = drawing(entity).filter(|d| d.implemented) else {
@@ -398,7 +404,8 @@ pub(crate) fn apply(plan: &crate::model::TerraformPlan, graph: &mut crate::model
             r.label = if entity.mode == EntityMode::Data {
                 "Lookup input"
             } else if r.targets.iter().all(|target| {
-                target.id.address.starts_with("data.") || target.id.address.contains(".data.")
+                target.state.is_none()
+                    && reads.contains(&(&target.id.address, &target.id.deposed_key))
             }) && !r.targets.is_empty()
             {
                 "Data result"

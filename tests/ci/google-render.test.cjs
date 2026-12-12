@@ -138,6 +138,16 @@ test('Google KMS, secrets and operations types render with distinct service cont
 
 test('Google reads retain data mode and consumers without inferring same-name resources',{skip:!binary},()=>{
   verifyTypes(1993);
+  const managed=resource('google_compute_network','main',{});
+  const consumer=resource('google_compute_subnetwork','app',{});
+  consumer.expressions={network:{references:[managed.address+'.id']}};
+  const resources=[managed,consumer];
+  const modulePlan={format_version:'1.2',terraform_version:'1.12.2',
+    resource_changes:resources.map(r=>({...r,address:'module.data.'+r.address,module_address:'module.data'})),
+    configuration:{root_module:{module_calls:{data:{module:{resources}}}}}};
+  const moduleSvg=execFileSync(binary,['-','-o','-'],{input:JSON.stringify(modulePlan),encoding:'utf8'});
+  assert.match(moduleSvg,/data-edge-kind="dependency"/);
+  assert.doesNotMatch(moduleSvg,/Data result/);
   const net=resource('google_compute_network','main',{name:'internal'});
   const read=resource(net.type,'main',{name:'internal'},provider+'-beta','data');
   const subnet=resource('google_compute_subnetwork','app',{});
