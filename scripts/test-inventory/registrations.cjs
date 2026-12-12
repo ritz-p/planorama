@@ -144,6 +144,8 @@ function matrixCases() {
 
 function registrations() {
   const cases = matrixCases();
+  cases.push({kind:'tooling',source:'tests/experiments/aws/verify.cjs',id:'reversed input and route identities'});
+  cases.push({kind:'tooling',source:'tests/experiments/aws/oracle.rs',id:'exhaustive sibling orders'});
   for (const fixture of require('../../tests/fixtures/azure/render-cases.json')) {
     cases.push({kind:'tooling',source:'scripts/azure-render-cases.cjs',id:fixture.name});
   }

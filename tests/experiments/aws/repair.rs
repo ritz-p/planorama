@@ -4,7 +4,7 @@ async fn repair(graph: &Graph, layout: &mut Layout<'_>) {
     let mut attempts = 0;
     let mut accepted = 0;
     let mut worst = 0;
-    let blocked: Vec<_> = (0..layout.paths.len())
+    let mut blocked: Vec<_> = (0..layout.paths.len())
         .map(|i| {
             if !movable(layout, i) {
                 return false;
@@ -73,7 +73,11 @@ async fn repair(graph: &Graph, layout: &mut Layout<'_>) {
                     else {
                         break;
                     };
-                    if path
+                    if path.windows(2).any(|w| {
+                        obstacles
+                            .iter()
+                            .any(|&box_| super::super::crosses(w[0], w[1], box_))
+                    }) || path
                         .iter()
                         .any(|p| p.x >= layout.width || p.y >= layout.height)
                         || !scorer.safe_border_change(old, &path)
@@ -91,6 +95,7 @@ async fn repair(graph: &Graph, layout: &mut Layout<'_>) {
                     for (i, path) in order.into_iter().zip(paths) {
                         worst = worst.max(length(&path).saturating_sub(length(&layout.paths[i])));
                         layout.paths[i] = path;
+                        blocked[i] = false;
                     }
                     accepted += 1;
                     break;

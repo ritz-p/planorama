@@ -55,21 +55,29 @@ async function capture(binary, dir, search, id) {
     Object.assign(c.metrics,{bends,length,area:c.metrics.width*c.metrics.height,
       parallel:layout.summary.visible_straight_sections.parallel_deficit});
     const blocked = new Set(read(file('occlusion.json')).findings.map(f=>f.id));
-    c.edges = Object.fromEntries(layout.edges.map(e => [e.id,{...e.raw_polyline,occluded:Number(blocked.has(e.id)),
-      overlap:0,crossings:0}]));
-    for (const f of layout.findings) {
-      if (!['crossing','independent_overlap'].includes(f.category)) continue;
-      for (const key of [f.edge,f.peer]) {
-        if (f.category === 'crossing') c.edges[key].crossings++;
-        else c.edges[key].overlap+=f.location.interval[1]-f.location.interval[0];
-      }
-    }
+    c.edges = edgeMetrics(layout,blocked);
   }
   const times = cases.filter(c=>!c.stage).map(c=>c.ms);
   const stats = {success:times.length,median:percentile(times,0.5),p95:percentile(times,0.95)};
   write(path.join(dir,'run.json'),{settings,build,binaryHash:hash(fs.readFileSync(binary)),search,stats,cases});
   console.log(stats);
   if (times.length!==cases.length) process.exitCode=1;
+}
+
+function edgeMetrics(layout,blocked) {
+  const edges = Object.fromEntries(layout.edges.map(e => [e.id,{...e.raw_polyline,occluded:Number(blocked.has(e.id)),
+    parallel:0,overlap:0,crossings:0}]));
+  for (const f of layout.findings) {
+    if (!['crossing','independent_overlap','parallel_proximity'].includes(f.category)) continue;
+    for (const key of [f.edge,f.peer]) {
+      if (f.category === 'crossing') edges[key].crossings++;
+      else if (f.category === 'parallel_proximity') {
+        const {interval,coordinates}=f.location;
+        edges[key].parallel+=(interval[1]-interval[0])*(layout.policy.parallel_centerline_preference-Math.abs(coordinates[1]-coordinates[0]));
+      } else edges[key].overlap+=f.location.interval[1]-f.location.interval[0];
+    }
+  }
+  return edges;
 }
 
 function compare(a,b) {
@@ -83,6 +91,7 @@ function compare(a,b) {
     if (x.stage || y.stage) return {...row,status:'failed',errors:[x.error,y.error]};
     if (x.sha256!==y.sha256 || JSON.stringify(a.settings)!==JSON.stringify(b.settings) ||
         JSON.stringify(Object.keys(x.edges))!==JSON.stringify(Object.keys(y.edges)) ||
+        Object.keys(x.edges).some(k=>JSON.stringify(Object.keys(x.edges[k]))!==JSON.stringify(Object.keys(y.edges[k]))) ||
         [x,y].some(c=>Object.values(c.metrics).some(v=>!Number.isFinite(v))))
       return {...row,status:'incomparable'};
     const changes=delta(x.metrics,y.metrics);
@@ -124,4 +133,4 @@ async function main([action,a,b,c,id]) {
   throw Error('capture BINARY NEW_DIRECTORY SEARCH [ID] or compare BEFORE AFTER NEW_DIRECTORY');
 }
 if (require.main === module) main(process.argv.slice(2)).catch(e=>{console.error(e);process.exitCode=2});
-module.exports={compare,split};
+module.exports={compare,split,edgeMetrics};
