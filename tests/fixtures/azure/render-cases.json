@@ -97,5 +97,129 @@
     "private": [
       "dummy-operation-secret"
     ]
+  },
+  {
+    "name": "Directory membership is tenant scoped and excludes foreign and dynamic members",
+    "nodes": [
+      {
+        "address": "azuread_group.staff",
+        "values": {
+          "object_id": "40000000-0000-0000-0000-000000000001",
+          "members": [
+            "10000000-0000-0000-0000-000000000001"
+          ]
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_user.member",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001",
+          "user_principal_name": "dummy-private@example.test"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_user.other",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "60000000-0000-0000-0000-000000000001",
+        "alias": "foreign"
+      },
+      {
+        "address": "azuread_group_member.join",
+        "values": {
+          "group_object_id": "40000000-0000-0000-0000-000000000001",
+          "member_object_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "azuread_group.staff",
+        "azuread_user.member"
+      ],
+      [
+        "association",
+        "azuread_group_member.join",
+        "azuread_group.staff"
+      ],
+      [
+        "association",
+        "azuread_group_member.join",
+        "azuread_user.member"
+      ]
+    ],
+    "forbidden": [
+      [
+        "association",
+        "azuread_group.staff",
+        "azuread_user.other"
+      ]
+    ],
+    "private": [
+      "dummy-private@example.test"
+    ]
+  },
+  {
+    "name": "New membership and privileged schedule endpoints",
+    "nodes": [
+      {
+        "address": "azuread_group.new",
+        "values": {},
+        "tenant": "20000000-0000-0000-0000-000000000001",
+        "change": {
+          "actions": [
+            "create"
+          ],
+          "after": {
+            "object_id": "40000000-0000-0000-0000-000000000001"
+          },
+          "after_unknown": {
+            "members": true
+          }
+        },
+        "refs": {
+          "members": [
+            "azuread_user.new.object_id"
+          ]
+        }
+      },
+      {
+        "address": "azuread_user.new",
+        "values": {
+          "object_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      },
+      {
+        "address": "azuread_privileged_access_group_eligibility_schedule.join",
+        "values": {
+          "group_id": "40000000-0000-0000-0000-000000000001",
+          "principal_id": "10000000-0000-0000-0000-000000000001"
+        },
+        "tenant": "20000000-0000-0000-0000-000000000001"
+      }
+    ],
+    "edges": [
+      [
+        "association",
+        "azuread_group.new",
+        "azuread_user.new"
+      ],
+      [
+        "association",
+        "azuread_privileged_access_group_eligibility_schedule.join",
+        "azuread_group.new"
+      ],
+      [
+        "association",
+        "azuread_privileged_access_group_eligibility_schedule.join",
+        "azuread_user.new"
+      ]
+    ]
   }
 ]
