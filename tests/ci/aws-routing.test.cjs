@@ -38,3 +38,18 @@ test('AWS routes avoid sibling subnets and topics while preserving association a
       : ['aws_subnet.zone_1','aws_route_table.routes_1','undirected']);
   }
 });
+
+test('AWS listener approaches separate independent runs without swapping targets', {skip:!binary}, t => {
+  for (const keep of [null,/front$|cell_0$|(?:port|pool|app)_[2-7]$/]) {
+    const {layout} = diagram(t,'alb-9-1',keep);
+    const pair = [['aws_lb.front','aws_lb_listener.port_5'], ['aws_lb_target_group.pool_4','aws_lb_listener.port_4']];
+    const ids = pair.map(([from,to]) => {
+      const edge = layout.edges.find(({identity:i}) => address(i.source) === from && address(i.target) === to);
+      assert.equal(edge.identity.directionality,'directed');
+      return edge.id;
+    });
+    assert.equal(layout.limits.findings_complete,true);
+    assert.deepEqual(layout.findings.filter(f => f.category === 'independent_overlap' &&
+      ids.includes(f.edge) && ids.includes(f.peer)),[]);
+  }
+});
