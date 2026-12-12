@@ -7,8 +7,12 @@ publish input; use [release recovery](releases.md).
 ## Resource support catalog
 
 **Resource support** checks Rust type discovery and managed basic capabilities,
-plus inventory extraction/comparison and semantic evidence offline. It does not
-download Providers or generate diagrams. Run its commands from
+plus inventory extraction/comparison and semantic evidence offline. It builds
+the release CLI and renders synthetic Azure and Google Cloud inputs in SVG
+and HTML. Google checks cover every pinned provider, mode and type key, with
+separate relationship assertions for selected cases. This job uses committed
+schema inventories and digests. It does not download Providers or refresh
+schemas. Run its commands from
 [the workflow](../.github/workflows/resource_support.yml) in Docker.
 [Runtime catalogs](resource-support.md) are disposable, on-demand output;
 [semantic queries](aws-semantic-audit.md) read the pinned JSON sources directly.
