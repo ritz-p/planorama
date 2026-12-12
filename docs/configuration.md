@@ -244,3 +244,21 @@ graph, grouped by consumer state and reason. See the [generated example](../exam
 two unresolved references. State or output names alone do not establish a link.
 Use `--anonymize` for numbered state labels. The default file is
 `state-overview.svg`; `-o -` writes SVG to stdout.
+
+## Offline comparison page
+
+For a single pair of trusted, local plan files and a release CLI, use a new
+output directory. Keep both inputs unchanged until the command finishes.
+
+```sh
+node scripts/compare-plans.cjs target/release/planorama before.json after.json review
+```
+
+Open `review/index.html` locally. The page packages the paired diff SVGs at
+the same scale, lists changed resources and link endpoints, and shows
+delete/create and create/delete actions from the second plan separately.
+An address change needs an unambiguous move to count as a move. The lists
+are authoritative when a visual outline is absent or multiple changes overlap.
+`review/changes.md` contains the CLI summary for review.
+These outputs contain unredacted identifiers. Keep the directory private.
+For anonymized comparisons use the CLI options above.
