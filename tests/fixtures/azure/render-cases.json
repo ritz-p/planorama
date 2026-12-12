@@ -1353,5 +1353,54 @@
         "msgraph_resource.portal"
       ]
     ]
+  },
+  {
+    "name": "Specific IoT Hub ownership supersedes subscription containment",
+    "nodes": [
+      {
+        "address": "azurerm_subscription.main",
+        "values": {
+          "subscription_id": "00000000-0000-0000-0000-000000000001"
+        }
+      },
+      {
+        "address": "azurerm_iothub.host",
+        "values": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/lab/providers/Microsoft.Devices/IotHubs/hub"
+        }
+      },
+      {
+        "address": "azurerm_iothub_endpoint_eventhub.sink",
+        "values": {
+          "subscription_id": "00000000-0000-0000-0000-000000000001",
+          "iothub_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/lab/providers/Microsoft.Devices/IotHubs/hub"
+        }
+      },
+      {
+        "address": "azurerm_iothub_endpoint_eventhub.other",
+        "values": {
+          "subscription_id": "00000000-0000-0000-0000-000000000001"
+        }
+      }
+    ],
+    "edges": [
+      [
+        "containment",
+        "azurerm_iothub.host",
+        "azurerm_iothub_endpoint_eventhub.sink"
+      ],
+      [
+        "containment",
+        "azurerm_subscription.main",
+        "azurerm_iothub_endpoint_eventhub.other"
+      ]
+    ],
+    "forbidden": [
+      [
+        "containment",
+        "azurerm_subscription.main",
+        "azurerm_iothub_endpoint_eventhub.sink"
+      ]
+    ]
   }
 ]
