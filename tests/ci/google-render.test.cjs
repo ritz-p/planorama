@@ -102,7 +102,9 @@ function contract(parentType,childType,field,relation) {
   assert.equal(render([parent,child]).relationships.length,0);
   child.expressions={[field]:{references:[parent.address+'.id']}};
   const graph=render([parent,child]);
-  assert.ok(graph.relationships.some(r=>r.kind===relation),JSON.stringify(graph.relationships));
+  const identity = item => 'terraform:'+Buffer.from(item.address).toString('hex')+'-current';
+  const matches = graph.relationships.filter(r=>r.kind===relation);
+  assert.deepEqual(matches.map(r=>[r.from.id,r.to.id]),[[identity(parent),identity(child)]],field);
   for (const format of ['svg','html']) {
     const out=render([parent,child],format);
     assert.ok(!out.includes('SHOULD_NEVER_BE_VISIBLE'));
@@ -231,4 +233,18 @@ test('Google rendering coverage exactly matches the pinned keys for both formats
     }
   }
   assert.deepEqual([...verified].sort(),[...wanted].sort());
+});
+
+test('Google representative service labels are independent of the generated inventory',{skip:!binary},()=>{
+  for(const [type,source,service] of [
+    ['google_api_gateway_api',provider+'-beta','Api Gateway'],
+    ['google_kms_crypto_key',provider,'Cloud KMS'],
+    ['google_cloud_run_v2_service',provider,'Cloud Run'],
+    ['google_sql_database_instance',provider+'-beta','Cloud SQL'],
+  ]) {
+    for(const format of ['svg','html']) {
+      const diagram=render([resource(type,'example',{},source)],format);
+      assert.ok(diagram.includes('data-service-full-name="'+service+'"'),type+' '+format);
+    }
+  }
 });
