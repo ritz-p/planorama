@@ -21,6 +21,6 @@ function build(dest, experiments) {
 
 if (require.main===module) {
   const [dest,...experiments]=process.argv.slice(2);
-  if (!dest || !experiments.length || experiments.some(id=>!['repair','local','anneal','bundled','partial','independent'].includes(id))) throw Error('Expected NEW_DIRECTORY EXPERIMENT...');
+  if (!dest || !experiments.length || experiments.some(id=>!['repair','local','anneal','bundled','partial','independent','compact','adaptive'].includes(id))) throw Error('Expected NEW_DIRECTORY EXPERIMENT...');
   build(dest,experiments);
 }
