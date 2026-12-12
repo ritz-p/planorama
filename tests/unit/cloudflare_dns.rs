@@ -390,3 +390,31 @@ fn imported_literal_values_never_become_verified_zone_or_worker_links() {
     }
     assert!(domain_zone(&domain_fixture()));
 }
+
+#[test]
+fn legacy_records_and_other_sources_do_not_inherit_dns_membership() {
+    assert!(linked(&fixture(), "cloudflare_dns_record.www"));
+    for (kind, source) in [
+        (
+            "cloudflare_record",
+            "registry.terraform.io/cloudflare/cloudflare",
+        ),
+        (
+            "cloudflare_dns_record",
+            "registry.terraform.io/example/cloudflare",
+        ),
+    ] {
+        let address = format!("{kind}.www");
+        let mut plan = fixture();
+        for path in [
+            "/resource_changes/2",
+            "/configuration/root_module/resources/2",
+        ] {
+            let row = plan.pointer_mut(path).unwrap();
+            row["type"] = json!(kind);
+            row["address"] = json!(address);
+        }
+        plan["resource_changes"][2]["provider_name"] = json!(source);
+        assert!(!linked(&plan, &address));
+    }
+}
