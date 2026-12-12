@@ -272,6 +272,17 @@ fn parent(source: &str, target: &str, field: &str) -> bool {
                 "google_bigquery_table",
                 "dataset_id"
             )
+            | ("google_kms_key_ring", "google_kms_crypto_key", "key_ring")
+            | (
+                "google_kms_crypto_key",
+                "google_kms_crypto_key_version",
+                "crypto_key"
+            )
+            | (
+                "google_secret_manager_secret",
+                "google_secret_manager_secret_version",
+                "secret"
+            )
             | ("google_project", _, "project")
     )
 }
@@ -321,6 +332,13 @@ fn label(ty: &str, field: &str) -> &'static str {
         "endpoint" => "Configured endpoint",
         "event_trigger.pubsub_topic" => "Event topic",
         "subscription" => "Subscription reference",
+        "key_ring" => "Key ring",
+        "crypto_key" => "Key reference",
+        "crypto_key_id" => "Encryption key",
+        "secret" => "Secret reference",
+        "destination" => "Log sink destination",
+        "notification_channels" => "Notification channel",
+        "certificate" => "Certificate reference",
         "project" | "project_id" => "Project reference",
         "parent" | "folder_id" | "org_id" => "Hierarchy reference",
         "member" | "members" => "IAM principal",
