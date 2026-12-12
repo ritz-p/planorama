@@ -762,7 +762,7 @@ function exportPresentation(context, index, requested, provenanceSeeds, tracedPa
   for (const el of svg.querySelectorAll('[data-container], [data-route-table], [data-member-cluster]')) {
     if (ids.has(el.dataset.container || el.dataset.routeTable || el.dataset.memberCluster)) keep.add(el);
   }
-  for (const el of svg.querySelectorAll('[data-endpoints]')) {
+  for (const el of svg.querySelectorAll('[data-endpoints], [data-dlq-reference]')) {
     if (pairs.has(JSON.stringify([el.dataset.source, el.dataset.target]))) keep.add(el);
   }
   for (const el of svg.querySelectorAll('[data-junction-edges]')) {
@@ -795,7 +795,7 @@ function exportPresentation(context, index, requested, provenanceSeeds, tracedPa
     if (index.targets.has(el.id) && !ids.has(el.id)) return null;
     if (el.hasAttribute('data-relationship-entry') && !entries.has(el.id)) return null;
     if (el.hasAttribute('data-component-member') && !keep.has(el)) return null;
-    if (el.matches('[data-edge-kind], [data-endpoints], [data-junction-edges], [data-relationship-marker]') && !keep.has(el)) return null;
+    if (el.matches('[data-edge-kind], [data-endpoints], [data-dlq-reference], [data-junction-edges], [data-relationship-marker]') && !keep.has(el)) return null;
     const atomic = inside || keep.has(el) || el.localName === 'defs';
     if (!atomic && el !== svg && !ancestors.has(el)) return null;
     const clone = el.cloneNode(false);
