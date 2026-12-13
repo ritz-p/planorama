@@ -118,7 +118,7 @@ jobs:
             for (const name of ['simple', 'shared']) {
               if (paths.includes(`examples/google/${name}.svg`)) paths.push(`examples/google/${name}.html`);
             }
-            for (const name of ['captured', 'network']) {
+            for (const name of ['captured', 'network', 'mixed', 'workload-identity', 'graph-directory']) {
               if (paths.includes(`examples/azurerm/${name}.svg`)) paths.push(`examples/azurerm/${name}.html`);
             }
             for (const name of ['ingress', 'rbac', 'pod-storage', 'workload', 'provider-aliases', 'endpoint-slice', 'manifest-labels', 'admission-webhook', 'network-policy-backend', 'network-policy-all']) {
@@ -288,7 +288,7 @@ jobs:
               for (const name of ['simple', 'shared']) {
                 if (paths.includes(`examples/google/${name}.svg`)) paths.push(`examples/google/${name}.html`);
               }
-              for (const name of ['captured', 'network']) {
+              for (const name of ['captured', 'network', 'mixed', 'workload-identity', 'graph-directory']) {
                 if (paths.includes(`examples/azurerm/${name}.svg`)) paths.push(`examples/azurerm/${name}.html`);
               }
               for (const name of ['ingress', 'rbac', 'pod-storage', 'workload', 'provider-aliases', 'endpoint-slice', 'manifest-labels', 'admission-webhook', 'network-policy-backend', 'network-policy-all']) {
