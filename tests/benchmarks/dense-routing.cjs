@@ -93,6 +93,9 @@ if (require.main === module) {
       for (let trial = 1; trial <= 3; trial++) {
         const row = measure(binary, input, path.join(directory, name + '-' + trial + '.json'));
         console.log(JSON.stringify({name, trial, ...row}));
+        if (name === 'k66' && row.status === 'ok' && row.overlap !== 0) {
+          throw Error('Independent visible sections overlap by ' + row.overlap + ' px');
+        }
         if (row.status === 'ok') hashes.add(row.sha256);
         else process.exitCode = 1;
       }

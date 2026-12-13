@@ -124,7 +124,6 @@ pub(in crate::layout) async fn separate_step(graph: &Graph, layout: &mut Layout<
                 || edge.from == peer.from
                 || edge.to == peer.to
                 || graph.nodes[edge.to].resource_type != graph.nodes[peer.to].resource_type
-                || graph.nodes[edge.from].resource_type == graph.nodes[peer.from].resource_type
                 || !reroute::movable(layout, b)
                 || close_runs(
                     &layout.paths[a],
