@@ -84,14 +84,18 @@ fn expected(field: &str) -> Option<(&'static str, &'static str)> {
     }
 }
 
-fn values<'a>(change: &'a Value, key: &str) -> Option<&'a str> {
+fn known_value<'a>(change: &'a Value, key: &str) -> Option<&'a Value> {
     if ["after_unknown", "after_sensitive"].iter().any(|k| {
         let mask = &change[k];
         mask == true || (!mask[key].is_null() && mask[key] != false)
     }) {
         return None;
     }
-    change["after"][key].as_str().filter(|s| !s.is_empty())
+    change["after"].get(key)
+}
+
+fn values<'a>(change: &'a Value, key: &str) -> Option<&'a str> {
+    known_value(change, key)?.as_str().filter(|s| !s.is_empty())
 }
 
 fn identity<'a>(ty: &str, value: &'a str) -> Option<&'a str> {
@@ -128,13 +132,55 @@ pub(crate) struct Facts {
     parents: BTreeSet<(usize, usize)>,
 }
 
+enum ProjectKey<'a> {
+    Id(&'a str),
+    Number(u64),
+}
+
+fn project_key(value: &Value) -> Option<ProjectKey<'_>> {
+    if let Some(number) = value.as_u64() {
+        return Some(ProjectKey::Number(number));
+    }
+    let raw = value.as_str()?;
+    let key = raw.strip_prefix("projects/").unwrap_or(raw);
+    if key.is_empty() || key.contains('/') {
+        return None;
+    }
+    if key.bytes().all(|b| b.is_ascii_digit()) {
+        return key.parse().ok().map(ProjectKey::Number);
+    }
+    Some(ProjectKey::Id(key))
+}
+
+fn project_conflicts(source: &Value, target: &Value) -> bool {
+    let Some(project) = known_value(target, "project").and_then(project_key) else {
+        return false;
+    };
+    let mut conflict = false;
+    for field in ["project_id", "number", "id"] {
+        let candidate = known_value(source, field).and_then(project_key);
+        match (&project, candidate) {
+            (ProjectKey::Id(a), Some(ProjectKey::Id(b))) => conflict = *a != b,
+            (ProjectKey::Number(a), Some(ProjectKey::Number(b))) => conflict = *a != b,
+            _ => continue,
+        }
+        if !conflict {
+            return false;
+        }
+    }
+    conflict
+}
+
 fn conflicts(source: &Value, target: &Value, ty: &str, field: &str) -> bool {
     let differs = |left, right| {
         values(source, left)
             .zip(values(target, right))
             .is_some_and(|(a, b)| a != b)
     };
-    if matches!(ty, "google_project" | "google_folder") {
+    if ty == "google_project" {
+        return project_conflicts(source, target);
+    }
+    if ty == "google_folder" {
         return false;
     }
     if differs("project", "project") {
