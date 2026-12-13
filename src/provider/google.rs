@@ -123,14 +123,90 @@ fn identity<'a>(ty: &str, value: &'a str) -> Option<&'a str> {
     valid.then_some(id)
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Facts {
+    parents: BTreeSet<(usize, usize)>,
+}
+
+fn conflicts(source: &Value, target: &Value, ty: &str, field: &str) -> bool {
+    let differs = |left, right| {
+        values(source, left)
+            .zip(values(target, right))
+            .is_some_and(|(a, b)| a != b)
+    };
+    if matches!(ty, "google_project" | "google_folder") {
+        return false;
+    }
+    if differs("project", "project") {
+        return true;
+    }
+    if ty == "google_container_cluster" && differs("location", "location") {
+        return true;
+    }
+    match field {
+        "dataset_id" => differs("dataset_id", field),
+        "cluster" | "instance" | "bucket" => {
+            values(target, field).is_some_and(|name| !name.contains('/')) && differs("name", field)
+        }
+        _ => false,
+    }
+}
+
+fn collect_parents(
+    nodes: &[TerraformEntity],
+    references: &[AttributeReference],
+    changes: &BTreeMap<&str, &Value>,
+) -> Facts {
+    let mut facts = Facts::default();
+    for r in references {
+        if !r.complete || r.sources.len() != 1 || !r.has_references {
+            continue;
+        }
+        let Some(&p) = r.sources.first() else {
+            continue;
+        };
+        let s = &nodes[p];
+        let t = &nodes[r.target];
+        if role(s) != Some(crate::model::ResourceRole::Container)
+            || role(t).is_none()
+            || t.mode != EntityMode::Managed
+            || r.source_attributes.len() != 1
+            || !r
+                .source_attributes
+                .iter()
+                .all(|key| match s.resource_type.as_str() {
+                    "google_project" => matches!(key.as_str(), "project_id" | "id" | "number"),
+                    "google_folder" => matches!(key.as_str(), "name" | "folder_id" | "id"),
+                    "google_bigquery_dataset" => matches!(key.as_str(), "dataset_id" | "id"),
+                    _ => matches!(key.as_str(), "name" | "id"),
+                })
+            || !parent(&s.resource_type, &t.resource_type, &r.attribute)
+        {
+            continue;
+        }
+        if s.deposed_key.is_none() && t.deposed_key.is_none() {
+            if let (Some(source), Some(target)) = (
+                changes.get(s.address.as_str()),
+                changes.get(t.address.as_str()),
+            ) {
+                if conflicts(source, target, &s.resource_type, &r.attribute) {
+                    continue;
+                }
+            }
+        }
+        facts.parents.insert((p, r.target));
+    }
+    facts
+}
+
 pub(crate) fn resolve(
     plan: &Value,
     nodes: &mut [TerraformEntity],
     references: &[AttributeReference],
     matches: &mut Vec<ConfiguredValueMatch>,
-) {
+) -> Facts {
     if !nodes.iter().any(|n| drawing(n).is_some()) {
-        return;
+        return Facts::default();
     }
     let changes: BTreeMap<_, _> = plan["resource_changes"]
         .as_array()
@@ -227,6 +303,7 @@ pub(crate) fn resolve(
             format!("{attribute} ({reason})"),
         ));
     }
+    collect_parents(nodes, references, &changes)
 }
 
 pub(crate) fn role(entity: &TerraformEntity) -> Option<crate::model::ResourceRole> {
@@ -416,32 +493,9 @@ pub(crate) fn apply(plan: &crate::model::TerraformPlan, graph: &mut crate::model
             r.show_spatial = true;
         }
     }
-    for r in &plan.attributes {
-        if !r.complete || r.sources.len() != 1 || !r.has_references {
-            continue;
-        }
-        let Some(&p) = r.sources.first() else {
-            continue;
-        };
-        let s = &plan.nodes[p];
-        let t = &plan.nodes[r.target];
-        if role(s) != Some(crate::model::ResourceRole::Container)
-            || role(t).is_none()
-            || t.mode != EntityMode::Managed
-            || r.source_attributes.len() != 1
-            || !r
-                .source_attributes
-                .iter()
-                .all(|key| match s.resource_type.as_str() {
-                    "google_project" => matches!(key.as_str(), "project_id" | "id" | "number"),
-                    "google_folder" => matches!(key.as_str(), "name" | "folder_id" | "id"),
-                    "google_bigquery_dataset" => matches!(key.as_str(), "dataset_id" | "id"),
-                    _ => matches!(key.as_str(), "name" | "id"),
-                })
-            || !parent(&s.resource_type, &t.resource_type, &r.attribute)
-        {
-            continue;
-        }
+    for &(source, target) in &plan.google.parents {
+        let s = &plan.nodes[source];
+        let t = &plan.nodes[target];
         let lookup = |e: &TerraformEntity| {
             indexes
                 .get(&(e.address.clone(), e.deposed_key.clone()))
