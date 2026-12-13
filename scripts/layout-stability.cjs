@@ -76,7 +76,7 @@ function compare(before, after, context = {}) {
   const translation = firstMove && matched.every(r => r.whole_diagram.dx === firstMove.dx && r.whole_diagram.dy === firstMove.dy)
     ? {dx:firstMove.dx, dy:firstMove.dy} : null;
   return {schema_version:1, category:'layout_stability', units:'SVG user units (px)', context,
-    summary:{matched:matched.length, added:added.length, removed:removed.length, unmeasured:unmeasured.length,
+    summary:{matched:matched.length, moved:matched.filter(r => r.whole_diagram.distance > 0).length, added:added.length, removed:removed.length, unmeasured:unmeasured.length,
       unmatchable:unmatchable.length, displacement:distances(matched), unrelated_displacement:distances(matched.filter(r => r.declared_unrelated)),
       width_change:aggregate(matched.map(r => Math.abs(r.size.width))), height_change:aggregate(matched.map(r => Math.abs(r.size.height))),
       uniform_translation_of_measured_resources:translation},
@@ -158,7 +158,7 @@ if (require.main === module) {
     const args = process.argv.slice(2);
     if (args.length !== 3) throw new Error('Usage: node scripts/layout-stability.cjs BINARY MANIFEST OUTPUT_DIRECTORY');
     const result = run(path.resolve(args[0]),args[1],args[2]);
-    for (const pair of result.pairs) console.log(`${pair.id}: matched=${pair.summary.matched}, max movement=${pair.summary.displacement.whole_diagram.maximum}, added=${pair.summary.added}, removed=${pair.summary.removed}, unmeasured=${pair.summary.unmeasured}`);
+    for (const pair of result.pairs) console.log(`${pair.id}: matched=${pair.summary.matched}, moved=${pair.summary.moved}, max movement=${pair.summary.displacement.whole_diagram.maximum}, added=${pair.summary.added}, removed=${pair.summary.removed}, unmeasured=${pair.summary.unmeasured}`);
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
 module.exports = {compare,patch,run};

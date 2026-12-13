@@ -57,3 +57,76 @@ fn indexed_cost_matches_scanned_cost_in_both_directions() {
         }
     }
 }
+
+#[test]
+fn weighted_scan_preserves_open_edges_partial_cells_and_overlapping_masks() {
+    use crate::layout::{Point, routing_shared::Scorer};
+    let axis = [0, 2, 3, 7, 13, 14, 28, 31, 42];
+    let mut scorer = Scorer::default();
+    scorer.set_soft(vec![
+        Occluder {
+            bounds: Bounds {
+                origin: Point { x: 1, y: 3 },
+                width: 13,
+                height: 25,
+            },
+            cost: 3,
+            step: 2,
+        },
+        Occluder {
+            bounds: Bounds {
+                origin: Point { x: 3, y: 1 },
+                width: 32,
+                height: 12,
+            },
+            cost: 2,
+            step: 1,
+        },
+        Occluder {
+            bounds: Bounds {
+                origin: Point { x: 15, y: 16 },
+                width: 2,
+                height: 1,
+            },
+            cost: 1,
+            step: 2,
+        },
+        Occluder {
+            bounds: Bounds {
+                origin: Point { x: 42, y: 1 },
+                width: 10,
+                height: 45,
+            },
+            cost: 2,
+            step: 1,
+        },
+    ]);
+    let grid = Grid::new(&axis, &axis, scorer.soft());
+    for (i, &y) in axis.iter().enumerate() {
+        for (j, &x) in axis.iter().enumerate() {
+            let from = i * axis.len() + j;
+            let point = Point { x, y };
+            if let Some(&x) = axis.get(j + 1) {
+                assert_eq!(
+                    grid.cost(from, from + 1),
+                    scorer.segment_cost(point, Point { x, y })
+                );
+            }
+            if let Some(&y) = axis.get(i + 1) {
+                assert_eq!(
+                    grid.cost(from, from + axis.len()),
+                    scorer.segment_cost(point, Point { x, y })
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn empty_occlusion_costs_do_not_allocate_per_grid_point() {
+    let cells = Grid::new(&[0, 1, 2], &[1, 2, 3], &[]);
+    assert_eq!(cells.horizontal.capacity() + cells.vertical.capacity(), 0);
+    for (a, b) in [(0, 1), (1, 4), (8, 7), (6, 3)] {
+        assert_eq!(cells.cost(a, b), 0);
+    }
+}

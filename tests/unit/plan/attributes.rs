@@ -387,11 +387,19 @@ fn whole_module_attributes_include_all_descendant_instances() {
 #[test]
 fn module_expansion_respects_boundaries_and_incomplete_references() {
     use std::collections::{BTreeMap, BTreeSet};
-    let instances = BTreeMap::from([
-        ("module.app.aws_vpc.main".into(), vec![0]),
-        ("module.app.module.child.aws_subnet.main".into(), vec![1]),
-        ("module.apple.aws_vpc.main".into(), vec![2]),
-    ]);
+    let changes: Vec<_> = [
+        "module.app.aws_vpc.main",
+        "module.app.module.child.aws_subnet.main",
+        "module.apple.aws_vpc.main",
+    ]
+    .into_iter()
+    .map(|address| serde_json::json!({"address":address,"change":{"actions":["create"]}}))
+    .collect();
+    let parsed = plan::parse(
+        &serde_json::json!({"format_version":"1.2","resource_changes":changes}).to_string(),
+    )
+    .unwrap();
+    let instances = super::instance_map(&parsed.nodes);
     for (refs, expected, complete) in [
         (vec!["module.app"], vec![0, 1], true),
         (vec!["module.missing"], vec![], false),

@@ -1,0 +1,119 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.12.2",
+  "resource_changes": [
+    {
+      "address": "google_project.host",
+      "mode": "managed",
+      "type": "google_project",
+      "name": "host",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "Sample host",
+          "project_id": "demo-host"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_network.main",
+      "mode": "managed",
+      "type": "google_compute_network",
+      "name": "main",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "main",
+          "project": "demo-host",
+          "id": "projects/demo-host/global/networks/main"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_subnetwork.apps",
+      "mode": "managed",
+      "type": "google_compute_subnetwork",
+      "name": "apps",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "apps",
+          "region": "us-central1",
+          "id": "projects/demo-host/regions/us-central1/subnetworks/apps"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "google.host": {
+        "name": "google",
+        "full_name": "registry.terraform.io/hashicorp/google",
+        "alias": "host"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "google_project.host",
+          "mode": "managed",
+          "type": "google_project",
+          "name": "host",
+          "provider_config_key": "google.host",
+          "expressions": {}
+        },
+        {
+          "address": "google_compute_network.main",
+          "mode": "managed",
+          "type": "google_compute_network",
+          "name": "main",
+          "provider_config_key": "google.host",
+          "expressions": {
+            "project": {
+              "references": [
+                "google_project.host.project_id"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_compute_subnetwork.apps",
+          "mode": "managed",
+          "type": "google_compute_subnetwork",
+          "name": "apps",
+          "provider_config_key": "google.host",
+          "expressions": {
+            "project": {
+              "references": [
+                "google_project.host.project_id"
+              ]
+            },
+            "network": {
+              "references": [
+                "google_compute_network.main.id"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

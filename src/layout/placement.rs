@@ -60,12 +60,16 @@ fn update_positions(
 }
 #[cfg(test)]
 pub(super) fn place<'a>(graph: &'a Graph, ranks: &[usize]) -> Placement<'a> {
-    place_with_heights(graph, ranks, &vec![super::NODE_HEIGHT; graph.nodes.len()])
+    place_with_heights(
+        graph,
+        &mut ranks.to_vec(),
+        &vec![super::NODE_HEIGHT; graph.nodes.len()],
+    )
 }
 
 pub(super) fn place_with_heights<'a>(
     graph: &'a Graph,
-    ranks: &[usize],
+    ranks: &mut [usize],
     heights: &[usize],
 ) -> Placement<'a> {
     let expanded = Expanded::new(graph, ranks);
@@ -137,6 +141,36 @@ pub(super) fn place_with_heights<'a>(
         }
     }
 
+    if graph.edges.is_empty() && columns == 1 {
+        for group in &mut groups {
+            if group.rows < 16 {
+                continue;
+            }
+            let nodes = &group.columns[0];
+            let total_height = nodes
+                .iter()
+                .map(|&node| heights[node].max(super::NODE_HEIGHT) + row_gap)
+                .sum::<usize>();
+            let wrap = (total_height.saturating_mul(4) / 3 / column_step)
+                .isqrt()
+                .clamp(2, group.rows);
+            let wrap = if wrap >= 5 {
+                wrap.next_multiple_of(2).min(group.rows)
+            } else {
+                wrap
+            };
+            group.rows = group.rows.div_ceil(wrap);
+            let mut wrapped = vec![Vec::with_capacity(group.rows); wrap];
+            for (index, &node) in nodes.iter().enumerate() {
+                let column = index % wrap;
+                wrapped[column].push(node);
+                if let Some(resource) = expanded.vertices[node].resource {
+                    ranks[resource] = column;
+                }
+            }
+            group.columns = wrapped;
+        }
+    }
     let (top, channels) =
         update_positions(&mut groups, &mut positions, &heights, column_step, row_gap);
     let mut resource_positions = vec![Point { x: 0, y: 0 }; graph.nodes.len()];

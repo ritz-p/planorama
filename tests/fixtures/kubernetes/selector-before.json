@@ -1,0 +1,152 @@
+{
+  "format_version": "1.2",
+  "configuration": {
+    "provider_config": {
+      "primary": {
+        "full_name": "registry.terraform.io/hashicorp/kubernetes"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "kubernetes_namespace_v1.app",
+          "type": "kubernetes_namespace_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_deployment_v1.blue",
+          "type": "kubernetes_deployment_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_deployment_v1.green",
+          "type": "kubernetes_deployment_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        },
+        {
+          "address": "kubernetes_service_v1.api",
+          "type": "kubernetes_service_v1",
+          "mode": "managed",
+          "provider_config_key": "primary"
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "kubernetes_namespace_v1.app",
+      "type": "kubernetes_namespace_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "app"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_deployment_v1.blue",
+      "type": "kubernetes_deployment_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "blue",
+              "namespace": "app"
+            }
+          ],
+          "spec": [
+            {
+              "template": [
+                {
+                  "metadata": [
+                    {
+                      "labels": {
+                        "app": "blue"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_deployment_v1.green",
+      "type": "kubernetes_deployment_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "green",
+              "namespace": "app"
+            }
+          ],
+          "spec": [
+            {
+              "template": [
+                {
+                  "metadata": [
+                    {
+                      "labels": {
+                        "app": "green"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_service_v1.api",
+      "type": "kubernetes_service_v1",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "api",
+              "namespace": "app"
+            }
+          ],
+          "spec": [
+            {
+              "selector": {
+                "app": "blue"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

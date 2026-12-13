@@ -71,6 +71,7 @@ pub(crate) mod config_delivery;
 pub(crate) mod config_rules;
 mod configured_links;
 mod containment;
+pub(crate) use containment::{PlacementEvidence, placement_evidence};
 mod data;
 mod database_events;
 mod database_snapshots;

@@ -51,7 +51,7 @@ async fn place_sized_step(
             strategy: Strategy::Nested,
         }
     } else {
-        let ranks = rank::compute(graph);
+        let mut ranks = rank::compute(graph);
         let indexed = super::resource_edges(graph)
             .into_iter()
             .any(|indexed| indexed);
@@ -66,7 +66,7 @@ async fn place_sized_step(
                     .collect()
             }
         });
-        let placement = placement::place_with_heights(graph, &ranks, &header_heights);
+        let placement = placement::place_with_heights(graph, &mut ranks, &header_heights);
         let bounds = placement
             .positions
             .iter()

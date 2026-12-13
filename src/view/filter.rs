@@ -69,26 +69,9 @@ fn placement_available(
     selected: impl Fn(usize) -> bool,
 ) -> bool {
     let node = &graph.nodes[child];
-    if matches!(
-        node.resource_type.as_str(),
-        "aws_verifiedaccess_endpoint"
-            | "aws_redshift_cluster"
-            | "aws_vpn_gateway"
-            | "aws_kinesisanalyticsv2_application"
-            | "aws_mwaa_environment"
-            | "aws_m2_environment"
-            | "aws_imagebuilder_infrastructure_configuration"
-            | "aws_networkfirewall_vpc_endpoint_association"
-            | "aws_networkmonitor_probe"
-            | "aws_directory_service_directory"
-            | "aws_directory_service_region"
-            | "aws_redshift_endpoint_access"
-            | "aws_docdb_cluster"
-            | "aws_neptune_cluster"
-            | "aws_dms_replication_instance"
-            | "aws_memorydb_cluster"
-            | "aws_dax_cluster"
-    ) {
+    use crate::provider::aws::{PlacementEvidence, placement_evidence};
+    let evidence = placement_evidence(&node.resource_type);
+    if evidence == PlacementEvidence::AllReferences {
         return graph
             .relationships
             .iter()
@@ -114,23 +97,7 @@ fn placement_available(
                 })
             });
     }
-    if !matches!(
-        node.resource_type.as_str(),
-        "aws_elasticache_replication_group"
-            | "aws_msk_cluster"
-            | "aws_msk_serverless_cluster"
-            | "aws_msk_vpc_connection"
-            | "aws_mq_broker"
-            | "aws_redshiftserverless_workgroup"
-            | "aws_redshiftserverless_endpoint_access"
-            | "aws_apprunner_vpc_connector"
-            | "aws_opensearchserverless_vpc_endpoint"
-            | "aws_osis_pipeline"
-            | "aws_osis_pipeline_endpoint"
-            | "aws_glue_connection"
-            | "aws_glue_dev_endpoint"
-            | "aws_transfer_web_app"
-    ) {
+    if evidence == PlacementEvidence::None {
         return true;
     }
     graph
@@ -265,8 +232,13 @@ pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, Stri
     }
     let mut selected = if let Some(focus) = &options.focus {
         if matches.len() != 1 {
+            let address = if options.anonymize {
+                String::new()
+            } else {
+                format!(" {focus:?}")
+            };
             return Err(format!(
-                "{} focus address {focus:?}; use an exact Terraform address, qualified as STATE:ADDRESS for named states (deposed instances may be ambiguous)",
+                "{} focus address{address}; use an exact Terraform address, qualified as STATE:ADDRESS for named states (deposed instances may be ambiguous)",
                 if matches.is_empty() {
                     "unknown"
                 } else {
@@ -415,8 +387,21 @@ pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, Stri
                 .filter(|(i, _)| remap.contains_key(i))
                 .map(|(_, n)| {
                     let mut node = n.clone();
-                    node.service_name = if n.provider.is_cloudflare() {
+                    node.service_name = if matches!(
+                        n.provider.source(),
+                        Some(crate::provider::google::STABLE | crate::provider::google::BETA)
+                    ) {
+                        n.service_name
+                    } else if n.provider.source() == Some(crate::provider::azurerm::PROVIDER)
+                        && n.mode == crate::model::EntityMode::Managed
+                    {
+                        crate::provider::azurerm::service_name(&n.resource_type)
+                    } else if n.provider.is_cloudflare() {
                         crate::provider::cloudflare::service_name(&n.resource_type, n.mode)
+                    } else if let Some(service) =
+                        crate::provider::additional::service(&n.provider, n.mode, &n.resource_type)
+                    {
+                        Some(service)
                     } else {
                         match options.icon_mode {
                             crate::icons::IconMode::Icon => (crate::icons::for_node(n).is_none()

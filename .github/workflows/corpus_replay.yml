@@ -1,0 +1,50 @@
+name: Synthetic corpus replay
+
+on:
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: Replay tier
+        type: choice
+        options: [pr, main, nightly, full]
+        default: pr
+  pull_request:
+    paths: ['src/**', 'scripts/*corpus*.cjs', '.github/workflows/corpus_replay.yml']
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 17 * * 1-6'
+    - cron: '17 17 * * 0'
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    if: github.event_name == 'workflow_dispatch' || vars.PLANORAMA_CORPUS_REPLAY == 'enabled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    container: rust:1.85.1-bookworm
+    env:
+      REPLAY_JOBS: 2
+      TIER: ${{ inputs.tier || (github.event_name == 'pull_request' && 'pr') || (github.event_name == 'push' && 'main') || (github.event.schedule == '17 17 * * 0' && 'full') || 'nightly' }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends nodejs time util-linux
+          cargo build --locked --release --bin planorama
+      - name: Exercise offline synthetic plans
+        run: |
+          node scripts/synthetic-corpus.cjs 21130 cases.jsonl
+          node scripts/corpus-replay.cjs target/release/planorama cases.jsonl "$TIER" replay.json
+          node scripts/synthetic-corpus.cjs check replay.json "$TIER" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: corpus-${{ env.TIER }}-${{ github.sha }}
+          path: replay.json
+          retention-days: 14
+          if-no-files-found: error

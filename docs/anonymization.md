@@ -1,11 +1,12 @@
 # Anonymized diagram exports
 
-`--anonymize` is an explicit, off-by-default full export mode for SVG and
-self-contained HTML. Rust `Options.anonymize` and Wasm `{ "anonymize": true }`
+`--anonymize` is an explicit, off-by-default full export mode for SVG,
+self-contained HTML and CLI architecture JSON. Rust `Options.anonymize` and Wasm `{ "anonymize": true }`
 use the same projection, including named inputs and resumable generation.
 
 ```sh
 planorama plan.json --anonymize -o anonymous.svg
+planorama plan.json --anonymize --format json -o architecture.json
 planorama plan.json --anonymize --format html -o anonymous.html
 planorama --state environment=plan.json --anonymize --format html -o anonymous.html
 ```
@@ -20,8 +21,13 @@ resource addresses/names, nested module instances, named states, moved/deposed
 identities, account/Zone identifiers, provider aliases and configuration keys with
 human-readable pseudonyms. Route destinations, including IP/CIDR and prefix-list
 identifiers, are pseudonyms in SVG; HTML continues to omit destination constants.
-Unknown provider/type/region strings are pseudonymized. Known public resource types,
-service/category labels and recognized public region names remain visible.
+Unknown provider/type/region strings are pseudonymized. The type-name
+allowlist preserves names recognized by the AWS service and Cloudflare
+managed/data catalogs, plus terraform_data and terraform_remote_state. It
+matches the type string independently of the provider source. Other types,
+including AzureRM, Google and Kubernetes types, may appear as type_1 even
+when their diagrams are supported. Service/category labels and recognized
+public region names may remain visible.
 
 Equality is preserved throughout one export, including references, source metadata,
 DOM IDs, links, tooltips, search and navigation. Resource identities include their
@@ -69,8 +75,12 @@ native/Wasm/resumable parity tests.
 
 ## Boundaries
 
-This option anonymizes successful SVG/HTML output, not the source plan JSON,
-terminal errors, filenames, inspection APIs or module/resource inventories.
+This option anonymizes successful SVG, HTML and CLI architecture JSON exports.
+Source plan JSON, terminal errors, filenames, inspection APIs and module/resource
+inventories remain outside its scope.
+With anonymization enabled, unknown or ambiguous focus selections omit the
+requested address on stderr. Other errors can still include the original input
+path. Review logs separately before sharing them.
 Original plan/state files may contain secrets. Local processing does not itself
 make a download anonymous. Choose a neutral output filename and review the diagram
 before sharing: topology, counts, resource types, actions and retained regions can

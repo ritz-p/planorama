@@ -8,8 +8,30 @@ set --
 
 while IFS= read -r output || [ -n "$output" ]; do
     case "$output" in
-        examples/kubernetes/ingress.svg)
-            sh scripts/render-kubernetes-example.sh "$binary"
+        examples/google/*.svg)
+            "$binary" "${output%.svg}.json" -o "$output"
+            "$binary" "${output%.svg}.json" --format html -o "${output%.svg}.html"
+            sed -i -E '/^<script id="viewer-generation" type="application\/json">/s/"revision":"[0-9a-f]+(-dirty)?"/"revision":null/' "${output%.svg}.html"
+            ;;
+        examples/azurerm/private-dns/before.svg)
+            sh scripts/render-azurerm-example.sh "$binary" private-dns
+            ;;
+        examples/azurerm/private-dns/after.svg)
+            test -s "$output"
+            ;;
+        examples/azurerm/*.svg)
+            name=${output##*/}
+            sh scripts/render-azurerm-example.sh "$binary" "${name%.svg}"
+            ;;
+        examples/kubernetes/selector/before.svg)
+            sh scripts/render-kubernetes-selector.sh "$binary"
+            ;;
+        examples/kubernetes/selector/after.svg)
+            test -s "$output"
+            ;;
+        examples/kubernetes/*.svg)
+            name=${output##*/}
+            sh scripts/render-kubernetes-example.sh "$binary" "${name%.svg}"
             ;;
         examples/cloudflare-administration.svg)
             "$binary" tests/fixtures/cloudflare-administration-plan.json --cloudflare-groups -o "$output"

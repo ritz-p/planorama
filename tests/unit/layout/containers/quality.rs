@@ -36,6 +36,43 @@ fn hidden_length(path: &[Point], occluders: &[Bounds]) -> usize {
 }
 
 #[test]
+fn external_routes_clear_intervening_subnet_cards() {
+    let input = include_str!("../../../fixtures/multi-container-plan.json");
+    let from = "aws_security_group.app";
+    let to = "aws_ecs_service.app";
+    let subnet = "aws_subnet.a";
+    let graph = semantic::transform(&plan::parse(input).unwrap()).0;
+    let layout = Layout::new(&graph);
+    let edge = graph
+        .edges
+        .iter()
+        .position(|e| {
+            graph.nodes[e.from].address == from
+                && graph.nodes[e.to].address == to
+                && e.kind == EdgeKind::Connection
+        })
+        .unwrap();
+    let bounds = layout.bounds[graph
+        .nodes
+        .iter()
+        .position(|n| n.address == subnet)
+        .unwrap()];
+    let bounds = bounds.container_mask();
+    let path = &layout.paths[edge];
+    assert!(path.len() >= 2);
+    for pair in path.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        assert!(
+            a.x.max(b.x) < bounds.origin.x
+                || a.x.min(b.x) > bounds.right()
+                || a.y.max(b.y) < bounds.origin.y
+                || a.y.min(b.y) > bounds.origin.y + bounds.height,
+            "{from} -> {to} touches {subnet}: {path:?}"
+        );
+    }
+}
+
+#[test]
 fn gateway_occlusion_is_not_diluted_by_visible_route_length() {
     let bounds = Bounds {
         origin: Point { x: 10, y: 10 },

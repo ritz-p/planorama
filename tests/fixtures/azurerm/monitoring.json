@@ -1,0 +1,144 @@
+{
+  "resources": [
+    {
+      "address": "azurerm_storage_account.one",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/one"
+      }
+    },
+    {
+      "address": "azurerm_storage_account.two",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/two"
+      }
+    },
+    {
+      "address": "azurerm_log_analytics_workspace.shared",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.OperationalInsights/workspaces/shared"
+      }
+    },
+    {
+      "address": "azurerm_monitor_diagnostic_setting.one",
+      "values": {
+        "target_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/one",
+        "log_analytics_workspace_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.OperationalInsights/workspaces/shared",
+        "storage_account_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/two"
+      }
+    },
+    {
+      "address": "azurerm_monitor_diagnostic_setting.two",
+      "values": {
+        "target_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/two",
+        "log_analytics_workspace_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.OperationalInsights/workspaces/shared"
+      }
+    },
+    {
+      "address": "azurerm_monitor_action_group.notify",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Insights/actionGroups/notify",
+        "email_receiver": [
+          {
+            "email_address": "private-monitor@example.test"
+          }
+        ]
+      }
+    },
+    {
+      "address": "azurerm_monitor_metric_alert.alert",
+      "values": {
+        "scopes": [
+          "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/one",
+          "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/two"
+        ],
+        "action": [
+          {
+            "action_group_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Insights/actionGroups/notify"
+          }
+        ]
+      }
+    },
+    {
+      "address": "azurerm_monitor_data_collection_rule.rule",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Insights/dataCollectionRules/shared",
+        "destinations": [
+          {
+            "log_analytics": [
+              {
+                "workspace_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.OperationalInsights/workspaces/shared"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "address": "azurerm_monitor_data_collection_rule_association.join",
+      "values": {
+        "target_resource_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/one",
+        "data_collection_rule_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Insights/dataCollectionRules/shared"
+      }
+    }
+  ],
+  "relationships": [
+    [
+      "azurerm_storage_account.one",
+      "azurerm_monitor_diagnostic_setting.one",
+      "event-source"
+    ],
+    [
+      "azurerm_monitor_diagnostic_setting.one",
+      "azurerm_log_analytics_workspace.shared",
+      "event-target"
+    ],
+    [
+      "azurerm_monitor_diagnostic_setting.one",
+      "azurerm_storage_account.two",
+      "event-target"
+    ],
+    [
+      "azurerm_storage_account.two",
+      "azurerm_monitor_diagnostic_setting.two",
+      "event-source"
+    ],
+    [
+      "azurerm_monitor_diagnostic_setting.two",
+      "azurerm_log_analytics_workspace.shared",
+      "event-target"
+    ],
+    [
+      "azurerm_storage_account.one",
+      "azurerm_monitor_metric_alert.alert",
+      "connection"
+    ],
+    [
+      "azurerm_storage_account.two",
+      "azurerm_monitor_metric_alert.alert",
+      "connection"
+    ],
+    [
+      "azurerm_monitor_action_group.notify",
+      "azurerm_monitor_metric_alert.alert",
+      "connection"
+    ],
+    [
+      "azurerm_log_analytics_workspace.shared",
+      "azurerm_monitor_data_collection_rule.rule",
+      "connection"
+    ],
+    [
+      "azurerm_storage_account.one",
+      "azurerm_monitor_data_collection_rule_association.join",
+      "connection"
+    ],
+    [
+      "azurerm_monitor_data_collection_rule.rule",
+      "azurerm_monitor_data_collection_rule_association.join",
+      "connection"
+    ]
+  ],
+  "private": [
+    "private-monitor@example.test"
+  ]
+}

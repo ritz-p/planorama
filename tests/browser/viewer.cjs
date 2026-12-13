@@ -1319,6 +1319,128 @@ class ViewerTests {
         matches[0].click();
         return this.find('#viewport [data-viewer-selected]').get_attribute('id');
     }
+    test_azurerm_examples_offline() {
+        const subnet = 'azurerm_subnet.workload';
+        const nic = 'azurerm_network_interface.web';
+        const vm = 'azurerm_linux_virtual_machine.web';
+        for (const name of ['network', 'captured']) {
+            for (const format of ['svg', 'html']) {
+                this.driver.get(pathToFileURL(join(ROOT, 'examples/azurerm', name + '.' + format)).href);
+                const kind = name === 'network' ? 'connection' : 'containment';
+                const edges = this.driver.execute_script(`
+                    const address = id => document.getElementById(id).dataset.terraformAddress;
+                    return [...document.querySelectorAll('[data-edge-kind="' + arguments[0] + '"]')]
+                        .map(edge => [address(edge.dataset.source), address(edge.dataset.target)]);
+                `, kind);
+                const expected = name === 'network' ? [[subnet,nic],[nic,vm]] : [
+                    ['azurerm_resource_group.demo','azurerm_virtual_network.demo'],
+                    ['azurerm_virtual_network.demo','azurerm_subnet.demo'],
+                ];
+                this.assertEqual(edges.sort(), expected.sort());
+                if (format === 'html') {
+                    const address = name === 'network' ? nic : 'azurerm_subnet.demo';
+                    this.choose(address);
+                    this.assertEqual(this.find('#viewport [data-viewer-selected]').get_attribute('data-terraform-address'), address);
+                }
+                this.check_logs();
+            }
+        }
+    }
+    test_mixed_azure_network_and_grant_offline() {
+        const expected = [
+            ['containment','azurerm_virtual_network.workload','azapi_resource.apps'],
+            ['containment','azurerm_virtual_network.peer','azapi_resource.peer_apps'],
+            ['connection','azapi_resource.apps','azurerm_network_interface.web'],
+            ['association','azurerm_role_assignment.subnet_reader','data.azuread_group.operators'],
+            ['association','azurerm_role_assignment.subnet_reader','azapi_resource.apps'],
+        ];
+        for (const format of ['svg','html']) {
+            this.driver.get(pathToFileURL(join(ROOT,'examples/azurerm/mixed.' + format)).href);
+            const actual = this.driver.execute_script(`
+                const svg = document.querySelector('[data-architecture-id]').ownerSVGElement;
+                const address = id => document.getElementById(id).dataset.terraformAddress;
+                return [...svg.querySelectorAll('[data-edge-kind]')].map(edge => [edge.dataset.edgeKind,address(edge.dataset.source),address(edge.dataset.target)]);
+            `);
+            this.assertEqual(actual.sort(),expected.sort());
+            if (format === 'html') {
+                this.choose('azurerm_role_assignment.subnet_reader');
+                this.assertEqual(this.find('#viewport [data-viewer-selected]').get_attribute('data-terraform-address'),'azurerm_role_assignment.subnet_reader');
+            }
+        }
+    }
+    check_kubernetes_example(name, associations, inspect) {
+        for (const format of ['svg', 'html']) {
+            const file = join(ROOT, 'examples/kubernetes', name + '.' + format);
+            this.driver.get(pathToFileURL(file).href);
+            const edges = this.driver.execute_script(`
+                const svg = document.querySelector('[data-architecture-id]').ownerSVGElement;
+                const address = id => document.getElementById(id).getAttribute('data-terraform-address');
+                return [...svg.querySelectorAll('path[data-edge-kind="association"]')].map(path =>
+                    [address(path.dataset.source), address(path.dataset.target)]);
+            `);
+            this.assertEqual(edges.sort(), [...associations].sort());
+            if (format === 'html') inspect();
+        }
+    }
+    test_kubernetes_provider_aliases_example() {
+        const scopes = ['east', 'west'];
+        const routes = scopes.map(alias => ['kubernetes_service_v1.' + alias, 'kubernetes_deployment_v1.' + alias]);
+        this.check_kubernetes_example('provider-aliases', routes, () => {
+            for (const [service, deployment] of routes) {
+                this.choose(service);
+                this.assertIn(deployment, this.find('#selection').text);
+                this.choose(deployment);
+                this.assertIn(service, this.find('#selection').text);
+            }
+        });
+    }
+    test_kubernetes_endpoint_slice_example() {
+        const service = 'kubernetes_service_v1.catalog', endpoint = 'kubernetes_endpoint_slice_v1.manual';
+        this.check_kubernetes_example('endpoint-slice', [[service, endpoint]], () => {
+            this.choose(service);
+            this.assertIn(endpoint, this.find('#selection').text);
+            this.choose('kubernetes_deployment_v1.catalog');
+            this.assertNotIn(service, this.find('#selection').text);
+        });
+    }
+    test_kubernetes_manifest_labels_example() {
+        const manifest = 'kubernetes_manifest.api', labels = 'kubernetes_labels.ownership';
+        for (const format of ['svg', 'html']) {
+            const file = join(ROOT, 'examples/kubernetes/manifest-labels.' + format);
+            this.driver.get(pathToFileURL(file).href);
+            const owner = '[data-terraform-address="' + manifest + '"]';
+            const member = '[data-terraform-address="' + labels + '"]';
+            this.assertEqual(this.driver.find_elements(By.CSS_SELECTOR, member).length, 1);
+            this.assertEqual(this.find(owner + ' ' + member).get_attribute('data-member-owner'), manifest);
+            this.assertIn('Partial management', this.find(owner).text);
+            if (format === 'html') {
+                this.choose(manifest);
+                this.find(owner + ' ' + member).send_keys(Keys.ENTER);
+                this.assertEqual(this.find('[data-viewer-selected]').get_attribute('data-terraform-address'), labels);
+                this.assertIn(labels, this.find('#selection').text);
+            }
+        }
+    }
+    test_kubernetes_admission_webhook_example() {
+        const webhook = 'kubernetes_validating_webhook_configuration_v1.validation';
+        const service = 'kubernetes_service_v1.admission', deployment = 'kubernetes_deployment_v1.validator';
+        this.check_kubernetes_example('admission-webhook', [[webhook, service], [service, deployment]], () => {
+            this.choose(webhook);
+            this.assertIn(service, this.find('#selection').text);
+            this.choose(service);
+            this.assertIn(deployment, this.find('#selection').text);
+        });
+    }
+    test_kubernetes_network_policy_example() {
+        const policy = 'kubernetes_network_policy_v1.ingress';
+        for (const [scope, targets] of [['backend', ['backend']], ['all', ['backend', 'frontend']]]) {
+            const edges = targets.map(target => [policy, 'kubernetes_deployment_v1.' + target]);
+            this.check_kubernetes_example('network-policy-' + scope, edges, () => {
+                this.choose(policy);
+                for (const [, deployment] of edges) this.assertIn(deployment, this.find('#selection').text);
+            });
+        }
+    }
     test_maintained_kubernetes_ingress_example() {
         const input = 'tests/fixtures/kubernetes/ingress.json';
         const ingress = 'kubernetes_ingress_v1.entry';
@@ -1338,9 +1460,9 @@ class ViewerTests {
                 const nodes = new Map([...svg.querySelectorAll('[data-architecture-id][data-terraform-address]')].map(node => [node.dataset.architectureId, node.dataset.terraformAddress]));
                 const relations = JSON.parse(svg.querySelector('#architecture-relationships').textContent);
                 return {routes: relations.filter(r => r.kind === 'association').map(r => [nodes.get(r.from), nodes.get(r.to), r.directionality]).sort(),
-                    path: svg.textContent.includes('/api'), selector: svg.textContent.includes('app=api')};
+                    path: svg.textContent.includes('api.example.test /api → api-service port http'), selector: svg.textContent.includes('app=api')};
             `);
-            this.assertEqual(result, {routes: [[ingress, service, 'directed'], [service, api, 'directed']], path:true, selector:true});
+            this.assertEqual(result, {routes: [[ingress, 'kubernetes_secret_v1.tls', 'directed'], [ingress, service, 'directed'], [service, api, 'directed']], path:true, selector:true});
             if (format === 'html') {
                 this.choose(api);
                 this.assertEqual(this.find('[data-viewer-selected]').get_attribute('data-terraform-address'), api);

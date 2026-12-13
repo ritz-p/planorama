@@ -87,3 +87,130 @@ fn dispatches_aws_and_preserves_unknown_provider_types() {
         );
     }
 }
+
+#[test]
+fn additional_services_require_explicit_managed_types() {
+    use crate::model::{EntityMode, ProviderIdentity};
+    use crate::provider::additional::service;
+    for (source, ty, expected) in [
+        ("hashicorp/helm", "helm_release", "Helm"),
+        ("integrations/github", "github_repository", "GitHub"),
+        ("integrations/github", "github_branch", "GitHub"),
+        ("integrations/github", "github_team", "GitHub"),
+        ("integrations/github", "github_repository_file", "GitHub"),
+        ("integrations/github", "github_team_repository", "GitHub"),
+        ("integrations/github", "github_team_membership", "GitHub"),
+        ("integrations/github", "github_branch_protection", "GitHub"),
+        ("datadog/datadog", "datadog_monitor", "Datadog"),
+        ("datadog/datadog", "datadog_dashboard", "Datadog"),
+        ("datadog/datadog", "datadog_synthetics_test", "Datadog"),
+        (
+            "datadog/datadog",
+            "datadog_service_level_objective",
+            "Datadog",
+        ),
+        ("snowflakedb/snowflake", "snowflake_database", "Snowflake"),
+        ("snowflakedb/snowflake", "snowflake_schema", "Snowflake"),
+        ("snowflakedb/snowflake", "snowflake_warehouse", "Snowflake"),
+        ("snowflakedb/snowflake", "snowflake_task", "Snowflake"),
+        ("oracle/oci", "oci_core_vcn", "OCI"),
+        ("oracle/oci", "oci_core_subnet", "OCI"),
+        ("oracle/oci", "oci_core_instance", "OCI"),
+        ("oracle/oci", "oci_core_internet_gateway", "OCI"),
+        ("oracle/oci", "oci_core_security_list", "OCI"),
+        ("kreuzwerker/docker", "docker_container", "Docker"),
+        ("kreuzwerker/docker", "docker_image", "Docker"),
+        ("kreuzwerker/docker", "docker_network", "Docker"),
+        ("kreuzwerker/docker", "docker_volume", "Docker"),
+        ("vmware/vsphere", "vsphere_virtual_machine", "vSphere"),
+        ("vmware/vsphere", "vsphere_folder", "vSphere"),
+        ("vmware/vsphere", "vsphere_tag", "vSphere"),
+        ("vmware/vsphere", "vsphere_tag_category", "vSphere"),
+        (
+            "terraform-provider-openstack/openstack",
+            "openstack_compute_instance_v2",
+            "OpenStack",
+        ),
+        (
+            "terraform-provider-openstack/openstack",
+            "openstack_networking_port_v2",
+            "OpenStack",
+        ),
+        (
+            "terraform-provider-openstack/openstack",
+            "openstack_networking_network_v2",
+            "OpenStack",
+        ),
+        (
+            "terraform-provider-openstack/openstack",
+            "openstack_networking_subnet_v2",
+            "OpenStack",
+        ),
+        ("aliyun/alicloud", "alicloud_instance", "Alibaba Cloud"),
+        ("aliyun/alicloud", "alicloud_vswitch", "Alibaba Cloud"),
+        ("aliyun/alicloud", "alicloud_vpc", "Alibaba Cloud"),
+        (
+            "aliyun/alicloud",
+            "alicloud_security_group",
+            "Alibaba Cloud",
+        ),
+        ("okta/okta", "okta_group", "Okta"),
+        ("okta/okta", "okta_user", "Okta"),
+        ("okta/okta", "okta_app_oauth", "Okta"),
+        ("okta/okta", "okta_auth_server", "Okta"),
+        ("hashicorp/vsphere", "vsphere_virtual_machine", "vSphere"),
+        ("hashicorp/vsphere", "vsphere_folder", "vSphere"),
+        ("hashicorp/vsphere", "vsphere_tag", "vSphere"),
+        ("hashicorp/vsphere", "vsphere_tag_category", "vSphere"),
+    ] {
+        let provider = ProviderIdentity::from_source(source);
+        assert_eq!(service(&provider, EntityMode::Managed, ty), Some(expected));
+        assert_eq!(service(&provider, EntityMode::Data, ty), None);
+        assert_eq!(
+            service(&provider, EntityMode::Managed, &format!("{ty}_future")),
+            None
+        );
+        assert_eq!(
+            service(&ProviderIdentity::inferred(ty), EntityMode::Managed, ty),
+            None
+        );
+        assert_eq!(
+            service(
+                &ProviderIdentity::from_source("example.test/private/other"),
+                EntityMode::Managed,
+                ty
+            ),
+            None
+        );
+    }
+}
+
+#[test]
+fn helm_scope_needs_more_than_a_matching_namespace_string() {
+    use crate::model::Placement;
+    for explicit in [false, true] {
+        let mut input = serde_json::json!({
+            "format_version":"1.2",
+            "resource_changes":[
+                {"type":"kubernetes_namespace_v1", "address":"kubernetes_namespace_v1.team","provider_name":"hashicorp/kubernetes","change":{"actions":["create"],"after":{"metadata":[{"name":"team"}]}}},
+                {"type":"helm_release","address":"helm_release.app","provider_name":"hashicorp/helm","change":{"actions":["create"],"after":{"namespace":"team"}}}
+            ],
+            "configuration":{"root_module":{"resources":[
+                {"address":"kubernetes_namespace_v1.team"},
+                {"address":"helm_release.app","expressions":{"namespace":{"constant_value":"team"}}}
+            ]}}
+        });
+        if explicit {
+            input["configuration"]["root_module"]["resources"][1]["expressions"]["namespace"] = serde_json::json!({"references":["kubernetes_namespace_v1.team.metadata[0].name","kubernetes_namespace_v1.team"]});
+        }
+        let graph = crate::semantic::transform(&crate::plan::parse(&input.to_string()).unwrap());
+        let helm = graph
+            .nodes
+            .iter()
+            .find(|n| n.address == "helm_release.app")
+            .unwrap();
+        assert_eq!(helm.role, ResourceRole::Node);
+        assert_eq!(helm.placement, Placement::Spatial);
+        assert_eq!(graph.edges.len(), usize::from(explicit));
+    }
+}

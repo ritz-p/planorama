@@ -1,0 +1,113 @@
+{
+  "resources": [
+    {
+      "address": "azurerm_servicebus_namespace.bus",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.ServiceBus/namespaces/prod"
+      }
+    },
+    {
+      "address": "azurerm_servicebus_topic.one",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.ServiceBus/namespaces/prod/topics/orders"
+      }
+    },
+    {
+      "address": "azurerm_servicebus_topic.other",
+      "values": {
+        "id": "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/prod/providers/Microsoft.ServiceBus/namespaces/prod/topics/orders"
+      }
+    },
+    {
+      "address": "azurerm_servicebus_queue.queue",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.ServiceBus/namespaces/prod/queues/ready"
+      }
+    },
+    {
+      "address": "azurerm_servicebus_subscription.forward",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.ServiceBus/namespaces/prod/topics/orders/subscriptions/forward",
+        "topic_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.ServiceBus/namespaces/prod/topics/orders",
+        "forward_to": "ready"
+      }
+    },
+    {
+      "address": "azurerm_servicebus_subscription.external",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.ServiceBus/namespaces/prod/topics/orders/subscriptions/external",
+        "topic_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.ServiceBus/namespaces/prod/topics/orders",
+        "forward_to": "unmanaged"
+      }
+    },
+    {
+      "address": "azurerm_eventgrid_topic.publisher",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.EventGrid/topics/events"
+      }
+    },
+    {
+      "address": "azurerm_eventgrid_event_subscription.events",
+      "values": {
+        "scope": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.EventGrid/topics/events",
+        "service_bus_queue_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.ServiceBus/namespaces/prod/queues/ready"
+      }
+    },
+    {
+      "address": "azurerm_eventgrid_event_subscription.external",
+      "values": {
+        "scope": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.EventGrid/topics/events",
+        "webhook_endpoint": [
+          {
+            "url": "https://external.test/hook?sig=private-webhook-sentinel"
+          }
+        ]
+      }
+    }
+  ],
+  "relationships": [
+    [
+      "azurerm_servicebus_namespace.bus",
+      "azurerm_servicebus_topic.one",
+      "containment"
+    ],
+    [
+      "azurerm_servicebus_namespace.bus",
+      "azurerm_servicebus_queue.queue",
+      "containment"
+    ],
+    [
+      "azurerm_servicebus_topic.one",
+      "azurerm_servicebus_subscription.forward",
+      "containment"
+    ],
+    [
+      "azurerm_servicebus_topic.one",
+      "azurerm_servicebus_subscription.external",
+      "containment"
+    ],
+    [
+      "azurerm_servicebus_subscription.forward",
+      "azurerm_servicebus_queue.queue",
+      "event-target"
+    ],
+    [
+      "azurerm_eventgrid_topic.publisher",
+      "azurerm_eventgrid_event_subscription.events",
+      "event-source"
+    ],
+    [
+      "azurerm_eventgrid_event_subscription.events",
+      "azurerm_servicebus_queue.queue",
+      "event-target"
+    ],
+    [
+      "azurerm_eventgrid_topic.publisher",
+      "azurerm_eventgrid_event_subscription.external",
+      "event-source"
+    ]
+  ],
+  "private": [
+    "private-webhook-sentinel"
+  ]
+}

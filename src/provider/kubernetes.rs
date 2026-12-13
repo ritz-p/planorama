@@ -49,6 +49,14 @@ pub(crate) struct Facts {
     links: BTreeSet<(usize, usize, EdgeKind)>,
 }
 
+impl Facts {
+    pub(crate) fn associations(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
+        self.links
+            .iter()
+            .filter_map(|&(a, b, k)| (k == EdgeKind::Association).then_some((a, b)))
+    }
+}
+
 struct Object<'a> {
     ty: &'a str,
     data: &'a Value,
@@ -81,14 +89,14 @@ impl Objects<'_> {
     }
 }
 
-fn planned<'a>(module: &'a Value, values: &mut BTreeMap<&'a str, &'a Value>) {
+fn module_resources<'a>(module: &'a Value, values: &mut BTreeMap<&'a str, &'a Value>) {
     for resource in module["resources"].as_array().into_iter().flatten() {
         if let Some(address) = resource["address"].as_str() {
             values.insert(address, resource);
         }
     }
     for child in module["child_modules"].as_array().into_iter().flatten() {
-        planned(child, values);
+        module_resources(child, values);
     }
 }
 
@@ -122,7 +130,9 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
         return facts;
     }
     let mut values = BTreeMap::new();
-    planned(&plan["planned_values"]["root_module"], &mut values);
+    module_resources(&plan["planned_values"]["root_module"], &mut values);
+    let mut prior = BTreeMap::new();
+    module_resources(&plan["prior_state"]["values"]["root_module"], &mut prior);
     let changes: BTreeMap<_, _> = plan["resource_changes"]
         .as_array()
         .into_iter()
@@ -142,14 +152,17 @@ pub(crate) fn collect(plan: &Value, nodes: &[TerraformEntity]) -> Facts {
             .filter(|b| plan["configuration"]["provider_config"][&b.key]["full_name"] == PROVIDER);
         let address = node.address.as_str();
         if node.mode == EntityMode::Data {
-            if let Some(key) = binding.and_then(|b| {
-                reads::identity(
-                    &node.resource_type,
-                    &b.key,
-                    changes.get(address).copied(),
-                    values.get(address).copied(),
-                )
-            }) {
+            let change = changes.get(address).copied();
+            let read_values = values.get(address).copied().or_else(|| {
+                prior.get(address).copied().filter(|resource| {
+                    change.is_none()
+                        && resource["mode"] == "data"
+                        && resource["provider_name"] == PROVIDER
+                })
+            });
+            if let Some(key) = binding
+                .and_then(|b| reads::identity(&node.resource_type, &b.key, change, read_values))
+            {
                 reads.push((index, key));
             }
             continue;

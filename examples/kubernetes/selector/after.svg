@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="537" height="272" viewBox="0 0 537 272" role="group" aria-labelledby="title" font-family="monospace">
+<title id="title">After architecture</title>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#475569"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/><text x="20" y="32" font-size="20" fill="#0f172a">After architecture</text>
+<g id="slot-0" role="group"><title>default · kubernetes_namespace_v1.app</title><rect x="20" y="56" width="445" height="188" rx="5" fill="#eef6fa" stroke="#94a3b8"/><text x="30" y="80" font-size="14" fill="#0f172a">default · kubernetes_namespace_v1.app</text></g>
+<g id="slot-1" data-parent="slot-0" role="group"><title>default · kubernetes_deployment_v1.blue</title><rect x="38" y="94" width="417" height="38" rx="5" fill="#ffffff" stroke="#94a3b8"/><text x="48" y="118" font-size="14" fill="#0f172a">default · kubernetes_deployment_v1.blue</text></g>
+<g id="slot-2" data-parent="slot-0" role="group"><title>default · kubernetes_deployment_v1.green</title><rect x="38" y="144" width="417" height="38" rx="5" fill="#ffffff" stroke="#94a3b8"/><text x="48" y="168" font-size="14" fill="#0f172a">default · kubernetes_deployment_v1.green</text></g>
+<g id="slot-3" data-parent="slot-0" role="group"><title>default · kubernetes_service_v1.api</title><rect x="38" y="194" width="417" height="38" rx="5" fill="#ffffff" stroke="#94a3b8"/><text x="48" y="218" font-size="14" fill="#0f172a">default · kubernetes_service_v1.api</text></g>
+<g data-edge-kind="containment" data-directionality="directed" data-source="slot-0" data-target="slot-1"><title>default · kubernetes_namespace_v1.app · containment (directed) · default · kubernetes_deployment_v1.blue</title></g>
+<g data-edge-kind="containment" data-directionality="directed" data-source="slot-0" data-target="slot-2"><title>default · kubernetes_namespace_v1.app · containment (directed) · default · kubernetes_deployment_v1.green</title></g>
+<g data-edge-kind="containment" data-directionality="directed" data-source="slot-0" data-target="slot-3"><title>default · kubernetes_namespace_v1.app · containment (directed) · default · kubernetes_service_v1.api</title></g>
+<g data-edge-kind="association" data-directionality="directed" data-source="slot-3" data-target="slot-2"><title>default · kubernetes_service_v1.api · association (directed) · default · kubernetes_deployment_v1.green</title><path d="M455 210H493V154H455" fill="none" stroke="#7c3aed" stroke-dasharray="6 4" marker-end="url(#arrow)"/></g>
+</svg>

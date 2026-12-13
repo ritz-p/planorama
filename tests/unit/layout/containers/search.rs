@@ -100,3 +100,35 @@ fn shortest_reference_includes_required_hard_obstacle_detours() {
         600
     );
 }
+
+#[test]
+fn remaining_bound_is_consistent_for_every_axis_and_terminal_turn() {
+    let end = Point { x: 1, y: 1 };
+    for x in 0..3 {
+        for y in 0..3 {
+            let a = Point { x, y };
+            for b in [Point { x: (x + 1) % 3, y }, Point { x, y: (y + 1) % 3 }] {
+                let next = if a.x == b.x { 2 } else { 1 };
+                for initial in [1, 2] {
+                    for last in [1, 2] {
+                        for scored in [true, false] {
+                            let turns =
+                                u128::from(initial != next) + u128::from(b == end && next != last);
+                            let step = (a.x.abs_diff(b.x) + a.y.abs_diff(b.y)) as u128
+                                + if scored {
+                                    turns * super::super::scoring::BEND_COST
+                                } else {
+                                    0
+                                };
+                            assert!(
+                                remaining_cost(a, end, initial, last, scored)
+                                    <= step + remaining_cost(b, end, next, last, scored)
+                            );
+                            assert_eq!(remaining_cost(end, end, initial, last, scored), 0);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

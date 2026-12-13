@@ -14,13 +14,21 @@ on:
       - scripts/update-examples.sh
       - tests/emulator/**
       - .github/workflows/emulator_samples.yml
+  schedule:
+    - cron: '17 4 * * 2'
   workflow_dispatch:
+    inputs:
+      provider:
+        type: choice
+        options: [aws, azurerm]
+        default: aws
 
 permissions:
   contents: read
 
 jobs:
   samples:
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.provider == 'aws')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -55,3 +63,27 @@ jobs:
             --volume "$PWD:/workspace:ro" --volume "$PWD/output/aws-emulator:/workspace/output/aws-emulator" \
             --env PLANORAMA_BIN=/workspace/target/release/planorama \
             planorama-emulator:local sh scripts/aws-emulator/check-samples.sh "$SUITE"
+  azure:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.provider == 'azurerm')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          load: true
+          tags: planorama-emulator:local
+          cache-from: type=gha,scope=browser-wasm
+      - name: Build renderer
+        run: docker run --rm --volume "$PWD:/workspace" planorama-emulator:local cargo build --locked --release --bin planorama
+      - name: Install pinned offline tools
+        run: docker run --rm --user "$(id -u):$(id -g)" --volume "$PWD:/workspace" planorama-emulator:local sh scripts/azemu/prepare.sh
+      - name: Verify offline lifecycle
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,exec,mode=1777 \
+            --volume "$PWD:/workspace:ro" planorama-emulator:local sh scripts/azemu/capture.sh --offline-container

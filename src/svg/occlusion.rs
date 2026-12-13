@@ -55,15 +55,15 @@ impl Masks {
         for (index, nodes) in self.groups.iter().enumerate() {
             writeln!(svg, r#"<mask id="container-occlusion-{index}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="{}" height="{}" style="mask-type:luminance"><rect width="{}" height="{}" fill="white"/>"#, layout.width, layout.height, layout.width, layout.height).unwrap();
             for &node in nodes {
-                let bounds = layout.bounds[node];
+                let bounds = layout.bounds[node].container_mask();
                 writeln!(
                     svg,
                     r#"<rect data-occluder="{}" x="{}" y="{}" width="{}" height="{}" rx="{radius}" fill="black"/>"#,
                     super::identity::resource(&graph.nodes[node]),
-                    bounds.origin.x.saturating_sub(padding),
-                    bounds.origin.y.saturating_sub(padding),
-                    bounds.width + padding * 2,
-                    bounds.height + padding * 2
+                    bounds.origin.x,
+                    bounds.origin.y,
+                    bounds.width,
+                    bounds.height
                 )
                 .unwrap();
             }

@@ -201,11 +201,17 @@ pub(super) fn collect_config(
     }
 }
 
-pub(super) fn prefix_match(reference: &str, key: &str) -> bool {
-    reference == key
-        || reference
-            .strip_prefix(key)
-            .is_some_and(|suffix| suffix.starts_with('.'))
+fn longest_prefix<'a, T>(
+    map: &'a BTreeMap<String, T>,
+    reference: &str,
+) -> Option<(&'a String, &'a T)> {
+    std::iter::once(reference)
+        .chain(
+            reference
+                .rmatch_indices('.')
+                .map(|(end, _)| &reference[..end]),
+        )
+        .find_map(|candidate| map.get_key_value(candidate))
 }
 
 pub(super) fn resolve(
@@ -237,18 +243,45 @@ pub(super) fn resolve(
         .collect()
 }
 
-pub(super) fn instance_map(nodes: &[TerraformEntity]) -> BTreeMap<String, Vec<usize>> {
-    nodes
+#[derive(Default)]
+pub(super) struct Instances<'a>(BTreeMap<String, BTreeMap<&'a str, usize>>);
+
+pub(super) fn instance_map(nodes: &[TerraformEntity]) -> Instances<'_> {
+    let mut index = Instances::default();
+    for (i, node) in nodes
         .iter()
         .enumerate()
         .filter(|(_, node)| node.deposed_key.is_none())
-        .map(|(i, node)| (node.address.clone(), vec![i]))
-        .collect()
+    {
+        index
+            .0
+            .entry(static_address(&node.address))
+            .or_default()
+            .insert(&node.address, i);
+    }
+    index
+}
+
+impl<'a> Instances<'a> {
+    fn under(&self, module: &str) -> impl Iterator<Item = (&'a str, usize)> + '_ {
+        let prefix = format!("{module}.");
+        self.0
+            .get(module)
+            .into_iter()
+            .chain(
+                self.0
+                    .range(prefix.clone()..)
+                    .take_while(move |(key, _)| key.starts_with(&prefix))
+                    .map(|(_, group)| group),
+            )
+            .flatten()
+            .map(|(&address, &i)| (address, i))
+    }
 }
 
 pub(super) fn resolve_sources(
     refs: &BTreeSet<String>,
-    instances: &BTreeMap<String, Vec<usize>>,
+    instances: &Instances<'_>,
     symbols: &BTreeMap<String, BTreeSet<String>>,
 ) -> Resolution {
     resolve_with_policy(refs, instances, symbols, false)
@@ -256,7 +289,7 @@ pub(super) fn resolve_sources(
 
 pub(super) fn resolve_output_sources(
     refs: &BTreeSet<String>,
-    instances: &BTreeMap<String, Vec<usize>>,
+    instances: &Instances<'_>,
     aliases: &BTreeMap<String, BTreeSet<String>>,
 ) -> Resolution {
     resolve_with_policy(refs, instances, aliases, true)
@@ -264,7 +297,7 @@ pub(super) fn resolve_output_sources(
 
 fn resolve_with_policy(
     refs: &BTreeSet<String>,
-    instances: &BTreeMap<String, Vec<usize>>,
+    instances: &Instances<'_>,
     symbols: &BTreeMap<String, BTreeSet<String>>,
     exact_sources: bool,
 ) -> Resolution {
@@ -312,19 +345,14 @@ fn resolve_with_policy(
         } else {
             None
         };
-        let binding = output_binding.or_else(|| {
-            symbols
-                .iter()
-                .filter(|(key, _)| prefix_match(&normalized, key))
-                .max_by_key(|(key, _)| key.len())
-        });
-        let resource_key = instances
-            .keys()
-            .map(|key| static_address(key))
-            .filter(|key| output_binding.is_none() && prefix_match(&normalized, key))
-            .max_by_key(String::len);
+        let binding = output_binding.or_else(|| longest_prefix(symbols, &normalized));
+        let resource = if output_binding.is_some() {
+            None
+        } else {
+            longest_prefix(&instances.0, &normalized)
+        };
         let metadata = super::address::meta_reference(reference);
-        let selection_key = resource_key.as_deref().or_else(|| {
+        let selection_key = resource.map(|(key, _)| key.as_str()).or_else(|| {
             exact_sources
                 .then(|| binding.map(|(key, _)| key.as_str()))
                 .flatten()
@@ -342,28 +370,25 @@ fn resolve_with_policy(
             continue;
         }
 
-        if let Some(key) = resource_key {
+        if let Some((key, group)) = resource {
             let implicit_collection = exact_sources
-                && normalized == key
+                && normalized == *key
                 && super::address::parts(reference)
                     .last()
                     .is_some_and(|part| !part.contains('['))
-                && instances.keys().any(|address| {
-                    static_address(address) == key
-                        && super::address::parts(address)
-                            .last()
-                            .is_some_and(|part| part.contains('['))
+                && group.keys().any(|address| {
+                    super::address::parts(address)
+                        .last()
+                        .is_some_and(|part| part.contains('['))
                 });
             if implicit_collection {
                 complete = false;
                 issues.insert(DiagnosticReason::DynamicInstanceSelection);
             }
             ids_only &= normalized == format!("{key}.id") && reference.ends_with(".id");
-            let matching: Vec<_> = instances
+            let matching: Vec<_> = group
                 .iter()
-                .filter(|(address, _)| {
-                    static_address(address) == key && matches_instance(reference, address)
-                })
+                .filter(|(address, _)| matches_instance(reference, address))
                 .collect();
             let ambiguous = matching.len() > 1
                 && (!exact_sources
@@ -385,11 +410,7 @@ fn resolve_with_policy(
             if !exact_sources
                 || !(dynamic || inherited_ambiguity || implicit_collection || ambiguous)
             {
-                sources.extend(
-                    matching
-                        .into_iter()
-                        .flat_map(|(_, indices)| indices.iter().copied()),
-                );
+                sources.extend(matching.into_iter().map(|(_, &index)| index));
             }
             continue;
         }
@@ -405,9 +426,8 @@ fn resolve_with_policy(
                     && super::address::parts(reference)
                         .last()
                         .is_some_and(|part| !part.contains('['))
-                    && instances.keys().any(|address| {
-                        prefix_match(&static_address(address), key)
-                            && matches_instance(reference, address)
+                    && instances.under(key).any(|(address, _)| {
+                        matches_instance(reference, address)
                             && super::address::parts(address)
                                 .get(key_parts.len() - 1)
                                 .is_some_and(|part| part.contains('['))
@@ -448,12 +468,9 @@ fn resolve_with_policy(
                 }
                 ids_only = false;
                 let matching: Vec<_> = instances
-                    .iter()
-                    .filter(|(address, _)| {
-                        prefix_match(&static_address(address), &normalized)
-                            && matches_instance(reference, address)
-                    })
-                    .flat_map(|(_, indices)| indices.iter().copied())
+                    .under(&normalized)
+                    .filter(|(address, _)| matches_instance(reference, address))
+                    .map(|(_, i)| i)
                     .collect();
                 if matching.is_empty() {
                     complete = false;

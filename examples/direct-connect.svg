@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1412" height="2158" viewBox="0 0 1412 2158" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
 <desc id="description">12 resources (5 spatial cards, 7 logical resources in 6 group cards) · 13 relationships Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker></defs>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
 <text x="40" y="45" font-size="25" font-weight="700" fill="#0f172a">Terraform plan</text>
@@ -98,7 +98,7 @@ Virtual interface connection: module.root.aws_dx_connection.main [connection_id;
 <g data-deployment-scope="true" data-scope-provider="AWS" data-global="true"><rect x="40" y="160" width="451" height="172" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="9 5"/><text x="56" y="185" font-size="15" font-weight="700" fill="#334155">AWS Global</text></g>
 <g data-deployment-scope="true" data-scope-provider="AWS" data-region="us-east-1"><rect x="40" y="372" width="1179" height="476" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="9 5"/><text x="56" y="397" font-size="15" font-weight="700" fill="#334155">AWS us-east-1</text></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f64785f636f6e6e656374696f6e2e6d61696e-current" data-target="resource-6177735f64785f636f6e6e656374696f6e5f6173736f63696174696f6e2e6d61696e-current"><title>module.root.aws_dx_connection.main → module.root.aws_dx_connection_association.main</title></g>
-<path d="M 492 468 L 537 468 Q 545 468 545 476 L 545 481 Q 545 489 553 489 L 599 489 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f64785f636f6e6e656374696f6e2e6d61696e-current" data-target="resource-6177735f64785f6c61672e6d61696e-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.aws_dx_connection.main → module.root.aws_dx_lag.main</title></path>
+<path d="M 492 468 L 537 468 Q 545 468 545 476 L 545 481 Q 545 489 553 489 L 599 489 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f64785f636f6e6e656374696f6e2e6d61696e-current" data-target="resource-6177735f64785f6c61672e6d61696e-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.aws_dx_connection.main → module.root.aws_dx_lag.main</title></path>
 <g data-edge-kind="dependency" data-source="resource-6177735f64785f636f6e6e656374696f6e2e6d61696e-current" data-target="resource-6177735f64785f6d61637365635f6b65795f6173736f63696174696f6e2e6d61696e-current"><title>module.root.aws_dx_connection.main → module.root.aws_dx_macsec_key_association.main</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f64785f636f6e6e656374696f6e2e6d61696e-current" data-target="resource-6177735f64785f707269766174655f7669727475616c5f696e746572666163652e76706e-current"><title>module.root.aws_dx_connection.main → module.root.aws_dx_private_virtual_interface.vpn</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f64785f636f6e6e656374696f6e2e6d61696e-current" data-target="resource-6177735f64785f7075626c69635f7669727475616c5f696e746572666163652e6d61696e-current"><title>module.root.aws_dx_connection.main → module.root.aws_dx_public_virtual_interface.main</title></g>
@@ -138,7 +138,7 @@ Virtual interface connection: module.root.aws_dx_connection.main [connection_id;
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC" x="319" y="724" width="53" height="32" rx="4" fill="#dbeafe"/><text data-service-name="true" x="329" y="746" font-size="18" font-weight="700" fill="#1e3a8a" xml:space="preserve">VPC</text><text x="72" y="777" font-size="13" fill="#0f172a" xml:space="preserve">module.root.aws_vpn_gateway.main</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f64785f636f6e6e656374696f6e2e6d61696e-current" data-target="resource-6177735f64785f6c61672e6d61696e-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="492" cy="468" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="492" cy="468" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 </g>
 </g>
 </svg>

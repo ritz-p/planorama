@@ -52,7 +52,9 @@ impl TerraformReference {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TerraformPlan {
+    pub(crate) google: crate::provider::google::Facts,
     pub(crate) kubernetes: crate::provider::kubernetes::Facts,
+    pub(crate) azurerm: crate::provider::azurerm::Facts,
     pub configured_value_matches: Vec<ConfiguredValueMatch>,
     pub modules: super::modules::Inventory,
     pub nodes: Vec<TerraformEntity>,

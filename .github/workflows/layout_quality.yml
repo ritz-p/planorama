@@ -33,10 +33,10 @@ jobs:
         timeout-minutes: 5
         run: cargo build --release --locked --bin planorama
       - name: Test comparison and input ordering
-        timeout-minutes: 2
+        timeout-minutes: 5
         env:
           LAYOUT_QUALITY_BINARY: target/release/planorama
-        run: node --test tests/ci/layout-quality.test.cjs
+        run: node --test tests/ci/layout-quality.test.cjs tests/ci/aws-routing.test.cjs
       - name: Compare final layouts
         timeout-minutes: 20
         run: node scripts/layout-quality.cjs check target/release/planorama output/layout-quality

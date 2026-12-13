@@ -1,0 +1,95 @@
+{
+  "resources": [
+    {
+      "address": "azurerm_storage_account.one",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/one"
+      }
+    },
+    {
+      "address": "azurerm_storage_account.two",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/two"
+      }
+    },
+    {
+      "address": "azurerm_storage_container.one",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/one/blobServices/default/containers/shared",
+        "storage_account_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/one"
+      }
+    },
+    {
+      "address": "azurerm_storage_container.two",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/two/blobServices/default/containers/shared",
+        "storage_account_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/two"
+      }
+    },
+    {
+      "address": "azurerm_storage_blob.item",
+      "values": {
+        "storage_container_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/one/blobServices/default/containers/shared"
+      }
+    },
+    {
+      "address": "azurerm_data_protection_backup_vault.backup",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.DataProtection/backupVaults/backup"
+      }
+    },
+    {
+      "address": "azurerm_data_protection_backup_policy_blob_storage.policy",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.DataProtection/backupVaults/backup/backupPolicies/shared",
+        "vault_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.DataProtection/backupVaults/backup"
+      }
+    },
+    {
+      "address": "azurerm_data_protection_backup_instance_blob_storage.copy",
+      "values": {
+        "storage_account_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Storage/storageAccounts/two",
+        "vault_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.DataProtection/backupVaults/backup",
+        "backup_policy_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.DataProtection/backupVaults/backup/backupPolicies/shared"
+      }
+    }
+  ],
+  "relationships": [
+    [
+      "azurerm_storage_account.one",
+      "azurerm_storage_container.one",
+      "containment"
+    ],
+    [
+      "azurerm_storage_account.two",
+      "azurerm_storage_container.two",
+      "containment"
+    ],
+    [
+      "azurerm_storage_container.one",
+      "azurerm_storage_blob.item",
+      "containment"
+    ],
+    [
+      "azurerm_data_protection_backup_vault.backup",
+      "azurerm_data_protection_backup_policy_blob_storage.policy",
+      "containment"
+    ],
+    [
+      "azurerm_data_protection_backup_vault.backup",
+      "azurerm_data_protection_backup_instance_blob_storage.copy",
+      "containment"
+    ],
+    [
+      "azurerm_data_protection_backup_policy_blob_storage.policy",
+      "azurerm_data_protection_backup_instance_blob_storage.copy",
+      "connection"
+    ],
+    [
+      "azurerm_storage_account.two",
+      "azurerm_data_protection_backup_instance_blob_storage.copy",
+      "connection"
+    ]
+  ],
+  "private": []
+}

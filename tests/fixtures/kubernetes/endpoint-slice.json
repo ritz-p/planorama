@@ -1,0 +1,191 @@
+{
+  "format_version": "1.2",
+  "configuration": {
+    "provider_config": {
+      "kubernetes": {
+        "name": "kubernetes",
+        "full_name": "registry.terraform.io/hashicorp/kubernetes"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "kubernetes_namespace_v1.apps",
+          "mode": "managed",
+          "type": "kubernetes_namespace_v1",
+          "name": "apps",
+          "provider_config_key": "kubernetes"
+        },
+        {
+          "address": "kubernetes_service_v1.catalog",
+          "mode": "managed",
+          "type": "kubernetes_service_v1",
+          "name": "catalog",
+          "provider_config_key": "kubernetes"
+        },
+        {
+          "address": "kubernetes_endpoint_slice_v1.manual",
+          "mode": "managed",
+          "type": "kubernetes_endpoint_slice_v1",
+          "name": "manual",
+          "provider_config_key": "kubernetes"
+        },
+        {
+          "address": "kubernetes_deployment_v1.catalog",
+          "mode": "managed",
+          "type": "kubernetes_deployment_v1",
+          "name": "catalog",
+          "provider_config_key": "kubernetes"
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "kubernetes_namespace_v1.apps",
+      "mode": "managed",
+      "type": "kubernetes_namespace_v1",
+      "name": "apps",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "apps"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_service_v1.catalog",
+      "mode": "managed",
+      "type": "kubernetes_service_v1",
+      "name": "catalog",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "catalog",
+              "namespace": "apps"
+            }
+          ],
+          "spec": [
+            {
+              "port": [
+                {
+                  "name": "http",
+                  "port": 80,
+                  "target_port": "8080"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_endpoint_slice_v1.manual",
+      "mode": "managed",
+      "type": "kubernetes_endpoint_slice_v1",
+      "name": "manual",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "catalog-manual",
+              "namespace": "apps",
+              "labels": {
+                "kubernetes.io/service-name": "catalog",
+                "endpointslice.kubernetes.io/managed-by": "terraform"
+              }
+            }
+          ],
+          "address_type": "IPv4",
+          "endpoint": [
+            {
+              "addresses": [
+                "192.0.2.10"
+              ]
+            }
+          ],
+          "port": [
+            {
+              "name": "http",
+              "port": 8080,
+              "protocol": "TCP"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "kubernetes_deployment_v1.catalog",
+      "mode": "managed",
+      "type": "kubernetes_deployment_v1",
+      "name": "catalog",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "metadata": [
+            {
+              "name": "catalog",
+              "namespace": "apps"
+            }
+          ],
+          "spec": [
+            {
+              "replicas": 1,
+              "selector": [
+                {
+                  "match_labels": {
+                    "app": "catalog"
+                  }
+                }
+              ],
+              "template": [
+                {
+                  "metadata": [
+                    {
+                      "labels": {
+                        "app": "catalog"
+                      }
+                    }
+                  ],
+                  "spec": [
+                    {
+                      "container": [
+                        {
+                          "name": "catalog",
+                          "image": "registry.example.test/catalog:1"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

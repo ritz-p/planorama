@@ -1,0 +1,698 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.12.2",
+  "resource_changes": [
+    {
+      "address": "google_project.host",
+      "mode": "managed",
+      "type": "google_project",
+      "name": "host",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "Sample host",
+          "project_id": "demo-host"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_network.main",
+      "mode": "managed",
+      "type": "google_compute_network",
+      "name": "main",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "main",
+          "project": "demo-host",
+          "id": "projects/demo-host/global/networks/main"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_subnetwork.apps",
+      "mode": "managed",
+      "type": "google_compute_subnetwork",
+      "name": "apps",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "apps",
+          "region": "us-central1",
+          "id": "projects/demo-host/regions/us-central1/subnetworks/apps"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_project.app",
+      "mode": "managed",
+      "type": "google_project",
+      "name": "app",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "Sample app",
+          "project_id": "demo-app"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_subnetwork.other",
+      "mode": "managed",
+      "type": "google_compute_subnetwork",
+      "name": "other",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "apps",
+          "region": "europe-west1",
+          "id": "projects/demo-host/regions/europe-west1/subnetworks/apps"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_shared_vpc_host_project.shared",
+      "mode": "managed",
+      "type": "google_compute_shared_vpc_host_project",
+      "name": "shared",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_shared_vpc_service_project.consumer",
+      "mode": "managed",
+      "type": "google_compute_shared_vpc_service_project",
+      "name": "consumer",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_service_account.worker",
+      "mode": "managed",
+      "type": "google_service_account",
+      "name": "worker",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "account_id": "demo-worker"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_storage_bucket.archive",
+      "mode": "managed",
+      "type": "google_storage_bucket",
+      "name": "archive",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "location": "US"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_storage_bucket_iam_member.write",
+      "mode": "managed",
+      "type": "google_storage_bucket_iam_member",
+      "name": "write",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "role": "roles/storage.objectCreator"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "data.google_compute_image.system",
+      "mode": "data",
+      "type": "google_compute_image",
+      "name": "system",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "read"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_instance.worker",
+      "mode": "managed",
+      "type": "google_compute_instance",
+      "name": "worker",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "zone": "us-central1-a"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_instance_group.pool",
+      "mode": "managed",
+      "type": "google_compute_instance_group",
+      "name": "pool",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_backend_service.api",
+      "mode": "managed",
+      "type": "google_compute_backend_service",
+      "name": "api",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_url_map.api",
+      "mode": "managed",
+      "type": "google_compute_url_map",
+      "name": "api",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_target_http_proxy.api",
+      "mode": "managed",
+      "type": "google_compute_target_http_proxy",
+      "name": "api",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_compute_global_forwarding_rule.front",
+      "mode": "managed",
+      "type": "google_compute_global_forwarding_rule",
+      "name": "front",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_pubsub_topic.events",
+      "mode": "managed",
+      "type": "google_pubsub_topic",
+      "name": "events",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "events"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_pubsub_topic.failed",
+      "mode": "managed",
+      "type": "google_pubsub_topic",
+      "name": "failed",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "failed"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_pubsub_subscription.work",
+      "mode": "managed",
+      "type": "google_pubsub_subscription",
+      "name": "work",
+      "provider_name": "registry.terraform.io/hashicorp/google-beta",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "work"
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "google.host": {
+        "name": "google",
+        "full_name": "registry.terraform.io/hashicorp/google",
+        "alias": "host"
+      },
+      "google-beta.service": {
+        "name": "google-beta",
+        "full_name": "registry.terraform.io/hashicorp/google-beta",
+        "alias": "service"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "google_project.host",
+          "mode": "managed",
+          "type": "google_project",
+          "name": "host",
+          "provider_config_key": "google.host",
+          "expressions": {}
+        },
+        {
+          "address": "google_compute_network.main",
+          "mode": "managed",
+          "type": "google_compute_network",
+          "name": "main",
+          "provider_config_key": "google.host",
+          "expressions": {
+            "project": {
+              "references": [
+                "google_project.host.project_id"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_compute_subnetwork.apps",
+          "mode": "managed",
+          "type": "google_compute_subnetwork",
+          "name": "apps",
+          "provider_config_key": "google.host",
+          "expressions": {
+            "project": {
+              "references": [
+                "google_project.host.project_id"
+              ]
+            },
+            "network": {
+              "references": [
+                "google_compute_network.main.id"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_project.app",
+          "mode": "managed",
+          "type": "google_project",
+          "name": "app",
+          "provider_config_key": "google-beta.service",
+          "expressions": {}
+        },
+        {
+          "address": "google_compute_subnetwork.other",
+          "mode": "managed",
+          "type": "google_compute_subnetwork",
+          "name": "other",
+          "provider_config_key": "google.host",
+          "expressions": {
+            "project": {
+              "references": [
+                "google_project.host.project_id"
+              ]
+            },
+            "network": {
+              "references": [
+                "google_compute_network.main.id"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_compute_shared_vpc_host_project.shared",
+          "mode": "managed",
+          "type": "google_compute_shared_vpc_host_project",
+          "name": "shared",
+          "provider_config_key": "google.host",
+          "expressions": {
+            "project": {
+              "references": [
+                "google_project.host.project_id"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_compute_shared_vpc_service_project.consumer",
+          "mode": "managed",
+          "type": "google_compute_shared_vpc_service_project",
+          "name": "consumer",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "host_project": {
+              "references": [
+                "google_project.host.project_id"
+              ]
+            },
+            "service_project": {
+              "references": [
+                "google_project.app.project_id"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_service_account.worker",
+          "mode": "managed",
+          "type": "google_service_account",
+          "name": "worker",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "project": {
+              "references": [
+                "google_project.app.project_id"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_storage_bucket.archive",
+          "mode": "managed",
+          "type": "google_storage_bucket",
+          "name": "archive",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "project": {
+              "references": [
+                "google_project.app.project_id"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_storage_bucket_iam_member.write",
+          "mode": "managed",
+          "type": "google_storage_bucket_iam_member",
+          "name": "write",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "bucket": {
+              "references": [
+                "google_storage_bucket.archive.name"
+              ]
+            },
+            "member": {
+              "references": [
+                "google_service_account.worker.email"
+              ]
+            }
+          }
+        },
+        {
+          "address": "data.google_compute_image.system",
+          "mode": "data",
+          "type": "google_compute_image",
+          "name": "system",
+          "provider_config_key": "google.host",
+          "expressions": {}
+        },
+        {
+          "address": "google_compute_instance.worker",
+          "mode": "managed",
+          "type": "google_compute_instance",
+          "name": "worker",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "project": {
+              "references": [
+                "google_project.app.project_id"
+              ]
+            },
+            "network_interface": [
+              {
+                "subnetwork": {
+                  "references": [
+                    "google_compute_subnetwork.apps.id"
+                  ]
+                }
+              }
+            ],
+            "service_account": [
+              {
+                "email": {
+                  "references": [
+                    "google_service_account.worker.email"
+                  ]
+                }
+              }
+            ],
+            "boot_disk": [
+              {
+                "source": {
+                  "references": [
+                    "data.google_compute_image.system.self_link"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "address": "google_compute_instance_group.pool",
+          "mode": "managed",
+          "type": "google_compute_instance_group",
+          "name": "pool",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "instances": {
+              "references": [
+                "google_compute_instance.worker.self_link"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_compute_backend_service.api",
+          "mode": "managed",
+          "type": "google_compute_backend_service",
+          "name": "api",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "backend": [
+              {
+                "group": {
+                  "references": [
+                    "google_compute_instance_group.pool.self_link"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "address": "google_compute_url_map.api",
+          "mode": "managed",
+          "type": "google_compute_url_map",
+          "name": "api",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "default_service": {
+              "references": [
+                "google_compute_backend_service.api.self_link"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_compute_target_http_proxy.api",
+          "mode": "managed",
+          "type": "google_compute_target_http_proxy",
+          "name": "api",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "url_map": {
+              "references": [
+                "google_compute_url_map.api.self_link"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_compute_global_forwarding_rule.front",
+          "mode": "managed",
+          "type": "google_compute_global_forwarding_rule",
+          "name": "front",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "target": {
+              "references": [
+                "google_compute_target_http_proxy.api.self_link"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_pubsub_topic.events",
+          "mode": "managed",
+          "type": "google_pubsub_topic",
+          "name": "events",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "project": {
+              "references": [
+                "google_project.app.project_id"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_pubsub_topic.failed",
+          "mode": "managed",
+          "type": "google_pubsub_topic",
+          "name": "failed",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "project": {
+              "references": [
+                "google_project.app.project_id"
+              ]
+            }
+          }
+        },
+        {
+          "address": "google_pubsub_subscription.work",
+          "mode": "managed",
+          "type": "google_pubsub_subscription",
+          "name": "work",
+          "provider_config_key": "google-beta.service",
+          "expressions": {
+            "topic": {
+              "references": [
+                "google_pubsub_topic.events.id"
+              ]
+            },
+            "dead_letter_policy": [
+              {
+                "dead_letter_topic": {
+                  "references": [
+                    "google_pubsub_topic.failed.id"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

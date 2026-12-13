@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1412" height="3260" viewBox="0 0 1412 3260" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
 <desc id="description">17 resources (7 spatial cards, 10 logical resources in 9 group cards) · 21 relationships Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker><mask id="container-occlusion-0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1289" height="1262" style="mask-type:luminance"><rect width="1289" height="1262" fill="white"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker><mask id="container-occlusion-0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1289" height="1262" style="mask-type:luminance"><rect width="1289" height="1262" fill="white"/>
 <rect data-occluder="resource-6177735f7670632e6d61696e-current" x="58" y="350" width="404" height="308" rx="14" fill="black"/>
 </mask>
 </defs>
@@ -150,7 +150,7 @@ Configured Lattice target: module.root.aws_instance.main [target.id; direct attr
 <g data-architecture="true" transform="translate(0 1998)">
 <g data-deployment-scope="true" data-scope-provider="AWS" data-region="us-east-1"><rect x="40" y="160" width="1189" height="982" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="9 5"/><text x="56" y="185" font-size="15" font-weight="700" fill="#334155">AWS us-east-1</text></g>
 <g data-container="resource-6177735f7670632e6d61696e-current"><title>module.root.aws_vpc.main</title><rect x="60" y="352" width="400" height="304" rx="12" fill="#ecfdf5" stroke="#047857" stroke-width="2" data-mode="managed"/></g>
-<path d="M 561 256 L 573 256 Q 581 256 581 264 L 581 269 Q 581 277 589 277 L 601 277 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f61636d5f63657274696669636174652e6d61696e-current" data-target="resource-6177735f7670636c6174746963655f736572766963652e6d61696e-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-0)"><title>module.root.aws_acm_certificate.main → module.root.aws_vpclattice_service.main (dependency)</title></path>
+<path d="M 561 256 L 573 256 Q 581 256 581 264 L 581 269 Q 581 277 589 277 L 601 277 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f61636d5f63657274696669636174652e6d61696e-current" data-target="resource-6177735f7670636c6174746963655f736572766963652e6d61696e-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-0)"><title>module.root.aws_acm_certificate.main → module.root.aws_vpclattice_service.main (dependency)</title></path>
 <g data-edge-kind="dependency" data-source="resource-6177735f636c6f756477617463685f6c6f675f67726f75702e6d61696e-current" data-target="resource-6177735f7670636c6174746963655f6163636573735f6c6f675f737562736372697074696f6e2e6d61696e-current"><title>module.root.aws_cloudwatch_log_group.main → module.root.aws_vpclattice_access_log_subscription.main (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f696e7374616e63652e6d61696e-current" data-target="resource-6177735f7670636c6174746963655f7461726765745f67726f75705f6174746163686d656e742e6d61696e-current"><title>module.root.aws_instance.main → module.root.aws_vpclattice_target_group_attachment.main (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f73656375726974795f67726f75702e6d61696e-current" data-target="resource-6177735f7670636c6174746963655f736572766963655f6e6574776f726b5f7670635f6173736f63696174696f6e2e6d61696e-current"><title>module.root.aws_security_group.main → module.root.aws_vpclattice_service_network_vpc_association.main (dependency)</title></g>
@@ -217,7 +217,7 @@ Configured Lattice target: module.root.aws_instance.main [target.id; direct attr
 <text x="72" y="1110" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f61636d5f63657274696669636174652e6d61696e-current" data-target="resource-6177735f7670636c6174746963655f736572766963652e6d61696e-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="561" cy="256" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="561" cy="256" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 </g>
 </g>
 </svg>

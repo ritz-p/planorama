@@ -1,0 +1,113 @@
+{
+  "resources": [
+    {
+      "address": "azurerm_kubernetes_cluster.cluster",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.ContainerService/managedClusters/prod",
+        "default_node_pool": [
+          {
+            "name": "default",
+            "vnet_subnet_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Network/virtualNetworks/v/subnets/prod"
+          }
+        ]
+      }
+    },
+    {
+      "address": "azurerm_kubernetes_cluster_node_pool.worker",
+      "values": {
+        "kubernetes_cluster_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.ContainerService/managedClusters/prod"
+      }
+    },
+    {
+      "address": "azurerm_subnet.net",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Network/virtualNetworks/v/subnets/prod"
+      }
+    },
+    {
+      "address": "azurerm_container_app_environment.env",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.App/managedEnvironments/prod"
+      }
+    },
+    {
+      "address": "azurerm_container_app.app",
+      "values": {
+        "container_app_environment_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.App/managedEnvironments/prod",
+        "template": [
+          {
+            "container": [
+              {
+                "image": "team/image:prod"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "address": "azurerm_container_registry.reg",
+      "values": {
+        "name": "team"
+      }
+    },
+    {
+      "address": "azurerm_service_plan.plan",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Web/serverfarms/prod"
+      }
+    },
+    {
+      "address": "azurerm_linux_web_app.app",
+      "values": {
+        "id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Web/sites/api",
+        "service_plan_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Web/serverfarms/prod",
+        "app_settings": {
+          "API_KEY": "private-app-config-sentinel"
+        }
+      }
+    },
+    {
+      "address": "azurerm_linux_web_app_slot.stage",
+      "values": {
+        "app_service_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Web/sites/api",
+        "service_plan_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/prod/providers/Microsoft.Web/serverfarms/prod"
+      }
+    }
+  ],
+  "relationships": [
+    [
+      "azurerm_kubernetes_cluster.cluster",
+      "azurerm_kubernetes_cluster_node_pool.worker",
+      "containment"
+    ],
+    [
+      "azurerm_subnet.net",
+      "azurerm_kubernetes_cluster.cluster",
+      "connection"
+    ],
+    [
+      "azurerm_container_app_environment.env",
+      "azurerm_container_app.app",
+      "containment"
+    ],
+    [
+      "azurerm_service_plan.plan",
+      "azurerm_linux_web_app.app",
+      "containment"
+    ],
+    [
+      "azurerm_linux_web_app.app",
+      "azurerm_linux_web_app_slot.stage",
+      "containment"
+    ],
+    [
+      "azurerm_service_plan.plan",
+      "azurerm_linux_web_app_slot.stage",
+      "connection"
+    ]
+  ],
+  "private": [
+    "private-app-config-sentinel"
+  ]
+}

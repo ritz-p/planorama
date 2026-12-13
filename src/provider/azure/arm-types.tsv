@@ -1,0 +1,7 @@
+arm_type	azurerm_type
+Microsoft.Resources/subscriptions	azurerm_subscription
+Microsoft.Resources/resourceGroups	azurerm_resource_group
+Microsoft.Network/virtualNetworks	azurerm_virtual_network
+Microsoft.Network/virtualNetworks/subnets	azurerm_subnet
+Microsoft.Network/networkInterfaces	azurerm_network_interface
+Microsoft.Authorization/roleAssignments	azurerm_role_assignment

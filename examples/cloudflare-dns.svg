@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1289" height="1638" viewBox="0 0 1289 1638" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
 <desc id="description">6 resources (3 spatial cards, 3 logical resources in 2 group cards) · 4 relationships Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker></defs>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
 <text x="40" y="45" font-size="25" font-weight="700" fill="#0f172a">Terraform plan</text>
@@ -52,7 +52,7 @@
 </g>
 <g data-architecture="true" transform="translate(0 906)">
 <rect x="35" y="160" width="1219" height="508" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="5 4"/><text x="52" y="185" font-size="13" font-weight="700" fill="#475569"><title>root</title>root</text>
-<path d="M 411 282 L 461 282 Q 469 282 469 290 L 469 295 Q 469 303 477 303 L 545 303 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-target="resource-636c6f7564666c6172655f7a6f6e652e6578616d706c65-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.cloudflare_account.team → module.root.cloudflare_zone.example</title></path>
+<path d="M 411 282 L 461 282 Q 469 282 469 290 L 469 295 Q 469 303 477 303 L 545 303 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-target="resource-636c6f7564666c6172655f7a6f6e652e6578616d706c65-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.cloudflare_account.team → module.root.cloudflare_zone.example</title></path>
 <g data-edge-kind="dependency" data-source="resource-636c6f7564666c6172655f7a6f6e652e6578616d706c65-current" data-target="resource-636c6f7564666c6172655f646e735f7265636f72642e777777-current"><title>module.root.cloudflare_zone.example → module.root.cloudflare_dns_record.www</title></g>
 <g data-edge-kind="dependency" data-source="resource-636c6f7564666c6172655f7a6f6e652e6578616d706c65-current" data-target="resource-636c6f7564666c6172655f7a6f6e655f646e737365632e6578616d706c65-current"><title>module.root.cloudflare_zone.example → module.root.cloudflare_zone_dnssec.example</title></g>
 <g data-edge-kind="dependency" data-source="resource-636c6f7564666c6172655f7a6f6e652e6f74686572-current" data-target="resource-636c6f7564666c6172655f646e735f7265636f72642e6f74686572-current"><title>module.root.cloudflare_zone.other → module.root.cloudflare_dns_record.other</title></g>
@@ -81,7 +81,7 @@
 <text data-deployment-target="true" x="72" y="584" font-size="11" fill="#334155" xml:space="preserve">dddddddddddddddddd</text>
 </g>
 <g data-endpoints="true" data-source="resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-target="resource-636c6f7564666c6172655f7a6f6e652e6578616d706c65-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="411" cy="282" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="411" cy="282" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 </g>
 </g>
 </svg>

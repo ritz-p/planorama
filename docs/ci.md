@@ -7,8 +7,12 @@ publish input; use [release recovery](releases.md).
 ## Resource support catalog
 
 **Resource support** checks Rust type discovery and managed basic capabilities,
-plus inventory extraction/comparison and semantic evidence offline. It does not
-download Providers or generate diagrams. Run its commands from
+plus inventory extraction/comparison and semantic evidence offline. It builds
+the release CLI and renders synthetic Azure and Google Cloud inputs in SVG
+and HTML. Google checks cover every pinned provider, mode and type key, with
+separate relationship assertions for selected cases. This job uses committed
+schema inventories and digests. It does not download Providers or refresh
+schemas. Run its commands from
 [the workflow](../.github/workflows/resource_support.yml) in Docker.
 [Runtime catalogs](resource-support.md) are disposable, on-demand output;
 [semantic queries](aws-semantic-audit.md) read the pinned JSON sources directly.
@@ -191,7 +195,7 @@ Adding an example may also require its input command in the script.
 
 PR creation/push does not regenerate all SVGs. The local script also refreshes
 `examples/coverage.md`. Manual writeback includes the listed SVGs and the exact
-`examples/kubernetes/ingress.html` companion when its SVG is listed. Other HTML
+Kubernetes HTML companions named in the workflow when their SVGs are listed. Other HTML
 examples have their own generation steps. The combined multi-account example uses release mode;
 its expensive full snapshot is opt-in, with fast topology coverage on ordinary PRs.
 
@@ -360,6 +364,16 @@ minimized case as a regression when it exposes a distinct product bug.
 ## Targeted Rust mutation tests
 
 Install `cargo-mutants` 25.3.1 with `cargo install --locked cargo-mutants --version 25.3.1`.
+
+From a clean checkout run `node scripts/mutant-sweep.cjs all` for the combined
+library and CLI pilots, or select library-only pilots with `library` or CLI and mixed pilots with `cli`. The sweep uses the union of
+test name filters, so more tests may run than for an individual pilot. A
+passing baseline and the expected mutation count are required. Inspect
+`output/rust-mutants/sweep-all/selection.json` and `mutants.out/outcomes.json`
+before recording results. The local run requires GNU timeout and has a
+90-minute deadline. Treat incomplete runs, timeouts and unviable changes
+separately from caught mutants. Review survivors for equivalence manually.
+
 Run a pilot manually from the repository root:
 
 | Command | Selection and observations | Output directory |

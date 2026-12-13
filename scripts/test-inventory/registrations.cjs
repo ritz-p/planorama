@@ -98,6 +98,10 @@ function matrixCases() {
     add('layout','scripts/presentation-quality.cjs',f.id,'Rendered SVG geometry',f.id+'.svg from layout-quality',
       'Chromium finds text and frames, completes its comparison and reports no overlap or overflow');
   }
+  const dense = 'tests/benchmarks/dense-routing.cjs';
+  for (const id of require(path.resolve(dense))) {
+    cases.push({kind:'benchmark',source:dense,id});
+  }
   const stability = 'tests/layout-stability/pairs.cjs';
   for (const pair of require(path.resolve(stability)).pairs) {
     add('layout',stability,pair.id,'Layout stability: '+pair.description, pair.description,
@@ -130,6 +134,9 @@ function matrixCases() {
       'Check normalized '+scenario+'.json against capture metadata and the provider lock',
       'Plan is complete and normalized with the recorded Terraform version, format 1.2 and Cloudflare provider 5.28.1');
   }
+  for (const scenario of files('tests/kind').filter(source => source.endsWith('.sh') && !source.endsWith('/run.sh'))) {
+    cases.push({kind: 'emulator', source: scenario, id: path.basename(scenario, '.sh')});
+  }
   for (const mode of ['pr','full']) {
     const full = mode === 'full';
     add('emulator','scripts/aws-emulator/check-samples.sh',mode,'Reproduce AWS emulator samples',
@@ -141,6 +148,14 @@ function matrixCases() {
 
 function registrations() {
   const cases = matrixCases();
+  cases.push({kind:'tooling',source:'tests/experiments/aws/verify.cjs',id:'reversed input and route identities'});
+  cases.push({kind:'tooling',source:'tests/experiments/aws/oracle.rs',id:'exhaustive sibling orders'});
+  for (const fixture of require('../../tests/fixtures/azure/render-cases.json')) {
+    cases.push({kind:'tooling',source:'scripts/azure-render-cases.cjs',id:fixture.name});
+  }
+  cases.push({kind:'tooling',source:'scripts/azure-render-cases.cjs',id:'state boundaries and changed-only view'});
+  cases.push({kind:'tooling',source:'scripts/azure-render-inventory.cjs',id:'all registered Azure rendering contracts'});
+
   for (const source of [...files('src'), ...files('tests'), ...files('examples').filter(p => p.endsWith('.rs'))]) {
     if (source.endsWith('.rs')) cases.push(...rustCases(source, fs.readFileSync(source,'utf8')));
     else if (source.endsWith('.test.cjs')) {

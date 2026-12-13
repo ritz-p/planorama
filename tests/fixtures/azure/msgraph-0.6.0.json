@@ -1,0 +1,12 @@
+{
+  "managed": [
+    "msgraph_resource",
+    "msgraph_resource_action",
+    "msgraph_resource_collection",
+    "msgraph_update_resource"
+  ],
+  "data": [
+    "msgraph_resource",
+    "msgraph_resource_action"
+  ]
+}
