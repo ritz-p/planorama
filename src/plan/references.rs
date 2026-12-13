@@ -1,6 +1,7 @@
 use super::address::{contextualize, matches_instance, static_address};
 use crate::model::{DiagnosticReason, Resolution, TerraformEntity};
 use serde_json::Value;
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn expression_object(fields: &serde_json::Map<String, Value>) -> bool {
@@ -243,39 +244,52 @@ pub(super) fn resolve(
         .collect()
 }
 
-#[derive(Default)]
-pub(super) struct Instances<'a>(BTreeMap<String, BTreeMap<&'a str, usize>>);
+type Groups<'a> = BTreeMap<String, Vec<(&'a str, usize)>>;
+
+pub(super) struct Instances<'a> {
+    nodes: &'a [TerraformEntity],
+    groups: OnceCell<Groups<'a>>,
+}
 
 pub(super) fn instance_map(nodes: &[TerraformEntity]) -> Instances<'_> {
-    let mut index = Instances::default();
-    for (i, node) in nodes
-        .iter()
-        .enumerate()
-        .filter(|(_, node)| node.deposed_key.is_none())
-    {
-        index
-            .0
-            .entry(static_address(&node.address))
-            .or_default()
-            .insert(&node.address, i);
+    Instances {
+        nodes,
+        groups: OnceCell::new(),
     }
-    index
 }
 
 impl<'a> Instances<'a> {
+    fn groups(&self) -> &Groups<'a> {
+        self.groups.get_or_init(|| {
+            let mut groups = Groups::new();
+            for (i, node) in self
+                .nodes
+                .iter()
+                .enumerate()
+                .filter(|(_, node)| node.deposed_key.is_none())
+            {
+                groups
+                    .entry(static_address(&node.address))
+                    .or_insert_with(|| Vec::with_capacity(1))
+                    .push((&node.address, i));
+            }
+            groups
+        })
+    }
+
     fn under(&self, module: &str) -> impl Iterator<Item = (&'a str, usize)> + '_ {
         let prefix = format!("{module}.");
-        self.0
+        self.groups()
             .get(module)
             .into_iter()
             .chain(
-                self.0
+                self.groups()
                     .range(prefix.clone()..)
                     .take_while(move |(key, _)| key.starts_with(&prefix))
                     .map(|(_, group)| group),
             )
             .flatten()
-            .map(|(&address, &i)| (address, i))
+            .copied()
     }
 }
 
@@ -349,7 +363,7 @@ fn resolve_with_policy(
         let resource = if output_binding.is_some() {
             None
         } else {
-            longest_prefix(&instances.0, &normalized)
+            longest_prefix(instances.groups(), &normalized)
         };
         let metadata = super::address::meta_reference(reference);
         let selection_key = resource.map(|(key, _)| key.as_str()).or_else(|| {
@@ -376,7 +390,7 @@ fn resolve_with_policy(
                 && super::address::parts(reference)
                     .last()
                     .is_some_and(|part| !part.contains('['))
-                && group.keys().any(|address| {
+                && group.iter().any(|(address, _)| {
                     super::address::parts(address)
                         .last()
                         .is_some_and(|part| part.contains('['))
@@ -410,7 +424,7 @@ fn resolve_with_policy(
             if !exact_sources
                 || !(dynamic || inherited_ambiguity || implicit_collection || ambiguous)
             {
-                sources.extend(matching.into_iter().map(|(_, &index)| index));
+                sources.extend(matching.into_iter().map(|&(_, index)| index));
             }
             continue;
         }

@@ -738,3 +738,90 @@ fn indexed_sources_distinguish_dotted_keys_and_neighboring_module_names() {
     );
     assert!(lookup("module.ap").is_empty());
 }
+
+#[test]
+fn indexed_resolution_matches_full_scan_for_direct_and_aliased_ids() {
+    use crate::model::DiagnosticReason::{
+        DynamicInstanceSelection, MultipleMatchingInstances, UnresolvedReference,
+    };
+
+    let input = serde_json::json!({"format_version":"1.2", "resource_changes":[
+        {"address":"module.app[0].aws_subnet.shared[0]", "mode":"managed", "type":"aws_subnet", "change":{"actions":["delete","create"]}},
+        {"address":"module.app[0].aws_subnet.shared[0]", "mode":"managed", "type":"aws_subnet", "deposed":"old", "change":{"actions":["delete"]}},
+        {"address":"module.app[0].aws_subnet.shared[1]", "mode":"managed", "type":"aws_subnet", "change":{"actions":["delete"]}},
+        {"address":"module.app[0].aws_subnet.shared[2]", "mode":"managed", "type":"aws_subnet", "deposed":"orphan", "change":{"actions":["delete"]}},
+        {"address":"module.app[0].data.aws_subnet.shared[0]", "mode":"data", "type":"aws_subnet", "change":{"actions":["read"]}},
+        {"address":"module.app[0].aws_instance.shared[0]", "mode":"managed", "type":"aws_instance"},
+        {"address":"module.app[1].aws_subnet.shared[0]", "mode":"managed", "type":"aws_subnet"},
+        {"address":"module.application[0].aws_subnet.shared[0]", "mode":"managed", "type":"aws_subnet"}
+    ]});
+    let parsed = parse(&input.to_string()).unwrap();
+    let index = references::instance_map(&parsed.nodes);
+    for selection in [
+        "module.app[0].aws_subnet.shared[0]",
+        "module.app[0].aws_subnet.shared[1]",
+        "module.app[0].aws_subnet.shared[2]",
+        "module.app[0].data.aws_subnet.shared[0]",
+        "module.app[0].aws_instance.shared[0]",
+        "module.app[0].aws_subnet.shared",
+        "module.app[0].aws_subnet.shared[var.i]",
+        "module.app[1].aws_subnet.shared[var.i]",
+        "module.app[var.i].aws_subnet.shared[0]",
+    ] {
+        let matching: Vec<_> = parsed
+            .nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, node)| {
+                node.deposed_key.is_none()
+                    && static_address(&node.address) == static_address(selection)
+                    && address::matches_instance(selection, &node.address)
+            })
+            .map(|(i, _)| i)
+            .collect();
+        let mut issues = BTreeSet::new();
+        if selection.contains("[var.i]") {
+            issues.insert(DynamicInstanceSelection);
+        }
+        match matching.len() {
+            0 => {
+                issues.insert(UnresolvedReference);
+            }
+            1 => {}
+            _ => {
+                issues.insert(MultipleMatchingInstances);
+            }
+        }
+        let direct = format!("{selection}.id");
+        let aliases = BTreeMap::from([
+            ("local.choice".to_owned(), BTreeSet::from([direct.clone()])),
+            (
+                "local.choice.extra".to_owned(),
+                BTreeSet::from(["aws_vpc.other.id".to_owned()]),
+            ),
+        ]);
+        for reference in [direct.as_str(), "local.choice"] {
+            let refs = BTreeSet::from([reference.to_owned()]);
+            for exact in [false, true] {
+                let result = if exact {
+                    references::resolve_output_sources(&refs, &index, &aliases)
+                } else {
+                    references::resolve_sources(&refs, &index, &aliases)
+                };
+                let expected = if exact && !issues.is_empty() {
+                    &[][..]
+                } else {
+                    &matching
+                };
+                assert_eq!(
+                    result.sources, expected,
+                    "{selection} via {reference}, exact={exact}"
+                );
+                assert_eq!(result.issues, issues, "{selection}");
+                assert_eq!(result.complete, !matching.is_empty(), "{selection}");
+                assert_eq!(result.instances_explicit, issues.is_empty(), "{selection}");
+                assert!(result.ids_only, "{selection}");
+            }
+        }
+    }
+}
