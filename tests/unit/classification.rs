@@ -187,30 +187,95 @@ fn additional_services_require_explicit_managed_types() {
 
 #[test]
 fn helm_scope_needs_more_than_a_matching_namespace_string() {
-    use crate::model::Placement;
-    for explicit in [false, true] {
-        let mut input = serde_json::json!({
+    use crate::model::{EdgeKind, Placement, RelationshipProvenance};
+    use serde_json::json;
+
+    let kubernetes = "registry.terraform.io/hashicorp/kubernetes";
+    let helm = "registry.terraform.io/hashicorp/helm";
+    let foreign = "registry.terraform.io/example/helm";
+    let cluster_bindings = std::collections::BTreeMap::from([
+        ("kubernetes.east", "cluster-a"),
+        ("kubernetes.west", "cluster-b"),
+        ("helm.deploy", "cluster-a"),
+    ]);
+    for (case, namespace, release, source, explicit, eligible) in [
+        ("mapped pair", "east", "deploy", helm, true, true),
+        ("literal", "east", "deploy", helm, false, false),
+        ("other cluster", "west", "deploy", helm, true, false),
+        ("unmapped alias", "east", "east", helm, true, false),
+        ("unbound", "east", "unknown", helm, true, false),
+        ("foreign type", "east", "deploy", foreign, true, false),
+    ] {
+        let target = format!("kubernetes_namespace_v1.{namespace}");
+        let binding = format!("helm.{release}");
+        let expression = if explicit {
+            json!({"references":[format!("{target}.metadata[0].name"), target]})
+        } else {
+            json!({"constant_value":"team"})
+        };
+        let mut input = json!({
             "format_version":"1.2",
             "resource_changes":[
-                {"type":"kubernetes_namespace_v1", "address":"kubernetes_namespace_v1.team","provider_name":"hashicorp/kubernetes","change":{"actions":["create"],"after":{"metadata":[{"name":"team"}]}}},
-                {"type":"helm_release","address":"helm_release.app","provider_name":"hashicorp/helm","change":{"actions":["create"],"after":{"namespace":"team"}}}
+                {"type":"kubernetes_namespace_v1", "mode":"managed","address":"kubernetes_namespace_v1.east","provider_name":kubernetes,"change":{"actions":["create"],"after":{"metadata":[{"name":"team"}]}}},
+                {"type":"kubernetes_namespace_v1", "mode":"managed","address":"kubernetes_namespace_v1.west","provider_name":kubernetes,"change":{"actions":["create"],"after":{"metadata":[{"name":"team"}]}}},
+                {"type":"helm_release","mode":"managed","address":"helm_release.app","provider_name":source,"change":{"actions":["create"],"after":{"namespace":"team","chart":"ingress-nginx"}}}
             ],
-            "configuration":{"root_module":{"resources":[
-                {"address":"kubernetes_namespace_v1.team"},
-                {"address":"helm_release.app","expressions":{"namespace":{"constant_value":"team"}}}
+            "configuration":{"provider_config":{
+                "kubernetes.east":{"full_name":kubernetes,"alias":"east"},
+                "kubernetes.west":{"full_name":kubernetes,"alias":"west"},
+                "helm.deploy":{"full_name":source,"alias":"deploy"},
+                "helm.east":{"full_name":source,"alias":"east"}
+            },"root_module":{"resources":[
+                {"address":"kubernetes_namespace_v1.east","mode":"managed","type":"kubernetes_namespace_v1","provider_config_key":"kubernetes.east"},
+                {"address":"kubernetes_namespace_v1.west","mode":"managed","type":"kubernetes_namespace_v1","provider_config_key":"kubernetes.west"},
+                {"address":"helm_release.app","mode":"managed","type":"helm_release","expressions":{"namespace":expression}}
             ]}}
         });
-        if explicit {
-            input["configuration"]["root_module"]["resources"][1]["expressions"]["namespace"] = serde_json::json!({"references":["kubernetes_namespace_v1.team.metadata[0].name","kubernetes_namespace_v1.team"]});
+        if release != "unknown" {
+            input["configuration"]["root_module"]["resources"][2]["provider_config_key"] =
+                json!(binding);
         }
-        let graph = crate::semantic::transform(&crate::plan::parse(&input.to_string()).unwrap());
-        let helm = graph
+        let plan = crate::plan::parse(&input.to_string()).unwrap();
+        let cluster = |i: usize| {
+            let key = &plan.nodes[i].provider_configuration.as_ref()?.key;
+            cluster_bindings.get(key.as_str()).copied()
+        };
+        let attribute = plan
+            .attributes
+            .iter()
+            .find(|a| a.attribute == "namespace")
+            .unwrap();
+        let mapped = matches!(attribute.sources.as_slice(), [ns] if
+            attribute.complete && attribute.instances_explicit
+                && attribute.source_attributes.contains("metadata[0].name")
+                && plan.nodes[attribute.target].provider.source() == Some(helm)
+                && cluster(*ns).is_some() && cluster(*ns) == cluster(attribute.target));
+        assert_eq!(mapped, eligible, "{case}");
+
+        let graph = crate::semantic::transform(&plan);
+        let node = graph
             .nodes
             .iter()
             .find(|n| n.address == "helm_release.app")
             .unwrap();
-        assert_eq!(helm.role, ResourceRole::Node);
-        assert_eq!(helm.placement, Placement::Spatial);
-        assert_eq!(graph.edges.len(), usize::from(explicit));
+        if source == helm {
+            assert_eq!(node.role, ResourceRole::Node);
+            assert_eq!(node.placement, Placement::Spatial);
+        } else {
+            assert_eq!(node.role, ResourceRole::Unknown);
+        }
+        assert_eq!(graph.edges.len(), usize::from(explicit), "{case}");
+        assert_eq!(graph.relationships.len(), usize::from(explicit), "{case}");
+        if explicit {
+            let relation = &graph.relationships[0];
+            assert_eq!(relation.kind, EdgeKind::Dependency, "{case}");
+            assert!(!relation.inferred);
+            assert!(
+                matches!(relation.provenance.as_slice(),
+                    [RelationshipProvenance::Reference {from, to}] if from.address == target && to.address == "helm_release.app"
+                ),
+                "{case}"
+            );
+        }
     }
 }
