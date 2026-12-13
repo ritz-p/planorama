@@ -1,10 +1,13 @@
+use super::super::scoring::GridLine;
 use super::{Point, Scorer, occlusion};
 
 pub(super) struct Grid<'a> {
     scorer: &'a Scorer,
     columns: usize,
-    segments: Vec<[u128; 2]>,
-    junctions: Vec<[u128; 2]>,
+    horizontal: Vec<GridLine<'a>>,
+    vertical: Vec<GridLine<'a>>,
+    segments: Vec<[usize; 2]>,
+    junctions: Vec<[usize; 2]>,
     occlusion: occlusion::Grid,
     #[cfg(test)]
     evaluations: [usize; 2],
@@ -20,8 +23,10 @@ impl<'a> Grid<'a> {
         Self {
             scorer,
             columns: xs.len(),
-            segments: crate::work::filled_vec([u128::MAX; 2], xs.len() * ys.len()).await,
-            junctions: crate::work::filled_vec([u128::MAX; 2], xs.len() * ys.len()).await,
+            horizontal: scorer.grid_conflicts(ys, true),
+            vertical: scorer.grid_conflicts(xs, false),
+            segments: crate::work::filled_vec([0; 2], xs.len() * ys.len()).await,
+            junctions: crate::work::filled_vec([0; 2], xs.len() * ys.len()).await,
             occlusion: occlusion::Grid::new_step(xs, ys, scorer.soft()).await,
             #[cfg(test)]
             evaluations: [0; 2],
@@ -29,28 +34,51 @@ impl<'a> Grid<'a> {
     }
 
     pub fn segment(&mut self, from: usize, to: usize, a: Point, b: Point) -> u128 {
-        let vertical = usize::from(from / self.columns != to / self.columns);
+        let vertical = usize::from(a.y != b.y);
         let cost = &mut self.segments[from.min(to)][vertical];
-        if *cost == u128::MAX {
-            *cost = self.scorer.conflict_cost(a, b) + self.occlusion.cost(from, to);
+        if *cost == 0 {
+            let index = from.min(to);
+            let row = &self.horizontal[index / self.columns];
+            let column = &self.vertical[index % self.columns];
+            let (parallel, perpendicular) = if vertical == 1 {
+                (column, row)
+            } else {
+                (row, column)
+            };
+            let exact = self
+                .scorer
+                .grid_conflict_cost(a, b, parallel, perpendicular)
+                + self.occlusion.cost(from, to);
+            if exact >= usize::MAX as u128 {
+                return exact;
+            }
+            *cost = exact as usize + 1;
             #[cfg(test)]
             {
                 self.evaluations[0] += 1;
             }
         }
-        *cost
+        (*cost - 1) as u128
     }
 
     pub fn junction(&mut self, node: usize, point: Point, horizontal: bool) -> u128 {
         let cost = &mut self.junctions[node][usize::from(!horizontal)];
-        if *cost == u128::MAX {
-            *cost = self.scorer.junction_cost(point, horizontal);
+        if *cost == 0 {
+            let exact = if horizontal {
+                self.vertical[node % self.columns].junction(point.y)
+            } else {
+                self.horizontal[node / self.columns].junction(point.x)
+            };
+            if exact >= usize::MAX as u128 {
+                return exact;
+            }
+            *cost = exact as usize + 1;
             #[cfg(test)]
             {
                 self.evaluations[1] += 1;
             }
         }
-        *cost
+        (*cost - 1) as u128
     }
 }
 

@@ -346,20 +346,8 @@ impl Index {
         } else {
             &self.vertical
         };
-        let mut nearby = index
-            .range(center.saturating_sub(reach)..=center.saturating_add(reach))
-            .peekable();
-        if nearby.peek().is_none() {
-            return;
-        }
-        let visible = self.visible(
-            horizontal,
-            coordinate,
-            low.floor() as usize,
-            high.ceil() as usize,
-            stroke,
-            soft,
-        );
+        let nearby = index.range(center.saturating_sub(reach)..=center.saturating_add(reach));
+        let mut visible = None;
         for (&axis, sides) in nearby {
             for &(frame_index, side) in sides {
                 let frame = self.frames[frame_index];
@@ -378,7 +366,20 @@ impl Index {
                 }
                 let gap = ((coordinate - axis as f64).abs() * 4.0).floor() as i64
                     - ((stroke + frame.stroke) / 2) as i64;
-                for &(visible_low, visible_high) in &visible {
+                let visible = visible.get_or_insert_with(|| {
+                    self.visible(
+                        horizontal,
+                        coordinate,
+                        low.floor() as usize,
+                        high.ceil() as usize,
+                        stroke,
+                        soft,
+                    )
+                });
+                if visible.is_empty() {
+                    return;
+                }
+                for &(visible_low, visible_high) in visible.iter() {
                     let visible_low = visible_low.max(first);
                     let visible_high = visible_high.min(last);
                     if visible_low >= visible_high {
@@ -782,7 +783,11 @@ impl Rectangle {
         let radius = radius.min(width).min(height);
         let x = (point.x - (self.left + width)).abs() - (width - radius);
         let y = (point.y - (self.top + height)).abs() - (height - radius);
-        x.max(0.0).hypot(y.max(0.0)) + x.max(y).min(0.0) - radius
+        if x <= 0.0 || y <= 0.0 {
+            x.max(y) - radius
+        } else {
+            x.hypot(y) - radius
+        }
     }
 
     fn interval(

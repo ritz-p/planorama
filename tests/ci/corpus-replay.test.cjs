@@ -38,3 +38,15 @@ test('synthetic replay checks actual counts and rejects incomplete runs', () => 
   rows.at(-1).json.edges++;
   assert.throws(() => check(data,'pr'));
 });
+
+test('SVG timeout selection preserves manifest order and rejects mismatched inputs', () => {
+  const replay = require('../../scripts/corpus-replay.cjs');
+  const manifest = ['x','z','b'].map(id => JSON.stringify({id,plan:{id}})).join('\n');
+  const rows = replay.cases(manifest, 'full').map(({id,digest}) =>
+    ({id,digest,json:{status:'timeout'},svg:{status:id === 'z' ? 'error' : 'timeout'}}));
+  const report = {version:1,tier:'full',rows};
+  assert.deepEqual(replay.svgTimeouts(manifest,report).map(r => r.id), ['x','b']);
+  assert.throws(() => replay.svgTimeouts(manifest,{...report,rows:rows.slice(1)}), /differ/);
+  rows[1].digest = 'changed';
+  assert.throws(() => replay.svgTimeouts(manifest,report), /differ/);
+});
