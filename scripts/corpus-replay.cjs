@@ -72,7 +72,32 @@ function differences(before, after) {
   return changes;
 }
 
-async function main([cli, source, tier, output, previous]) {
+function svgTimeouts(manifest, report) {
+  if (report?.version !== 1 || !Array.isArray(report.rows)) throw new Error('Invalid replay report');
+  const inputs = cases(manifest, report.tier);
+  if (report.rows.length !== inputs.length || report.rows.some((row, i) =>
+    row?.id !== inputs[i].id || row.digest !== inputs[i].digest))
+    throw new Error('Report and manifest differ');
+  return inputs.filter((_, i) => report.rows[i].svg?.status === 'timeout');
+}
+
+function extract([manifest, report, directory, ...extra]) {
+  if (!directory || extra.length) throw new Error('Expected MANIFEST REPORT NEW_DIRECTORY');
+  const rows = svgTimeouts(fs.readFileSync(manifest, 'utf8'), JSON.parse(fs.readFileSync(report, 'utf8')));
+  if (!rows.length) throw new Error('No SVG timeouts');
+  fs.mkdirSync(directory, {mode: 0o700});
+  const options = {flag:'wx', mode:0o600};
+  const path = require('node:path');
+  const lines = rows.map(({id, input}, i) => {
+    fs.writeFileSync(path.join(directory, String(i + 1) + '.json'), input + '\n', options);
+    return JSON.stringify({id, plan:JSON.parse(input)});
+  });
+  fs.writeFileSync(path.join(directory, 'cases.jsonl'), lines.join('\n') + '\n', options);
+}
+
+async function main(args) {
+  if (args[0] === '--svg-timeouts') return extract(args.slice(1));
+  const [cli, source, tier, output, previous] = args;
   const jobs = Number(process.env.REPLAY_JOBS || 2);
   if (!Number.isInteger(jobs) || jobs < 1 || jobs > 32) throw new Error('Invalid REPLAY_JOBS');
   const inputs = cases(fs.readFileSync(source, 'utf8'), tier);
@@ -103,7 +128,7 @@ async function main([cli, source, tier, output, previous]) {
   if (issues) process.exitCode = 1;
 }
 
-module.exports = { cases, inspect, differences };
+module.exports = { cases, inspect, differences, svgTimeouts };
 if (require.main === module) main(process.argv.slice(2)).catch(e => {
   console.error(e.message);
   process.exitCode = 2;

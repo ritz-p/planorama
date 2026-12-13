@@ -128,22 +128,24 @@ impl Scorer {
 
     pub(in crate::layout) fn best_index<'a>(
         &self,
-        candidates: impl Iterator<Item = &'a [Point]> + Clone,
+        candidates: impl Iterator<Item = &'a [Point]>,
         obstacles: &[Bounds],
     ) -> Option<usize> {
-        let baseline = candidates
-            .clone()
+        let scores = candidates
             .map(|p| self.score(p, obstacles))
+            .collect::<Vec<_>>();
+        let baseline = scores
+            .iter()
             .min_by_key(|s| (s.node_crossings, s.length + s.bends as u128 * BEND_COST))?;
-        candidates
+        scores
+            .iter()
             .enumerate()
-            .map(|(index, p)| (index, self.score(p, obstacles)))
             .filter(|(_, s)| {
                 s.node_crossings <= baseline.node_crossings
                     && s.bends <= baseline.bends + 6
                     && s.length <= baseline.length * 2 + 512
             })
-            .min_by(|(_, a), (_, b)| a.cmp(b))
+            .min_by_key(|(_, s)| *s)
             .map(|(index, _)| index)
     }
     pub(in crate::layout) fn set_soft(&mut self, soft: Vec<impl Into<Occluder>>) {
@@ -234,6 +236,7 @@ impl Scorer {
         })
     }
 
+    #[cfg(test)]
     pub(in crate::layout) fn junction_cost(&self, point: Point, horizontal: bool) -> u128 {
         let (index, coordinate, along) = if horizontal {
             (&self.vertical_paths, point.x, point.y)
@@ -427,11 +430,80 @@ impl Scorer {
         self.paths[path_index] = points;
     }
 
+    pub(super) fn grid_conflicts<'a>(
+        &'a self,
+        coordinates: &[usize],
+        horizontal: bool,
+    ) -> Vec<GridLine<'a>> {
+        let paths = if horizontal {
+            &self.horizontal_paths
+        } else {
+            &self.vertical_paths
+        };
+        coordinates
+            .iter()
+            .enumerate()
+            .map(|(i, &coordinate)| {
+                let along = paths.get(&coordinate).map_or(&[][..], Vec::as_slice);
+                let interior = coordinates.get(i + 1).is_some_and(|&next| {
+                    paths
+                        .range((
+                            std::ops::Bound::Excluded(coordinate),
+                            std::ops::Bound::Excluded(next),
+                        ))
+                        .next()
+                        .is_some()
+                });
+                GridLine { along, interior }
+            })
+            .collect()
+    }
+
+    pub(super) fn grid_conflict_cost(
+        &self,
+        a: Point,
+        b: Point,
+        parallel: &GridLine,
+        perpendicular: &GridLine,
+    ) -> u128 {
+        let horizontal = a.y == b.y;
+        let (coordinate, from, to) = if horizontal {
+            (a.y, a.x, b.x)
+        } else {
+            (a.x, a.y, b.y)
+        };
+        let low = from.min(to);
+        let high = from.max(to);
+        let overlap = parallel
+            .along
+            .iter()
+            .map(|&(_, start, end)| high.min(end).saturating_sub(low.max(start)) as u128)
+            .sum::<u128>();
+        let crossings = if perpendicular.interior {
+            let paths = if horizontal {
+                &self.vertical_paths
+            } else {
+                &self.horizontal_paths
+            };
+            paths
+                .range((
+                    std::ops::Bound::Excluded(low),
+                    std::ops::Bound::Excluded(high),
+                ))
+                .map(|(_, segments)| distinct_paths(segments, coordinate))
+                .sum()
+        } else {
+            0
+        };
+        overlap * 8 + crossings as u128 * CROSSING_COST + self.border_cost(a, b, &self.soft)
+    }
+
     #[cfg(test)]
     pub(in crate::layout) fn segment_cost(&self, a: Point, b: Point) -> u128 {
         self.conflict_cost(a, b) + Self::occlusion_in(&self.soft, a, b)
     }
 
+    #[cfg(test)]
     pub(in crate::layout) fn conflict_cost(&self, a: Point, b: Point) -> u128 {
         let horizontal = a.y == b.y;
         let (parallel, perpendicular, coordinate, from, to) = if horizontal {
@@ -456,4 +528,27 @@ impl Scorer {
             .sum::<usize>();
         overlap * 8 + crossings as u128 * CROSSING_COST + self.border_cost(a, b, &self.soft)
     }
+}
+
+pub(super) struct GridLine<'a> {
+    along: &'a [(usize, usize, usize)],
+    interior: bool,
+}
+
+impl GridLine<'_> {
+    pub(super) fn junction(&self, coordinate: usize) -> u128 {
+        distinct_paths(self.along, coordinate) as u128 * CROSSING_COST
+    }
+}
+
+fn distinct_paths(segments: &[(usize, usize, usize)], coordinate: usize) -> usize {
+    let mut previous = None;
+    let mut count = 0;
+    for &(path, from, to) in segments {
+        if from < coordinate && coordinate < to && previous != Some(path) {
+            previous = Some(path);
+            count += 1;
+        }
+    }
+    count
 }

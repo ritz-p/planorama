@@ -184,7 +184,18 @@ or changes to individual edges and drawings.
 
 ### Reducing a slow routing case
 
-Extract the plan object from one local corpus row. Use a flat synthetic plan
+Select all SVG timeouts from an existing replay report for a repeatable
+comparison. The selector checks ordered IDs and input digests for the same
+tier. It creates a private directory with a replay manifest and one numbered
+plan per timeout in the same order. Keep these raw synthetic inputs local.
+
+```sh
+node scripts/corpus-replay.cjs --svg-timeouts cases.jsonl base.json slow
+node scripts/corpus-replay.cjs target/release/planorama slow/cases.jsonl full retry.json
+node scripts/reduce-routing.cjs target/release/planorama slow/1.json smaller.json 1000 24
+```
+
+Alternatively, extract the plan object from one local corpus row. Use a flat synthetic plan
 with matching managed creates and reference lists only. For example, to
 retain at least one second of combined routing and spacing time, run
 

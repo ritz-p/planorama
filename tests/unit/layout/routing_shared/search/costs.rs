@@ -43,3 +43,70 @@ fn repeated_grid_states_share_exact_segment_and_junction_costs() {
     }
     assert_eq!(grid.evaluations, [24, 32]);
 }
+
+#[test]
+fn indexed_conflicts_match_path_sets_after_replacement_and_reversals() {
+    let mut scorer = Scorer::default();
+    let point = |x, y| Point { x, y };
+    for x in [15, 20, 20, 15, 35] {
+        scorer.insert(vec![
+            point(x, 0),
+            point(x, 40),
+            point(x, 10),
+            point(40, 10),
+            point(10, 10),
+        ]);
+    }
+    scorer.replace(1, vec![point(0, 15), point(40, 15), point(0, 15)]);
+    scorer.remove(0);
+    scorer.set_borders(&[crate::layout::Bounds {
+        origin: point(5, 5),
+        width: 20,
+        height: 17,
+    }]);
+    let xs = [0, 10, 20, 30, 40];
+    let ys = [0, 10, 20, 40];
+    let mut grid = Grid::new(&xs, &ys, &scorer);
+    for (row, &y) in ys.iter().enumerate() {
+        for (column, &x) in xs.iter().enumerate() {
+            let node = row * xs.len() + column;
+            let a = point(x, y);
+            for horizontal in [true, false] {
+                let neighbor = if horizontal {
+                    xs.get(column + 1).map(|&nx| (node + 1, point(nx, y)))
+                } else {
+                    ys.get(row + 1).map(|&ny| (node + xs.len(), point(x, ny)))
+                };
+                if let Some((next, b)) = neighbor {
+                    let expected = scorer.segment_cost(a, b);
+                    assert_eq!(grid.segment(next, node, b, a), expected);
+                    assert_eq!(grid.segment(node, next, a, b), expected);
+                }
+                assert_eq!(
+                    grid.junction(node, a, horizontal),
+                    scorer.junction_cost(a, horizontal)
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn segment_costs_above_cache_range_keep_full_precision() {
+    let mut scorer = Scorer::default();
+    let a = Point { x: 1, y: 1 };
+    let b = Point { x: 3, y: 1 };
+    scorer.set_soft(vec![crate::layout::routing_shared::scoring::Occluder {
+        bounds: crate::layout::Bounds {
+            origin: Point { x: 0, y: 0 },
+            width: 4,
+            height: 2,
+        },
+        cost: usize::MAX as u128,
+        step: 1,
+    }]);
+    let mut grid = Grid::new(&[1, 3], &[1], &scorer);
+    let expected = 2 * usize::MAX as u128;
+    assert_eq!(grid.segment(0, 1, a, b), expected);
+    assert_eq!(grid.segment(1, 0, b, a), expected);
+}
