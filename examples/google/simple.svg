@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1556" height="644" viewBox="0 0 1556 644" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
 <desc id="description">3 resources (3 cards), 3 relationships. Lines show architectural relationships. Edge titles identify the relationship kind and Terraform change. Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker></defs>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
 <text x="40" y="45" font-size="25" font-weight="700" fill="#0f172a">Terraform plan</text>
@@ -20,7 +20,7 @@
 <g data-container="resource-676f6f676c655f70726f6a6563742e686f7374-current"><title>module.root.google_project.host</title><rect x="60" y="160" width="1416" height="404" rx="12" fill="#ecfdf5" stroke="#047857" stroke-width="2" data-mode="managed"/></g>
 <g data-container="resource-676f6f676c655f636f6d707574655f6e6574776f726b2e6d61696e-current"><title>module.root.google_compute_network.main</title><rect x="100" y="321" width="632" height="194" rx="12" fill="#d1fae5" stroke="#047857" stroke-width="2" data-mode="managed"/></g>
 <g data-container="resource-676f6f676c655f636f6d707574655f7375626e6574776f726b2e61707073-current"><title>module.root.google_compute_subnetwork.apps</title><rect x="772" y="312" width="664" height="212" rx="12" fill="#d1fae5" stroke="#047857" stroke-width="2" data-mode="managed"/></g>
-<path d="M 732 418 L 772 418 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-676f6f676c655f636f6d707574655f6e6574776f726b2e6d61696e-current" data-target="resource-676f6f676c655f636f6d707574655f7375626e6574776f726b2e61707073-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.google_compute_network.main → module.root.google_compute_subnetwork.apps (dependency)</title></path>
+<path d="M 732 418 L 772 418 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-676f6f676c655f636f6d707574655f6e6574776f726b2e6d61696e-current" data-target="resource-676f6f676c655f636f6d707574655f7375626e6574776f726b2e61707073-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.google_compute_network.main → module.root.google_compute_subnetwork.apps (dependency)</title></path>
 <g data-edge-kind="containment" data-source="resource-676f6f676c655f70726f6a6563742e686f7374-current" data-target="resource-676f6f676c655f636f6d707574655f6e6574776f726b2e6d61696e-current"><title>module.root.google_project.host → module.root.google_compute_network.main (containment)</title></g>
 <g data-edge-kind="containment" data-source="resource-676f6f676c655f70726f6a6563742e686f7374-current" data-target="resource-676f6f676c655f636f6d707574655f7375626e6574776f726b2e61707073-current"><title>module.root.google_project.host → module.root.google_compute_subnetwork.apps (containment)</title></g>
 <g id="resource-676f6f676c655f636f6d707574655f6e6574776f726b2e6d61696e-current" data-architecture-id="terraform:676f6f676c655f636f6d707574655f6e6574776f726b2e6d61696e-current" data-qualified-address="module.root.google_compute_network.main" data-terraform-address="google_compute_network.main" role="group" tabindex="0" data-presentation-header="100 321 632 154"><title>module.root.google_compute_network.main — create</title>
@@ -45,7 +45,7 @@ VPC reference: module.root.google_compute_network.main [network; direct attribut
 <text x="72" y="260" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g data-endpoints="true" data-source="resource-676f6f676c655f636f6d707574655f6e6574776f726b2e6d61696e-current" data-target="resource-676f6f676c655f636f6d707574655f7375626e6574776f726b2e61707073-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="732" cy="418" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="732" cy="418" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 </g>
 </g>
 </svg>

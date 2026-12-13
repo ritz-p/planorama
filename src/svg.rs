@@ -581,8 +581,8 @@ fn render_with_index(
             .unwrap_or_default();
         writeln!(
             svg,
-            r##"<circle aria-hidden="true" data-junction-edges="{members}" cx="{}" cy="{}" r="3" fill="#94a3b8"{mask}/>"##,
-            point.x, point.y
+            r##"<circle aria-hidden="true" data-junction-edges="{members}" cx="{}" cy="{}" r="3" fill="{}"{mask}/>"##,
+            point.x, point.y, relationships::action_stroke(None)
         )
         .unwrap();
     }

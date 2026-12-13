@@ -41,7 +41,7 @@ State positions and cross-state endpoints include the shared legend height once.
 
 Line color describes the relationship's own Terraform action, independently of
 its endpoint resources. A relationship without an independent change
-(`Edge.change == None`) uses neutral gray (`#94a3b8`) and the label
+(`Edge.change == None`) uses neutral gray (`#475569`) and the label
 `no independent change`. This is distinct from an explicitly unchanged
 relationship (`EdgeChange` carrying `Action::Unchanged`), which uses
 the unchanged action color. Creating, updating or deleting an endpoint does not

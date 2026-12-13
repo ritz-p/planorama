@@ -178,7 +178,7 @@ fn relationship_patterns_are_distinct_and_nesting_stays_line_free() {
         );
         assert_eq!(sample.attribute("marker-start"), None);
         if kind == "dependency" {
-            assert_eq!(sample.attribute("stroke"), Some("#94a3b8"));
+            assert_eq!(sample.attribute("stroke"), Some("#475569"));
             let marker_id = sample
                 .attribute("marker-end")
                 .unwrap()

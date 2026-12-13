@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1342" viewBox="0 0 1100 1342" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
 <desc id="description">4 resources (3 spatial cards, 1 logical resources in 1 group cards) · 3 relationships Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker></defs>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
 <text x="40" y="45" font-size="25" font-weight="700" fill="#0f172a">Terraform plan</text>
@@ -36,7 +36,7 @@
 <g data-deployment-scope="true" data-scope-provider="AWS" data-global="true"><rect x="40" y="160" width="664" height="214" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="9 5"/><text x="56" y="185" font-size="15" font-weight="700" fill="#334155">AWS Global</text></g>
 <g data-deployment-scope="true" data-scope-provider="AWS" data-region="us-east-1"><rect x="40" y="414" width="680" height="384" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="9 5"/><text x="56" y="439" font-size="15" font-weight="700" fill="#334155">AWS us-east-1</text></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f61636d5f63657274696669636174652e73697465-current" data-target="resource-6177735f61636d5f63657274696669636174655f76616c69646174696f6e2e73697465-current"><title>module.root.aws_acm_certificate.site → module.root.aws_acm_certificate_validation.site</title></g>
-<path d="M 60 510 L 44 510 Q 36 510 36 502 L 36 285 Q 36 277 44 277 L 60 277 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f61636d5f63657274696669636174652e73697465-current" data-target="resource-6177735f636c6f756466726f6e745f646973747269627574696f6e2e73697465-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.aws_acm_certificate.site → module.root.aws_cloudfront_distribution.site</title></path>
+<path d="M 60 510 L 44 510 Q 36 510 36 502 L 36 285 Q 36 277 44 277 L 60 277 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f61636d5f63657274696669636174652e73697465-current" data-target="resource-6177735f636c6f756466726f6e745f646973747269627574696f6e2e73697465-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"><title>module.root.aws_acm_certificate.site → module.root.aws_cloudfront_distribution.site</title></path>
 <g data-edge-kind="dependency" data-source="resource-6177735f61636d5f63657274696669636174655f76616c69646174696f6e2e73697465-current" data-target="resource-6177735f6c625f6c697374656e65722e6874747073-current"><title>module.root.aws_acm_certificate_validation.site → module.root.aws_lb_listener.https</title></g>
 <g id="resource-6177735f61636d5f63657274696669636174652e73697465-current" data-architecture-id="terraform:6177735f61636d5f63657274696669636174652e73697465-current" data-qualified-address="module.root.aws_acm_certificate.site" data-terraform-address="aws_acm_certificate.site" role="group" tabindex="0"><title>module.root.aws_acm_certificate.site — create</title>
 <rect x="60" y="454" width="501" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
@@ -58,7 +58,7 @@
 </a></g>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f61636d5f63657274696669636174652e73697465-current" data-target="resource-6177735f636c6f756466726f6e745f646973747269627574696f6e2e73697465-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="60" cy="510" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="60" cy="510" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 </g>
 </g>
 </svg>
