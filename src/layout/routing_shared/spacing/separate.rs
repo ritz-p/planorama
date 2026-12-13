@@ -114,12 +114,16 @@ pub(in crate::layout) async fn separate_step(graph: &Graph, layout: &mut Layout<
     scorer.set_layout(graph, layout);
     scorer.set_kind(EdgeKind::Dependency);
     let mut budget = 32;
-    for (a, edge) in graph.edges.iter().enumerate() {
+    let mut order: Vec<_> = (0..graph.edges.len()).collect();
+    order.sort_by_key(|&i| (graph.edges[i].from, graph.edges[i].to));
+    for (index, &a) in order.iter().enumerate() {
+        let edge = &graph.edges[a];
         crate::work::checkpoint().await;
         if edge.kind != EdgeKind::Dependency || !reroute::movable(layout, a) {
             continue;
         }
-        for (b, peer) in graph.edges[..a].iter().enumerate() {
+        for &b in &order[..index] {
+            let peer = &graph.edges[b];
             if peer.kind != EdgeKind::Dependency
                 || edge.from == peer.from
                 || edge.to == peer.to
