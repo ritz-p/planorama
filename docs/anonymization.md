@@ -1,11 +1,12 @@
 # Anonymized diagram exports
 
-`--anonymize` is an explicit, off-by-default full export mode for SVG and
-self-contained HTML. Rust `Options.anonymize` and Wasm `{ "anonymize": true }`
+`--anonymize` is an explicit, off-by-default full export mode for SVG,
+self-contained HTML and CLI architecture JSON. Rust `Options.anonymize` and Wasm `{ "anonymize": true }`
 use the same projection, including named inputs and resumable generation.
 
 ```sh
 planorama plan.json --anonymize -o anonymous.svg
+planorama plan.json --anonymize --format json -o architecture.json
 planorama plan.json --anonymize --format html -o anonymous.html
 planorama --state environment=plan.json --anonymize --format html -o anonymous.html
 ```
@@ -74,11 +75,12 @@ native/Wasm/resumable parity tests.
 
 ## Boundaries
 
-This option anonymizes successful SVG/HTML output, not the source plan JSON,
-terminal errors, filenames, inspection APIs or module/resource inventories.
-For example, an input error can include the original file path and an invalid
---focus selection can repeat the requested address on stderr. Review logs
-separately before sharing them.
+This option anonymizes successful SVG, HTML and CLI architecture JSON exports.
+Source plan JSON, terminal errors, filenames, inspection APIs and module/resource
+inventories remain outside its scope.
+With anonymization enabled, unknown or ambiguous focus selections omit the
+requested address on stderr. Other errors can still include the original input
+path. Review logs separately before sharing them.
 Original plan/state files may contain secrets. Local processing does not itself
 make a download anonymous. Choose a neutral output filename and review the diagram
 before sharing: topology, counts, resource types, actions and retained regions can
