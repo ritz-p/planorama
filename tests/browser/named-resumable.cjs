@@ -1,7 +1,72 @@
 ﻿const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
+function checkLimits(binding) {
+  const limit = reason => error => {
+    const parsed = JSON.parse(String(error));
+    assert.deepEqual(parsed, {
+      code: 'resource_limit',
+      message: 'The browser generation budget was exceeded. Reduce the input or select fewer modules or a narrower focus.',
+      reason,
+    });
+    return true;
+  };
+  const plan = (count, width = 0, dependencies) => {
+    const resource_changes = Array.from({length: count}, (_, index) => ({
+      address: 'terraform_data.PRIVATE' + index + 'x'.repeat(width),
+      type: 'terraform_data', change: {actions: ['create'], after: {input: 'SECRET'}},
+    }));
+    const resources = dependencies && resource_changes.map(({address, type}, index) => ({
+      address, type, mode: 'managed', depends_on: dependencies(index).map(i => resource_changes[i].address),
+    }));
+    return JSON.stringify({format_version: '1.2', resource_changes, configuration: resources && {root_module: {resources}}});
+  };
+  const run = (json, progress = false) => {
+    const job = Array.isArray(json)
+      ? binding.Generation.named(JSON.stringify(json.map((value, i) => ({state: 'PRIVATE' + i, json: value}))), '{}')
+      : new binding.Generation(json, '{}');
+    try {
+      let output;
+      do {
+        output = progress ? job.step_with_progress(4096, () => {}) : job.step(4096);
+      } while (output === undefined);
+      return JSON.parse(output).content;
+    } finally {
+      assert.throws(() => job.step(1), error => {
+        const closed = JSON.parse(String(error));
+        return closed.code === 'generation_closed' && !Object.hasOwn(closed, 'reason');
+      });
+      job.free();
+    }
+  };
+  const input = plan(1).padEnd(2 * 1024 * 1024, ' ');
+  assert.ok(run(input).includes('<svg'));
+  assert.throws(() => run(input + ' '), limit('input'));
+  assert.throws(() => run([input, ' ']), limit('input'));
+  assert.throws(() => new binding.Generation(plan(1), ' '.repeat(65537)), limit('options'));
+  assert.throws(() => run(JSON.stringify({PRIVATE: Array(32768).fill(0)})), limit('structure'));
+  assert.ok(run(plan(256)).includes('<svg'));
+  assert.throws(() => run(plan(257), true), limit('nodes'));
+  assert.throws(() => run([plan(128), plan(129)]), limit('nodes'));
+  const dense = plan(50, 0, i => Array.from({length: i}, (_, j) => j));
+  assert.throws(() => run(dense), limit('edges'));
+  const routed = plan(235, 0, i => {
+    if (!i) return [];
+    if (i === 84) return [i - 1, 0];
+    return [i < 84 ? i - 1 : 0];
+  });
+  assert.throws(() => run(routed, true), limit('routing'));
+  const outputLimit = 4 * 1024 * 1024;
+  const below = plan(1, 329000), above = plan(1, 330000);
+  const bytes = Buffer.byteLength(run(below));
+  assert.ok(bytes <= outputLimit && bytes > outputLimit - 16384);
+  assert.ok(Buffer.byteLength(JSON.parse(binding.generate(above, '{}')).content) > outputLimit);
+  assert.throws(() => run(above), limit('output'));
+  assert.equal(run(plan(1)), JSON.parse(binding.generate(plan(1), '{}')).content);
+}
+
 module.exports = binding => {
+  checkLimits(binding);
   const json = fs.readFileSync('tests/fixtures/browser-named.json', 'utf8');
   const inputs = JSON.stringify([{state:'a', json}, {state:'b', json}]);
   const invalid = code => error => JSON.parse(String(error)).code === code;
@@ -79,7 +144,7 @@ module.exports = binding => {
     [['a','b'].map(state => ({state,json:' '.repeat(1024*1024+1)})), 'resource_limit'],
   ]) assert.throws(() => binding.Generation.named(JSON.stringify(value), '{}'), invalid(code));
   assert.throws(() => binding.Generation.named(inputs, ' '.repeat(65537)), invalid('resource_limit'));
-  assert.throws(() => binding.Generation.named(' '.repeat(2*1024*1024*6+16385), '{}'), invalid('resource_limit'));
+  assert.throws(() => binding.Generation.named(' '.repeat(2*1024*1024*6+16385), '{}'), error => JSON.parse(String(error)).reason === 'input');
   const failed = binding.Generation.named(JSON.stringify([{state:'a',json:'invalid secret'}]), '{}');
   try {
     assert.throws(() => failed.step(4096), invalid('invalid_json'));
@@ -88,7 +153,7 @@ module.exports = binding => {
   const structure = JSON.stringify({format_version:'1.2', resource_changes:[], extra:Array(17000).fill(0)});
   const bounded = binding.Generation.named(JSON.stringify(['a','b'].map(state => ({state,json:structure}))), '{}');
   try {
-    assert.throws(() => bounded.step(4096), invalid('resource_limit'));
+    assert.throws(() => bounded.step(4096), error => JSON.parse(String(error)).reason === 'structure');
     assert.throws(() => bounded.step(1), invalid('generation_closed'));
   } finally { bounded.free(); }
 };

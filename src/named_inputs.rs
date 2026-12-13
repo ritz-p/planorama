@@ -1,3 +1,4 @@
+use crate::generation::budget::{Failure, Limit};
 use crate::{Error, Generated, InputInventory, Options, OutputFormat, semantic, svg, view};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -93,8 +94,15 @@ pub fn inspect_named_inputs(inputs: &[NamedInput]) -> Result<InputInventory, Err
 }
 
 pub fn generate_named(inputs: &[NamedInput], options: &Options) -> Result<Generated, Error> {
+    generate_named_detailed(inputs, options).map_err(Failure::code)
+}
+
+pub(crate) fn generate_named_detailed(
+    inputs: &[NamedInput],
+    options: &Options,
+) -> Result<Generated, Failure> {
     if options.memory_budget_mib.is_some() {
-        return Err(Error::InvalidOptions);
+        return Err(Error::InvalidOptions.into());
     }
     crate::work::complete(generate_step(inputs, options))
 }
@@ -102,12 +110,13 @@ pub fn generate_named(inputs: &[NamedInput], options: &Options) -> Result<Genera
 pub(crate) async fn generate_step(
     inputs: &[NamedInput],
     options: &Options,
-) -> Result<Generated, Error> {
-    crate::generation::validate_option_sizes(options)?;
+) -> Result<Generated, Failure> {
+    crate::generation::validate_option_sizes(options)
+        .map_err(|error| Limit::Options.classify(error))?;
     if (options.html_diagnostics || options.html_semantic_diagnostics)
         && !matches!(options.format, OutputFormat::Html)
     {
-        return Err(Error::InvalidOptions);
+        return Err(Error::InvalidOptions.into());
     }
     let filter = view::Options {
         anonymize: options.anonymize,
@@ -136,7 +145,8 @@ pub(crate) async fn generate_step(
     for input in inputs {
         crate::work::checkpoint().await;
         if crate::work::limited() {
-            crate::generation::budget::validate_remaining(&input.json, &remaining)?;
+            crate::generation::budget::validate_remaining(&input.json, &remaining)
+                .map_err(|error| Limit::Structure.classify(error))?;
         }
         let plan = crate::generation::parse_input_with_value_matches(
             &input.json,
@@ -144,8 +154,12 @@ pub(crate) async fn generate_step(
         )?;
         nodes += plan.nodes.len();
         edges += plan.edges.len();
-        crate::work::check_limit(nodes, 256).await;
-        crate::work::check_limit(edges, 1024).await;
+        Limit::Nodes
+            .check(nodes, crate::generation::MAX_BROWSER_NODES)
+            .await;
+        Limit::Edges
+            .check(edges, crate::generation::MAX_BROWSER_EDGES)
+            .await;
         states.insert(
             crate::model::StateId::new(&input.state).map_err(|_| Error::InvalidStateName)?,
             plan,
@@ -165,7 +179,12 @@ pub(crate) async fn generate_step(
         _ => Error::InvalidRemoteStateMapping,
     })?;
     let cross = semantic::cross_state::resolve_step(&plans, &mappings).await;
-    crate::work::check_limit(edges + cross.edges.len(), 1024).await;
+    Limit::Edges
+        .check(
+            edges + cross.edges.len(),
+            crate::generation::MAX_BROWSER_EDGES,
+        )
+        .await;
     let diagnostics = plans
         .states
         .values()
@@ -191,25 +210,27 @@ pub(crate) async fn generate_step(
     };
     let architecture = view::apply(&architecture, &filter).map_err(|_| Error::SelectionFailed)?;
     drop(plans);
-    crate::work::check_limit(
-        architecture
-            .states
-            .values()
-            .map(|graph| graph.nodes.len())
-            .sum(),
-        256,
-    )
-    .await;
-    crate::work::check_limit(
-        architecture.relationships().len()
-            + architecture
+    Limit::Nodes
+        .check(
+            architecture
                 .states
                 .values()
-                .map(|graph| graph.edges.len())
-                .sum::<usize>(),
-        1024,
-    )
-    .await;
+                .map(|graph| graph.nodes.len())
+                .sum(),
+            crate::generation::MAX_BROWSER_NODES,
+        )
+        .await;
+    Limit::Edges
+        .check(
+            architecture.relationships().len()
+                + architecture
+                    .states
+                    .values()
+                    .map(|graph| graph.edges.len())
+                    .sum::<usize>(),
+            crate::generation::MAX_BROWSER_EDGES,
+        )
+        .await;
     crate::work::checkpoint().await;
     crate::generation::progress::report("placement");
     let format = svg::Options {
@@ -240,7 +261,9 @@ pub(crate) async fn generate_step(
             "consumer": mapping.consumer, "remote": mapping.remote, "producer": mapping.producer,
         })).collect(),
     );
-    crate::work::check_limit(content.len(), crate::generation::MAX_BROWSER_OUTPUT_BYTES).await;
+    Limit::Output
+        .check(content.len(), crate::generation::MAX_BROWSER_OUTPUT_BYTES)
+        .await;
     Ok(Generated {
         content,
         diagnostics,
