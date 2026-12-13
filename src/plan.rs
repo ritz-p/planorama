@@ -125,7 +125,7 @@ pub(crate) fn parse_with_provider_bindings(
     );
     let mut configured_value_matches =
         collections::annotate(&plan, &mut nodes, &mut attributes, recover, bind);
-    crate::provider::google::resolve(
+    let google = crate::provider::google::resolve(
         &plan,
         &mut nodes,
         &attributes,
@@ -139,6 +139,7 @@ pub(crate) fn parse_with_provider_bindings(
     );
     let kubernetes = crate::provider::kubernetes::collect(&plan, &nodes);
     Ok(TerraformPlan {
+        google,
         azurerm: crate::provider::azurerm::collect(&plan, &nodes, &attributes, &kubernetes),
         kubernetes,
         configured_value_matches,

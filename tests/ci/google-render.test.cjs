@@ -62,6 +62,35 @@ const fs = require('node:fs');
 const types = fs.readFileSync('src/provider/google/resources.tsv','utf8').trimEnd().split('\n').slice(1).map(r=>r.split('\t'));
 
 const verified = new Set();
+test('Google ownership keeps conflicting project and cluster location references as dependencies',{skip:!binary},()=>{
+  const project=resource('google_project','destination',{project_id:'b'});
+  const dataset=resource('google_bigquery_dataset','source',{project:'a',dataset_id:'shared'});
+  const local=resource('google_bigquery_dataset','local',{project:'b',dataset_id:'shared'});
+  const table=resource('google_bigquery_table','table',{project:'b',dataset_id:'shared'},provider+'-beta');
+  table.expressions={dataset_id:{references:[dataset.address+'.dataset_id']},project:{references:[project.address+'.project_id']}};
+  const parents=(child,...sources)=>{
+    const {resources,relationships}=render([...sources,child]);
+    const address=id=>resources.find(r=>r.identity.id===id).address;
+    return relationships.filter(r=>address(r.to.id)===child.address).map(r=>[address(r.from.id),r.kind]).sort();
+  };
+  assert.deepEqual(parents(table,dataset,local,project),[[dataset.address,'dependency'],[project.address,'containment']]);
+  for(const mask of ['after_sensitive','after_unknown']){
+    dataset.change[mask].project=true;
+    assert.deepEqual(parents(table,dataset),[[dataset.address,'containment']]);
+    delete dataset.change[mask].project;
+  }
+  dataset.change.after.project='b';
+  assert.deepEqual(parents(table,dataset),[[dataset.address,'containment']]);
+  dataset.change.after.dataset_id='other';
+  assert.deepEqual(parents(table,dataset),[[dataset.address,'dependency']]);
+  const cluster=resource('google_container_cluster','cluster',{project:'b',location:'west',name:'one'});
+  const pool=resource('google_container_node_pool','pool',{project:'b',location:'east',cluster:'one'});
+  pool.expressions={cluster:{references:[cluster.address+'.name']}};
+  assert.deepEqual(parents(pool,cluster),[[cluster.address,'dependency']]);
+  pool.change.after.location='west';
+  assert.deepEqual(parents(pool,cluster),[[cluster.address,'containment']]);
+});
+
 function verifyTypes(owner) {
   const rows = types.filter(r=>Number(r[4])===owner);
   assert.ok(rows.length>0);
