@@ -215,6 +215,11 @@ pub(in crate::layout) fn separation_cost(
         if i == edge {
             continue;
         }
+        if super::metrics::path_overlap(path, p)
+            > super::metrics::path_overlap(&layout.paths[edge], p)
+        {
+            return None;
+        }
         let other = route(i, p);
         let segments = visible_segments(&other, &index);
         let was = pair_metrics(&old, &other, &before, &segments);
