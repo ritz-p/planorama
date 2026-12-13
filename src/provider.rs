@@ -1,3 +1,4 @@
+pub(crate) mod additional;
 pub(crate) mod aws;
 pub(crate) mod azurerm;
 pub(crate) mod cloudflare;
@@ -388,6 +389,9 @@ pub(crate) fn scope(
 }
 
 pub(crate) fn entity_placement(entity: &crate::model::TerraformEntity) -> crate::model::Placement {
+    if additional::service(&entity.provider, entity.mode, &entity.resource_type).is_some() {
+        return crate::model::Placement::Spatial;
+    }
     if google::role(entity).is_some() {
         return crate::model::Placement::Spatial;
     }

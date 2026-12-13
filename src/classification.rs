@@ -1,6 +1,11 @@
 use crate::model::ResourceRole;
 
 pub(crate) fn classify_entity(entity: &crate::model::TerraformEntity) -> ResourceRole {
+    if crate::provider::additional::service(&entity.provider, entity.mode, &entity.resource_type)
+        .is_some()
+    {
+        return ResourceRole::Node;
+    }
     if let Some(role) = crate::provider::google::role(entity) {
         return role;
     }
