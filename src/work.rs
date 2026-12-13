@@ -1,3 +1,4 @@
+use crate::generation::budget::{Failure, Limit};
 use std::cell::Cell;
 use std::future::Future;
 use std::pin::Pin;
@@ -6,8 +7,7 @@ use std::task::{Context, Poll, Waker};
 std::thread_local! {
     static REMAINING: Cell<usize> = const { Cell::new(usize::MAX) };
     static LIMITED: Cell<bool> = const { Cell::new(false) };
-    static EXCEEDED: Cell<bool> = const { Cell::new(false) };
-    static MEMORY_EXCEEDED: Cell<bool> = const { Cell::new(false) };
+    static FAILURE: Cell<Option<Failure>> = const { Cell::new(None) };
     static SEARCH_REMAINING: Cell<usize> = const { Cell::new(usize::MAX) };
 }
 
@@ -26,7 +26,7 @@ pub(crate) fn with_search_budget<T>(remaining: &mut usize, run: impl FnOnce() ->
 pub(crate) async fn search_work(amount: usize) {
     if limited() {
         let remaining = SEARCH_REMAINING.get();
-        check_limit(amount, remaining).await;
+        Limit::Routing.check(amount, remaining).await;
         SEARCH_REMAINING.set(remaining - amount);
     }
 }
@@ -35,16 +35,18 @@ pub(crate) fn limited() -> bool {
     LIMITED.get()
 }
 
-pub(crate) async fn check_limit(used: usize, maximum: usize) {
-    std::future::poll_fn(|_| {
-        if LIMITED.get() && used > maximum {
-            EXCEEDED.set(true);
-            Poll::Pending
-        } else {
-            Poll::Ready(())
-        }
-    })
-    .await
+impl Limit {
+    pub(crate) async fn check(self, used: usize, maximum: usize) {
+        std::future::poll_fn(|_| {
+            if LIMITED.get() && used > maximum {
+                FAILURE.set(Some(Failure::Limit(self)));
+                Poll::Pending
+            } else {
+                Poll::Ready(())
+            }
+        })
+        .await
+    }
 }
 
 pub(crate) async fn checkpoint() {
@@ -68,7 +70,7 @@ pub(crate) async fn check_memory(additional: u64) {
     std::future::poll_fn(|_| {
         #[cfg(target_arch = "wasm32")]
         if LIMITED.get() && !crate::generation::memory::available(additional) {
-            MEMORY_EXCEEDED.set(true);
+            FAILURE.set(Some(crate::Error::MemoryLimit.into()));
             return Poll::Pending;
         }
         Poll::Ready(())
@@ -81,7 +83,7 @@ pub(crate) async fn check_allocation(succeeded: bool) {
         if succeeded {
             Poll::Ready(())
         } else {
-            MEMORY_EXCEEDED.set(true);
+            FAILURE.set(Some(crate::Error::MemoryLimit.into()));
             Poll::Pending
         }
     })
@@ -103,29 +105,24 @@ pub(crate) fn step<F: Future + ?Sized>(
     future: Pin<&mut F>,
     units: usize,
     limited: bool,
-) -> Result<Poll<F::Output>, crate::Error> {
-    struct Restore(usize, bool, bool, bool);
+) -> Result<Poll<F::Output>, Failure> {
+    struct Restore(usize, bool, Option<Failure>);
     impl Drop for Restore {
         fn drop(&mut self) {
             REMAINING.set(self.0);
             LIMITED.set(self.1);
-            EXCEEDED.set(self.2);
-            MEMORY_EXCEEDED.set(self.3);
+            FAILURE.set(self.2);
         }
     }
     let _restore = Restore(
         REMAINING.replace(units),
         LIMITED.replace(limited),
-        EXCEEDED.replace(false),
-        MEMORY_EXCEEDED.replace(false),
+        FAILURE.replace(None),
     );
     let result = future.poll(&mut Context::from_waker(Waker::noop()));
-    if MEMORY_EXCEEDED.get() {
-        Err(crate::Error::MemoryLimit)
-    } else if EXCEEDED.get() {
-        Err(crate::Error::ResourceLimit)
-    } else {
-        Ok(result)
+    match FAILURE.get() {
+        Some(failure) => Err(failure),
+        None => Ok(result),
     }
 }
 

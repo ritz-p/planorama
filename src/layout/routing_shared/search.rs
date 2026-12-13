@@ -150,7 +150,9 @@ async fn search_grid_step(
     xs.dedup();
     ys.sort_unstable();
     ys.dedup();
-    crate::work::check_limit(xs.len().saturating_mul(ys.len()), 131_072).await;
+    crate::generation::budget::Limit::Routing
+        .check(xs.len().saturating_mul(ys.len()), 131_072)
+        .await;
     crate::work::search_work(xs.len().saturating_mul(ys.len())).await;
     crate::work::check_memory(
         (xs.len() as u64)
@@ -257,7 +259,9 @@ async fn search_grid_step(
             if candidate < distances[next_state] {
                 distances[next_state] = candidate;
                 previous[next_state] = state;
-                crate::work::check_limit(queue.len().saturating_add(1), 262_144).await;
+                crate::generation::budget::Limit::Routing
+                    .check(queue.len().saturating_add(1), 262_144)
+                    .await;
                 if queue.len() == queue.capacity() {
                     crate::work::check_memory(
                         (queue.capacity() as u64)

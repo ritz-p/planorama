@@ -42,6 +42,12 @@ module.exports = function checkOptions({driver, small, run, submit, status, nati
         if (this === worker && data.operation !== 'inspect') {
           window.uiRequests.push(structuredClone(data.options));
           window.lastCompletion = this.onmessage;
+          if (window.nextFailure) {
+            const error = window.nextFailure;
+            delete window.nextFailure;
+            this.onmessage({data: {ok: false, error}});
+            return;
+          }
         }
         return super.postMessage(data);
       }
@@ -61,6 +67,43 @@ module.exports = function checkOptions({driver, small, run, submit, status, nati
     assert.equal(content, native(json, args), 'UI/native exact parity');
     assert.equal(content, run(json, expected).content, 'UI/Wasm exact parity');
   };
+  const limited = run(small, {modules: Array(257).fill('module.PRIVATE')});
+  assert.equal(limited.error.code, 'resource_limit');
+  assert.equal(limited.error.reason, 'options');
+  assert.ok(!JSON.stringify(limited).includes('PRIVATE'));
+  const message = (reason, language) => driver.execute_script(`
+    return generationMessage({code: 'resource_limit', reason: arguments[0], message: 'PRIVATE'}, arguments[1]);
+  `, reason, language);
+  for (const language of ['ja-JP', 'en-US']) {
+    const generic = message(null, language);
+    assert.match(generic, language === 'ja-JP' ? /ブラウザの生成上限/ : /browser generation budget/);
+    for (const reason of ['PRIVATE', '__proto__', ['input']]) assert.equal(message(reason, language), generic);
+    const reasons = ['input', 'options', 'structure', 'nodes', 'edges', 'routing', 'output'];
+    const messages = reasons.map(reason => message(reason, language));
+    assert.equal(new Set([generic, ...messages]).size, reasons.length + 1);
+    for (const text of messages) {
+      assert.doesNotMatch(text, /PRIVATE/);
+      assert.match(text, language === 'ja-JP' ? /上限/ : /^[A-Z]/);
+    }
+  }
+  const simulate = error => {
+    driver.execute_script('window.nextFailure = arguments[0];', error);
+    submit(small, 'svg');
+    wait(() => driver.execute_script('return !window.nextFailure'), 'simulated Worker response');
+    assert.equal(driver.execute_script("return document.getElementById('download').hasAttribute('href')"), false);
+    assert.equal(find('#generate').is_enabled(), true);
+  };
+  const language = driver.execute_script('return navigator.language');
+  simulate({code: 'resource_limit', message: 'PRIVATE'});
+  assert.equal(status(), message(null, language));
+  simulate(limited.error);
+  assert.equal(status(), message('options', language));
+  driver.execute_script('window.oldFailure = lastCompletion');
+  generate(small, defaults, []);
+  const retried = status();
+  driver.execute_script('oldFailure({data: arguments[0]});', limited);
+  assert.equal(status(), retried);
+  reset();
   const cloudflare = readFileSync(join(__dirname, '../fixtures/cloudflare-administration-plan.json'), 'utf8');
   for (const format of ['svg', 'html']) {
     reset();
@@ -294,13 +337,16 @@ module.exports = function checkOptions({driver, small, run, submit, status, nati
   assert.equal(find('#cancel').is_enabled(), false);
   driver.execute_script(`
     completedHandler({data: {ok: true, content: 'STALE', diagnostics: [], elapsed_ms: 0}});
+    completedHandler({data: {ok: false, error: {code: 'resource_limit', reason: 'output'}}});
   `);
   assert.ok(status().startsWith('Settings changed.'));
   assert.equal(driver.execute_script("return document.getElementById('download').hidden"), true);
   for (const action of ['cancel', 'reset-settings']) {
     submit(small, 'svg');
     find('#' + action).click();
-    driver.execute_script('finishRead();');
+    const stopped = status();
+    driver.execute_script('finishRead(); oldFailure({data: arguments[0]});', limited);
+    assert.equal(status(), stopped);
     assert.equal(driver.execute_script('return uiRequests.length'), requestCount);
   }
   submit(small, 'svg');

@@ -1,3 +1,4 @@
+use crate::generation::budget::{Failure, Limit};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -49,7 +50,7 @@ pub fn configure_memory_budget(mib: u32) -> Result<(), JsValue> {
 
 fn decode_options(options: &str) -> Result<crate::Options, JsValue> {
     if options.len() > crate::generation::MAX_BROWSER_OPTIONS_BYTES {
-        return Err(error(crate::Error::ResourceLimit));
+        return Err(generation_error(Failure::Limit(Limit::Options)));
     }
     serde_json::from_str(options).map_err(|_| error(crate::Error::InvalidOptions))
 }
@@ -69,8 +70,11 @@ pub fn inspect_named_inputs(inputs: &str) -> Result<String, JsValue> {
 
 #[wasm_bindgen]
 pub fn generate_named(inputs: &str, options: &str) -> Result<String, JsValue> {
-    let result =
-        crate::generate_named(&decode_inputs(inputs)?, &decode_options(options)?).map_err(error)?;
+    let result = crate::named_inputs::generate_named_detailed(
+        &decode_inputs(inputs)?,
+        &decode_options(options)?,
+    )
+    .map_err(generation_error)?;
     serde_json::to_string(&result).map_err(|_| error(crate::Error::GenerationFailed))
 }
 
@@ -126,12 +130,21 @@ pub fn inspect_modules(json: &str) -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn generate(json: &str, options: &str) -> Result<String, JsValue> {
     let options = decode_options(options)?;
-    let result = crate::generate(json, &options).map_err(error)?;
+    let result = crate::generation::generate_detailed(json, &options).map_err(generation_error)?;
     serde_json::to_string(&result).map_err(|_| error(crate::Error::GenerationFailed))
 }
 
 fn error(error: crate::Error) -> JsValue {
-    JsValue::from_str(&serde_json::json!({"code": error, "message": error.to_string()}).to_string())
+    generation_error(error.into())
+}
+
+fn generation_error(failure: Failure) -> JsValue {
+    let code = failure.code();
+    let mut payload = serde_json::json!({"code": code, "message": code.to_string()});
+    if let Failure::Limit(reason) = failure {
+        payload["reason"] = serde_json::json!(reason);
+    }
+    JsValue::from_str(&payload.to_string())
 }
 
 #[wasm_bindgen]
@@ -142,14 +155,18 @@ pub struct Generation {
 #[wasm_bindgen]
 impl Generation {
     pub fn named(inputs: &str, options: &str) -> Result<Generation, JsValue> {
-        if inputs.len() > crate::generation::MAX_BROWSER_INPUT_BYTES * 6 + 16384
-            || options.len() > crate::generation::MAX_BROWSER_OPTIONS_BYTES
-        {
-            return Err(error(crate::Error::ResourceLimit));
+        if inputs.len() > crate::generation::MAX_BROWSER_INPUT_BYTES * 6 + 16384 {
+            return Err(generation_error(Failure::Limit(Limit::Input)));
+        }
+        if options.len() > crate::generation::MAX_BROWSER_OPTIONS_BYTES {
+            return Err(generation_error(Failure::Limit(Limit::Options)));
         }
         Ok(Self {
-            inner: crate::Generator::new_named(decode_inputs(inputs)?, decode_options(options)?)
-                .map_err(error)?,
+            inner: crate::Generator::new_named_detailed(
+                decode_inputs(inputs)?,
+                decode_options(options)?,
+            )
+            .map_err(generation_error)?,
         })
     }
 
@@ -166,10 +183,10 @@ impl Generation {
             return Err(error(crate::Error::InvalidOptions));
         }
         self.inner
-            .step_with_progress(units as usize, move |stage| {
+            .step_detailed(units as usize, move |stage| {
                 callback.notify_best_effort(stage)
             })
-            .map_err(error)?
+            .map_err(generation_error)?
             .map(|result| {
                 serde_json::to_string(&result).map_err(|_| error(crate::Error::GenerationFailed))
             })
@@ -178,12 +195,9 @@ impl Generation {
 
     #[wasm_bindgen(constructor)]
     pub fn new(json: String, options: &str) -> Result<Generation, JsValue> {
-        if options.len() > crate::generation::MAX_BROWSER_OPTIONS_BYTES {
-            return Err(error(crate::Error::ResourceLimit));
-        }
         let options = decode_options(options)?;
         Ok(Self {
-            inner: crate::Generator::new(json, options).map_err(error)?,
+            inner: crate::Generator::new_detailed(json, options).map_err(generation_error)?,
         })
     }
 
@@ -192,8 +206,8 @@ impl Generation {
             return Err(error(crate::Error::InvalidOptions));
         }
         self.inner
-            .step(units as usize)
-            .map_err(error)?
+            .step_detailed(units as usize, |_| {})
+            .map_err(generation_error)?
             .map(|result| {
                 serde_json::to_string(&result).map_err(|_| error(crate::Error::GenerationFailed))
             })

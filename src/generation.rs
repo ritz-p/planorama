@@ -1,3 +1,4 @@
+use crate::generation::budget::{Failure, Limit};
 use crate::{html, layout::Layout, plan, semantic, svg, view};
 pub(crate) mod budget;
 pub(crate) mod memory;
@@ -160,25 +161,29 @@ pub const MAX_BROWSER_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
 pub(crate) const MAX_BROWSER_OPTIONS_BYTES: usize = 64 * 1024;
 
 pub fn generate(json: &str, options: &Options) -> Result<Generated, Error> {
+    generate_detailed(json, options).map_err(Failure::code)
+}
+
+pub(crate) fn generate_detailed(json: &str, options: &Options) -> Result<Generated, Failure> {
     if options.memory_budget_mib.is_some() {
-        return Err(Error::InvalidOptions);
+        return Err(Error::InvalidOptions.into());
     }
     crate::work::complete(generate_step(json, options))
 }
 
-async fn generate_step(json: &str, options: &Options) -> Result<Generated, Error> {
-    validate_option_sizes(options)?;
+async fn generate_step(json: &str, options: &Options) -> Result<Generated, Failure> {
+    validate_option_sizes(options).map_err(|error| Limit::Options.classify(error))?;
     if !options.remote_state_mappings.is_empty() {
-        return Err(Error::InvalidOptions);
+        return Err(Error::InvalidOptions.into());
     }
     if (options.html_diagnostics || options.html_semantic_diagnostics)
         && !matches!(options.format, OutputFormat::Html)
     {
-        return Err(Error::InvalidOptions);
+        return Err(Error::InvalidOptions.into());
     }
     progress::report("parsing");
     if json.len() > MAX_INPUT_BYTES {
-        return Err(Error::InputTooLarge);
+        return Err(Error::InputTooLarge.into());
     }
     let filter = view::Options {
         anonymize: options.anonymize,
@@ -197,12 +202,12 @@ async fn generate_step(json: &str, options: &Options) -> Result<Generated, Error
     filter.validate().map_err(|_| Error::InvalidOptions)?;
     crate::work::checkpoint().await;
     if crate::work::limited() {
-        budget::validate(json)?;
+        budget::validate(json).map_err(|error| Limit::Structure.classify(error))?;
         crate::work::checkpoint().await;
     }
     let raw = parse_input_with_value_matches(json, options.cloudflare_value_matches)?;
-    crate::work::check_limit(raw.nodes.len(), MAX_BROWSER_NODES).await;
-    crate::work::check_limit(raw.edges.len(), MAX_BROWSER_EDGES).await;
+    Limit::Nodes.check(raw.nodes.len(), MAX_BROWSER_NODES).await;
+    Limit::Edges.check(raw.edges.len(), MAX_BROWSER_EDGES).await;
     crate::work::checkpoint().await;
     progress::report("selection");
     let diagnostics = semantic::diagnostics::collect(&raw)
@@ -214,8 +219,12 @@ async fn generate_step(json: &str, options: &Options) -> Result<Generated, Error
     let graph = project(&raw, &filter).map_err(|_| Error::SelectionFailed)?;
     drop(raw);
     crate::work::checkpoint().await;
-    crate::work::check_limit(graph.nodes.len(), MAX_BROWSER_NODES).await;
-    crate::work::check_limit(graph.edges.len(), MAX_BROWSER_EDGES).await;
+    Limit::Nodes
+        .check(graph.nodes.len(), MAX_BROWSER_NODES)
+        .await;
+    Limit::Edges
+        .check(graph.edges.len(), MAX_BROWSER_EDGES)
+        .await;
     progress::report("placement");
     let layout = Layout::new_step(&graph).await;
     crate::work::checkpoint().await;
@@ -247,7 +256,9 @@ async fn generate_step(json: &str, options: &Options) -> Result<Generated, Error
         vec![],
         vec![],
     );
-    crate::work::check_limit(content.len(), MAX_BROWSER_OUTPUT_BYTES).await;
+    Limit::Output
+        .check(content.len(), MAX_BROWSER_OUTPUT_BYTES)
+        .await;
     Ok(Generated {
         content,
         diagnostics,
@@ -255,7 +266,7 @@ async fn generate_step(json: &str, options: &Options) -> Result<Generated, Error
 }
 
 type GenerationFuture =
-    std::pin::Pin<Box<dyn std::future::Future<Output = Result<Generated, Error>>>>;
+    std::pin::Pin<Box<dyn std::future::Future<Output = Result<Generated, Failure>>>>;
 
 pub struct Generator {
     future: Option<GenerationFuture>,
@@ -265,12 +276,16 @@ pub struct Generator {
 
 impl Generator {
     pub fn new(json: String, options: Options) -> Result<Self, Error> {
-        Self::validate_options(&options)?;
+        Self::new_detailed(json, options).map_err(Failure::code)
+    }
+
+    pub(crate) fn new_detailed(json: String, options: Options) -> Result<Self, Failure> {
+        Self::validate_options(&options).map_err(|error| Limit::Options.classify(error))?;
         if !options.remote_state_mappings.is_empty() {
-            return Err(Error::InvalidOptions);
+            return Err(Error::InvalidOptions.into());
         }
         if json.len() > MAX_BROWSER_INPUT_BYTES {
-            return Err(Error::ResourceLimit);
+            return Err(Failure::Limit(Limit::Input));
         }
         Ok(Self::from_future(Box::pin(async move {
             generate_step(&json, &options).await
@@ -278,8 +293,16 @@ impl Generator {
     }
 
     pub fn new_named(inputs: Vec<crate::NamedInput>, options: Options) -> Result<Self, Error> {
-        Self::validate_options(&options)?;
-        crate::named_inputs::validate(&inputs, MAX_BROWSER_INPUT_BYTES, Error::ResourceLimit)?;
+        Self::new_named_detailed(inputs, options).map_err(Failure::code)
+    }
+
+    pub(crate) fn new_named_detailed(
+        inputs: Vec<crate::NamedInput>,
+        options: Options,
+    ) -> Result<Self, Failure> {
+        Self::validate_options(&options).map_err(|error| Limit::Options.classify(error))?;
+        crate::named_inputs::validate(&inputs, MAX_BROWSER_INPUT_BYTES, Error::ResourceLimit)
+            .map_err(|error| Limit::Input.classify(error))?;
         Ok(Self::from_future(Box::pin(async move {
             crate::named_inputs::generate_step(&inputs, &options).await
         })))
@@ -316,8 +339,16 @@ impl Generator {
         units: usize,
         observer: impl Fn(&'static str) + 'static,
     ) -> Result<Option<Generated>, Error> {
+        self.step_detailed(units, observer).map_err(Failure::code)
+    }
+
+    pub(crate) fn step_detailed(
+        &mut self,
+        units: usize,
+        observer: impl Fn(&'static str) + 'static,
+    ) -> Result<Option<Generated>, Failure> {
         if units == 0 || units > 4096 {
-            return Err(Error::InvalidOptions);
+            return Err(Error::InvalidOptions.into());
         }
         let future = self.future.as_mut().ok_or(Error::GenerationClosed)?;
         let stage = self.stage.clone();
