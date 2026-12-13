@@ -154,6 +154,11 @@ pub(super) fn place_with_heights<'a>(
             let wrap = (total_height.saturating_mul(4) / 3 / column_step)
                 .isqrt()
                 .clamp(2, group.rows);
+            let wrap = if wrap >= 5 {
+                wrap.next_multiple_of(2).min(group.rows)
+            } else {
+                wrap
+            };
             group.rows = group.rows.div_ceil(wrap);
             let mut wrapped = vec![Vec::with_capacity(group.rows); wrap];
             for (index, &node) in nodes.iter().enumerate() {

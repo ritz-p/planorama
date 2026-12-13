@@ -186,3 +186,19 @@ fn mixed_isolates_preserve_the_original_columns_and_module_bands() {
         );
     }
 }
+
+#[test]
+fn append_and_removal_preserve_positions_across_the_seven_to_eight_column_boundary() {
+    use crate::layout::Layout;
+    let small = isolated_buckets(99);
+    let large = isolated_buckets(100);
+    let before = Layout::new(&small);
+    let after = Layout::new(&large);
+    assert_eq!(before.bounds, after.bounds[..99]);
+    assert_eq!(before.width, after.width);
+    assert_eq!(before.height, after.height);
+    assert_eq!(Layout::new(&small).bounds, after.bounds[..99]);
+    let mut removed = isolated_buckets(100);
+    removed.nodes.pop();
+    assert_eq!(Layout::new(&removed).bounds, before.bounds);
+}
