@@ -15,6 +15,43 @@ const frameValid = b => b && ['x','y','width','height'].every(k => Number.isFini
 const vector = (dx, dy) => ({dx, dy, distance: Math.hypot(dx, dy)});
 const aggregate = values => ({count: values.length, mean: values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null, maximum: values.length ? values.reduce((maximum, value) => Math.max(maximum,value),0) : null});
 
+function matchRename(first,second,rename){
+  if (!identityValid(rename?.before) || !identityValid(rename?.after) ||
+      rename.before.address === rename.after.address ||
+      ['state','mode','deposed'].some(k=>rename.before[k]!==rename.after[k])) throw new Error('Invalid rename identities');
+  const from=canonical(rename.before), to=canonical(rename.after);
+  if (first.get(from)?.length!==1 || second.get(to)?.length!==1 || first.has(to) || second.has(from)) throw new Error('Ambiguous or missing rename');
+  second.set(from,second.get(to));
+  second.delete(to);
+}
+
+function compareTree(before,after,rename){
+  const routes=(report,reverse)=>{
+    const paths=new Map();
+    for (const {identity,polyline} of report.edges) {
+      const [ref]=identity.provenance;
+      if (identity.kind!=='dependency' || identity.provenance.length!==1 ||
+          identity.source.state!==null || identity.target.state!==null ||
+          !ref.from || !ref.to || ref.from_deposed_key!==null || ref.to_deposed_key!==null) throw new Error('Expected single-state tree dependencies');
+      const original=a=>reverse && rename && a===rename.after.address ? rename.before.address : a;
+      const key=canonical([original(ref.from),original(ref.to)]);
+      if(paths.has(key))throw new Error('Duplicate tree edge');
+      paths.set(key,canonical(polyline));
+    }
+    return paths;
+  };
+  const left=routes(before,false),right=routes(after,true);
+  let changed=0;
+  if(left.size!==right.size)throw new Error('Tree edge count changed');
+  for(const [key,line] of left){
+    if(!right.has(key))throw new Error('Tree endpoint changed');
+    if(line!==right.get(key))changed++;
+  }
+  return {compared:true,matched:left.size,changed,
+    widths:[before.canvas.width,after.canvas.width],
+    crossings:[before,after].map(d=>d.summary.visible_straight_sections.crossings)};
+}
+
 function compare(before, after, context = {}) {
   if (context.affected !== undefined && (!Array.isArray(context.affected) || !context.affected.every(identityValid))) throw new Error('Invalid declared affected identities');
   const unmatchable = [];
@@ -33,6 +70,7 @@ function compare(before, after, context = {}) {
     return rows;
   };
   const first = index(before, 'before'), second = index(after, 'after');
+  if (context.rename !== undefined) matchRename(first,second,context.rename);
   const affected = new Set((context.affected || []).map(canonical));
   const matched = [], added = [], removed = [], unmeasured = [];
   for (const key of [...new Set([...first.keys(), ...second.keys()])].sort(order)) {
@@ -62,7 +100,7 @@ function compare(before, after, context = {}) {
         (next.bounds.y - other.origin[1]) - (old.bounds.y - scope.origin[1]))};
       break;
     }
-    matched.push({identity, before:old.bounds, after:next.bounds,
+    matched.push({identity, ...(key===canonical(next.identity)?{}:{after_identity:next.identity}), before:old.bounds, after:next.bounds,
       representation:{before:old.representation, after:next.representation},
       whole_diagram:vector(next.bounds.x - old.bounds.x, next.bounds.y - old.bounds.y),
       relative_to_shared_scope:local,
@@ -83,7 +121,7 @@ function compare(before, after, context = {}) {
     largest_movements:[...matched].sort((a,b) => b.whole_diagram.distance - a.whole_diagram.distance || order(canonical(a.identity), canonical(b.identity))).slice(0,10),
     largest_local_movements:matched.filter(r => r.relative_to_shared_scope).sort((a,b) => b.relative_to_shared_scope.distance - a.relative_to_shared_scope.distance || order(canonical(a.identity), canonical(b.identity))).slice(0,10),
     matched, added, removed, unmeasured, unmatchable:unmatchable.sort((a,b) => order(canonical(a),canonical(b))),
-    relationships:{compared:false, reason:'Routing geometry is not part of this initial resource displacement metric.'}};
+    relationships:context.tree ? compareTree(before,after,context.rename) : {compared:false, reason:'Routing geometry is not part of this initial resource displacement metric.'}};
 }
 
 function patch(input, patches = []) {
@@ -141,12 +179,12 @@ function run(binary, manifestFile, directory) {
     };
     const before = generate('before',pair.before), after = generate('after',pair.after);
     const context = {id:pair.id, description:pair.description, intentional_restructure:pair.intentional_restructure === true,
-      affected:pair.affected || [], before:{args:pair.before.args || [],inputs:before.inputs,svg_sha256:before.svg_sha256},
+      tree:pair.tree===true, rename:pair.rename, affected:pair.affected || [], before:{args:pair.before.args || [],inputs:before.inputs,svg_sha256:before.svg_sha256},
       after:{args:pair.after.args || [],inputs:after.inputs,svg_sha256:after.svg_sha256}};
     const report = compare(before.report,after.report,context);
-    if (pair.control && (report.matched.some(r => r.whole_diagram.distance || r.size.width || r.size.height || r.relative_to_shared_scope?.distance) || report.added.length || report.removed.length || report.unmatchable.length || before.svg_sha256 !== after.svg_sha256)) throw new Error('Identical control was not zero');
+    if (pair.control && (report.relationships.changed || report.matched.some(r => r.whole_diagram.distance || r.size.width || r.size.height || r.relative_to_shared_scope?.distance) || report.added.length || report.removed.length || report.unmatchable.length || before.svg_sha256 !== after.svg_sha256)) throw new Error('Identical control was not zero');
     fs.writeFileSync(path.join(folder,'comparison.json'),JSON.stringify(report,null,2)+'\n');
-    results.push({id:pair.id, intentional_restructure:context.intentional_restructure, summary:report.summary});
+    results.push({id:pair.id, intentional_restructure:context.intentional_restructure, summary:report.summary,relationships:report.relationships});
   }
   const result = {schema_version:1,category:'layout_stability_suite',pairs:results};
   fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify(result,null,2)+'\n');

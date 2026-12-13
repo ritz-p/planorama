@@ -66,3 +66,23 @@ test('global setting changes do not claim that all resources are unrelated', () 
   assert.equal(result.summary.unrelated_displacement.whole_diagram.count,0);
   assert.throws(() => compare(report([]),report([]),{affected:[{address:'incomplete'}]}),/affected/);
 });
+
+test('explicit renames match the original identity and compare directed paths', () => {
+  const before=id('old'),after=id('new'),root=id('root');
+  const tree=(child,x)=>({...report([record(root),record(child,x)]),canvas:{width:450},
+    summary:{visible_straight_sections:{crossings:0}},
+    edges:[{identity:{kind:'dependency',source:{state:null},target:{state:null},
+      provenance:[{from:'root',to:child.address,from_deposed_key:null,to_deposed_key:null}]},polyline:[[0,0],[x,0]]}]});
+  const a=tree(before,20),b=tree(after,30),ctx={tree:true,rename:{before,after}};
+  const result=compare(a,b,ctx);
+  assert.equal(result.summary.matched,2);
+  assert.equal(result.summary.moved,1);
+  assert.equal(result.summary.displacement.whole_diagram.maximum,10);
+  assert.deepEqual(result.matched.find(x=>x.after_identity).after_identity,after);
+  assert.equal(result.relationships.changed,1);
+  assert.equal(compare(a,tree(after,20),ctx).relationships.changed,0);
+  assert.throws(()=>compare(a,a,ctx),/rename/);
+  assert.throws(()=>compare(a,b,{rename:{before,after:id('new','other')}}),/rename/);
+  b.edges[0].identity.provenance[0].from='different';
+  assert.throws(()=>compare(a,b,ctx),/endpoint/);
+});

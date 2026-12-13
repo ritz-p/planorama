@@ -44,6 +44,10 @@ input and SVG SHA-256 hashes identify compared bytes. A failure to generate,
 unsupported report schema or nonzero identical control fails the command; measured
 movement itself never fails a budget. Existing quality baselines are not refreshed.
 
+## Tree controls
+
+The tree pairs declare a single rename with structured before and after identities. Only the address may differ. Both names must be unique and absent on the opposite side. The comparison retains the original identity and records the new one in `after_identity`. For single-state trees it also matches directed dependencies by their original endpoints, counts changed polylines, and records canvas width and crossings. Repeat and input-reversal controls must reproduce the same SVG.
+
 ## Interpretation
 
 `comparison.json` has `schema_version: 1` and `category: "layout_stability"`.
@@ -94,7 +98,7 @@ independent comparable spatial bounds in this collector. Logical/lowered retaine
 resources are explicitly unmeasured; synthetic groups are not Terraform resources.
 Presentation changes crossing that boundary remain unmeasured, rather than being
 reported as zero motion. Frames are layout rectangles, not glyph/pixel extents.
-Rotation, route geometry, label internal movement and attribute values are not
+Outside the tree comparison, route geometry is unmeasured. Rotation, internal label movement and attribute values are not
 compared. Existing structured edge diagnostics remain available in the paired
 artifacts, but this metric does not match arbitrary SVG paths or mix endpoint
 movement with routing changes.
@@ -102,5 +106,5 @@ movement with routing changes.
 Use large *local* movement of declared-unrelated resources to choose reproducible
 cases for a later placement-stabilization issue. Investigate parent resizing,
 containment changes and identity availability before drawing conclusions. Extending
-logical/relationship frame coverage and structured route comparisons is separate
+logical/relationship frame coverage and general route comparisons is separate
 work; budgets should follow measured use cases and reviewed tradeoffs.

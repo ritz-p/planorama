@@ -8,22 +8,29 @@ const extra = [
 ];
 const relationship = [{op:'add',path:['configuration','root_module','resources',3,'expressions','user_data'],value:{references:['aws_instance.app.id']}}];
 const longLabel = [{op:'add',path:['resource_changes',2,'previous_address'],value:'module.'+'previous_module_'.repeat(8)+'.aws_instance.app'}];
-function tree(internalName) {
+function tree(internalName, reverse=false) {
   const address = i => 'aws_s3_bucket.' + (i === 3 ? internalName : 'n' + String(i).padStart(3,'0'));
   const nodes = Array.from({length:15}, (_,i) => ({
     address:address(i), type:'aws_s3_bucket', mode:'managed', name:address(i).split('.')[1]
   }));
+  const ordered=items=>reverse ? items.reverse() : items;
   return config([
-    {op:'replace', path:['resource_changes'], value:nodes.map(node => ({...node,change:{actions:['create'],after:{}}}))},
-    {op:'replace', path:['configuration','root_module','resources'], value:nodes.map((node,i) => ({
+    {op:'replace', path:['resource_changes'], value:ordered(nodes.map(node => ({...node,change:{actions:['create'],after:{}}})))},
+    {op:'replace', path:['configuration','root_module','resources'], value:ordered(nodes.map((node,i) => ({
       ...node, expressions:i ? {tags:{references:[address((i-1)>>1)+'.id']}} : {}
-    }))}
+    })))}
   ]);
 }
 const pair = (id, description, before, after, affected = [], intentional_restructure = false) => ({id,description,before,after,affected,intentional_restructure});
+function renamePair(id,description,name) {
+  const before=identity('aws_s3_bucket.n003'),after=identity('aws_s3_bucket.'+name);
+  return {...pair(id,description,tree('n003'),tree(name),[before,after]),tree:true,rename:{before,after}};
+}
 module.exports = {schema_version:1,pairs:[
-  pair('rename-internal','Rename an internal tree node across sort order',tree('n003'),tree('renamed'),[identity('aws_s3_bucket.n003'),identity('aws_s3_bucket.renamed')]),
-  pair('rename-stable-order','Rename an internal tree node without changing sort order',tree('n003'),tree('n003alt'),[identity('aws_s3_bucket.n003'),identity('aws_s3_bucket.n003alt')]),
+  renamePair('rename-internal','Rename an internal tree node across sort order','renamed'),
+  renamePair('rename-stable-order','Rename an internal tree node without changing sort order','n003alt'),
+  {...pair('tree-repeat','Repeat a renamed tree',tree('renamed'),tree('renamed')),tree:true,control:true},
+  {...pair('tree-reverse','Reverse a renamed tree input',tree('renamed'),tree('renamed',true)),tree:true,control:true},
   {...pair('identical','Identical input and settings control',config(),config()),control:true},
   pair('resource-add','Add one instance within the retained subnet',config(),config(extra),[identity('aws_instance.extra'),identity('aws_subnet.app')]),
   pair('resource-remove','Remove that instance',config(extra),config(),[identity('aws_instance.extra'),identity('aws_subnet.app')]),
