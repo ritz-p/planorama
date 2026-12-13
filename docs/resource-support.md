@@ -158,6 +158,31 @@ resolve to the same Service share one directed relationship.
 TLS entries reference a uniquely identified managed Secret in the same state,
 provider configuration and namespace. Repeated entries share one edge.
 
+#### Helm releases and Namespace membership
+
+The CLI and Wasm viewer keep a `helm_release` as a separate Terraform resource.
+An explicit reference from `namespace` to a Kubernetes Namespace creates a
+dependency from the Namespace to the release. A matching literal creates no
+edge. The Helm badge follows the [managed provider rules](#additional-managed-providers).
+A chart name never implies network traffic or the set of deployed objects.
+
+To establish membership, both managed objects must be current, in the same
+state and explicitly bound to HashiCorp Helm and Kubernetes. The release must
+select exactly one Namespace's `metadata[0].name` with matching known values.
+The two specific provider configurations must also independently resolve to
+the same cluster identity. For example, if a deployment inventory binds
+`helm.deploy` and `kubernetes.east` to cluster A, a release referencing
+`kubernetes_namespace_v1.east.metadata[0].name` there satisfies both conditions.
+A second Namespace named `team` on cluster B, an unmapped provider alias,
+an unknown target or a lookalike resource from another provider cannot qualify.
+
+Planorama has no verified cross-provider cluster mapping for Helm. The shared
+plan input does not carry the deployment inventory in that example. Matching
+alias text or endpoint strings alone cannot establish that mapping. Even in
+that example the diagram therefore retains the reference and leaves the release
+outside the Namespace. Native Kubernetes objects can still be grouped within
+one Kubernetes provider configuration.
+
 #### Kubernetes data sources
 
 The versioned [2.38.0](../tests/fixtures/kubernetes/data-sources/2.38.0.json)
