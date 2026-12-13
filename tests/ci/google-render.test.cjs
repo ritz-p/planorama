@@ -62,6 +62,48 @@ const fs = require('node:fs');
 const types = fs.readFileSync('src/provider/google/resources.tsv','utf8').trimEnd().split('\n').slice(1).map(r=>r.split('\t'));
 
 const verified = new Set();
+test('Google direct project references respect evaluated IDs and numbers',{skip:!binary},()=>{
+  const source=resource('google_project','base',{project_id:'sample-alpha',number:'745892316123',id:'projects/sample-alpha'});
+  const other=resource('google_project','other',{project_id:'sample-bravo'});
+  const account=resource('google_service_account','unit',{project:'sample-bravo'},provider+'-beta');
+  function check(child,field,kind){
+    child.expressions={project:{references:[source.address+'.'+field,source.address]}};
+    const {resources,relationships}=render([other,child,source]);
+    const address=id=>resources.find(r=>r.identity.id===id).address;
+    assert.deepEqual(relationships.map(r=>[address(r.from.id),r.kind,address(r.to.id)]),
+      [[source.address,kind,child.address]],field+' → '+child.change.after.project);
+  }
+  for(const type of ['google_bigquery_dataset','google_cloud_run_v2_service','google_api_gateway_api']){
+    check(resource(type,'item',{project:'sample-bravo'}),'project_id','dependency');
+  }
+  for(const [value,field,kind] of [
+    ['sample-bravo','project_id','dependency'],['sample-alpha','project_id','containment'],
+    ['projects/sample-alpha','id','containment'],['projects/sample-bravo','id','dependency'],
+    ['745892316123','project_id','containment'],['projects/745892316123','number','containment'],
+    ['745892316124','number','dependency'],['sample-alpha','number','containment']
+  ]){
+    account.change.after.project=value;
+    check(account,field,kind);
+  }
+  source.change.after={number:745892316123};
+  account.change.after.project='745892316124';
+  check(account,'number','dependency');
+  account.change.after.project='sample-bravo';
+  check(account,'number','containment');
+  source.change.after={id:'projects/sample-alpha'};
+  check(account,'id','dependency');
+  source.change.after={project_id:'sample-alpha'};
+  for(const flag of ['after_unknown','after_sensitive']){
+    for(const [entity,key] of [[source,'project_id'],[account,'project']]){
+      entity.change[flag][key]=true;
+      check(account,'project_id','containment');
+      delete entity.change[flag][key];
+    }
+  }
+  account.expressions={};
+  assert.deepEqual(render([source,other,account]).relationships,[]);
+});
+
 test('Google ownership keeps conflicting project and cluster location references as dependencies',{skip:!binary},()=>{
   const project=resource('google_project','destination',{project_id:'b'});
   const dataset=resource('google_bigquery_dataset','source',{project:'a',dataset_id:'shared'});
