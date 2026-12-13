@@ -121,3 +121,12 @@ fn weighted_scan_preserves_open_edges_partial_cells_and_overlapping_masks() {
         }
     }
 }
+
+#[test]
+fn empty_occlusion_costs_do_not_allocate_per_grid_point() {
+    let cells = Grid::new(&[0, 1, 2], &[1, 2, 3], &[]);
+    assert_eq!(cells.horizontal.capacity() + cells.vertical.capacity(), 0);
+    for (a, b) in [(0, 1), (1, 4), (8, 7), (6, 3)] {
+        assert_eq!(cells.cost(a, b), 0);
+    }
+}

@@ -13,6 +13,13 @@ impl Grid {
     }
 
     pub async fn new_step(xs: &[usize], ys: &[usize], bounds: &[Occluder]) -> Self {
+        if bounds.is_empty() {
+            return Self {
+                horizontal: Vec::new(),
+                vertical: Vec::new(),
+                columns: xs.len(),
+            };
+        }
         Self {
             horizontal: Self::scan(xs, ys, bounds, true).await,
             vertical: Self::scan(ys, xs, bounds, false).await,
@@ -81,6 +88,9 @@ impl Grid {
     }
 
     pub fn cost(&self, from: usize, to: usize) -> u128 {
+        if self.horizontal.is_empty() {
+            return 0;
+        }
         let cells = if from / self.columns == to / self.columns {
             &self.horizontal
         } else {

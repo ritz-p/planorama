@@ -181,3 +181,21 @@ reference masks. It checks expected resource, edge and SVG metadata counts and
 retains the report for 14 days. It never downloads public configurations.
 Use the separate manifest and baseline comparison above for other providers
 or changes to individual edges and drawings.
+
+### Reducing a slow routing case
+
+Extract the plan object from one local corpus row. Use a flat synthetic plan
+with matching managed creates and reference lists only. For example, to
+retain at least one second of combined routing and spacing time, run
+
+```sh
+node scripts/reduce-routing.cjs target/release/planorama plan.json reduced.json 1000 24
+```
+
+The reducer deletes groups of resources and references to those addresses.
+It checks successful SVG renders with `--timings` and repeats the final
+measurement before creating a new file. A timeout cannot qualify as a
+successful render. Each invocation has a 35-second deadline. The trial
+budget (1 to 128) excludes the initial and final runs. The smaller input
+retains original values and may have different edges. Compare multiple
+runs under the same load before attributing a speedup to a code change.
