@@ -364,6 +364,16 @@ minimized case as a regression when it exposes a distinct product bug.
 ## Targeted Rust mutation tests
 
 Install `cargo-mutants` 25.3.1 with `cargo install --locked cargo-mutants --version 25.3.1`.
+
+From a clean checkout run `node scripts/mutant-sweep.cjs all` for the combined
+library and CLI pilots, or select library-only pilots with `library` or CLI and mixed pilots with `cli`. The sweep uses the union of
+test name filters, so more tests may run than for an individual pilot. A
+passing baseline and the expected mutation count are required. Inspect
+`output/rust-mutants/sweep-all/selection.json` and `mutants.out/outcomes.json`
+before recording results. The local run requires GNU timeout and has a
+90-minute deadline. Treat incomplete runs, timeouts and unviable changes
+separately from caught mutants. Review survivors for equivalence manually.
+
 Run a pilot manually from the repository root:
 
 | Command | Selection and observations | Output directory |
