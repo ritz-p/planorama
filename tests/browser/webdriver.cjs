@@ -34,25 +34,50 @@ class Element {
   find_elements(using, value) { return this.command('POST', 'elements', { using, value }); }
 }
 
+function chromeDriverPort(child, retryOnConflict) {
+  return new Promise((resolve, reject) => {
+    let output = '';
+    const timer = setTimeout(() => finish(new Error(`ChromeDriver startup timeout: ${output}`)), 10000);
+    const finish = (error, port) => {
+      clearTimeout(timer);
+      child.off('close', closed);
+      child.stdout.off('data', read);
+      child.stderr.off('data', read);
+      if (error) reject(error);
+      else resolve(port);
+    };
+    const closed = code => {
+      if (retryOnConflict && code === 1 && output.includes('bind() failed: Address already in use')) {
+        finish(null, null);
+      } else {
+        finish(new Error(`ChromeDriver exited ${code}: ${output}`));
+      }
+    };
+    const read = chunk => {
+      output += chunk;
+      const match = output.match(/started successfully on port (\d+)/);
+      if (match) finish(null, Number(match[1]));
+    };
+    child.once('error', error => finish(error));
+    child.once('close', closed);
+    child.stdout.on('data', read);
+    child.stderr.on('data', read);
+  });
+}
+
 class Driver {
+  async launchChromeDriver(launch = () => spawn('/usr/bin/chromedriver', ['--port=0'], { stdio: ['ignore', 'pipe', 'pipe'] })) {
+    this.process = launch();
+    const port = await chromeDriverPort(this.process, true);
+    if (port !== null) return port;
+    this.process = launch();
+    return chromeDriverPort(this.process, false);
+  }
+
   static async start(width = 1400, height = 1000) {
     const driver = new Driver();
     try {
-      driver.process = spawn('/usr/bin/chromedriver', ['--port=0'], { stdio: ['ignore', 'pipe', 'pipe'] });
-      const port = await new Promise((resolve, reject) => {
-        let output = '';
-        const timer = setTimeout(() => reject(new Error(`ChromeDriver startup timeout: ${output}`)), 10000);
-        const finish = (error, value) => { clearTimeout(timer); error ? reject(error) : resolve(value); };
-        driver.process.once('error', error => finish(error));
-        driver.process.once('exit', code => finish(new Error(`ChromeDriver exited ${code}: ${output}`)));
-        const read = chunk => {
-          output += chunk;
-          const match = output.match(/started successfully on port (\d+)/);
-          if (match) finish(null, Number(match[1]));
-        };
-        driver.process.stdout.on('data', read);
-        driver.process.stderr.on('data', read);
-      });
+      const port = await driver.launchChromeDriver();
       const { port1, port2 } = new MessageChannel();
       driver.port = port1;
       driver.signal = new Int32Array(new SharedArrayBuffer(4));
