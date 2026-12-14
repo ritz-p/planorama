@@ -275,7 +275,15 @@ pub(super) fn apply(
     baseline: &[Shape],
     expanded: bool,
 ) -> bool {
-    crate::work::complete(apply_step(graph, layout, plan, before, baseline, expanded))
+    crate::work::complete(apply_step(
+        graph,
+        layout,
+        plan,
+        before,
+        baseline,
+        expanded,
+        &mut Default::default(),
+    ))
 }
 
 pub(super) async fn apply_step(
@@ -285,6 +293,7 @@ pub(super) async fn apply_step(
     before: &expansion::Snapshot,
     baseline: &[Shape],
     expanded: bool,
+    cache: &mut super::super::search::Cache,
 ) -> bool {
     crate::work::checkpoint().await;
     let numbers = relationship_markers::numbers(graph);
@@ -447,12 +456,13 @@ pub(super) async fn apply_step(
             })
         {
             candidates.extend(
-                ports::candidates_with_clearances_step(
+                ports::candidates_impl_step::<true>(
                     start,
                     end,
                     &obstacles,
                     Some(&scorer),
                     clearances,
+                    Some(cache),
                 )
                 .await,
             );

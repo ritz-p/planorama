@@ -168,3 +168,71 @@ fn local_routes_and_forced_detours_match_the_full_grid() {
         assert_eq!(path.iter().any(|p| p.y.abs_diff(500) > 128), height == 400);
     }
 }
+
+#[test]
+fn repeated_search_reuses_only_unchanged_reachable_conflicts() {
+    let start = Point { x: 20, y: 50 };
+    let end = Point { x: 200, y: 50 };
+    let mut cache = Cache::default();
+    let mut scorer = Scorer::default();
+    scorer.routing_axes = vec![(true, 30), (true, 70)];
+    let mut run = |scorer: &Scorer, barriers: &[Bounds], expected_searches| {
+        let ports = Some((Side::Right, Side::Left));
+        let before = GRID_SEARCH_COUNT.get();
+        let path = crate::work::complete(search_grid_step(
+            start,
+            end,
+            barriers,
+            Some(scorer),
+            ports,
+            false,
+            Some(&mut cache),
+        ));
+        assert_eq!(GRID_SEARCH_COUNT.get() - before, expected_searches);
+        assert_eq!(path, search(start, end, barriers, Some(scorer), ports));
+        path.unwrap()
+    };
+    assert_eq!(run(&scorer, &[], 1), vec![start, end]);
+    scorer.insert(vec![Point { x: 0, y: 51 }, Point { x: 220, y: 51 }]);
+    run(&scorer, &[], 0);
+    scorer.replace(0, vec![Point { x: 0, y: 50 }, Point { x: 220, y: 50 }]);
+    assert_ne!(run(&scorer, &[], 1), vec![start, end]);
+    run(&scorer, &[], 0);
+    scorer.routing_axes.push((true, 40));
+    run(&scorer, &[], 1);
+    let wall = Bounds {
+        origin: Point { x: 60, y: 35 },
+        width: 30,
+        height: 30,
+    };
+    scorer.set_borders(&[wall]);
+    run(&scorer, &[], 1);
+    scorer.set_soft(vec![wall]);
+    run(&scorer, &[], 1);
+    run(&scorer, &[wall], 1);
+}
+
+#[test]
+fn budgeted_search_does_not_reuse_or_store_spacing_routes() {
+    let start = Point { x: 20, y: 50 };
+    let end = Point { x: 200, y: 50 };
+    let mut cache = Cache::default();
+    let scorer = Scorer::default();
+    for (limited, searches) in [(true, 1), (false, 1), (true, 1), (false, 0)] {
+        let before = GRID_SEARCH_COUNT.get();
+        let mut future = std::pin::pin!(search_grid_step(
+            start,
+            end,
+            &[],
+            Some(&scorer),
+            None,
+            false,
+            Some(&mut cache),
+        ));
+        assert_eq!(
+            crate::work::step(future.as_mut(), usize::MAX, limited).unwrap(),
+            std::task::Poll::Ready(Some(vec![start, end]))
+        );
+        assert_eq!(GRID_SEARCH_COUNT.get() - before, searches);
+    }
+}

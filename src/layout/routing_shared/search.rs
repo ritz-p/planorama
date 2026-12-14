@@ -1,4 +1,6 @@
 use super::{Bounds, Point, Scorer};
+mod cache;
+pub(super) use cache::Cache;
 mod costs;
 mod obstacles;
 mod occlusion;
@@ -66,9 +68,7 @@ pub(super) async fn search_step(
     ports: Option<(Side, Side)>,
 ) -> Option<Vec<Point>> {
     crate::work::checkpoint().await;
-    #[cfg(test)]
-    GRID_SEARCH_COUNT.set(GRID_SEARCH_COUNT.get() + 1);
-    search_grid_step(start, end, obstacles, scorer, ports, false).await
+    search_grid_step(start, end, obstacles, scorer, ports, false, None).await
 }
 
 #[cfg(test)]
@@ -91,17 +91,18 @@ fn search_grid(
     exact: bool,
 ) -> Option<Vec<Point>> {
     crate::work::complete(search_grid_step(
-        start, end, obstacles, scorer, ports, exact,
+        start, end, obstacles, scorer, ports, exact, None,
     ))
 }
 
-async fn search_grid_step(
+pub(super) async fn search_grid_step(
     start: Point,
     end: Point,
     obstacles: &[Bounds],
     scorer: Option<&Scorer>,
     ports: Option<(Side, Side)>,
     exact: bool,
+    cache: Option<&mut Cache>,
 ) -> Option<Vec<Point>> {
     crate::work::checkpoint().await;
     let mut xs = vec![start.x, end.x];
@@ -163,19 +164,49 @@ async fn search_grid_step(
     crate::work::checkpoint().await;
     #[cfg(test)]
     GRID_POINT_COUNT.set(xs.len() * ys.len());
+    let reuse = cache
+        .zip(scorer)
+        .filter(|_| !crate::work::limited())
+        .map(|(cache, scorer)| {
+            (
+                cache,
+                cache::Request {
+                    start,
+                    end,
+                    ports,
+                    obstacles,
+                    scorer,
+                    xs: &xs,
+                    ys: &ys,
+                },
+            )
+        });
+    if let Some((cache, request)) = &reuse {
+        if let Some(path) = cache.lookup(request) {
+            return Some(path);
+        }
+    }
+    #[cfg(test)]
+    GRID_SEARCH_COUNT.set(GRID_SEARCH_COUNT.get() + 1);
     let grid = SearchGrid {
         xs: &xs,
         ys: &ys,
         clipped: [false; 4],
     };
-    if scorer.is_some() && !crate::work::limited() {
-        if let Some(local) = grid.local(start, end) {
-            if let Some(path) = route_step(local, start, end, obstacles, scorer, ports).await {
-                return Some(path);
+    let local = if scorer.is_some() && !crate::work::limited() {
+        grid.local(start, end)
+    } else {
+        None
+    };
+    for region in local.into_iter().chain([grid]) {
+        if let Some((path, cost)) = route_step(region, start, end, obstacles, scorer, ports).await {
+            if let Some((cache, request)) = reuse {
+                cache.insert(request, &path, cost);
             }
+            return Some(path);
         }
     }
-    route_step(grid, start, end, obstacles, scorer, ports).await
+    None
 }
 
 struct SearchGrid<'a> {
@@ -184,8 +215,8 @@ struct SearchGrid<'a> {
     clipped: [bool; 4],
 }
 
-impl SearchGrid<'_> {
-    fn local(&self, start: Point, end: Point) -> Option<SearchGrid<'_>> {
+impl<'a> SearchGrid<'a> {
+    fn local(&self, start: Point, end: Point) -> Option<SearchGrid<'a>> {
         const MARGIN: usize = 128;
         let axis = |values: &[usize], a: usize, b: usize| {
             let low = a.min(b).saturating_sub(MARGIN);
@@ -225,7 +256,7 @@ async fn route_step(
     obstacles: &[Bounds],
     scorer: Option<&Scorer>,
     ports: Option<(Side, Side)>,
-) -> Option<Vec<Point>> {
+) -> Option<(Vec<Point>, u128)> {
     let (xs, ys) = (grid.xs, grid.ys);
     let blocked = obstacles::Grid::new_step(xs, ys, obstacles).await;
     crate::work::checkpoint().await;
@@ -236,12 +267,7 @@ async fn route_step(
         y: ys[i / xs.len()],
     };
     let (first, last) = (index(start), index(end));
-    let direction = |side| match side {
-        Side::Left | Side::Right => 1,
-        Side::Top | Side::Bottom => 2,
-    };
-    let (initial_direction, final_direction) =
-        ports.map_or((1, 1), |(a, b)| (direction(a), direction(b)));
+    let (initial_direction, final_direction) = directions(ports);
     let bend_bounds = (scorer.is_some() && !crate::work::limited() && grid.clipped == [false; 4])
         .then(|| blocked.bend_bounds(last, final_direction));
     let mut costs = if let Some(scorer) = scorer {
@@ -363,6 +389,7 @@ async fn route_step(
         }
     }
     let mut state = final_state?;
+    let cost = distances[state];
     let mut path = vec![end];
     while state != initial {
         crate::work::checkpoint().await;
@@ -370,10 +397,19 @@ async fn route_step(
         path.push(point(state / 2));
     }
     path.reverse();
-    Some(super::simplify(
-        path,
-        super::Simplification::CollapseCollinear,
+    Some((
+        super::simplify(path, super::Simplification::CollapseCollinear),
+        cost,
     ))
+}
+
+fn directions(ports: Option<(Side, Side)>) -> (usize, usize) {
+    let direction = |side| match side {
+        Side::Left | Side::Right => 1,
+        Side::Top | Side::Bottom => 2,
+    };
+
+    ports.map_or((1, 1), |(a, b)| (direction(a), direction(b)))
 }
 
 fn remaining_cost(

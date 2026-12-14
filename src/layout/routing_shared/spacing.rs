@@ -338,6 +338,7 @@ async fn refine_with_budget_step(
     let slack = quality::terminal_lane_slack(graph, &layout.paths);
     let mut reference = layout.paths.clone();
     let mut stats = Statistics::default();
+    let mut cache = super::search::Cache::default();
     let mut history = std::collections::BTreeSet::new();
     for _ in 0..budget.sweeps {
         crate::work::checkpoint().await;
@@ -399,6 +400,7 @@ async fn refine_with_budget_step(
                 &before,
                 &planned_baseline,
                 expanded,
+                &mut cache,
             )
             .await
                 && quality::improves(
@@ -422,8 +424,16 @@ async fn refine_with_budget_step(
                 let fallback = expansion::Snapshot::capture(layout);
                 let mut planned = corridor;
                 planned.allocate(layout);
-                if reroute::apply_step(graph, layout, &planned, &fallback, &current_baseline, false)
-                    .await
+                if reroute::apply_step(
+                    graph,
+                    layout,
+                    &planned,
+                    &fallback,
+                    &current_baseline,
+                    false,
+                    &mut cache,
+                )
+                .await
                     && quality::improves(
                         graph,
                         &fallback.paths,

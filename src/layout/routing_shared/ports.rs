@@ -352,7 +352,7 @@ pub(in crate::layout) async fn candidates_with_clearances_step(
     terminals: [Terminal; 2],
 ) -> Vec<Vec<Point>> {
     crate::work::checkpoint().await;
-    candidates_impl_step::<true>(start, end, obstacles, scorer, terminals).await
+    candidates_impl_step::<true>(start, end, obstacles, scorer, terminals, None).await
 }
 
 #[cfg(test)]
@@ -364,16 +364,17 @@ fn candidates_impl<const PRUNE: bool>(
     terminals: [Terminal; 2],
 ) -> Vec<Vec<Point>> {
     crate::work::complete(candidates_impl_step::<PRUNE>(
-        start, end, obstacles, scorer, terminals,
+        start, end, obstacles, scorer, terminals, None,
     ))
 }
 
-async fn candidates_impl_step<const PRUNE: bool>(
+pub(super) async fn candidates_impl_step<const PRUNE: bool>(
     start: Port,
     end: Port,
     obstacles: &[Bounds],
     scorer: Option<&Scorer>,
     terminals: [Terminal; 2],
+    mut cache: Option<&mut search::Cache>,
 ) -> Vec<Vec<Point>> {
     crate::work::checkpoint().await;
     #[cfg(test)]
@@ -463,12 +464,15 @@ async fn candidates_impl_step<const PRUNE: bool>(
         {
             break;
         }
-        if let Some(middle) = search::search_step(
+        crate::work::checkpoint().await;
+        if let Some(middle) = search::search_grid_step(
             first,
             last,
             &barriers,
             occupancy,
             Some((start.side, end.side)),
+            false,
+            cache.as_deref_mut(),
         )
         .await
         {
