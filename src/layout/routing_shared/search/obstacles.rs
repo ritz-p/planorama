@@ -69,6 +69,53 @@ impl Grid {
         }
     }
 
+    pub fn bend_bounds(&self, last: usize, final_direction: usize) -> Vec<[u8; 2]> {
+        let size = self.horizontal.len();
+        let mut turns = vec![[u8::MAX; 2]; size];
+        let mut frontier = vec![last];
+        let mut next = Vec::new();
+        let mut axis = final_direction - 1;
+        for depth in 0..u8::MAX {
+            let (stride, walls) = if axis == 0 {
+                (1, &self.horizontal)
+            } else {
+                (self.columns, &self.vertical)
+            };
+            for seed in frontier.drain(..) {
+                if turns[seed][axis] != u8::MAX {
+                    continue;
+                }
+                let (low, high) = if axis == 0 {
+                    let row = seed / self.columns * self.columns;
+                    (row, row + self.columns)
+                } else {
+                    (0, size)
+                };
+                let mut first = seed;
+                while first >= low + stride && walls[first - stride] == 0 {
+                    first -= stride;
+                }
+                let mut i = first;
+                loop {
+                    turns[i][axis] = depth;
+                    if turns[i][1 - axis] == u8::MAX {
+                        next.push(i);
+                    }
+                    if i + stride >= high || walls[i] != 0 {
+                        break;
+                    }
+                    i += stride;
+                }
+            }
+            if next.is_empty() {
+                break;
+            }
+            std::mem::swap(&mut next, &mut frontier);
+            axis = 1 - axis;
+        }
+        turns
+    }
+
     pub fn blocks(&self, from: usize, to: usize) -> bool {
         let cells = if from / self.columns == to / self.columns {
             &self.horizontal

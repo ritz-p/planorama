@@ -47,3 +47,36 @@ fn grid_matches_rectangle_intersections_in_both_directions() {
         }
     }
 }
+
+#[test]
+fn bend_bounds_include_detours_and_respect_every_open_step() {
+    use crate::layout::Point;
+    let axis = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    let barrier = Bounds {
+        origin: Point { x: 3, y: 0 },
+        width: 2,
+        height: 6,
+    };
+    let grid = Grid::new(&axis, &axis, &[barrier]);
+    let end = 2 * axis.len() + 7;
+    for final_direction in [1, 2] {
+        let bounds = grid.bend_bounds(end, final_direction);
+        let start = 2 * axis.len() + 1;
+        assert_eq!(
+            bounds[start],
+            if final_direction == 1 { [4, 3] } else { [3, 2] }
+        );
+        assert_eq!(bounds[end][final_direction - 1], 0);
+        for (i, pair) in bounds.iter().enumerate() {
+            assert!(pair[0].abs_diff(pair[1]) <= 1);
+            for (direction, stride) in [1, axis.len()].into_iter().enumerate() {
+                let j = i + stride;
+                if j >= bounds.len() || (direction == 0 && j % axis.len() == 0) || grid.blocks(i, j)
+                {
+                    continue;
+                }
+                assert_eq!(pair[direction], bounds[j][direction]);
+            }
+        }
+    }
+}
