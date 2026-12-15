@@ -390,7 +390,7 @@ fn unscored_spacing_respects_budget_and_payload_limits() {
             width: 20,
             height: 20
         };
-        1025
+        32 * 1024 / size_of::<Bounds>() + 1
     ];
     for (limited, obstacles, count) in [
         (true, &[][..], 1),
@@ -1066,7 +1066,12 @@ fn large_windows_scale_with_span_in_both_orientations() {
                 Point { x: n, y: 2000 }
             }
         };
-        for (length, low, high) in [(511, 1610, 4390), (512, 1490, 4510)] {
+        for (length, masked, low, high) in [
+            (511, false, 1610, 4390),
+            (511, true, 1490, 4510),
+            (512, false, 1490, 4510),
+            (512, true, 1490, 4510),
+        ] {
             let short = &axis[..length];
             let (xs, ys) = if vertical {
                 (short, axis.as_slice())
@@ -1079,7 +1084,7 @@ fn large_windows_scale_with_span_in_both_orientations() {
                 clipped: [false; 4],
             };
             for (a, b) in [(2000, 4000), (4000, 2000)] {
-                let region = grid.local(point(a), point(b), true).unwrap();
+                let region = grid.local(point(a), point(b), masked).unwrap();
                 let along = if vertical { region.ys } else { region.xs };
                 assert_eq!((along.first(), along.last()), (Some(&low), Some(&high)));
             }
@@ -1169,4 +1174,87 @@ fn paged_labels_allocate_on_write_and_preserve_gaps_on_promotion() {
             );
         }
     }
+}
+
+#[test]
+fn spacing_reuses_large_requests_until_its_byte_budget_is_full() {
+    use crate::layout::routing_shared::borders::Frame;
+    let wall = Bounds {
+        origin: Point { x: 2000, y: 2000 },
+        width: 30,
+        height: 30,
+    };
+    let walls = vec![wall; 24 * 1024 / size_of::<Bounds>()];
+    let mut scorer = Scorer::default();
+    scorer.set_borders(&vec![wall; 72 * 1024 / size_of::<Frame>()]);
+    let mut cache = Cache::default();
+    let mut run = |y, scorer: Option<&Scorer>, expected| {
+        let start = Point { x: 10, y };
+        let end = Point { x: 100, y };
+        let before = GRID_SEARCH_COUNT.get();
+        let result = crate::work::complete(search_grid_step(
+            start,
+            end,
+            &walls,
+            scorer,
+            None,
+            false,
+            Some(&mut cache),
+        ));
+        assert_eq!(GRID_SEARCH_COUNT.get() - before, expected);
+        assert_eq!(result, search(start, end, &walls, scorer, None));
+    };
+    for y in 1..=45 {
+        run(y, None, 1);
+        run(y, Some(&scorer), 1);
+        run(y, None, 0);
+        run(y, Some(&scorer), 0);
+    }
+    run(1, None, 1);
+    run(1, Some(&scorer), 1);
+    run(45, None, 0);
+    run(45, Some(&scorer), 0);
+    scorer.insert(vec![Point { x: 50, y: 0 }, Point { x: 50, y: 100 }]);
+    run(45, Some(&scorer), 1);
+    scorer.set_borders(&[]);
+    run(45, Some(&scorer), 1);
+}
+
+#[test]
+fn distant_masks_do_not_exhaust_the_scored_spacing_cache() {
+    let start = Point { x: 20, y: 50 };
+    let end = Point { x: 120, y: 50 };
+    let remote = Bounds {
+        origin: Point { x: 400, y: 500 },
+        width: 10,
+        height: 10,
+    };
+    let mut cache = Cache::default();
+    let mut scorer = Scorer::default();
+    let mut masks = vec![remote; 5000];
+    let mut run = |scorer: &Scorer, expected| {
+        let before = GRID_SEARCH_COUNT.get();
+        let result = crate::work::complete(search_grid_step(
+            start,
+            end,
+            &[],
+            Some(scorer),
+            None,
+            false,
+            Some(&mut cache),
+        ));
+        assert_eq!(GRID_SEARCH_COUNT.get() - before, expected);
+        assert_eq!(result, search(start, end, &[], Some(scorer), None));
+    };
+    scorer.set_soft(masks.clone());
+    run(&scorer, 1);
+    run(&scorer, 0);
+    masks.push(Bounds {
+        origin: Point { x: 60, y: 40 },
+        width: 30,
+        height: 20,
+    });
+    scorer.set_soft(masks);
+    run(&scorer, 1);
+    run(&scorer, 0);
 }
