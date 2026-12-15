@@ -1120,3 +1120,53 @@ fn slender_grids_skip_wide_local_retries() {
         }
     }
 }
+
+#[test]
+fn paged_labels_allocate_on_write_and_preserve_gaps_on_promotion() {
+    use labels::Labels;
+    let threshold = 2 * 131_072;
+    assert!(matches!(
+        crate::work::complete(Labels::new_step(threshold - 1)),
+        Labels::Compact(_)
+    ));
+    let mut labels = crate::work::complete(Labels::new_step(threshold + 1));
+    let allocated = |labels: &Labels| {
+        let Labels::Paged { pages, .. } = labels else {
+            panic!("expected paged labels")
+        };
+        pages.iter().flatten().count()
+    };
+    assert_eq!(labels.distance(0), u128::MAX);
+    assert_eq!(labels.previous(threshold), usize::MAX);
+    assert_eq!(allocated(&labels), 0);
+    let limit = u32::MAX as u128;
+    labels.set(0, 0, usize::MAX);
+    labels.set(127, 1, 0);
+    assert_eq!(allocated(&labels), 1);
+    labels.set(128, 2, 127);
+    labels.set(threshold, limit - 1, 128);
+    assert_eq!(allocated(&labels), 3);
+    for wide in [false, true] {
+        if wide {
+            labels.set(512, limit, threshold);
+            assert!(matches!(labels, Labels::Wide { .. }));
+            assert_eq!(
+                (labels.distance(512), labels.previous(512)),
+                (limit, threshold)
+            );
+        }
+        for (state, distance, parent) in [
+            (0, 0, usize::MAX),
+            (127, 1, 0),
+            (128, 2, 127),
+            (129, u128::MAX, usize::MAX),
+            (300, u128::MAX, usize::MAX),
+            (threshold, limit - 1, 128),
+        ] {
+            assert_eq!(
+                (labels.distance(state), labels.previous(state)),
+                (distance, parent)
+            );
+        }
+    }
+}

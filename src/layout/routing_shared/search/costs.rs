@@ -57,8 +57,8 @@ pub(super) struct Grid<'a> {
     horizontal: Vec<GridLine<'a>>,
     vertical: Vec<GridLine<'a>>,
     contacts: Option<Vec<[GridContact; 2]>>,
-    segments: Vec<[u32; 2]>,
-    junctions: Vec<u32>,
+    segments: Vec<[u16; 2]>,
+    junctions: Vec<u16>,
     pub(super) occlusion: occlusion::Grid,
     #[cfg(test)]
     evaluations: [usize; 2],
@@ -129,10 +129,10 @@ impl<'a> Grid<'a> {
                 self.scorer
                     .grid_conflict_cost(a, b, parallel, perpendicular, contact, visible)
                     + self.occlusion.cost(from, to);
-            if exact >= u32::MAX as u128 {
+            if exact >= u16::MAX as u128 {
                 return exact;
             }
-            *cost = exact as u32 + 1;
+            *cost = exact as u16 + 1;
             #[cfg(test)]
             {
                 self.evaluations[0] += 1;
@@ -162,10 +162,10 @@ impl<'a> Grid<'a> {
         let cost = &mut self.junctions[line.offset + index];
         if *cost == 0 {
             let exact = line.junction(coord);
-            if exact >= u32::MAX as u128 {
+            if exact >= u16::MAX as u128 {
                 return exact;
             }
-            *cost = exact as u32 + 1;
+            *cost = exact as u16 + 1;
             #[cfg(test)]
             {
                 self.evaluations[1] += 1;
