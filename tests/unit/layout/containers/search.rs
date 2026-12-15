@@ -132,3 +132,39 @@ fn remaining_bound_is_consistent_for_every_axis_and_terminal_turn() {
         }
     }
 }
+
+#[test]
+fn local_routes_and_forced_detours_match_the_full_grid() {
+    let start = Point { x: 400, y: 500 };
+    let end = Point { x: 600, y: 500 };
+    let mut scorer = Scorer::default();
+    for coordinate in (0..=1000).step_by(10) {
+        scorer
+            .routing_axes
+            .extend([(true, coordinate), (false, coordinate)]);
+    }
+    scorer.insert(vec![Point { x: 420, y: 500 }, Point { x: 580, y: 500 }]);
+    let ports = Some((Side::Right, Side::Left));
+    for height in [40, 400] {
+        let barrier = Bounds {
+            origin: Point {
+                x: 480,
+                y: 500 - height / 2,
+            },
+            width: 40,
+            height,
+        };
+        let obstacles = [barrier];
+        scorer.set_borders(&obstacles);
+        scorer.set_soft(vec![Bounds {
+            origin: Point { x: 150, y: 510 },
+            width: 650,
+            height: 35,
+        }]);
+        let path = search(start, end, &obstacles, Some(&scorer), ports).unwrap();
+        let mut full = std::pin::pin!(search_step(start, end, &obstacles, Some(&scorer), ports));
+        let expected = crate::work::step(full.as_mut(), usize::MAX, true).unwrap();
+        assert_eq!(expected, std::task::Poll::Ready(Some(path.clone())));
+        assert_eq!(path.iter().any(|p| p.y.abs_diff(500) > 128), height == 400);
+    }
+}

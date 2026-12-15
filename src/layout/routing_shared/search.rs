@@ -163,13 +163,72 @@ async fn search_grid_step(
     crate::work::checkpoint().await;
     #[cfg(test)]
     GRID_POINT_COUNT.set(xs.len() * ys.len());
-    let blocked = obstacles::Grid::new_step(&xs, &ys, obstacles).await;
-    crate::work::checkpoint().await;
-    let mut costs = if let Some(scorer) = scorer {
-        Some(costs::Grid::new_step(&xs, &ys, scorer).await)
-    } else {
-        None
+    let grid = SearchGrid {
+        xs: &xs,
+        ys: &ys,
+        clipped: [false; 4],
     };
+    if scorer.is_some() && !crate::work::limited() {
+        if let Some(local) = grid.local(start, end) {
+            if let Some(path) = route_step(local, start, end, obstacles, scorer, ports).await {
+                return Some(path);
+            }
+        }
+    }
+    route_step(grid, start, end, obstacles, scorer, ports).await
+}
+
+struct SearchGrid<'a> {
+    xs: &'a [usize],
+    ys: &'a [usize],
+    clipped: [bool; 4],
+}
+
+impl SearchGrid<'_> {
+    fn local(&self, start: Point, end: Point) -> Option<SearchGrid<'_>> {
+        const MARGIN: usize = 128;
+        let axis = |values: &[usize], a: usize, b: usize| {
+            let low = a.min(b).saturating_sub(MARGIN);
+            let high = a.max(b).saturating_add(MARGIN);
+            let first = values.partition_point(|&v| v < low).saturating_sub(1);
+            let last = (values.partition_point(|&v| v <= high) + 1).min(values.len());
+            first..last
+        };
+        let x = axis(self.xs, start.x, end.x);
+        let y = axis(self.ys, start.y, end.y);
+        let full = self.xs.len() * self.ys.len();
+        (full >= 4096 && x.len() * y.len() <= full / 2).then(|| SearchGrid {
+            clipped: [
+                x.start > 0,
+                x.end < self.xs.len(),
+                y.start > 0,
+                y.end < self.ys.len(),
+            ],
+            xs: &self.xs[x],
+            ys: &self.ys[y],
+        })
+    }
+
+    fn touches_cut(&self, x: usize, y: usize) -> bool {
+        let [left, right, top, bottom] = self.clipped;
+        (left && x == 0)
+            || (right && x + 1 == self.xs.len())
+            || (top && y == 0)
+            || (bottom && y + 1 == self.ys.len())
+    }
+}
+
+async fn route_step(
+    grid: SearchGrid<'_>,
+    start: Point,
+    end: Point,
+    obstacles: &[Bounds],
+    scorer: Option<&Scorer>,
+    ports: Option<(Side, Side)>,
+) -> Option<Vec<Point>> {
+    let (xs, ys) = (grid.xs, grid.ys);
+    let blocked = obstacles::Grid::new_step(xs, ys, obstacles).await;
+    crate::work::checkpoint().await;
     let index =
         |p: Point| ys.binary_search(&p.y).unwrap() * xs.len() + xs.binary_search(&p.x).unwrap();
     let point = |i: usize| Point {
@@ -177,14 +236,21 @@ async fn search_grid_step(
         y: ys[i / xs.len()],
     };
     let (first, last) = (index(start), index(end));
-    let mut distances = crate::work::filled_vec(u128::MAX, xs.len() * ys.len() * 2).await;
-    let mut previous = crate::work::filled_vec(usize::MAX, distances.len()).await;
     let direction = |side| match side {
         Side::Left | Side::Right => 1,
         Side::Top | Side::Bottom => 2,
     };
     let (initial_direction, final_direction) =
         ports.map_or((1, 1), |(a, b)| (direction(a), direction(b)));
+    let bend_bounds = (scorer.is_some() && !crate::work::limited() && grid.clipped == [false; 4])
+        .then(|| blocked.bend_bounds(last, final_direction));
+    let mut costs = if let Some(scorer) = scorer {
+        Some(costs::Grid::new_step(xs, ys, scorer).await)
+    } else {
+        None
+    };
+    let mut distances = crate::work::filled_vec(u128::MAX, xs.len() * ys.len() * 2).await;
+    let mut previous = crate::work::filled_vec(usize::MAX, distances.len()).await;
     let state_index = |node: usize, direction: usize| node * 2 + (direction - 1);
     let initial = state_index(first, initial_direction);
     let mut queue = BinaryHeap::from([Reverse((0_u128, 0_u128, initial))]);
@@ -202,6 +268,9 @@ async fn search_grid_step(
             break;
         }
         let (x, y) = (current % xs.len(), current / xs.len());
+        if grid.touches_cut(x, y) {
+            return None;
+        }
         let neighbors = [
             x.checked_sub(1).map(|x| y * xs.len() + x),
             (x + 1 < xs.len()).then_some(current + 1),
@@ -274,7 +343,21 @@ async fn search_grid_step(
                     }
                 }
                 let estimate = candidate
-                    + remaining_cost(b, end, next_direction, final_direction, scorer.is_some());
+                    + match &bend_bounds {
+                        Some(bounds) if next != last => {
+                            b.x.abs_diff(end.x) as u128
+                                + b.y.abs_diff(end.y) as u128
+                                + u128::from(bounds[next][next_direction - 1])
+                                    * super::scoring::BEND_COST
+                        }
+                        _ => remaining_cost(
+                            b,
+                            end,
+                            next_direction,
+                            final_direction,
+                            scorer.is_some(),
+                        ),
+                    };
                 queue.push(Reverse((estimate, candidate, next_state)));
             }
         }
