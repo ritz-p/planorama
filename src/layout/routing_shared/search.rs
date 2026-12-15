@@ -249,14 +249,14 @@ struct SearchGrid<'a> {
 
 impl<'a> SearchGrid<'a> {
     fn use_coarse_bounds(&self, scorer: &Scorer) -> bool {
-        self.clipped == [false; 4]
-            && !crate::work::limited()
+        !crate::work::limited()
             && self.xs.len() * self.ys.len() >= 4096
-            && !scorer.soft().is_empty()
+            && (!scorer.soft().is_empty()
+                || self.ys.len().max(self.xs.len()) / self.xs.len().min(self.ys.len()) >= 4)
     }
 
     fn local(&self, start: Point, end: Point) -> Option<SearchGrid<'a>> {
-        const MARGIN: usize = 512;
+        const MARGIN: usize = 384;
         let axis = |values: &[usize], a: usize, b: usize| {
             let low = a.min(b).saturating_sub(MARGIN);
             let high = a.max(b).saturating_add(MARGIN);
@@ -267,7 +267,7 @@ impl<'a> SearchGrid<'a> {
         let x = axis(self.xs, start.x, end.x);
         let y = axis(self.ys, start.y, end.y);
         let full = self.xs.len() * self.ys.len();
-        (full >= 4096 && x.len() * y.len() <= full / 4).then(|| SearchGrid {
+        (full >= 4096 && x.len() * y.len() <= full / 2).then(|| SearchGrid {
             clipped: [
                 x.start > 0,
                 x.end < self.xs.len(),
@@ -277,6 +277,24 @@ impl<'a> SearchGrid<'a> {
             xs: &self.xs[x],
             ys: &self.ys[y],
         })
+    }
+
+    fn minimum_exit_detour(&self, a: Point, end: Point) -> u128 {
+        let [left, right, top, bottom] = self.clipped;
+        let mut gap = usize::MAX;
+        if left {
+            gap = gap.min(a.x.min(end.x) - self.xs[0]);
+        }
+        if right {
+            gap = gap.min(self.xs[self.xs.len() - 1] - a.x.max(end.x));
+        }
+        if top {
+            gap = gap.min(a.y.min(end.y) - self.ys[0]);
+        }
+        if bottom {
+            gap = gap.min(self.ys[self.ys.len() - 1] - a.y.max(end.y));
+        }
+        2 * gap as u128
     }
 
     fn touches_cut(&self, x: usize, y: usize) -> bool {
@@ -509,9 +527,23 @@ async fn route_grid<const COOPERATIVE: bool>(
                 let estimate = candidate
                     + match (&coarse_bounds, &bend_bounds) {
                         (Some(table), _) if next != last => {
-                            b.x.abs_diff(end.x) as u128
+                            let inside = b.x.abs_diff(end.x) as u128
                                 + b.y.abs_diff(end.y) as u128
-                                + table.get(nx, ny, next_direction)
+                                + table.get(nx, ny, next_direction);
+                            if full {
+                                inside
+                            } else {
+                                inside.min(
+                                    grid.minimum_exit_detour(b, end)
+                                        + remaining_cost(
+                                            b,
+                                            end,
+                                            next_direction,
+                                            final_direction,
+                                            true,
+                                        ),
+                                )
+                            }
                         }
                         (_, Some(bounds)) if next != last => {
                             b.x.abs_diff(end.x) as u128

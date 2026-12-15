@@ -44,31 +44,49 @@ impl Grid {
             .min(bounds.len().saturating_mul(2).saturating_add(1));
         let mut costs = crate::work::filled_vec(0, along.len() * capacity).await;
         let mut offsets = crate::work::filled_vec(0, across.len()).await;
+
+        let limits = |frame: &Occluder| {
+            if horizontal {
+                (frame.origin.y, frame.origin.y + frame.height)
+            } else {
+                (frame.origin.x, frame.right())
+            }
+        };
+        let events = (!crate::work::limited()).then(|| {
+            let mut events = vec![Vec::new(); across.len()];
+            for frame in bounds {
+                let (low, high) = limits(frame);
+                let first = across.partition_point(|&c| c <= low);
+                let last = across.partition_point(|&c| c < high);
+                if first < last {
+                    events[first].push((frame, true));
+                    if last < across.len() {
+                        events[last].push((frame, false));
+                    }
+                }
+            }
+            events
+        });
         let mut offset = 0;
         for (line, &coordinate) in across.iter().enumerate() {
             crate::work::checkpoint().await;
             let previous = offset;
-            for frame in bounds {
-                let (low, high, start, end) = if horizontal {
-                    (
-                        frame.origin.y,
-                        frame.origin.y + frame.height,
-                        frame.origin.x,
-                        frame.right(),
-                    )
-                } else {
-                    (
-                        frame.origin.x,
-                        frame.right(),
-                        frame.origin.y,
-                        frame.origin.y + frame.height,
-                    )
-                };
-                let inside = |x| low < x && x < high;
+            let changes = events
+                .as_ref()
+                .map_or(&[][..], |rows| rows[line].as_slice());
+            let scan = if events.is_none() { bounds } else { &[] };
+            let transitions = scan.iter().filter_map(|frame| {
+                let (low, high) = limits(frame);
+                let inside = |p| low < p && p < high;
                 let active = inside(coordinate);
-                if active == (line > 0 && inside(across[line - 1])) {
-                    continue;
-                }
+                (active != (line > 0 && inside(across[line - 1]))).then_some((frame, active))
+            });
+            for (frame, active) in changes.iter().copied().chain(transitions) {
+                let (start, end) = if horizontal {
+                    (frame.origin.x, frame.right())
+                } else {
+                    (frame.origin.y, frame.origin.y + frame.height)
+                };
                 if line > 0 && offset == previous {
                     offset += along.len();
                     costs.copy_within(previous..offset, offset);
