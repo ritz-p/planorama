@@ -430,6 +430,26 @@ impl Scorer {
         self.paths[path_index] = points;
     }
 
+    pub(super) fn occupied_segments(
+        &self,
+        low: Point,
+        high: Point,
+    ) -> impl Iterator<Item = (usize, Point, Point)> + '_ {
+        self.paths
+            .iter()
+            .enumerate()
+            .flat_map(move |(index, path)| {
+                path.windows(2).filter_map(move |p| {
+                    let (a, b) = (p[0], p[1]);
+                    (a.x.min(b.x) <= high.x
+                        && a.x.max(b.x) >= low.x
+                        && a.y.min(b.y) <= high.y
+                        && a.y.max(b.y) >= low.y)
+                        .then_some((index, a, b))
+                })
+            })
+    }
+
     pub(super) fn grid_conflicts<'a>(
         &'a self,
         coordinates: &[usize],
