@@ -16,6 +16,17 @@ impl Grid {
         let columns = xs.len();
         let mut horizontal = crate::work::filled_vec(0, columns * ys.len()).await;
         let mut vertical = crate::work::filled_vec(0, columns * ys.len()).await;
+        if crate::work::unlimited() {
+            if Self::paint(xs, ys, obstacles, &mut horizontal, &mut vertical) {
+                return Self {
+                    horizontal,
+                    vertical,
+                    columns,
+                };
+            }
+            horizontal.fill(0);
+            vertical.fill(0);
+        }
         for bounds in obstacles {
             crate::work::checkpoint().await;
             let left = xs
@@ -67,6 +78,48 @@ impl Grid {
             vertical,
             columns,
         }
+    }
+
+    fn paint(
+        xs: &[usize],
+        ys: &[usize],
+        obstacles: &[Bounds],
+        horizontal: &mut [i32],
+        vertical: &mut [i32],
+    ) -> bool {
+        let columns = xs.len();
+        let mut remaining = horizontal.len().saturating_mul(4);
+        let range = |axis: &[usize], low: usize, high: usize| {
+            let first = axis.partition_point(|&v| v <= low);
+            let last = axis.partition_point(|&v| v < high);
+            (
+                first..last,
+                first.saturating_sub(1)..last.min(axis.len() - 1),
+            )
+        };
+        for bounds in obstacles {
+            let (xs_inside, xs_crossing) = range(xs, bounds.origin.x, bounds.right());
+            let (ys_inside, ys_crossing) =
+                range(ys, bounds.origin.y, bounds.origin.y + bounds.height);
+            let cells = xs_crossing.len() * ys_inside.len() + xs_inside.len() * ys_crossing.len();
+            if cells > remaining {
+                return false;
+            }
+            remaining -= cells;
+            if !xs_crossing.is_empty() {
+                for row in ys_inside {
+                    let base = row * columns;
+                    horizontal[base + xs_crossing.start..base + xs_crossing.end].fill(1);
+                }
+            }
+            if !xs_inside.is_empty() {
+                for row in ys_crossing {
+                    let base = row * columns;
+                    vertical[base + xs_inside.start..base + xs_inside.end].fill(1);
+                }
+            }
+        }
+        true
     }
 
     pub fn bend_bounds(&self, last: usize, final_direction: usize) -> Vec<[u8; 2]> {

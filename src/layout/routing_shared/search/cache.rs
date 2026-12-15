@@ -29,6 +29,7 @@ struct Entry {
     kind: EdgeKind,
     low: Point,
     high: Point,
+    extent: [Point; 2],
     xs: Vec<usize>,
     ys: Vec<usize>,
     obstacles: Vec<Bounds>,
@@ -36,6 +37,20 @@ struct Entry {
     soft: Vec<Occluder>,
     segments: Box<[(usize, Point, Point)]>,
     path: Vec<Point>,
+}
+
+fn within(axis: &[usize], low: usize, high: usize) -> &[usize] {
+    &axis[axis.partition_point(|&value| value < low)..axis.partition_point(|&value| value <= high)]
+}
+
+fn masks(scorer: &Scorer, [lo, hi]: [Point; 2]) -> impl Iterator<Item = Occluder> + '_ {
+    scorer.soft().iter().copied().filter(move |m| {
+        m.step != 1
+            || m.origin.x <= hi.x
+                && m.right() >= lo.x
+                && m.origin.y <= hi.y
+                && m.origin.y + m.height >= lo.y
+    })
 }
 
 #[derive(Default)]
@@ -96,11 +111,11 @@ impl Cache {
                     && e.end == r.end
                     && e.ports == r.ports
                     && e.kind == r.scorer.kind()
-                    && e.xs == r.xs
-                    && e.ys == r.ys
+                    && e.xs == within(r.xs, e.extent[0].x, e.extent[1].x)
+                    && e.ys == within(r.ys, e.extent[0].y, e.extent[1].y)
                     && e.obstacles == r.obstacles
                     && e.frames == r.scorer.border_frames()
-                    && e.soft == r.scorer.soft()
+                    && masks(r.scorer, e.extent).eq(e.soft.iter().copied())
                     && r.scorer
                         .occupied_segments(e.low, e.high)
                         .eq(e.segments.iter().copied())
@@ -118,32 +133,27 @@ impl Cache {
         let (initial, terminal) = super::directions(r.ports);
         let direct = super::remaining_cost(r.start, r.end, initial, terminal, true);
         let margin = usize::try_from(cost.saturating_sub(direct) / 2).unwrap_or(usize::MAX);
+        let min = Point {
+            x: r.start.x.min(r.end.x).saturating_sub(margin),
+            y: r.start.y.min(r.end.y).saturating_sub(margin),
+        };
+        let max = Point {
+            x: r.start.x.max(r.end.x).saturating_add(margin),
+            y: r.start.y.max(r.end.y).saturating_add(margin),
+        };
+        let extent = [min, max];
         let low = Point {
-            x: r.start
-                .x
-                .min(r.end.x)
-                .saturating_sub(margin)
-                .max(visited[0].x),
-            y: r.start
-                .y
-                .min(r.end.y)
-                .saturating_sub(margin)
-                .max(visited[0].y),
+            x: min.x.max(visited[0].x),
+            y: min.y.max(visited[0].y),
         };
         let high = Point {
-            x: r.start
-                .x
-                .max(r.end.x)
-                .saturating_add(margin)
-                .min(visited[1].x),
-            y: r.start
-                .y
-                .max(r.end.y)
-                .saturating_add(margin)
-                .min(visited[1].y),
+            x: max.x.min(visited[1].x),
+            y: max.y.min(visited[1].y),
         };
-        let size = std::mem::size_of_val(r.xs)
-            + std::mem::size_of_val(r.ys)
+        let xs = within(r.xs, min.x, max.x);
+        let ys = within(r.ys, min.y, max.y);
+        let size = std::mem::size_of_val(xs)
+            + std::mem::size_of_val(ys)
             + std::mem::size_of_val(r.obstacles)
             + std::mem::size_of_val(r.scorer.border_frames())
             + std::mem::size_of_val(r.scorer.soft())
@@ -168,11 +178,12 @@ impl Cache {
             kind: r.scorer.kind(),
             low,
             high,
-            xs: r.xs.to_vec(),
-            ys: r.ys.to_vec(),
+            extent,
+            xs: xs.to_vec(),
+            ys: ys.to_vec(),
             obstacles: r.obstacles.to_vec(),
             frames: r.scorer.border_frames().to_vec(),
-            soft: r.scorer.soft().to_vec(),
+            soft: masks(r.scorer, extent).collect(),
             segments: segments.into_boxed_slice(),
             path: path.to_vec(),
         });

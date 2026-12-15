@@ -151,8 +151,10 @@ impl Scorer {
     }
 
     pub(in crate::layout) fn safe_border_change(&self, old: &[Point], new: &[Point]) -> bool {
-        let before = self.border_metrics(old);
-        let after = self.border_metrics(new);
+        Self::preserves_clearance(self.border_metrics(old), self.border_metrics(new))
+    }
+
+    pub(super) fn preserves_clearance(before: borders::Metrics, after: borders::Metrics) -> bool {
         after.minimum_deficit <= before.minimum_deficit
             && after.minimum.unwrap_or(i64::MAX)
                 >= before
@@ -238,17 +240,24 @@ impl Scorer {
         self.paths.truncate(len);
     }
 
-    pub(in crate::layout) fn safe_shortcut(
+    pub(super) fn safe_shortcut(
         &self,
         old: &[Point],
         new: &[Point],
         obstacles: &[Bounds],
+        baseline: &mut Option<(Score, borders::Metrics)>,
     ) -> bool {
-        let a = self.score(old, obstacles);
-        let b = self.score(new, obstacles);
+        let (a, before) = baseline.get_or_insert_with(|| {
+            let metrics = self.border_metrics(old);
+            (self.score_in(old, &[], &self.soft, metrics), metrics)
+        });
+        let after = self.border_metrics(new);
+        if !Self::preserves_clearance(*before, after) {
+            return false;
+        }
+        let b = self.score_in(new, obstacles, &self.soft, after);
         b.node_crossings == 0
             && b.cost < a.cost
-            && self.safe_border_change(old, new)
             && b.bends <= a.bends
             && b.length <= a.length
             && (b.bends < a.bends || b.length < a.length)
@@ -267,17 +276,27 @@ impl Scorer {
             .any(|path| path.first() == Some(&point) || path.last() == Some(&point))
     }
     pub(in crate::layout) fn overlaps(&self, points: &[Point]) -> bool {
-        points.windows(2).any(|pair| {
-            let (a, b) = (pair[0], pair[1]);
-            let (index, coordinate, from, to) = if a.y == b.y {
-                (&self.horizontal, a.y, a.x, b.x)
-            } else {
-                (&self.vertical, a.x, a.y, b.y)
-            };
-            index
-                .get(&coordinate)
-                .is_some_and(|coverage| coverage.overlap(from, to) > 0)
-        })
+        points
+            .windows(2)
+            .any(|pair| self.segment_overlap(pair[0], pair[1]) > 0)
+    }
+
+    pub(super) fn overlap_length(&self, points: &[Point]) -> u128 {
+        points
+            .windows(2)
+            .map(|pair| self.segment_overlap(pair[0], pair[1]))
+            .sum()
+    }
+
+    fn segment_overlap(&self, a: Point, b: Point) -> u128 {
+        let (index, coordinate, from, to) = if a.y == b.y {
+            (&self.horizontal, a.y, a.x, b.x)
+        } else {
+            (&self.vertical, a.x, a.y, b.y)
+        };
+        index
+            .get(&coordinate)
+            .map_or(0, |line| line.overlap(from, to))
     }
 
     #[cfg(test)]
@@ -327,12 +346,17 @@ impl Scorer {
         score.cost == bound && score.upper_detours == 0
     }
 
+    pub(super) fn cost_with_border(&self, points: &[Point], metrics: borders::Metrics) -> u128 {
+        self.score_in(points, &[], &self.soft, metrics).cost
+    }
+
+    #[cfg(test)]
     pub(in crate::layout) fn readability_cost_with_soft(
         &self,
         points: &[Point],
         soft: &[Occluder],
     ) -> u128 {
-        self.score_in(points, &[], soft, self.kind()).cost
+        self.readability_cost_for(points, soft, self.kind())
     }
 
     pub(in crate::layout) fn readability_cost_for(
@@ -341,15 +365,14 @@ impl Scorer {
         soft: &[Occluder],
         kind: EdgeKind,
     ) -> u128 {
-        if kind == self.kind() {
-            self.readability_cost_with_soft(points, soft)
-        } else {
-            self.score_in(points, &[], soft, kind).cost
-        }
+        let border = self
+            .borders
+            .path(points, geometry::relationship_stroke(kind), soft);
+        self.score_in(points, &[], soft, border).cost
     }
 
     pub(in crate::layout) fn score(&self, points: &[Point], nodes: &[Bounds]) -> Score {
-        self.score_in(points, nodes, &self.soft, self.kind())
+        self.score_in(points, nodes, &self.soft, self.border_metrics(points))
     }
 
     fn score_in(
@@ -357,7 +380,7 @@ impl Scorer {
         points: &[Point],
         nodes: &[Bounds],
         soft: &[Occluder],
-        kind: EdgeKind,
+        border: borders::Metrics,
     ) -> Score {
         let mut score = Score {
             node_crossings: 0,
@@ -427,10 +450,7 @@ impl Scorer {
             + score.crossings as u128 * CROSSING_COST
             + score.bends as u128 * BEND_COST
             + score.length
-            + self
-                .borders
-                .path(points, geometry::relationship_stroke(kind), soft)
-                .cost();
+            + border.cost();
         score
     }
 
@@ -507,23 +527,30 @@ impl Scorer {
         } else {
             &self.vertical
         };
+        let mut iter = paths.iter().peekable();
         coordinates
             .iter()
             .enumerate()
             .map(|(i, &coordinate)| {
-                let along = paths
-                    .get(&coordinate)
-                    .map_or(&[][..], |line| line.segments.as_slice());
-                let interior = coordinates.get(i + 1).is_some_and(|&next| {
-                    paths
-                        .range((
-                            std::ops::Bound::Excluded(coordinate),
-                            std::ops::Bound::Excluded(next),
-                        ))
-                        .next()
-                        .is_some()
-                });
-                GridLine { along, interior }
+                while iter.next_if(|&(&c, _)| c < coordinate).is_some() {}
+                let along = iter
+                    .next_if(|&(&c, _)| c == coordinate)
+                    .map_or(&[][..], |(_, line)| line.segments.as_slice());
+                let mut interior = Interior::Empty;
+                if let Some(&next) = coordinates.get(i + 1) {
+                    if let Some((_, line)) = iter.next_if(|&(&c, _)| c < next) {
+                        interior = if iter.peek().is_some_and(|&(&c, _)| c < next) {
+                            Interior::Multiple
+                        } else {
+                            Interior::Single(&line.segments)
+                        };
+                    }
+                }
+                GridLine {
+                    along,
+                    interior,
+                    offset: 0,
+                }
             })
             .collect()
     }
@@ -566,21 +593,23 @@ impl Scorer {
         let low = from.min(to);
         let high = from.max(to);
         let overlap = overlap(parallel.along, low, high);
-        let crossings = if perpendicular.interior {
-            let paths = if horizontal {
-                &self.vertical
-            } else {
-                &self.horizontal
-            };
-            paths
-                .range((
-                    std::ops::Bound::Excluded(low),
-                    std::ops::Bound::Excluded(high),
-                ))
-                .map(|(_, line)| distinct_paths(&line.segments, coordinate))
-                .sum()
-        } else {
-            0
+        let crossings = match perpendicular.interior {
+            Interior::Empty => 0,
+            Interior::Single(line) => distinct_paths(line, coordinate),
+            Interior::Multiple => {
+                let paths = if horizontal {
+                    &self.vertical
+                } else {
+                    &self.horizontal
+                };
+                paths
+                    .range((
+                        std::ops::Bound::Excluded(low),
+                        std::ops::Bound::Excluded(high),
+                    ))
+                    .map(|(_, line)| distinct_paths(&line.segments, coordinate))
+                    .sum()
+            }
         };
         let border = if let Some(cost) = contact.cost(low, high, visible, self.soft.is_empty()) {
             cost
@@ -632,9 +661,16 @@ impl Scorer {
     }
 }
 
+enum Interior<'a> {
+    Empty,
+    Single(&'a [(usize, usize, usize)]),
+    Multiple,
+}
+
 pub(super) struct GridLine<'a> {
+    pub(super) offset: usize,
     along: &'a [(usize, usize, usize)],
-    interior: bool,
+    interior: Interior<'a>,
 }
 
 impl GridLine<'_> {

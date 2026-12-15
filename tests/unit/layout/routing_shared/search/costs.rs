@@ -41,6 +41,7 @@ fn repeated_grid_states_share_exact_segment_and_junction_costs() {
             }
         }
     }
+    assert_eq!(grid.junctions.len(), xs.len());
     assert_eq!(grid.evaluations, [24, 4]);
 }
 
@@ -48,7 +49,7 @@ fn repeated_grid_states_share_exact_segment_and_junction_costs() {
 fn indexed_conflicts_match_path_sets_after_replacement_and_reversals() {
     let mut scorer = Scorer::default();
     let point = |x, y| Point { x, y };
-    for x in [15, 20, 20, 15, 35] {
+    for x in [15, 20, 20, 15, 35, 38] {
         scorer.insert(vec![
             point(x, 0),
             point(x, 40),

@@ -23,6 +23,7 @@ fn grid_matches_rectangle_intersections_in_both_directions() {
         },
     ];
     let grid = Grid::new(&xs, &ys, &obstacles);
+    let dense = Grid::new(&xs, &ys, &obstacles.repeat(16));
     for y in 0..ys.len() {
         for x in 0..xs.len() {
             let from = y * xs.len() + x;
@@ -43,6 +44,7 @@ fn grid_matches_rectangle_intersections_in_both_directions() {
                 });
                 assert_eq!(grid.blocks(from, to), expected);
                 assert_eq!(grid.blocks(to, from), expected);
+                assert_eq!(dense.blocks(from, to), expected);
             }
         }
     }

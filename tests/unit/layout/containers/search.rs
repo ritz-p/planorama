@@ -196,6 +196,16 @@ fn repeated_search_reuses_only_unchanged_reachable_conflicts() {
         path.unwrap()
     };
     assert_eq!(run(&scorer, &[], 1), vec![start, end]);
+    scorer.routing_axes.extend([(true, 900), (false, 800)]);
+    let remote = Bounds {
+        origin: Point { x: 810, y: 860 },
+        width: 20,
+        height: 10,
+    };
+    scorer.set_soft(vec![remote]);
+    run(&scorer, &[], 0);
+    scorer.routing_axes.push((false, 100));
+    run(&scorer, &[], 1);
     scorer.insert(vec![Point { x: 0, y: 51 }, Point { x: 220, y: 51 }]);
     run(&scorer, &[], 0);
     scorer.replace(0, vec![Point { x: 0, y: 50 }, Point { x: 220, y: 50 }]);
@@ -938,7 +948,6 @@ fn clipped_and_slender_grids_match_unrestricted_routes() {
     }]);
     let local = grid.local(start, end).unwrap();
     assert!(local.use_coarse_bounds(&scorer));
-    assert_eq!(local.minimum_exit_detour(start, end), 780);
     assert!(
         crate::work::complete(route_step(
             local,
@@ -963,4 +972,45 @@ fn clipped_and_slender_grids_match_unrestricted_routes() {
         crate::work::step(full.as_mut(), usize::MAX, true).unwrap(),
         std::task::Poll::Ready(Some(path))
     );
+}
+
+#[test]
+fn open_grid_edges_allow_exterior_detours_in_both_directions() {
+    let axis: Vec<_> = (1..=25).map(|v| v * 10).collect();
+    let n = axis.len();
+    let soft = occlusion::Grid::new(&axis, &axis, &[]);
+    for edge in 0..4 {
+        let horizontal = edge >= 2;
+        let wall = if horizontal {
+            Bounds {
+                origin: Point { x: 70, y: 0 },
+                width: 120,
+                height: 260,
+            }
+        } else {
+            Bounds {
+                origin: Point { x: 0, y: 70 },
+                width: 260,
+                height: 120,
+            }
+        };
+        let blocked = obstacles::Grid::new(&axis, &axis, &[wall]);
+        let index = |i| if horizontal { 12 * n + i } else { i * n + 12 };
+        let direction = if horizontal { 1 } else { 2 };
+        for (first, last) in [(index(1), index(23)), (index(23), index(1))] {
+            let mut grid = SearchGrid {
+                xs: &axis,
+                ys: &axis,
+                clipped: [false; 4],
+            };
+            let bound =
+                |grid: &SearchGrid| {
+                    estimate::Estimate::new(grid, first, last, direction, None, &blocked, &soft)
+                        .get(first % n, first / n, direction)
+                };
+            assert_eq!(bound(&grid), u32::MAX as u128);
+            grid.clipped[edge] = true;
+            assert!((2 * BEND_COST..=4 * BEND_COST + 240).contains(&bound(&grid)));
+        }
+    }
 }

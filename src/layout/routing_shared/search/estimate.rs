@@ -41,11 +41,12 @@ struct Axis<'a> {
     group: Vec<usize>,
     stride: usize,
     target: usize,
+    clipped: [bool; 2],
 }
 
 impl<'a> Axis<'a> {
-    fn new(coordinates: &'a [usize], stride: usize, target: usize) -> Self {
-        const WINDOW: usize = 6;
+    fn new(coordinates: &'a [usize], stride: usize, target: usize, clipped: [bool; 2]) -> Self {
+        const WINDOW: usize = 4;
         let mut cuts = vec![0];
         for first in (0..coordinates.len() - 1).step_by(WINDOW) {
             let end = (first + WINDOW).min(coordinates.len() - 1);
@@ -69,6 +70,7 @@ impl<'a> Axis<'a> {
             group,
             stride,
             target,
+            clipped,
         }
     }
 
@@ -81,15 +83,21 @@ impl<'a> Axis<'a> {
         blocked: &obstacles::Grid,
         occlusion: &occlusion::Grid,
     ) -> u32 {
+        let outside = (line == 0 && across.clipped[0])
+            || (line + 2 == across.cuts.len() && across.clipped[1]);
         let mut minimum = u32::MAX;
-        for k in across.cuts[line]..across.cuts[line + 1] {
-            let a = (cut - 1) * self.stride + k * across.stride;
-            let b = a + self.stride;
-            if !blocked.blocks(a, b) {
-                let penalty = u32::try_from(occlusion.cost(a, b)).unwrap_or(u32::MAX);
-                minimum = minimum.min(penalty);
-                if minimum == 0 {
-                    break;
+        if outside {
+            minimum = 0;
+        } else {
+            for k in across.cuts[line]..across.cuts[line + 1] {
+                let a = (cut - 1) * self.stride + k * across.stride;
+                let b = a + self.stride;
+                if !blocked.blocks(a, b) {
+                    let penalty = u32::try_from(occlusion.cost(a, b)).unwrap_or(u32::MAX);
+                    minimum = minimum.min(penalty);
+                    if minimum == 0 {
+                        break;
+                    }
                 }
             }
         }
@@ -126,8 +134,9 @@ impl Estimate {
         occlusion: &occlusion::Grid,
     ) -> Self {
         let width = grid.xs.len();
-        let x = Axis::new(grid.xs, 1, last % width);
-        let y = Axis::new(grid.ys, width, last / width);
+        let [left, right, top, bottom] = grid.clipped;
+        let x = Axis::new(grid.xs, 1, last % width, [left, right]);
+        let y = Axis::new(grid.ys, width, last / width, [top, bottom]);
         let columns = x.cuts.len() - 1;
         let cell = |node: usize| y.group[node / width] * columns + x.group[node % width];
         let origin = cell(first);
@@ -147,14 +156,11 @@ impl Estimate {
             if state / 2 == origin {
                 limit = limit.min(cost.saturating_add(2 * BEND_COST as u32));
             }
-            let mut relax = |to: usize, delta: u32| {
-                let candidate = cost.saturating_add(delta);
-                if candidate < extra[to] {
-                    extra[to] = candidate;
-                    queue.push(candidate, to);
-                }
-            };
-            relax(state ^ 1, BEND_COST as u32);
+            let turned = cost.saturating_add(BEND_COST as u32);
+            if turned < extra[state ^ 1] {
+                extra[state ^ 1] = turned;
+                queue.push(turned, state ^ 1);
+            }
             let column = state / 2 % columns;
             let row = state / 2 / columns;
             let (along, across, index, line, step) = if state % 2 == 0 {
@@ -167,19 +173,24 @@ impl Estimate {
                 if cut == 0 || cut == along.coordinates.len() {
                     continue;
                 }
+                let to = if from_high {
+                    state + step
+                } else {
+                    state - step
+                };
+                if extra[to] <= cost {
+                    continue;
+                }
                 let delta = if let Some(penalties) = approach.filter(|_| state / 2 == target / 2) {
                     penalties[2 * (state % 2) + usize::from(from_high)]
                 } else {
                     along.crossing(cut, from_high, across, line, blocked, occlusion)
                 };
-                relax(
-                    if from_high {
-                        state + step
-                    } else {
-                        state - step
-                    },
-                    delta,
-                );
+                let candidate = cost.saturating_add(delta);
+                if candidate < extra[to] {
+                    extra[to] = candidate;
+                    queue.push(candidate, to);
+                }
             }
         }
         for cost in &mut extra {
