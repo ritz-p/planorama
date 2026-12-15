@@ -125,8 +125,68 @@ fn weighted_scan_preserves_open_edges_partial_cells_and_overlapping_masks() {
 #[test]
 fn empty_occlusion_costs_do_not_allocate_per_grid_point() {
     let cells = Grid::new(&[0, 1, 2], &[1, 2, 3], &[]);
-    assert_eq!(cells.horizontal.capacity() + cells.vertical.capacity(), 0);
+    for lines in [&cells.horizontal, &cells.vertical] {
+        assert_eq!(lines.costs.capacity(), 0);
+        assert_eq!(lines.offsets.capacity(), 0);
+    }
     for (a, b) in [(0, 1), (1, 4), (8, 7), (6, 3)] {
         assert_eq!(cells.cost(a, b), 0);
+    }
+}
+
+#[test]
+fn unchanged_lines_share_costs_across_mask_transitions() {
+    use crate::layout::{Point, routing_shared::Scorer};
+    let axis = [0, 1, 2, 3, 5, 6, 7, 8, 10];
+    let inner = [3];
+    let mask = Bounds {
+        origin: Point { x: 1, y: 1 },
+        width: 6,
+        height: 6,
+    };
+    let mut scorer = Scorer::default();
+    scorer.set_soft(vec![mask, mask]);
+    for (xs, ys) in [
+        (&axis[..], &inner[..]),
+        (&inner[..], &axis[..]),
+        (&axis[..], &axis[..]),
+    ] {
+        let grid = Grid::new(xs, ys, scorer.soft());
+        for (lines, width) in [(&grid.horizontal, xs.len()), (&grid.vertical, ys.len())] {
+            if lines.offsets.len() == axis.len() {
+                assert_eq!(
+                    lines.offsets,
+                    [
+                        0,
+                        0,
+                        width,
+                        width,
+                        width,
+                        width,
+                        2 * width,
+                        2 * width,
+                        2 * width
+                    ]
+                );
+            }
+        }
+        for (y, &py) in ys.iter().enumerate() {
+            for (x, &px) in xs.iter().enumerate() {
+                let node = y * xs.len() + x;
+                let a = Point { x: px, y: py };
+                for (next, b) in [
+                    xs.get(x + 1).map(|&x| (node + 1, Point { x, y: py })),
+                    ys.get(y + 1)
+                        .map(|&y| (node + xs.len(), Point { x: px, y })),
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    let expected = scorer.segment_cost(a, b);
+                    assert_eq!(grid.cost(node, next), expected);
+                    assert_eq!(grid.cost(next, node), expected);
+                }
+            }
+        }
     }
 }

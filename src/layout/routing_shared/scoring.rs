@@ -479,12 +479,18 @@ impl Scorer {
             .collect()
     }
 
+    pub(super) fn grid_contacts(&self, xs: &[usize], ys: &[usize]) -> Vec<[bool; 2]> {
+        self.borders
+            .grid_contacts(xs, ys, geometry::relationship_stroke(self.kind()))
+    }
+
     pub(super) fn grid_conflict_cost(
         &self,
         a: Point,
         b: Point,
         parallel: &GridLine,
         perpendicular: &GridLine,
+        near_border: bool,
     ) -> u128 {
         let horizontal = a.y == b.y;
         let (coordinate, from, to) = if horizontal {
@@ -515,7 +521,13 @@ impl Scorer {
         } else {
             0
         };
-        overlap * 8 + crossings as u128 * CROSSING_COST + self.border_cost(a, b, &self.soft)
+        overlap * 8
+            + crossings as u128 * CROSSING_COST
+            + if near_border {
+                self.border_cost(a, b, &self.soft)
+            } else {
+                0
+            }
     }
 
     #[cfg(test)]

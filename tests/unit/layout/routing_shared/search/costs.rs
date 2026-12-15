@@ -110,3 +110,60 @@ fn segment_costs_above_cache_range_keep_full_precision() {
     assert_eq!(grid.segment(0, 1, a, b), expected);
     assert_eq!(grid.segment(1, 0, b, a), expected);
 }
+
+#[test]
+fn grid_border_filter_preserves_rounded_and_masked_costs() {
+    use crate::layout::Bounds;
+    use crate::model::EdgeKind;
+    let point = |x, y| Point { x, y };
+    let xs = [0, 2, 32, 39, 40, 41, 46, 49, 90, 101, 174, 212, 250];
+    let ys = [0, 3, 30, 32, 38, 40, 42, 47, 63, 79, 80, 81, 97, 220];
+    let mut scorer = Scorer::default();
+    scorer.set_borders(&[
+        Bounds {
+            origin: point(40, 40),
+            width: 50,
+            height: 40,
+        },
+        Bounds {
+            origin: point(130, 28),
+            width: 12,
+            height: 15,
+        },
+    ]);
+    scorer.set_soft(vec![Bounds {
+        origin: point(58, 25),
+        width: 17,
+        height: 28,
+    }]);
+    for kind in [EdgeKind::Dependency, EdgeKind::Connection] {
+        scorer.set_kind(kind);
+        let mut grid = Grid::new(&xs, &ys, &scorer);
+        assert_eq!(grid.contacts.as_ref().unwrap()[0], [false, false]);
+        let mut future = std::pin::pin!(Grid::new_step(&xs, &ys, &scorer));
+        let std::task::Poll::Ready(mut limited) =
+            crate::work::step(future.as_mut(), usize::MAX, true).unwrap()
+        else {
+            panic!()
+        };
+        assert!(limited.contacts.is_none());
+        for (y, &py) in ys.iter().enumerate() {
+            for (x, &px) in xs.iter().enumerate() {
+                let node = y * xs.len() + x;
+                let a = point(px, py);
+                for (next, b) in [
+                    xs.get(x + 1).map(|&x| (node + 1, point(x, py))),
+                    ys.get(y + 1).map(|&y| (node + xs.len(), point(px, y))),
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    let expected = scorer.segment_cost(a, b);
+                    assert_eq!(grid.segment(node, next, a, b), expected);
+                    assert_eq!(grid.segment(next, node, b, a), expected);
+                    assert_eq!(limited.segment(node, next, a, b), expected);
+                }
+            }
+        }
+    }
+}

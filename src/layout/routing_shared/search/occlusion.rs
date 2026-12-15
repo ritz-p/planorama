@@ -1,8 +1,14 @@
 use crate::layout::routing_shared::scoring::Occluder;
 
+#[derive(Default)]
+struct Lines {
+    offsets: Vec<usize>,
+    costs: Vec<u128>,
+}
+
 pub(super) struct Grid {
-    horizontal: Vec<u128>,
-    vertical: Vec<u128>,
+    horizontal: Lines,
+    vertical: Lines,
     columns: usize,
 }
 
@@ -15,8 +21,8 @@ impl Grid {
     pub async fn new_step(xs: &[usize], ys: &[usize], bounds: &[Occluder]) -> Self {
         if bounds.is_empty() {
             return Self {
-                horizontal: Vec::new(),
-                vertical: Vec::new(),
+                horizontal: Lines::default(),
+                vertical: Lines::default(),
                 columns: xs.len(),
             };
         }
@@ -32,22 +38,16 @@ impl Grid {
         across: &[usize],
         bounds: &[Occluder],
         horizontal: bool,
-    ) -> Vec<u128> {
-        let mut costs = crate::work::filled_vec(0, along.len() * across.len()).await;
-        let (stride, pitch) = if horizontal {
-            (1, along.len())
-        } else {
-            (across.len(), 1)
-        };
+    ) -> Lines {
+        let capacity = across
+            .len()
+            .min(bounds.len().saturating_mul(2).saturating_add(1));
+        let mut costs = crate::work::filled_vec(0, along.len() * capacity).await;
+        let mut offsets = crate::work::filled_vec(0, across.len()).await;
+        let mut offset = 0;
         for (line, &coordinate) in across.iter().enumerate() {
             crate::work::checkpoint().await;
-            let offset = line * pitch;
-            if line > 0 {
-                for i in 0..along.len() {
-                    let index = offset + i * stride;
-                    costs[index] = costs[index - pitch];
-                }
-            }
+            let previous = offset;
             for frame in bounds {
                 let (low, high, start, end) = if horizontal {
                     (
@@ -69,13 +69,17 @@ impl Grid {
                 if active == (line > 0 && inside(across[line - 1])) {
                     continue;
                 }
+                if line > 0 && offset == previous {
+                    offset += along.len();
+                    costs.copy_within(previous..offset, offset);
+                }
                 let first = along.partition_point(|&p| p <= start).saturating_sub(1);
                 let last = along.partition_point(|&p| p < end);
                 for i in first..last.min(along.len().saturating_sub(1)) {
                     let from = along[i].max(start) / frame.step;
                     let to = along[i + 1].min(end) / frame.step;
                     let delta = (to - from) as u128 * frame.cost;
-                    let cell = &mut costs[offset + i * stride];
+                    let cell = &mut costs[offset + i];
                     if active {
                         *cell += delta;
                     } else {
@@ -83,20 +87,22 @@ impl Grid {
                     }
                 }
             }
+            offsets[line] = offset;
         }
-        costs
+        Lines { offsets, costs }
     }
 
     pub fn cost(&self, from: usize, to: usize) -> u128 {
-        if self.horizontal.is_empty() {
+        if self.horizontal.offsets.is_empty() {
             return 0;
         }
-        let cells = if from / self.columns == to / self.columns {
-            &self.horizontal
+        let node = from.min(to);
+        let (x, y) = (node % self.columns, node / self.columns);
+        if from.abs_diff(to) == 1 && self.columns > 1 {
+            self.horizontal.costs[self.horizontal.offsets[y] + x]
         } else {
-            &self.vertical
-        };
-        cells[from.min(to)]
+            self.vertical.costs[self.vertical.offsets[x] + y]
+        }
     }
 }
 
