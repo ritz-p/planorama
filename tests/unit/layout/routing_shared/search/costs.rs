@@ -41,7 +41,7 @@ fn repeated_grid_states_share_exact_segment_and_junction_costs() {
             }
         }
     }
-    assert_eq!(grid.evaluations, [24, 32]);
+    assert_eq!(grid.evaluations, [24, 4]);
 }
 
 #[test]
@@ -139,7 +139,10 @@ fn grid_border_filter_preserves_rounded_and_masked_costs() {
     for kind in [EdgeKind::Dependency, EdgeKind::Connection] {
         scorer.set_kind(kind);
         let mut grid = Grid::new(&xs, &ys, &scorer);
-        assert_eq!(grid.contacts.as_ref().unwrap()[0], [false, false]);
+        assert_eq!(
+            grid.contacts.as_ref().unwrap()[0],
+            [GridContact::default(); 2]
+        );
         let mut future = std::pin::pin!(Grid::new_step(&xs, &ys, &scorer));
         let std::task::Poll::Ready(mut limited) =
             crate::work::step(future.as_mut(), usize::MAX, true).unwrap()
@@ -235,4 +238,72 @@ fn line_visibility_matches_independent_segments_with_partial_masks() {
         panic!()
     };
     assert!(limited.visibility.lines.is_empty());
+}
+
+#[test]
+fn straight_grid_weights_accumulate_and_fall_back_on_saturation() {
+    use crate::layout::Bounds;
+    let axis = [20, 30, 70];
+    let frame = Bounds {
+        origin: Point { x: 20, y: 20 },
+        width: 60,
+        height: 60,
+    };
+    let mut scorer = Scorer::default();
+    scorer.set_borders(&[frame]);
+    let a = Point { x: 30, y: 20 };
+    let b = Point { x: 70, y: 20 };
+    let single = scorer.segment_cost(a, b);
+    assert!(single > 0);
+    for count in [2, 32] {
+        scorer.set_borders(&vec![frame; count]);
+        let mut grid = Grid::new(&axis, &axis, &scorer);
+        let contacts = grid.contacts.as_ref().unwrap();
+        assert_eq!(contacts[0], [GridContact::SCAN; 2]);
+        let weight = contacts[1][0];
+        assert_eq!(weight, contacts[3][1]);
+        let expected = single * count as u128;
+        if count == 2 {
+            assert_eq!(weight.cost(30, 70, None, true), Some(expected));
+            assert_eq!(weight.cost(30, 70, None, false), None);
+            assert_eq!(
+                weight.cost(30, 70, Some(&[(0, 40), (60, 80)]), false),
+                Some(expected / 2)
+            );
+        } else {
+            assert_eq!(weight, GridContact::SCAN);
+        }
+        assert_eq!(scorer.segment_cost(a, b), expected);
+        assert_eq!(grid.segment(1, 2, a, b), expected);
+        assert_eq!(grid.segment(2, 1, b, a), expected);
+        assert_eq!(
+            grid.segment(3, 6, Point { x: 20, y: 30 }, Point { x: 20, y: 70 }),
+            expected
+        );
+    }
+}
+
+#[test]
+fn grid_weights_preserve_rounded_large_coordinates() {
+    use crate::layout::Bounds;
+    let Ok(origin) = usize::try_from(1u64 << 54) else {
+        return;
+    };
+    let mut scorer = Scorer::default();
+    scorer.set_borders(&[Bounds {
+        origin: Point { x: origin, y: 20 },
+        width: 80,
+        height: 60,
+    }]);
+    let a = Point {
+        x: origin + 17,
+        y: 20,
+    };
+    let b = Point {
+        x: origin + 31,
+        y: 20,
+    };
+    let mut grid = Grid::new(&[a.x, b.x], &[20], &scorer);
+    assert_eq!(grid.contacts.as_ref().unwrap()[0][0], GridContact::SCAN);
+    assert_eq!(grid.segment(0, 1, a, b), scorer.segment_cost(a, b));
 }

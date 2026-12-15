@@ -335,15 +335,22 @@ async fn route_step(
         if grid.touches_cut(x, y) {
             return None;
         }
-        let neighbors = [
-            x.checked_sub(1).map(|x| y * xs.len() + x),
-            (x + 1 < xs.len()).then_some(current + 1),
-            y.checked_sub(1).map(|y| y * xs.len() + x),
-            (y + 1 < ys.len()).then_some(current + xs.len()),
-        ];
-        for next in neighbors.into_iter().flatten() {
+        let a = Point { x: xs[x], y: ys[y] };
+        for (nx, ny) in [
+            (x.wrapping_sub(1), y),
+            (x + 1, y),
+            (x, y.wrapping_sub(1)),
+            (x, y + 1),
+        ] {
+            if nx >= xs.len() || ny >= ys.len() {
+                continue;
+            }
             crate::work::checkpoint().await;
-            let (a, b) = (point(current), point(next));
+            let next = ny * xs.len() + nx;
+            let b = Point {
+                x: xs[nx],
+                y: ys[ny],
+            };
             if ports.is_some_and(|(source, target)| {
                 (current == first && reverses(source, a, b))
                     || (next == last && reverses(target, b, a))

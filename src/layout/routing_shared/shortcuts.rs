@@ -83,7 +83,13 @@ pub(in crate::layout) fn simplify_path_with_clearances(
     };
     let start = port(path[0], path[1]);
     let end = port(path[path.len() - 1], path[path.len() - 2]);
+    let length = |path: &[Point]| {
+        path.windows(2)
+            .map(|p| p[0].x.abs_diff(p[1].x) as u128 + p[0].y.abs_diff(p[1].y) as u128)
+            .sum::<u128>()
+    };
     loop {
+        let original_length = length(&path);
         let mut replacement = None;
         'scan: for from in 0..path.len().saturating_sub(2) {
             for to in (from + 2..path.len()).rev() {
@@ -96,6 +102,15 @@ pub(in crate::layout) fn simplify_path_with_clearances(
                             .chain(path[to + 1..].iter().copied()),
                         Simplification::PreserveReversals,
                     );
+                    if candidate.len() > path.len() || candidate == path {
+                        continue;
+                    }
+                    let distance = length(&candidate);
+                    if distance > original_length
+                        || (distance == original_length && candidate.len() == path.len())
+                    {
+                        continue;
+                    }
                     if ports::valid_with_clearances(&candidate, start, end, obstacles, terminals)
                         && candidate.windows(3).all(|p| {
                             !((p[0].x == p[1].x && p[1].x == p[2].x)

@@ -194,17 +194,6 @@ impl Scorer {
         new: &[Point],
         obstacles: &[Bounds],
     ) -> bool {
-        let length = |path: &[Point]| {
-            path.windows(2)
-                .map(|p| p[0].x.abs_diff(p[1].x) as u128 + p[0].y.abs_diff(p[1].y) as u128)
-                .sum::<u128>()
-        };
-        if new.len() > old.len()
-            || length(new) > length(old)
-            || (new.len() == old.len() && length(new) == length(old))
-        {
-            return false;
-        }
         let a = self.score(old, obstacles);
         let b = self.score(new, obstacles);
         b.node_crossings == 0
@@ -484,7 +473,11 @@ impl Scorer {
             .collect()
     }
 
-    pub(super) fn grid_contacts(&self, xs: &[usize], ys: &[usize]) -> Vec<[bool; 2]> {
+    pub(super) fn grid_contacts(
+        &self,
+        xs: &[usize],
+        ys: &[usize],
+    ) -> Vec<[borders::GridContact; 2]> {
         self.borders
             .grid_contacts(xs, ys, geometry::relationship_stroke(self.kind()))
     }
@@ -506,7 +499,7 @@ impl Scorer {
         b: Point,
         parallel: &GridLine,
         perpendicular: &GridLine,
-        near_border: bool,
+        contact: borders::GridContact,
         visible: Option<&[(usize, usize)]>,
     ) -> u128 {
         let horizontal = a.y == b.y;
@@ -538,8 +531,8 @@ impl Scorer {
         } else {
             0
         };
-        let border = if !near_border {
-            0
+        let border = if let Some(cost) = contact.cost(low, high, visible, self.soft.is_empty()) {
+            cost
         } else if visible.is_some() {
             self.borders
                 .segment_on_line(
@@ -594,6 +587,9 @@ pub(super) struct GridLine<'a> {
 }
 
 impl GridLine<'_> {
+    pub(super) fn is_empty(&self) -> bool {
+        self.along.is_empty()
+    }
     pub(super) fn junction(&self, coordinate: usize) -> u128 {
         distinct_paths(self.along, coordinate) as u128 * CROSSING_COST
     }
