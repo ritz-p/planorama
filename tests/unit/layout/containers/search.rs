@@ -236,3 +236,81 @@ fn budgeted_search_does_not_reuse_or_store_spacing_routes() {
         assert_eq!(GRID_SEARCH_COUNT.get() - before, searches);
     }
 }
+
+#[test]
+fn frontier_orders_compact_and_wide_priorities_without_truncation() {
+    let limit = u32::MAX as u128;
+    let mut queue = frontier::Frontier::new(3);
+    let mut entries = [
+        (limit + 1, 3, 1),
+        (limit, limit, 5),
+        (limit, 7, usize::MAX),
+        (limit, 7, 2),
+        (limit + 1, limit + 1, 0),
+        (u128::MAX, u128::MAX - 1, 8),
+        (limit - 1, 9, 2),
+    ];
+    for (estimate, distance, state) in entries {
+        queue.push(estimate, distance, state);
+    }
+    assert_eq!(queue.pop(), Some((0, 3)));
+    entries.sort_unstable();
+    for (_, distance, state) in entries {
+        assert_eq!(queue.pop(), Some((distance, state)));
+    }
+    assert_eq!(queue.pop(), None);
+}
+
+#[test]
+fn competing_arrivals_preserve_crossings_and_tie_order() {
+    use crate::layout::routing_shared::scoring::Occluder;
+
+    let start = Point { x: 10, y: 10 };
+    let end = Point { x: 20, y: 30 };
+    let wall = [Bounds {
+        origin: Point { x: 9, y: 21 },
+        width: 2,
+        height: 8,
+    }];
+    for crossings in [2 * BEND_COST - 1, 2 * BEND_COST, 2 * BEND_COST + 1] {
+        let mut scorer = Scorer::default();
+        for _ in 0..crossings {
+            scorer.insert(vec![Point { x: 19, y: 20 }, Point { x: 21, y: 20 }]);
+        }
+        scorer.set_soft(vec![Occluder {
+            bounds: Bounds {
+                origin: Point { x: 19, y: 11 },
+                width: 2,
+                height: 8,
+            },
+            cost: crossings,
+            step: 1,
+        }]);
+        let solve = || {
+            route_step(
+                SearchGrid {
+                    xs: &[10, 20],
+                    ys: &[10, 20, 30],
+                    clipped: [false; 4],
+                },
+                start,
+                end,
+                &wall,
+                Some(&scorer),
+                Some((Side::Right, Side::Top)),
+            )
+        };
+        let result = crate::work::complete(solve()).unwrap();
+        let expected = if crossings <= 2 * BEND_COST {
+            vec![start, Point { x: 20, y: 10 }, end]
+        } else {
+            vec![start, Point { x: 10, y: 20 }, Point { x: 20, y: 20 }, end]
+        };
+        assert_eq!(result.0, expected);
+        let mut full = std::pin::pin!(solve());
+        assert_eq!(
+            crate::work::step(full.as_mut(), usize::MAX, true).unwrap(),
+            std::task::Poll::Ready(Some(result))
+        );
+    }
+}
