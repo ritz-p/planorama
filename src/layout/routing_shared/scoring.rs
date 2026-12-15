@@ -38,7 +38,7 @@ impl std::ops::Deref for Occluder {
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::layout) struct Score {
     node_crossings: usize,
-    cost: u128,
+    pub(super) cost: u128,
     overlap: u128,
     crossings: usize,
     bends: usize,
@@ -134,11 +134,16 @@ impl Scorer {
         let scores = candidates
             .map(|p| self.score(p, obstacles))
             .collect::<Vec<_>>();
+        Self::best_score_index(scores.iter())
+    }
+
+    pub(super) fn best_score_index<'a>(
+        scores: impl Iterator<Item = &'a Score> + Clone,
+    ) -> Option<usize> {
         let baseline = scores
-            .iter()
+            .clone()
             .min_by_key(|s| (s.node_crossings, s.length + s.bends as u128 * BEND_COST))?;
         scores
-            .iter()
             .enumerate()
             .filter(|(_, s)| {
                 s.node_crossings <= baseline.node_crossings
@@ -484,6 +489,17 @@ impl Scorer {
             .grid_contacts(xs, ys, geometry::relationship_stroke(self.kind()))
     }
 
+    pub(super) fn visible_line(&self, horizontal: bool, coordinate: usize) -> Vec<(usize, usize)> {
+        self.borders.visible(
+            horizontal,
+            coordinate as f64,
+            0,
+            usize::MAX,
+            geometry::relationship_stroke(self.kind()),
+            &self.soft,
+        )
+    }
+
     pub(super) fn grid_conflict_cost(
         &self,
         a: Point,
@@ -491,6 +507,7 @@ impl Scorer {
         parallel: &GridLine,
         perpendicular: &GridLine,
         near_border: bool,
+        visible: Option<&[(usize, usize)]>,
     ) -> u128 {
         let horizontal = a.y == b.y;
         let (coordinate, from, to) = if horizontal {
@@ -521,13 +538,22 @@ impl Scorer {
         } else {
             0
         };
-        overlap * 8
-            + crossings as u128 * CROSSING_COST
-            + if near_border {
-                self.border_cost(a, b, &self.soft)
-            } else {
-                0
-            }
+        let border = if !near_border {
+            0
+        } else if visible.is_some() {
+            self.borders
+                .segment_on_line(
+                    a,
+                    b,
+                    geometry::relationship_stroke(self.kind()),
+                    &self.soft,
+                    visible,
+                )
+                .cost()
+        } else {
+            self.border_cost(a, b, &self.soft)
+        };
+        overlap * 8 + crossings as u128 * CROSSING_COST + border
     }
 
     #[cfg(test)]

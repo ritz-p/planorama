@@ -390,6 +390,7 @@ impl Index {
         b: Position,
         stroke: usize,
         soft: &[Occluder],
+        line: Option<&[(usize, usize)]>,
         mut visitor: impl FnMut(Frame, Side, usize, usize, i64),
     ) {
         if a == b || (a.x != b.x && a.y != b.y) {
@@ -431,20 +432,23 @@ impl Index {
                 if gap > (PREFERRED * 4) as i64 && first >= from + radius && last <= to - radius {
                     continue;
                 }
-                let visible = visible.get_or_insert_with(|| {
-                    self.visible(
-                        horizontal,
-                        coordinate,
-                        low.floor() as usize,
-                        high.ceil() as usize,
-                        stroke,
-                        soft,
-                    )
+                let visible = line.unwrap_or_else(|| {
+                    visible.get_or_insert_with(|| {
+                        self.visible(
+                            horizontal,
+                            coordinate,
+                            low.floor() as usize,
+                            high.ceil() as usize,
+                            stroke,
+                            soft,
+                        )
+                    })
                 });
-                if visible.is_empty() {
-                    return;
-                }
-                for &(visible_low, visible_high) in visible.iter() {
+                let visible = &visible[visible.partition_point(|&(_, end)| end <= first)..];
+                for &(visible_low, visible_high) in visible {
+                    if visible_low >= last {
+                        break;
+                    }
                     let visible_low = visible_low.max(first);
                     let visible_high = visible_high.min(last);
                     if visible_low >= visible_high {
@@ -496,10 +500,26 @@ impl Index {
     }
 
     pub fn segment(&self, a: Point, b: Point, stroke: usize, soft: &[Occluder]) -> Metrics {
+        self.segment_on_line(a, b, stroke, soft, None)
+    }
+
+    pub(super) fn segment_on_line(
+        &self,
+        a: Point,
+        b: Point,
+        stroke: usize,
+        soft: &[Occluder],
+        line: Option<&[(usize, usize)]>,
+    ) -> Metrics {
         let mut result = Metrics::default();
-        self.visit(a.into(), b.into(), stroke, soft, |_, _, low, high, gap| {
-            result.observe(gap, high - low)
-        });
+        self.visit(
+            a.into(),
+            b.into(),
+            stroke,
+            soft,
+            line,
+            |_, _, low, high, gap| result.observe(gap, high - low),
+        );
         result
     }
 
@@ -513,6 +533,7 @@ impl Index {
                 p[1].into(),
                 stroke,
                 soft,
+                None,
                 |frame, side, low, high, gap| {
                     if gap >= (PREFERRED * 4) as i64 {
                         return;
@@ -680,7 +701,7 @@ impl Index {
         for (i, p) in points.windows(2).enumerate() {
             let a = Position::from(p[0]).toward(p[1].into(), radii[i]);
             let b = Position::from(p[1]).toward(p[0].into(), radii[i + 1]);
-            self.visit(a, b, stroke, soft, |_, _, low, high, gap| {
+            self.visit(a, b, stroke, soft, None, |_, _, low, high, gap| {
                 result.observe(gap, high - low)
             });
         }

@@ -1,9 +1,59 @@
 use super::super::scoring::GridLine;
 use super::{Point, Scorer, occlusion};
 
+type Intervals = Box<[(usize, usize)]>;
+
+#[derive(Default)]
+struct Visibility {
+    lines: Vec<Option<Intervals>>,
+    remaining: usize,
+}
+
+impl Visibility {
+    const MAX_INTERVALS: usize = 65_536;
+    const MIN_MASKS: usize = 8;
+
+    fn new(rows: usize, columns: usize, scorer: &Scorer) -> Self {
+        if crate::work::limited()
+            || scorer.soft().len() < Self::MIN_MASKS
+            || scorer.border_frames().is_empty()
+        {
+            return Self::default();
+        }
+        Self {
+            lines: vec![None; rows + columns],
+            remaining: Self::MAX_INTERVALS,
+        }
+    }
+
+    fn get(
+        &mut self,
+        scorer: &Scorer,
+        index: usize,
+        horizontal: bool,
+        coordinate: usize,
+    ) -> Option<&[(usize, usize)]> {
+        let entry = self.lines.get_mut(index)?;
+        if entry.is_none() {
+            if self.remaining == 0 {
+                return None;
+            }
+            let line = scorer.visible_line(horizontal, coordinate);
+            if line.len() > self.remaining {
+                self.remaining = 0;
+                return None;
+            }
+            self.remaining -= line.len();
+            *entry = Some(line.into_boxed_slice());
+        }
+        entry.as_deref()
+    }
+}
+
 pub(super) struct Grid<'a> {
     scorer: &'a Scorer,
     columns: usize,
+    visibility: Visibility,
     horizontal: Vec<GridLine<'a>>,
     vertical: Vec<GridLine<'a>>,
     contacts: Option<Vec<[bool; 2]>>,
@@ -24,6 +74,7 @@ impl<'a> Grid<'a> {
         Self {
             scorer,
             columns: xs.len(),
+            visibility: Visibility::new(ys.len(), xs.len(), scorer),
             horizontal: scorer.grid_conflicts(ys, true),
             vertical: scorer.grid_conflicts(xs, false),
             contacts: (!crate::work::limited()).then(|| scorer.grid_contacts(xs, ys)),
@@ -47,13 +98,24 @@ impl<'a> Grid<'a> {
             } else {
                 (row, column)
             };
-            let exact = self.scorer.grid_conflict_cost(
-                a,
-                b,
-                parallel,
-                perpendicular,
-                self.contacts.as_ref().is_none_or(|c| c[index][vertical]),
-            ) + self.occlusion.cost(from, to);
+            let near_border = self.contacts.as_ref().is_none_or(|c| c[index][vertical]);
+            let visible = if !near_border {
+                None
+            } else if vertical == 1 {
+                self.visibility.get(
+                    self.scorer,
+                    self.horizontal.len() + index % self.columns,
+                    false,
+                    a.x,
+                )
+            } else {
+                self.visibility
+                    .get(self.scorer, index / self.columns, true, a.y)
+            };
+            let exact =
+                self.scorer
+                    .grid_conflict_cost(a, b, parallel, perpendicular, near_border, visible)
+                    + self.occlusion.cost(from, to);
             if exact >= u32::MAX as u128 {
                 return exact;
             }

@@ -247,7 +247,7 @@ async fn select_candidates_step(
                 && end.point == last
                 && valid_with_clearances(baseline, start, end, obstacles, [Terminal::plain(16); 2])
             {
-                candidates.push((rank, baseline.to_vec()));
+                candidates.push((rank, baseline.to_vec(), scorer.score(baseline, obstacles)));
             }
             for candidate in candidates_with_clearances_step(
                 start,
@@ -258,20 +258,22 @@ async fn select_candidates_step(
             )
             .await
             {
-                if scorer.readability_cost(&candidate) == distance_bound(source, target) {
+                let score = scorer.score(&candidate, obstacles);
+                if score.cost == distance_bound(source, target) {
                     return Some(candidate);
                 }
-                candidates.push((rank, candidate));
+                candidates.push((rank, candidate, score));
             }
             if let Some(best) =
-                scorer.best_index(candidates.iter().map(|(_, p)| p.as_slice()), obstacles)
+                Scorer::best_score_index(candidates.iter().map(|(_, _, score)| score))
             {
-                limit = scorer.readability_cost(&candidates[best].1);
+                limit = candidates[best].2.cost;
             }
         }
     }
-    candidates.sort_by_key(|(rank, _)| *rank);
-    scorer.choose(candidates.into_iter().map(|(_, p)| p).collect(), obstacles)
+    candidates.sort_by_key(|(rank, _, _)| *rank);
+    let best = Scorer::best_score_index(candidates.iter().map(|(_, _, score)| score))?;
+    Some(candidates.swap_remove(best).1)
 }
 
 fn on_side(bounds: Bounds, point: Point, side: Side) -> bool {
