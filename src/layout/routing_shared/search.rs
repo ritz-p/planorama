@@ -304,6 +304,51 @@ async fn route_step(
     }
 }
 
+fn approach_costs(
+    grid: &SearchGrid<'_>,
+    last: usize,
+    side: Option<Side>,
+    final_direction: usize,
+    blocked: &obstacles::Grid,
+    costs: &mut costs::Grid<'_>,
+) -> [u32; 4] {
+    let (xs, ys) = (grid.xs, grid.ys);
+    let end = Point {
+        x: xs[last % xs.len()],
+        y: ys[last / xs.len()],
+    };
+    let x = last % xs.len();
+    let y = last / xs.len();
+    [
+        (x.wrapping_sub(1), y),
+        (x + 1, y),
+        (x, y.wrapping_sub(1)),
+        (x, y + 1),
+    ]
+    .map(|(nx, ny)| {
+        if nx >= xs.len() || ny >= ys.len() {
+            return u32::MAX;
+        }
+        let from = ny * xs.len() + nx;
+        let a = Point {
+            x: xs[nx],
+            y: ys[ny],
+        };
+        if blocked.blocks(from, last) || side.is_some_and(|side| reverses(side, end, a)) {
+            return u32::MAX;
+        }
+        let horizontal = ny == y;
+        let charge = costs.segment(from, last, a, end).saturating_add(
+            if horizontal == (final_direction == 1) {
+                costs.junction(last, end, horizontal)
+            } else {
+                0
+            },
+        );
+        u32::try_from(charge).unwrap_or(u32::MAX)
+    })
+}
+
 async fn route_grid<const COOPERATIVE: bool>(
     grid: SearchGrid<'_>,
     start: Point,
@@ -333,12 +378,21 @@ async fn route_grid<const COOPERATIVE: bool>(
     };
     let full = !crate::work::limited() && grid.clipped == [false; 4];
     let coarse = scorer.is_some_and(|scorer| grid.use_coarse_bounds(scorer));
-    let coarse_bounds = costs.as_ref().filter(|_| coarse).map(|costs| {
+    let coarse_bounds = costs.as_mut().filter(|_| coarse).map(|costs| {
+        let penalties = approach_costs(
+            &grid,
+            last,
+            ports.map(|(_, target)| target),
+            final_direction,
+            &blocked,
+            costs,
+        );
         estimate::Estimate::new(
             &grid,
             first,
             last,
             final_direction,
+            Some(penalties),
             &blocked,
             &costs.occlusion,
         )
@@ -479,6 +533,11 @@ async fn route_grid<const COOPERATIVE: bool>(
     let mut state = final_state?;
     let cost = labels.distance(state);
     if let Some(bounds) = visited {
+        if coarse {
+            let (x, y) = (last % xs.len(), last / xs.len());
+            low = [low[0].min(x), low[1].min(y)];
+            high = [high[0].max(x), high[1].max(y)];
+        }
         bounds[0] = Point {
             x: xs[low[0].saturating_sub(1)],
             y: ys[low[1].saturating_sub(1)],

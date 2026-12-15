@@ -588,7 +588,8 @@ fn coarse_estimates_are_consistent_across_every_open_step() {
     );
     for (first, last) in [(0, 12), (12, 0)] {
         for direction in [1, 2] {
-            let table = estimate::Estimate::new(&grid, first, last, direction, &blocked, &soft);
+            let table =
+                estimate::Estimate::new(&grid, first, last, direction, None, &blocked, &soft);
             assert_eq!(table.get(last, 0, direction), 0);
             assert!(table.get(first, 0, 1) >= 2 * BEND_COST + 70);
             for node in 0..width * width {
@@ -722,9 +723,9 @@ fn coarse_estimates_cap_wide_and_unsettled_costs() {
             step: 1,
         }],
     );
-    let wide = estimate::Estimate::new(&grid, 6, 0, 2, &blocked, &soft);
+    let wide = estimate::Estimate::new(&grid, 6, 0, 2, None, &blocked, &soft);
     assert_eq!(wide.get(0, 6, 2), u32::MAX as u128);
-    let capped = estimate::Estimate::new(&grid, 1, 0, 2, &blocked, &soft);
+    let capped = estimate::Estimate::new(&grid, 1, 0, 2, None, &blocked, &soft);
     assert_eq!(capped.get(0, 6, 2), 2 * BEND_COST);
     assert_eq!(capped.get(0, 0, 2), 0);
 }
@@ -799,9 +800,67 @@ fn coarse_bounds_charge_both_approaches_to_an_interior_target() {
         .into()],
     );
     for first in [2, 4] {
-        let estimate = estimate::Estimate::new(&grid, first, 3, 1, &blocked, &soft);
+        let estimate = estimate::Estimate::new(&grid, first, 3, 1, None, &blocked, &soft);
         assert_eq!(estimate.get(3, 0, 1), 0);
         assert_eq!(estimate.get(first, 0, 1), 8);
         assert_eq!(estimate.get(first, 0, 1), soft.cost(first, 3));
     }
+}
+
+#[test]
+fn terminal_estimate_preserves_direction_blocks_and_junction_charges() {
+    let axis = [0, 10, 20, 30, 40];
+    let grid = SearchGrid {
+        xs: &axis,
+        ys: &axis,
+        clipped: [false; 4],
+    };
+    let open = obstacles::Grid::new(&axis, &axis, &[]);
+    let mut scorer = Scorer::default();
+    scorer.insert(vec![Point { x: 20, y: 0 }, Point { x: 20, y: 40 }]);
+    scorer.insert(vec![Point { x: 10, y: 20 }, Point { x: 20, y: 20 }]);
+    let mut costs = costs::Grid::new(&axis, &axis, &scorer);
+    let blocked = u32::MAX;
+    for (side, dir, expected) in [
+        (Side::Left, 1, [81, blocked, 80, 80]),
+        (Side::Right, 1, [blocked, 1, 80, 80]),
+        (Side::Top, 2, [80, 0, 80, blocked]),
+        (Side::Bottom, 2, [80, 0, blocked, 80]),
+    ] {
+        let approaches = approach_costs(&grid, 12, Some(side), dir, &open, &mut costs);
+        assert_eq!(approaches, expected);
+        let estimate = estimate::Estimate::new(
+            &grid,
+            11,
+            12,
+            dir,
+            Some(approaches),
+            &open,
+            &costs.occlusion,
+        );
+        assert_eq!(estimate.get(2, 2, dir), 0);
+        if side == Side::Left {
+            assert_eq!(estimate.get(1, 2, 1), 81);
+        }
+        if side == Side::Right {
+            assert!(estimate.get(1, 2, 1) > 81);
+        }
+    }
+    let wall = obstacles::Grid::new(
+        &axis,
+        &axis,
+        &[Bounds {
+            origin: Point { x: 24, y: 15 },
+            width: 2,
+            height: 10,
+        }],
+    );
+    assert_eq!(
+        approach_costs(&grid, 12, None, 1, &wall, &mut costs),
+        [81, blocked, 80, 80]
+    );
+    assert_eq!(
+        approach_costs(&grid, 0, None, 1, &open, &mut costs),
+        [blocked, 0, blocked, 0]
+    );
 }
