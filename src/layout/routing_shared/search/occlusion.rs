@@ -1,9 +1,70 @@
 use crate::layout::routing_shared::scoring::Occluder;
 
-#[derive(Default)]
+enum Costs {
+    Compact(Vec<u32>),
+    Wide(Vec<u128>),
+}
+
+impl Costs {
+    fn fits(bounds: &[Occluder], horizontal: bool) -> bool {
+        bounds
+            .iter()
+            .try_fold(0u32, |sum, b| {
+                let span = if horizontal { b.width } else { b.height };
+                let maximum = b.cost.checked_mul(span as u128)?;
+                sum.checked_add(u32::try_from(maximum).ok()?)
+            })
+            .is_some()
+    }
+
+    fn copy_line(&mut self, previous: usize, offset: usize) {
+        match self {
+            Self::Compact(cells) => cells.copy_within(previous..offset, offset),
+            Self::Wide(cells) => cells.copy_within(previous..offset, offset),
+        }
+    }
+
+    fn adjust(&mut self, index: usize, delta: u128, active: bool) {
+        match self {
+            Self::Compact(cells) => {
+                if active {
+                    cells[index] += delta as u32;
+                } else {
+                    cells[index] -= delta as u32;
+                }
+            }
+            Self::Wide(cells) => {
+                if active {
+                    cells[index] += delta;
+                } else {
+                    cells[index] -= delta;
+                }
+            }
+        }
+    }
+}
+
 struct Lines {
     offsets: Vec<usize>,
-    costs: Vec<u128>,
+    costs: Costs,
+}
+
+impl Lines {
+    fn empty() -> Self {
+        Self {
+            offsets: Vec::new(),
+            costs: Costs::Compact(Vec::new()),
+        }
+    }
+
+    #[inline]
+    fn cost(&self, line: usize, position: usize) -> u128 {
+        let i = self.offsets[line] + position;
+        match &self.costs {
+            Costs::Compact(cells) => cells[i] as u128,
+            Costs::Wide(cells) => cells[i],
+        }
+    }
 }
 
 pub(super) struct Grid {
@@ -13,6 +74,10 @@ pub(super) struct Grid {
 }
 
 impl Grid {
+    pub(super) fn is_empty(&self) -> bool {
+        self.horizontal.offsets.is_empty()
+    }
+
     #[cfg(test)]
     pub fn new(xs: &[usize], ys: &[usize], obstacles: &[Occluder]) -> Self {
         crate::work::complete(Self::new_step(xs, ys, obstacles))
@@ -21,8 +86,8 @@ impl Grid {
     pub async fn new_step(xs: &[usize], ys: &[usize], bounds: &[Occluder]) -> Self {
         if bounds.is_empty() {
             return Self {
-                horizontal: Lines::default(),
-                vertical: Lines::default(),
+                horizontal: Lines::empty(),
+                vertical: Lines::empty(),
                 columns: xs.len(),
             };
         }
@@ -39,10 +104,6 @@ impl Grid {
         bounds: &[Occluder],
         horizontal: bool,
     ) -> Lines {
-        let capacity = across
-            .len()
-            .min(bounds.len().saturating_mul(2).saturating_add(1));
-        let mut costs = crate::work::filled_vec(0, along.len() * capacity).await;
         let mut offsets = crate::work::filled_vec(0, across.len()).await;
 
         let limits = |frame: &Occluder| {
@@ -67,6 +128,18 @@ impl Grid {
             }
             events
         });
+        let capacity = match &events {
+            Some(events) => 1 + events.iter().skip(1).filter(|e| !e.is_empty()).count(),
+            None => across
+                .len()
+                .min(bounds.len().saturating_mul(2).saturating_add(1)),
+        };
+        let size = along.len() * capacity;
+        let mut costs = if events.is_some() && Costs::fits(bounds, horizontal) {
+            Costs::Compact(vec![0; size])
+        } else {
+            Costs::Wide(crate::work::filled_vec(0, size).await)
+        };
         let mut offset = 0;
         for (line, &coordinate) in across.iter().enumerate() {
             crate::work::checkpoint().await;
@@ -89,7 +162,7 @@ impl Grid {
                 };
                 if line > 0 && offset == previous {
                     offset += along.len();
-                    costs.copy_within(previous..offset, offset);
+                    costs.copy_line(previous, offset);
                 }
                 let first = along.partition_point(|&p| p <= start).saturating_sub(1);
                 let last = along.partition_point(|&p| p < end);
@@ -102,12 +175,7 @@ impl Grid {
                         step => to / step - from / step,
                     };
                     let delta = length as u128 * frame.cost;
-                    let cell = &mut costs[offset + i];
-                    if active {
-                        *cell += delta;
-                    } else {
-                        *cell -= delta;
-                    }
+                    costs.adjust(offset + i, delta, active);
                 }
             }
             offsets[line] = offset;
@@ -117,15 +185,15 @@ impl Grid {
 
     #[inline]
     pub fn cost(&self, from: usize, to: usize) -> u128 {
-        if self.horizontal.offsets.is_empty() {
+        if self.is_empty() {
             return 0;
         }
         let node = from.min(to);
         let (x, y) = (node % self.columns, node / self.columns);
         if from.abs_diff(to) == 1 && self.columns > 1 {
-            self.horizontal.costs[self.horizontal.offsets[y] + x]
+            self.horizontal.cost(y, x)
         } else {
-            self.vertical.costs[self.vertical.offsets[x] + y]
+            self.vertical.cost(x, y)
         }
     }
 }

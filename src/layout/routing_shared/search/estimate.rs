@@ -45,11 +45,16 @@ struct Axis<'a> {
 }
 
 impl<'a> Axis<'a> {
-    fn new(coordinates: &'a [usize], stride: usize, target: usize, clipped: [bool; 2]) -> Self {
-        const WINDOW: usize = 4;
+    fn new(
+        coordinates: &'a [usize],
+        stride: usize,
+        target: usize,
+        clipped: [bool; 2],
+        window: usize,
+    ) -> Self {
         let mut cuts = vec![0];
-        for first in (0..coordinates.len() - 1).step_by(WINDOW) {
-            let end = (first + WINDOW).min(coordinates.len() - 1);
+        for first in (0..coordinates.len() - 1).step_by(window) {
+            let end = (first + window).min(coordinates.len() - 1);
             if let Some(gap) = (first..end).max_by_key(|&i| coordinates[i + 1] - coordinates[i]) {
                 cuts.push(gap + 1);
             }
@@ -135,8 +140,14 @@ impl Estimate {
     ) -> Self {
         let width = grid.xs.len();
         let [left, right, top, bottom] = grid.clipped;
-        let x = Axis::new(grid.xs, 1, last % width, [left, right]);
-        let y = Axis::new(grid.ys, width, last / width, [top, bottom]);
+        const LARGE_GRID: usize = 512 * 1024;
+        let window = if width * grid.ys.len() >= LARGE_GRID || occlusion.is_empty() {
+            6
+        } else {
+            4
+        };
+        let x = Axis::new(grid.xs, 1, last % width, [left, right], window);
+        let y = Axis::new(grid.ys, width, last / width, [top, bottom], window);
         let columns = x.cuts.len() - 1;
         let cell = |node: usize| y.group[node / width] * columns + x.group[node % width];
         let origin = cell(first);

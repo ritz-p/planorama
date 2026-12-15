@@ -1014,3 +1014,43 @@ fn open_grid_edges_allow_exterior_detours_in_both_directions() {
         }
     }
 }
+
+#[test]
+fn large_masked_grid_preserves_tied_detours_at_the_window_threshold() {
+    let axis: Vec<_> = (0..1024).collect();
+    let start = Point { x: 480, y: 240 };
+    let end = Point { x: 544, y: 240 };
+    let mut scorer = Scorer::default();
+    scorer.set_soft(vec![Bounds {
+        origin: Point { x: 500, y: 232 },
+        width: 24,
+        height: 16,
+    }]);
+    let wall = [Bounds {
+        origin: Point { x: 508, y: 236 },
+        width: 8,
+        height: 8,
+    }];
+    let solve = |rows| {
+        route_step(
+            SearchGrid {
+                xs: &axis,
+                ys: &axis[..rows],
+                clipped: [false; 4],
+            },
+            start,
+            end,
+            &wall,
+            Some(&scorer),
+            None,
+            None,
+        )
+    };
+    let expected = crate::work::complete(solve(511)).unwrap();
+    assert_eq!(crate::work::complete(solve(512)), Some(expected.clone()));
+    let mut full = std::pin::pin!(solve(512));
+    assert_eq!(
+        crate::work::step(full.as_mut(), usize::MAX, true).unwrap(),
+        std::task::Poll::Ready(Some(expected))
+    );
+}
