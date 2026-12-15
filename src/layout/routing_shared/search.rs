@@ -214,11 +214,9 @@ async fn traverse_step(
         ys: &ys,
         clipped: [false; 4],
     };
-    let local = if scorer.is_some() && !crate::work::limited() {
-        grid.local(start, end)
-    } else {
-        None
-    };
+    let local = scorer
+        .filter(|_| !crate::work::limited())
+        .and_then(|s| grid.local(start, end, !s.soft().is_empty()));
     let mut visited = [start; 2];
     for region in local.into_iter().chain([grid]) {
         if let Some((path, cost)) = route_step(
@@ -248,26 +246,38 @@ struct SearchGrid<'a> {
 }
 
 impl<'a> SearchGrid<'a> {
+    fn slender(&self) -> bool {
+        self.ys.len().max(self.xs.len()) / self.xs.len().min(self.ys.len()) >= 4
+    }
+
     fn use_coarse_bounds(&self, scorer: &Scorer) -> bool {
         !crate::work::limited()
             && self.xs.len() * self.ys.len() >= 4096
-            && (!scorer.soft().is_empty()
-                || self.ys.len().max(self.xs.len()) / self.xs.len().min(self.ys.len()) >= 4)
+            && (!scorer.soft().is_empty() || self.slender())
     }
 
-    fn local(&self, start: Point, end: Point) -> Option<SearchGrid<'a>> {
-        const MARGIN: usize = 384;
+    fn local(&self, start: Point, end: Point, masked: bool) -> Option<SearchGrid<'a>> {
+        let full = self.xs.len() * self.ys.len();
+        let margin = if full >= 512 * 1024 {
+            384.max(start.x.abs_diff(end.x).max(start.y.abs_diff(end.y)) / 4)
+        } else {
+            384
+        };
         let axis = |values: &[usize], a: usize, b: usize| {
-            let low = a.min(b).saturating_sub(MARGIN);
-            let high = a.max(b).saturating_add(MARGIN);
+            let low = a.min(b).saturating_sub(margin);
+            let high = a.max(b).saturating_add(margin);
             let first = values.partition_point(|&v| v < low).saturating_sub(1);
             let last = (values.partition_point(|&v| v <= high) + 1).min(values.len());
             first..last
         };
         let x = axis(self.xs, start.x, end.x);
         let y = axis(self.ys, start.y, end.y);
-        let full = self.xs.len() * self.ys.len();
-        (full >= 4096 && x.len() * y.len() <= full / 2).then(|| SearchGrid {
+        let limit = if !masked && self.slender() {
+            full / 8
+        } else {
+            full / 2
+        };
+        (full >= 4096 && x.len() * y.len() <= limit).then(|| SearchGrid {
             clipped: [
                 x.start > 0,
                 x.end < self.xs.len(),

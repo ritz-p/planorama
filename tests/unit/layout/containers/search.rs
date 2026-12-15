@@ -546,7 +546,7 @@ fn local_window_skips_large_regions_and_keeps_boundary_neighbors() {
             ys: &axis,
             clipped: [false; 4],
         };
-        let region = grid.local(start, end);
+        let region = grid.local(start, end, false);
         if size == 2000 {
             assert!(region.is_none());
         } else {
@@ -946,7 +946,7 @@ fn clipped_and_slender_grids_match_unrestricted_routes() {
         cost: 20,
         step: 1,
     }]);
-    let local = grid.local(start, end).unwrap();
+    let local = grid.local(start, end, true).unwrap();
     assert!(local.use_coarse_bounds(&scorer));
     assert!(
         crate::work::complete(route_step(
@@ -1053,4 +1053,70 @@ fn large_masked_grid_preserves_tied_detours_at_the_window_threshold() {
         crate::work::step(full.as_mut(), usize::MAX, true).unwrap(),
         std::task::Poll::Ready(Some(expected))
     );
+}
+
+#[test]
+fn large_windows_scale_with_span_in_both_orientations() {
+    let axis: Vec<_> = (0..1024).map(|n| n * 10).collect();
+    for vertical in [false, true] {
+        let point = |n| {
+            if vertical {
+                Point { x: 2000, y: n }
+            } else {
+                Point { x: n, y: 2000 }
+            }
+        };
+        for (length, low, high) in [(511, 1610, 4390), (512, 1490, 4510)] {
+            let short = &axis[..length];
+            let (xs, ys) = if vertical {
+                (short, axis.as_slice())
+            } else {
+                (axis.as_slice(), short)
+            };
+            let grid = SearchGrid {
+                xs,
+                ys,
+                clipped: [false; 4],
+            };
+            for (a, b) in [(2000, 4000), (4000, 2000)] {
+                let region = grid.local(point(a), point(b), true).unwrap();
+                let along = if vertical { region.ys } else { region.xs };
+                assert_eq!((along.first(), along.last()), (Some(&low), Some(&high)));
+            }
+        }
+    }
+}
+
+#[test]
+fn slender_grids_skip_wide_local_retries() {
+    let short: Vec<_> = (0..64).map(|n| n * 10).collect();
+    let long: Vec<_> = (0..256).map(|n| n * 50).collect();
+    for vertical in [false, true] {
+        let point = |n| {
+            if vertical {
+                Point { x: 300, y: n }
+            } else {
+                Point { x: n, y: 300 }
+            }
+        };
+        for length in [255, 256] {
+            let long = &long[..length];
+            let (xs, ys) = if vertical {
+                (short.as_slice(), long)
+            } else {
+                (long, short.as_slice())
+            };
+            let grid = SearchGrid {
+                xs,
+                ys,
+                clipped: [false; 4],
+            };
+            assert!(grid.local(point(5000), point(6000), true).is_some());
+            assert!(grid.local(point(5000), point(5100), false).is_some());
+            assert_eq!(
+                grid.local(point(5000), point(6000), false).is_none(),
+                length == 256
+            );
+        }
+    }
 }
