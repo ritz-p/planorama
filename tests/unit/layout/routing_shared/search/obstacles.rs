@@ -80,3 +80,20 @@ fn bend_bounds_include_detours_and_respect_every_open_step() {
         }
     }
 }
+
+#[test]
+fn single_column_steps_use_vertical_obstacles() {
+    let grid = Grid::new(
+        &[10],
+        &[0, 5, 10, 15, 20],
+        &[Bounds {
+            origin: crate::layout::Point { x: 5, y: 5 },
+            width: 10,
+            height: 10,
+        }],
+    );
+    for (i, blocked) in [false, true, true, false].into_iter().enumerate() {
+        assert_eq!(grid.blocks(i, i + 1), blocked);
+        assert_eq!(grid.blocks(i + 1, i), blocked);
+    }
+}

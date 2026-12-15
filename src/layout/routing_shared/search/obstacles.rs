@@ -53,14 +53,14 @@ impl Grid {
                 *cell = count;
             }
         }
-        for column in 0..columns {
+        let mut rows = vertical.chunks_exact_mut(columns);
+        let mut above = rows.next().unwrap();
+        for row in rows {
             crate::work::checkpoint().await;
-            let mut count = 0;
-            for row in 0..ys.len() {
-                let cell = &mut vertical[row * columns + column];
-                count += *cell;
-                *cell = count;
+            for (cell, &prior) in row.iter_mut().zip(above.iter()) {
+                *cell += prior;
             }
+            above = row;
         }
         Self {
             horizontal,
@@ -117,7 +117,7 @@ impl Grid {
     }
 
     pub fn blocks(&self, from: usize, to: usize) -> bool {
-        let cells = if from / self.columns == to / self.columns {
+        let cells = if self.columns > 1 && from.abs_diff(to) == 1 {
             &self.horizontal
         } else {
             &self.vertical

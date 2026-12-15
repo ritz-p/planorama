@@ -1,4 +1,4 @@
-use super::super::scoring::GridLine;
+use super::super::{borders::GridContact, scoring::GridLine};
 use super::{Point, Scorer, occlusion};
 
 type Intervals = Box<[(usize, usize)]>;
@@ -56,7 +56,7 @@ pub(super) struct Grid<'a> {
     visibility: Visibility,
     horizontal: Vec<GridLine<'a>>,
     vertical: Vec<GridLine<'a>>,
-    contacts: Option<Vec<[bool; 2]>>,
+    contacts: Option<Vec<[GridContact; 2]>>,
     segments: Vec<[u32; 2]>,
     junctions: Vec<[u32; 2]>,
     occlusion: occlusion::Grid,
@@ -98,8 +98,11 @@ impl<'a> Grid<'a> {
             } else {
                 (row, column)
             };
-            let near_border = self.contacts.as_ref().is_none_or(|c| c[index][vertical]);
-            let visible = if !near_border {
+            let contact = self
+                .contacts
+                .as_ref()
+                .map_or(GridContact::SCAN, |c| c[index][vertical]);
+            let visible = if contact == GridContact::default() {
                 None
             } else if vertical == 1 {
                 self.visibility.get(
@@ -114,7 +117,7 @@ impl<'a> Grid<'a> {
             };
             let exact =
                 self.scorer
-                    .grid_conflict_cost(a, b, parallel, perpendicular, near_border, visible)
+                    .grid_conflict_cost(a, b, parallel, perpendicular, contact, visible)
                     + self.occlusion.cost(from, to);
             if exact >= u32::MAX as u128 {
                 return exact;
@@ -129,13 +132,17 @@ impl<'a> Grid<'a> {
     }
 
     pub fn junction(&mut self, node: usize, point: Point, horizontal: bool) -> u128 {
+        let (line, coord) = if horizontal {
+            (&self.vertical[node % self.columns], point.y)
+        } else {
+            (&self.horizontal[node / self.columns], point.x)
+        };
+        if line.is_empty() {
+            return 0;
+        }
         let cost = &mut self.junctions[node][usize::from(!horizontal)];
         if *cost == 0 {
-            let exact = if horizontal {
-                self.vertical[node % self.columns].junction(point.y)
-            } else {
-                self.horizontal[node / self.columns].junction(point.x)
-            };
+            let exact = line.junction(coord);
             if exact >= u32::MAX as u128 {
                 return exact;
             }

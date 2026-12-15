@@ -25,6 +25,10 @@ impl Frame {
         }
     }
 
+    fn gap(self, coordinate: f64, axis: usize, stroke: usize) -> i64 {
+        ((coordinate - axis as f64).abs() * 4.0).floor() as i64
+            - ((stroke + self.stroke) / 2) as i64
+    }
     pub fn clearance(self, stroke: usize, gap: usize) -> usize {
         (gap * 4 + (stroke + self.stroke) / 2).div_ceil(4)
     }
@@ -134,6 +138,40 @@ pub(in crate::layout) struct Contact {
     pub minimum: usize,
     pub preferred: usize,
     pub urgent: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct GridContact(u8);
+
+impl GridContact {
+    pub const SCAN: Self = Self(u8::MAX);
+
+    pub fn cost(
+        self,
+        low: usize,
+        high: usize,
+        visible: Option<&[(usize, usize)]>,
+        unmasked: bool,
+    ) -> Option<u128> {
+        if self == Self::default() {
+            return Some(0);
+        }
+        if self == Self::SCAN {
+            return None;
+        }
+        let length = if let Some(line) = visible {
+            line[line.partition_point(|&(_, end)| end <= low)..]
+                .iter()
+                .take_while(|&&(start, _)| start < high)
+                .map(|&(start, end)| end.min(high) - start.max(low))
+                .sum()
+        } else if unmasked {
+            high - low
+        } else {
+            return None;
+        };
+        Some(self.0 as u128 * length as u128)
+    }
 }
 
 #[derive(Default)]
@@ -331,8 +369,17 @@ impl Index {
         xs: &[usize],
         ys: &[usize],
         stroke: usize,
-    ) -> Vec<[bool; 2]> {
-        let mut cells = vec![[false; 2]; xs.len() * ys.len()];
+    ) -> Vec<[GridContact; 2]> {
+        let mut cells = vec![[GridContact::default(); 2]; xs.len() * ys.len()];
+        if xs
+            .last()
+            .into_iter()
+            .chain(ys.last())
+            .any(|&p| p as u128 > 1u128 << 53)
+        {
+            cells.fill([GridContact::SCAN; 2]);
+            return cells;
+        }
         let reach = self.search_reach(stroke);
         for frame in &self.frames {
             let b = frame.bounds;
@@ -363,19 +410,33 @@ impl Index {
                 let last = along
                     .partition_point(|&p| (p as f64) < high)
                     .min(along.len().saturating_sub(1));
+                let radius = frame.radius.min(b.width / 2).min(b.height / 2);
+                let inner_start = along.partition_point(|&p| p < start + radius);
+                let inner_end = along
+                    .partition_point(|&p| p <= end - radius)
+                    .saturating_sub(1);
                 for side in sides {
                     let from = across
                         .partition_point(|&p| ((p as f64) as usize).saturating_add(reach) < side);
                     let to = across
                         .partition_point(|&p| ((p as f64) as usize).saturating_sub(reach) <= side);
-                    for line in from..to {
+                    for (line, &coordinate) in across.iter().enumerate().take(to).skip(from) {
+                        let gap = frame.gap(coordinate as f64, side, stroke);
+                        let mut unit = Metrics::default();
+                        unit.observe(gap, 1);
+                        let weight = u8::try_from(unit.cost()).unwrap_or(u8::MAX);
                         for segment in first..last {
                             let node = if axis == 0 {
                                 line * xs.len() + segment
                             } else {
                                 segment * xs.len() + line
                             };
-                            cells[node][axis] = true;
+                            let cell = &mut cells[node][axis];
+                            if segment >= inner_start && segment < inner_end {
+                                cell.0 = cell.0.saturating_add(weight);
+                            } else {
+                                *cell = GridContact::SCAN;
+                            }
                         }
                     }
                 }
@@ -427,8 +488,7 @@ impl Index {
                 if first >= last {
                     continue;
                 }
-                let gap = ((coordinate - axis as f64).abs() * 4.0).floor() as i64
-                    - ((stroke + frame.stroke) / 2) as i64;
+                let gap = frame.gap(coordinate, axis, stroke);
                 if gap > (PREFERRED * 4) as i64 && first >= from + radius && last <= to - radius {
                     continue;
                 }
