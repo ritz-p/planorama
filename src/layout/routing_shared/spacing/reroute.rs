@@ -359,7 +359,7 @@ pub(super) async fn apply_step(
         let end = terminal(seed, 1);
         let clearances =
             relationship_markers::terminals(graph, i, numbers[i], [start.side, end.side]);
-        let obstacles = if plan.border {
+        let mut obstacles = if plan.border {
             border_barriers(graph, layout, i)
         } else {
             barriers(graph, layout, i)
@@ -445,14 +445,7 @@ pub(super) async fn apply_step(
                     && scorer.attains_bound(p, bound)
                     && parallel.deficit(graph, p) == 0
                     && ports::valid_with_clearances(p, start, end, &obstacles, clearances)
-                    && layout
-                        .paths
-                        .iter()
-                        .enumerate()
-                        .filter(|(j, _)| *j != i)
-                        .map(|(_, other)| super::super::refinement::overlap(p, other))
-                        .sum::<usize>()
-                        <= overlap_before
+                    && scorer.overlap_length(p) <= overlap_before as u128
             })
         {
             candidates.extend(
@@ -467,7 +460,22 @@ pub(super) async fn apply_step(
                 .await,
             );
         }
+        let mut low = start.point;
+        let mut high = start.point;
+        for p in candidates.iter().flatten() {
+            low.x = low.x.min(p.x);
+            low.y = low.y.min(p.y);
+            high.x = high.x.max(p.x);
+            high.y = high.y.max(p.y);
+        }
+        obstacles.retain(|b| {
+            b.origin.x < high.x
+                && b.right() > low.x
+                && b.origin.y < high.y
+                && b.origin.y + b.height > low.y
+        });
         let mut best = None;
+        let mut seed_metrics = None;
         for candidate in candidates {
             crate::work::checkpoint().await;
             if !ports::valid_with_clearances(&candidate, start, end, &obstacles, clearances) {
@@ -488,26 +496,25 @@ pub(super) async fn apply_step(
                         || (rank == *prev
                             && (path == &candidate || Scorer::base_cost(&candidate) >= *cost))
                 })
-                || !scorer.safe_border_change(seed, &candidate)
                 || candidate
                     .iter()
                     .any(|p| p.x >= layout.width || p.y >= layout.height)
             {
                 continue;
             }
-            let overlap_after: usize = layout
-                .paths
-                .iter()
-                .enumerate()
-                .filter(|(j, _)| *j != i)
-                .map(|(_, p)| super::super::refinement::overlap(&candidate, p))
-                .sum();
-            if overlap_after > overlap_before {
+            let metrics = scorer.border_metrics(&candidate);
+            if !Scorer::preserves_clearance(
+                *seed_metrics.get_or_insert_with(|| scorer.border_metrics(seed)),
+                metrics,
+            ) {
+                continue;
+            }
+            if scorer.overlap_length(&candidate) > overlap_before as u128 {
                 continue;
             }
             let key = (
                 rank,
-                scorer.readability_cost(&candidate)
+                scorer.cost_with_border(&candidate, metrics)
                     + (parallel.deficit(graph, &candidate) / 4) as u128,
             );
             if best.as_ref().is_none_or(|(score, _)| key < *score) {

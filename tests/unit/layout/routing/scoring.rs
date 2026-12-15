@@ -102,7 +102,7 @@ fn frame_cost_penalizes_visible_near_misses_and_keeps_detours_bounded() {
         scorer.choose(vec![along.clone(), offset.clone()], &[]),
         Some(offset.clone())
     );
-    assert!(!scorer.safe_shortcut(&offset, &along, &[]));
+    assert!(!scorer.safe_shortcut(&offset, &along, &[], &mut None));
     let brief = points(&[(120, 100), (124, 100)]);
     let detour = points(&[(120, 100), (120, 90), (124, 90), (124, 100)]);
     assert_eq!(scorer.choose(vec![detour, brief.clone()], &[]), Some(brief));
@@ -214,8 +214,8 @@ fn ordinary_crossings_do_not_pay_for_extra_bends_or_detours() {
     scorer.insert(points(&[(350, 480), (350, 520)]));
     assert!(scorer.score(&direct, &[]) < scorer.score(&extreme, &[]));
     assert!(scorer.score(&direct, &[]) < scorer.score(&modest, &[]));
-    assert!(scorer.safe_shortcut(&extreme, &direct, &[]));
-    assert!(scorer.safe_shortcut(&modest, &direct, &[]));
+    assert!(scorer.safe_shortcut(&extreme, &direct, &[], &mut None));
+    assert!(scorer.safe_shortcut(&modest, &direct, &[], &mut None));
     for _ in 0..7 {
         scorer.insert(points(&[(350, 480), (350, 520)]));
     }
@@ -547,6 +547,7 @@ fn line_coverage_preserves_repeated_segments_across_promotion() {
                     .map(|p| super::super::refinement::overlap(&probe, p) as u128)
                     .sum();
                 assert_eq!(s.score(&probe, &[]).overlap, expected);
+                assert_eq!(s.overlap_length(&probe), expected);
                 assert_eq!(s.overlaps(&probe), expected > 0);
             }
         };

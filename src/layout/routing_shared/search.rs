@@ -279,24 +279,6 @@ impl<'a> SearchGrid<'a> {
         })
     }
 
-    fn minimum_exit_detour(&self, a: Point, end: Point) -> u128 {
-        let [left, right, top, bottom] = self.clipped;
-        let mut gap = usize::MAX;
-        if left {
-            gap = gap.min(a.x.min(end.x) - self.xs[0]);
-        }
-        if right {
-            gap = gap.min(self.xs[self.xs.len() - 1] - a.x.max(end.x));
-        }
-        if top {
-            gap = gap.min(a.y.min(end.y) - self.ys[0]);
-        }
-        if bottom {
-            gap = gap.min(self.ys[self.ys.len() - 1] - a.y.max(end.y));
-        }
-        2 * gap as u128
-    }
-
     fn touches_cut(&self, x: usize, y: usize) -> bool {
         let [left, right, top, bottom] = self.clipped;
         (left && x == 0)
@@ -527,23 +509,9 @@ async fn route_grid<const COOPERATIVE: bool>(
                 let estimate = candidate
                     + match (&coarse_bounds, &bend_bounds) {
                         (Some(table), _) if next != last => {
-                            let inside = b.x.abs_diff(end.x) as u128
+                            b.x.abs_diff(end.x) as u128
                                 + b.y.abs_diff(end.y) as u128
-                                + table.get(nx, ny, next_direction);
-                            if full {
-                                inside
-                            } else {
-                                inside.min(
-                                    grid.minimum_exit_detour(b, end)
-                                        + remaining_cost(
-                                            b,
-                                            end,
-                                            next_direction,
-                                            final_direction,
-                                            true,
-                                        ),
-                                )
-                            }
+                                + table.get(nx, ny, next_direction)
                         }
                         (_, Some(bounds)) if next != last => {
                             b.x.abs_diff(end.x) as u128

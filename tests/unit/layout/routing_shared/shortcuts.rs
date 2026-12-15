@@ -347,8 +347,8 @@ fn synthetic_shortcuts_trade_two_bends_for_a_longer_route() {
     }];
     let scorer = Scorer::default();
     let terminals = [Terminal::plain(16); 2];
-    assert!(scorer.safe_shortcut(&input, &first, &obstacles));
-    assert!(scorer.safe_shortcut(&input, &bounded, &obstacles));
+    assert!(scorer.safe_shortcut(&input, &first, &obstacles, &mut None));
+    assert!(scorer.safe_shortcut(&input, &bounded, &obstacles, &mut None));
     let start = Port {
         point: input[0],
         side: Side::Right,

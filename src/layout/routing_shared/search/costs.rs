@@ -58,7 +58,7 @@ pub(super) struct Grid<'a> {
     vertical: Vec<GridLine<'a>>,
     contacts: Option<Vec<[GridContact; 2]>>,
     segments: Vec<[u32; 2]>,
-    junctions: Vec<[u32; 2]>,
+    junctions: Vec<u32>,
     pub(super) occlusion: occlusion::Grid,
     #[cfg(test)]
     evaluations: [usize; 2],
@@ -71,15 +71,24 @@ impl<'a> Grid<'a> {
     }
 
     pub async fn new_step(xs: &[usize], ys: &[usize], scorer: &'a Scorer) -> Self {
+        let mut horizontal = scorer.grid_conflicts(ys, true);
+        let mut vertical = scorer.grid_conflicts(xs, false);
+        let mut slots = 0;
+        for (lines, stride) in [(&mut horizontal, xs.len()), (&mut vertical, ys.len())] {
+            for line in lines.iter_mut().filter(|line| !line.is_empty()) {
+                line.offset = slots;
+                slots += stride;
+            }
+        }
         Self {
             scorer,
             columns: xs.len(),
             visibility: Visibility::new(ys.len(), xs.len(), scorer),
-            horizontal: scorer.grid_conflicts(ys, true),
-            vertical: scorer.grid_conflicts(xs, false),
+            horizontal,
+            vertical,
             contacts: (!crate::work::limited()).then(|| scorer.grid_contacts(xs, ys)),
             segments: crate::work::filled_vec([0; 2], xs.len() * ys.len()).await,
-            junctions: crate::work::filled_vec([0; 2], xs.len() * ys.len()).await,
+            junctions: crate::work::filled_vec(0, slots).await,
             occlusion: occlusion::Grid::new_step(xs, ys, scorer.soft()).await,
             #[cfg(test)]
             evaluations: [0; 2],
@@ -134,15 +143,23 @@ impl<'a> Grid<'a> {
 
     #[inline]
     pub fn junction(&mut self, node: usize, point: Point, horizontal: bool) -> u128 {
-        let (line, coord) = if horizontal {
-            (&self.vertical[node % self.columns], point.y)
+        let (line, coord, index) = if horizontal {
+            (
+                &self.vertical[node % self.columns],
+                point.y,
+                node / self.columns,
+            )
         } else {
-            (&self.horizontal[node / self.columns], point.x)
+            (
+                &self.horizontal[node / self.columns],
+                point.x,
+                node % self.columns,
+            )
         };
         if line.is_empty() {
             return 0;
         }
-        let cost = &mut self.junctions[node][usize::from(!horizontal)];
+        let cost = &mut self.junctions[line.offset + index];
         if *cost == 0 {
             let exact = line.junction(coord);
             if exact >= u32::MAX as u128 {
