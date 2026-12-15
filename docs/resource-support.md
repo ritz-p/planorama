@@ -299,6 +299,8 @@ legacy `hashicorp/vsphere` source.
 | [vmware/vsphere](https://github.com/vmware/terraform-provider-vsphere/tree/7afb1efaf79526f80d59fa02c464176210191ed6/docs/resources) | vSphere | `vsphere_virtual_machine`, `vsphere_folder`, `vsphere_tag`, `vsphere_tag_category` |
 | [terraform-provider-openstack/openstack](https://github.com/terraform-provider-openstack/terraform-provider-openstack/tree/c386ebefae43d2dfaf48bbd6b2df8e06918e6468/docs/resources) | OpenStack | `openstack_compute_instance_v2`, `openstack_networking_port_v2`, `openstack_networking_network_v2`, `openstack_networking_subnet_v2` |
 | [aliyun/alicloud](https://github.com/aliyun/terraform-provider-alicloud/tree/7fc1ab3da032f05d2e5570931da18e3798487cbb/website/docs/r) | Alibaba Cloud | `alicloud_instance`, `alicloud_vswitch`, `alicloud_vpc`, `alicloud_security_group` |
+| [sacloud/sakura](https://github.com/sacloud/terraform-provider-sakura/tree/d0f0657845a1ff2470e259817d4f810888573b80/docs/resources) | Sakura Cloud | [122 managed types in v3](../src/provider/additional/sakura-v3.txt) |
+| [sacloud/sakuracloud](https://github.com/sacloud/terraform-provider-sakuracloud/tree/355a7d2be22dc6fc066a1e2ee732738907417106/website/docs/r) | Sakura Cloud | [45 managed types in v2](../src/provider/additional/sakura-v2.txt) |
 | [okta/okta](https://github.com/okta/terraform-provider-okta/tree/d3c78c135538e1e9f57e0d30de33ffd702049eb8/docs/resources) | Okta | `okta_group`, `okta_user`, `okta_app_oauth`, `okta_auth_server` |
 
 These are spatial cards with standard Terraform reference edges. A label does
@@ -306,3 +308,9 @@ not establish that two resources share an account, cluster or namespace.
 In particular a Helm release and a Kubernetes namespace with matching names
 can belong to different clusters. A Terraform reference records a dependency
 without inferring ownership. No provider API, credentials or logo files are required.
+
+The [Sakura Cloud example](../examples/sakura-cloud.svg) shows a server with
+references to a switch, a packet filter and a disk created from an archive.
+The [sample plan](../tests/fixtures/sakura-cloud-plan.json) uses the v3 provider.
+The two provider sources have separate type lists. For example, the v3 VPN
+router uses `sakura_vpn_router`, while v2 uses `sakuracloud_vpc_router`.

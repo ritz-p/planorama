@@ -1,0 +1,193 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.11.0",
+  "resource_changes": [
+    {
+      "address": "sakura_archive.image",
+      "mode": "managed",
+      "type": "sakura_archive",
+      "name": "image",
+      "provider_name": "registry.terraform.io/sacloud/sakura",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "image"
+        },
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "sakura_disk.system",
+      "mode": "managed",
+      "type": "sakura_disk",
+      "name": "system",
+      "provider_name": "registry.terraform.io/sacloud/sakura",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "system"
+        },
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "sakura_switch.private",
+      "mode": "managed",
+      "type": "sakura_switch",
+      "name": "private",
+      "provider_name": "registry.terraform.io/sacloud/sakura",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "private"
+        },
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "sakura_packet_filter.web",
+      "mode": "managed",
+      "type": "sakura_packet_filter",
+      "name": "web",
+      "provider_name": "registry.terraform.io/sacloud/sakura",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "web"
+        },
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "sakura_server.app",
+      "mode": "managed",
+      "type": "sakura_server",
+      "name": "app",
+      "provider_name": "registry.terraform.io/sacloud/sakura",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "app"
+        },
+        "after_unknown": {
+          "id": true
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "sakura": {
+        "name": "sakura",
+        "full_name": "registry.terraform.io/sacloud/sakura"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "sakura_archive.image",
+          "mode": "managed",
+          "type": "sakura_archive",
+          "name": "image",
+          "provider_config_key": "sakura",
+          "expressions": {
+            "name": {
+              "constant_value": "image"
+            }
+          }
+        },
+        {
+          "address": "sakura_disk.system",
+          "mode": "managed",
+          "type": "sakura_disk",
+          "name": "system",
+          "provider_config_key": "sakura",
+          "expressions": {
+            "name": {
+              "constant_value": "system"
+            },
+            "source_archive_id": {
+              "references": [
+                "sakura_archive.image.id",
+                "sakura_archive.image"
+              ]
+            }
+          }
+        },
+        {
+          "address": "sakura_switch.private",
+          "mode": "managed",
+          "type": "sakura_switch",
+          "name": "private",
+          "provider_config_key": "sakura",
+          "expressions": {
+            "name": {
+              "constant_value": "private"
+            }
+          }
+        },
+        {
+          "address": "sakura_packet_filter.web",
+          "mode": "managed",
+          "type": "sakura_packet_filter",
+          "name": "web",
+          "provider_config_key": "sakura",
+          "expressions": {
+            "name": {
+              "constant_value": "web"
+            }
+          }
+        },
+        {
+          "address": "sakura_server.app",
+          "mode": "managed",
+          "type": "sakura_server",
+          "name": "app",
+          "provider_config_key": "sakura",
+          "expressions": {
+            "name": {
+              "constant_value": "app"
+            },
+            "disks": {
+              "references": [
+                "sakura_disk.system.id",
+                "sakura_disk.system"
+              ]
+            },
+            "network_interface": {
+              "references": [
+                "sakura_switch.private.id",
+                "sakura_switch.private",
+                "sakura_packet_filter.web.id",
+                "sakura_packet_filter.web"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}
