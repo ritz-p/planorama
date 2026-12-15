@@ -249,7 +249,7 @@ const pilots = {
   'route-shortcut': {
     source: 'src/layout/routing_shared/scoring.rs',
     functionName: 'Scorer::safe_shortcut',
-    changes: [['&& self.safe_border_change(old, new)', '&&', '||']],
+    changes: [['!Self::preserves_clearance(*before, after)', '!', null]],
     tests: [
       '--exact',
       'layout::routing_shared::shortcuts::tests::shortcuts_preserve_ports_and_reject_obstacles_and_conflicts',
