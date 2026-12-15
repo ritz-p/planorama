@@ -524,3 +524,63 @@ fn saved_port_scores_recheck_eligibility_and_preserve_ties() {
     scores.sort_by_key(|(rank, _)| *rank);
     assert_eq!(choose(&scores), Some(1));
 }
+
+#[test]
+fn line_coverage_preserves_repeated_segments_across_promotion() {
+    for vertical in [false, true] {
+        let point = |x| {
+            if vertical {
+                Point { x: 40, y: x }
+            } else {
+                Point { x, y: 40 }
+            }
+        };
+        let mut scorer = Scorer::default();
+        let check = |s: &Scorer, indexed: bool| {
+            let lines = if vertical { &s.vertical } else { &s.horizontal };
+            assert_eq!(lines[&40].coverage.is_some(), indexed);
+            for (from, to) in [(10, 45), (55, 0), (0, 10), (35, 35)] {
+                let probe = [point(from), point(to)];
+                let expected: u128 = s
+                    .paths
+                    .iter()
+                    .map(|p| super::super::refinement::overlap(&probe, p) as u128)
+                    .sum();
+                assert_eq!(s.score(&probe, &[]).overlap, expected);
+                assert_eq!(s.overlaps(&probe), expected > 0);
+            }
+        };
+        for _ in 0..Line::DIRECT_LIMIT {
+            scorer.insert(vec![point(50), point(10)]);
+        }
+        check(&scorer, false);
+        scorer.replace(
+            0,
+            vec![point(10), point(45), point(20), point(20), point(40)],
+        );
+        check(&scorer, true);
+        scorer.remove(0);
+        check(&scorer, true);
+        scorer.truncate(0);
+        assert!(scorer.horizontal.is_empty() && scorer.vertical.is_empty());
+    }
+}
+
+#[test]
+fn geometric_bound_keeps_full_scoring_for_ties() {
+    let path = points(&[(10, 10), (30, 10), (30, 40), (50, 40)]);
+    let mut scorer = Scorer::default();
+    let bound = 70 + 2 * BEND_COST;
+    assert_eq!(Scorer::base_cost(&path), bound);
+    assert!(scorer.attains_bound(&path, bound));
+    assert!(!scorer.attains_bound(&path, bound - 1));
+    scorer.insert(points(&[(30, 20), (30, 30)]));
+    assert!(!scorer.attains_bound(&path, bound));
+    scorer.set_soft(vec![Bounds {
+        origin: Point { x: 20, y: 15 },
+        width: 20,
+        height: 15,
+    }]);
+    assert!(scorer.readability_cost(&path) > bound + 80);
+    assert!(!scorer.attains_bound(&path, bound));
+}

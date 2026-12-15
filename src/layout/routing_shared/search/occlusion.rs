@@ -76,9 +76,14 @@ impl Grid {
                 let first = along.partition_point(|&p| p <= start).saturating_sub(1);
                 let last = along.partition_point(|&p| p < end);
                 for i in first..last.min(along.len().saturating_sub(1)) {
-                    let from = along[i].max(start) / frame.step;
-                    let to = along[i + 1].min(end) / frame.step;
-                    let delta = (to - from) as u128 * frame.cost;
+                    let from = along[i].max(start);
+                    let to = along[i + 1].min(end);
+                    let length = match frame.step {
+                        1 => to - from,
+                        2 => to / 2 - from / 2,
+                        step => to / step - from / step,
+                    };
+                    let delta = length as u128 * frame.cost;
                     let cell = &mut costs[offset + i];
                     if active {
                         *cell += delta;
@@ -92,6 +97,7 @@ impl Grid {
         Lines { offsets, costs }
     }
 
+    #[inline]
     pub fn cost(&self, from: usize, to: usize) -> u128 {
         if self.horizontal.offsets.is_empty() {
             return 0;

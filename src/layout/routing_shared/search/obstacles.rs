@@ -116,6 +116,7 @@ impl Grid {
         turns
     }
 
+    #[inline]
     pub fn blocks(&self, from: usize, to: usize) -> bool {
         let cells = if self.columns > 1 && from.abs_diff(to) == 1 {
             &self.horizontal

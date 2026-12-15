@@ -51,14 +51,17 @@ fn join(groups: &mut Vec<Vec<Segment>>, mut joined: Vec<Segment>) {
     groups.push(merged);
 }
 
-pub(super) fn corridors(graph: &Graph, layout: &Layout<'_>) -> Vec<Corridor> {
+pub(super) fn corridors(
+    graph: &Graph,
+    layout: &Layout<'_>,
+) -> (Vec<Corridor>, Vec<super::super::borders::Metrics>) {
     let pairs = pairs(graph, &layout.paths, PREFERRED - 1);
     let mut groups: Vec<Vec<Segment>> = Vec::new();
     for &(a, b, _) in &pairs {
         join(&mut groups, vec![a, b]);
     }
     let mut border_demand = BTreeMap::<_, (usize, usize, bool)>::new();
-    let mut border_cost = vec![0; layout.paths.len()];
+    let mut borders = vec![super::super::borders::Metrics::default(); layout.paths.len()];
     let mut contact_frames = BTreeMap::<_, BTreeSet<usize>>::new();
     let masks: Vec<_> = graph
         .edges
@@ -76,8 +79,7 @@ pub(super) fn corridors(graph: &Graph, layout: &Layout<'_>) -> Vec<Corridor> {
             layout,
             &graph.edges[edge],
         ));
-        let metrics = scorer.border_metrics(path);
-        border_cost[edge] = metrics.cost();
+        borders[edge] = scorer.border_metrics(path);
         for contact in scorer.border_contacts(path) {
             if let Some(node) = contact.frame.node {
                 contact_frames
@@ -174,7 +176,7 @@ pub(super) fn corridors(graph: &Graph, layout: &Layout<'_>) -> Vec<Corridor> {
             + lanes
                 .iter()
                 .filter(|lane| reroute::movable(layout, lane.edge))
-                .map(|lane| border_cost[lane.edge])
+                .map(|lane| borders[lane.edge].cost())
                 .sum::<u128>();
         result.push(Corridor {
             horizontal: group[0].horizontal,
@@ -200,7 +202,7 @@ pub(super) fn corridors(graph: &Graph, layout: &Layout<'_>) -> Vec<Corridor> {
             identity(c.lanes[0].edge),
         )
     });
-    result
+    (result, borders)
 }
 
 pub(super) fn reserve_urgent(corridors: &mut Vec<Corridor>, remaining: usize) {
