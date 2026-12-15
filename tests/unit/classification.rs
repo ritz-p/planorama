@@ -279,3 +279,110 @@ fn helm_scope_needs_more_than_a_matching_namespace_string() {
         }
     }
 }
+
+#[test]
+fn sakura_catalogs_require_matching_sources_and_managed_types() {
+    use crate::model::{EntityMode, ProviderIdentity};
+    use crate::provider::additional::service;
+    let v3 = ProviderIdentity::from_source("sacloud/sakura");
+    let v2 = ProviderIdentity::from_source("sacloud/sakuracloud");
+    let foreign = ProviderIdentity::from_source("example.org/sacloud/sakura");
+    for (source, other, prefix, list, count) in [
+        (
+            &v3,
+            &v2,
+            "sakura_",
+            include_str!("../../src/provider/additional/sakura-v3.txt"),
+            122,
+        ),
+        (
+            &v2,
+            &v3,
+            "sakuracloud_",
+            include_str!("../../src/provider/additional/sakura-v2.txt"),
+            45,
+        ),
+    ] {
+        assert_eq!(list.lines().count(), count);
+        assert!(list.lines().is_sorted_by(|a, b| a < b));
+        for ty in list.lines() {
+            assert!(ty.starts_with(prefix));
+            assert_eq!(
+                service(source, EntityMode::Managed, ty),
+                Some("Sakura Cloud")
+            );
+            assert_eq!(service(source, EntityMode::Data, ty), None);
+            for bad in [other, &foreign, &ProviderIdentity::inferred(ty)] {
+                assert_eq!(service(bad, EntityMode::Managed, ty), None);
+            }
+        }
+        assert_eq!(
+            service(source, EntityMode::Managed, &format!("{prefix}unlisted")),
+            None
+        );
+    }
+    for (source, ty) in [(&v3, "sakura_vpc_router"), (&v2, "sakuracloud_vpn_router")] {
+        assert_eq!(service(source, EntityMode::Managed, ty), None);
+    }
+}
+
+#[test]
+fn sakura_plans_render_spatial_cards_and_explicit_references() {
+    use crate::model::{EdgeKind, Placement, RelationshipProvenance};
+    let input = include_str!("../fixtures/sakura-cloud-plan.json");
+    for prefix in ["sakura", "sakuracloud"] {
+        let mut plan: serde_json::Value =
+            serde_json::from_str(&input.replace("sakura", prefix)).unwrap();
+        if prefix == "sakuracloud" {
+            plan["configuration"]["root_module"]["resources"][4]["expressions"]["network_interface"] = serde_json::json!([{
+                "upstream":{"references":["sakuracloud_switch.private.id","sakuracloud_switch.private"]},
+                "packet_filter_id":{"references":["sakuracloud_packet_filter.web.id","sakuracloud_packet_filter.web"]}
+            }]);
+        }
+        let json = plan.to_string();
+        let graph = crate::semantic::transform(&crate::plan::parse(&json).unwrap());
+        assert_eq!(graph.nodes.len(), 5);
+        assert!(
+            graph
+                .nodes
+                .iter()
+                .all(|n| n.role == ResourceRole::Node && n.placement == Placement::Spatial)
+        );
+        assert_eq!(graph.relationships.len(), 4, "{prefix}");
+        for (source, target) in [
+            ("archive.image", "disk.system"),
+            ("disk.system", "server.app"),
+            ("packet_filter.web", "server.app"),
+            ("switch.private", "server.app"),
+        ] {
+            let source = format!("{prefix}_{source}");
+            let target = format!("{prefix}_{target}");
+            let found = graph.relationships.iter().any(|r| {
+                r.kind == EdgeKind::Dependency
+                    && !r.inferred
+                    && matches!(
+                        r.provenance.as_slice(),
+                        [RelationshipProvenance::Reference{from,to}]
+                            if from.address==source && to.address==target
+                    )
+            });
+            assert!(found, "{source} -> {target}");
+        }
+        for format in [crate::OutputFormat::Svg, crate::OutputFormat::Html] {
+            let rendered = crate::generate(
+                &json,
+                &crate::Options {
+                    format,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert!(rendered.content.contains("Sakura Cloud"));
+            assert!(rendered.content.contains(&format!("{prefix}_server.app")));
+        }
+        plan["configuration"]["root_module"]["resources"][4]["expressions"]["network_interface"] =
+            serde_json::json!({"constant_value":[{"upstream":"private","packet_filter_id":"web"}]});
+        let graph = crate::semantic::transform(&crate::plan::parse(&plan.to_string()).unwrap());
+        assert_eq!(graph.relationships.len(), 2);
+    }
+}

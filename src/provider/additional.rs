@@ -74,6 +74,14 @@ pub(crate) fn service(
             | "alicloud_security_group" => Some("Alibaba Cloud"),
             _ => None,
         },
+        "registry.terraform.io/sacloud/sakura" => include_str!("additional/sakura-v3.txt")
+            .lines()
+            .any(|name| name == ty)
+            .then_some("Sakura Cloud"),
+        "registry.terraform.io/sacloud/sakuracloud" => include_str!("additional/sakura-v2.txt")
+            .lines()
+            .any(|name| name == ty)
+            .then_some("Sakura Cloud"),
         "registry.terraform.io/okta/okta" => match ty {
             "okta_group" | "okta_user" | "okta_app_oauth" | "okta_auth_server" => Some("Okta"),
             _ => None,
