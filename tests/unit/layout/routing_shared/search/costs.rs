@@ -167,3 +167,72 @@ fn grid_border_filter_preserves_rounded_and_masked_costs() {
         }
     }
 }
+
+#[test]
+fn line_visibility_matches_independent_segments_with_partial_masks() {
+    use crate::layout::{Bounds, routing_shared::scoring::Occluder};
+    let axis = [0, 12, 18, 20, 21, 23, 30, 40, 52, 68, 75, 80, 81, 90, 130];
+    let mut scorer = Scorer::default();
+    scorer.set_borders(&[Bounds {
+        origin: Point { x: 20, y: 20 },
+        width: 60,
+        height: 60,
+    }]);
+    let mut masks: Vec<_> = (0..8)
+        .map(|i| Occluder {
+            bounds: Bounds {
+                origin: Point {
+                    x: 12 + i * 8,
+                    y: 12 + i * 8,
+                },
+                width: 18,
+                height: 22,
+            },
+            cost: 2,
+            step: 1,
+        })
+        .collect();
+    masks.push(Occluder {
+        bounds: Bounds {
+            origin: Point { x: 45, y: 10 },
+            width: 12,
+            height: 24,
+        },
+        cost: 1,
+        step: 2,
+    });
+    scorer.set_soft(masks);
+    let mut grid = Grid::new(&axis, &axis, &scorer);
+    for (i, &y) in axis.iter().enumerate() {
+        for (j, &x) in axis.iter().enumerate() {
+            let node = i * axis.len() + j;
+            let a = Point { x, y };
+            for (next, b) in [
+                axis.get(j + 1).map(|&x| (node + 1, Point { x, y })),
+                axis.get(i + 1)
+                    .map(|&y| (node + axis.len(), Point { x, y })),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                let cost = scorer.segment_cost(a, b);
+                assert_eq!(grid.segment(node, next, a, b), cost);
+                assert_eq!(grid.segment(next, node, b, a), cost);
+            }
+        }
+    }
+    assert!(grid.visibility.lines[3].is_some());
+    assert!(grid.visibility.lines[axis.len() + 3].is_some());
+    let mut small = Visibility::new(axis.len(), axis.len(), &scorer);
+    small.remaining = 1;
+    assert!(small.get(&scorer, 3, true, 20).is_none());
+    assert_eq!(small.remaining, 0);
+    assert!(small.get(&scorer, 0, true, 0).is_none());
+    let mut future = std::pin::pin!(Grid::new_step(&axis, &axis, &scorer));
+    let std::task::Poll::Ready(limited) =
+        crate::work::step(future.as_mut(), usize::MAX, true).unwrap()
+    else {
+        panic!()
+    };
+    assert!(limited.visibility.lines.is_empty());
+}

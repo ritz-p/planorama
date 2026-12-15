@@ -495,3 +495,32 @@ fn changing_masks_filter_visible_contacts_without_discarding_frames() {
     assert!(scorer.border_metrics(&boundary).cost() > 0);
     assert!(scorer.border_metrics(&inside).cost() > 0);
 }
+
+#[test]
+fn saved_port_scores_recheck_eligibility_and_preserve_ties() {
+    let mut scorer = Scorer::default();
+    let straight = points(&[(0, 0), (100, 0)]);
+    scorer.insert(straight.clone());
+    scorer.insert(straight.clone());
+    let detour = points(&[(0, 0), (0, 350), (100, 350), (100, 0)]);
+    let high = points(&[(0, 0), (0, 40), (100, 40), (100, 0)]);
+    let low = points(&[(0, 0), (0, 60), (100, 60), (100, 0)]);
+    let mut scores = vec![(3, scorer.score(&detour, &[]))];
+    let choose = |scores: &[(usize, Score)]| {
+        let i = Scorer::best_score_index(scores.iter().map(|(_, score)| score))?;
+        Some(scores[i].0)
+    };
+    assert_eq!(choose(&[]), None);
+    assert_eq!(choose(&scores), Some(3));
+    scores.push((2, scorer.score(&straight, &[])));
+    assert!(scores[0].1.cost < scores[1].1.cost);
+    assert_eq!(choose(&scores), Some(2));
+    scores.push((1, scorer.score(&high, &[])));
+    scores.push((0, scorer.score(&low, &[])));
+    assert_eq!(choose(&scores), Some(1));
+    scores.push((4, scorer.score(&high, &[])));
+    scores.swap(2, 4);
+    assert_eq!(choose(&scores), Some(4));
+    scores.sort_by_key(|(rank, _)| *rank);
+    assert_eq!(choose(&scores), Some(1));
+}
