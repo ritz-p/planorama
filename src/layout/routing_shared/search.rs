@@ -248,6 +248,13 @@ struct SearchGrid<'a> {
 }
 
 impl<'a> SearchGrid<'a> {
+    fn use_coarse_bounds(&self, scorer: &Scorer) -> bool {
+        self.clipped == [false; 4]
+            && !crate::work::limited()
+            && self.xs.len() * self.ys.len() >= 4096
+            && !scorer.soft().is_empty()
+    }
+
     fn local(&self, start: Point, end: Point) -> Option<SearchGrid<'a>> {
         const MARGIN: usize = 512;
         let axis = |values: &[usize], a: usize, b: usize| {
@@ -307,7 +314,7 @@ async fn route_step(
         None
     };
     let full = !crate::work::limited() && grid.clipped == [false; 4];
-    let coarse = full && xs.len() * ys.len() >= 4096;
+    let coarse = scorer.is_some_and(|scorer| grid.use_coarse_bounds(scorer));
     let coarse_bounds = costs.as_ref().filter(|_| coarse).map(|costs| {
         estimate::Estimate::new(
             &grid,

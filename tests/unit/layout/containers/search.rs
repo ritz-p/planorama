@@ -653,6 +653,12 @@ fn coarse_grid_routes_match_budgeted_full_search() {
                 ]);
             }
         }
+        let grid = SearchGrid {
+            xs: &axis,
+            ys: &axis,
+            clipped: [false; 4],
+        };
+        assert_eq!(grid.use_coarse_bounds(&scorer), masked);
         for (start, end) in [(left, right), (right, left)] {
             for ports in [
                 None,
