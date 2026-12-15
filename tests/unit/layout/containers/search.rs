@@ -546,3 +546,172 @@ fn local_window_skips_large_regions_and_keeps_boundary_neighbors() {
         }
     }
 }
+
+#[test]
+fn coarse_estimates_are_consistent_across_every_open_step() {
+    use crate::layout::routing_shared::scoring::Occluder;
+    let axis = [10, 11, 12, 13, 14, 15, 50, 51, 52, 53, 54, 55, 90];
+    let width = axis.len();
+    let grid = SearchGrid {
+        xs: &axis,
+        ys: &axis,
+        clipped: [false; 4],
+    };
+    let blocked = obstacles::Grid::new(
+        &axis,
+        &axis,
+        &[Bounds {
+            origin: Point { x: 20, y: 0 },
+            width: 20,
+            height: 45,
+        }],
+    );
+    let soft = occlusion::Grid::new(
+        &axis,
+        &axis,
+        &[Occluder {
+            bounds: Bounds {
+                origin: Point { x: 20, y: 46 },
+                width: 20,
+                height: 8,
+            },
+            cost: 2,
+            step: 1,
+        }],
+    );
+    for (first, last) in [(0, 12), (12, 0)] {
+        for direction in [1, 2] {
+            let table = estimate::Estimate::new(&grid, first, last, direction, &blocked, &soft);
+            assert_eq!(table.get(last, 0, direction), 0);
+            assert!(table.get(first, 0, 1) >= 2 * BEND_COST + 70);
+            for node in 0..width * width {
+                let (x, y) = (node % width, node / width);
+                let h = |i: usize, dir| {
+                    table.get(i % width, i / width, dir)
+                        + axis[i % width].abs_diff(axis[last]) as u128
+                        + axis[i / width].abs_diff(axis[0]) as u128
+                };
+                assert!(h(node, 1).abs_diff(h(node, 2)) <= BEND_COST);
+                for (to, dir, span) in [
+                    (node + 1, 1, axis.get(x + 1).map(|p| p - axis[x])),
+                    (node + width, 2, axis.get(y + 1).map(|p| p - axis[y])),
+                ] {
+                    let Some(length) = span else {
+                        continue;
+                    };
+                    if !blocked.blocks(node, to) {
+                        assert!(
+                            h(node, dir).abs_diff(h(to, dir))
+                                <= length as u128 + soft.cost(node, to)
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn coarse_grid_routes_match_budgeted_full_search() {
+    let axis: Vec<_> = (0..67).map(|i| i * 5 + i / 7).collect();
+    let middle = axis[33];
+    let wall = [Bounds {
+        origin: Point {
+            x: middle - 14,
+            y: middle - 28,
+        },
+        width: 28,
+        height: 56,
+    }];
+    let mut scorer = Scorer::default();
+    let left = Point {
+        x: axis[3],
+        y: middle,
+    };
+    let right = Point {
+        x: axis[63],
+        y: middle,
+    };
+    for masked in [false, true] {
+        if masked {
+            scorer.set_borders(&wall);
+            scorer.set_soft(vec![Bounds {
+                origin: Point {
+                    x: middle - 48,
+                    y: middle - 56,
+                },
+                width: 96,
+                height: 40,
+            }]);
+            for _ in 0..2 {
+                scorer.insert(vec![
+                    Point { x: axis[15], y: 0 },
+                    Point {
+                        x: axis[15],
+                        y: axis[62],
+                    },
+                ]);
+            }
+        }
+        for (start, end) in [(left, right), (right, left)] {
+            for ports in [
+                None,
+                Some((Side::Top, Side::Bottom)),
+                Some((Side::Bottom, Side::Left)),
+            ] {
+                let solve = || {
+                    route_step(
+                        SearchGrid {
+                            xs: &axis,
+                            ys: &axis,
+                            clipped: [false; 4],
+                        },
+                        start,
+                        end,
+                        &wall,
+                        Some(&scorer),
+                        ports,
+                        None,
+                    )
+                };
+                let result = crate::work::complete(solve()).unwrap();
+                let mut full = std::pin::pin!(solve());
+                assert_eq!(
+                    crate::work::step(full.as_mut(), usize::MAX, true).unwrap(),
+                    std::task::Poll::Ready(Some(result))
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn coarse_estimates_cap_wide_and_unsettled_costs() {
+    use crate::layout::routing_shared::scoring::Occluder;
+    let xs = [20];
+    let ys = [10, 20, 30, 40, 50, 60, 150];
+    let grid = SearchGrid {
+        xs: &xs,
+        ys: &ys,
+        clipped: [false; 4],
+    };
+    let blocked = obstacles::Grid::new(&xs, &ys, &[]);
+    let soft = occlusion::Grid::new(
+        &xs,
+        &ys,
+        &[Occluder {
+            bounds: Bounds {
+                origin: Point { x: 10, y: 70 },
+                width: 20,
+                height: 30,
+            },
+            cost: u32::MAX as u128,
+            step: 1,
+        }],
+    );
+    let wide = estimate::Estimate::new(&grid, 6, 0, 2, &blocked, &soft);
+    assert_eq!(wide.get(0, 6, 2), u32::MAX as u128);
+    let capped = estimate::Estimate::new(&grid, 1, 0, 2, &blocked, &soft);
+    assert_eq!(capped.get(0, 6, 2), 2 * BEND_COST);
+    assert_eq!(capped.get(0, 0, 2), 0);
+}

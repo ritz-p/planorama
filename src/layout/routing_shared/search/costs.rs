@@ -59,7 +59,7 @@ pub(super) struct Grid<'a> {
     contacts: Option<Vec<[GridContact; 2]>>,
     segments: Vec<[u32; 2]>,
     junctions: Vec<[u32; 2]>,
-    occlusion: occlusion::Grid,
+    pub(super) occlusion: occlusion::Grid,
     #[cfg(test)]
     evaluations: [usize; 2],
 }

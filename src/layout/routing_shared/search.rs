@@ -2,6 +2,7 @@ use super::{Bounds, Point, Scorer};
 mod cache;
 pub(super) use cache::Cache;
 mod costs;
+mod estimate;
 mod frontier;
 mod labels;
 mod obstacles;
@@ -300,13 +301,25 @@ async fn route_step(
     };
     let (first, last) = (index(start), index(end));
     let (initial_direction, final_direction) = directions(ports);
-    let bend_bounds = (scorer.is_some() && !crate::work::limited() && grid.clipped == [false; 4])
-        .then(|| blocked.bend_bounds(last, final_direction));
     let mut costs = if let Some(scorer) = scorer {
         Some(costs::Grid::new_step(xs, ys, scorer).await)
     } else {
         None
     };
+    let full = !crate::work::limited() && grid.clipped == [false; 4];
+    let coarse = full && xs.len() * ys.len() >= 4096;
+    let coarse_bounds = costs.as_ref().filter(|_| coarse).map(|costs| {
+        estimate::Estimate::new(
+            &grid,
+            first,
+            last,
+            final_direction,
+            &blocked,
+            &costs.occlusion,
+        )
+    });
+    let bend_bounds =
+        (full && !coarse && scorer.is_some()).then(|| blocked.bend_bounds(last, final_direction));
     let mut labels = labels::Labels::new_step(xs.len() * ys.len() * 2).await;
     let state_index = |node: usize, direction: usize| node * 2 + (direction - 1);
     let initial = state_index(first, initial_direction);
@@ -409,8 +422,13 @@ async fn route_step(
                 labels.set(next_state, candidate, state);
                 queue.check_capacity().await;
                 let estimate = candidate
-                    + match &bend_bounds {
-                        Some(bounds) if next != last => {
+                    + match (&coarse_bounds, &bend_bounds) {
+                        (Some(table), _) if next != last => {
+                            b.x.abs_diff(end.x) as u128
+                                + b.y.abs_diff(end.y) as u128
+                                + table.get(nx, ny, next_direction)
+                        }
+                        (_, Some(bounds)) if next != last => {
                             b.x.abs_diff(end.x) as u128
                                 + b.y.abs_diff(end.y) as u128
                                 + u128::from(bounds[next][next_direction - 1]) * BEND_COST
