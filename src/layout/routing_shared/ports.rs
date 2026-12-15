@@ -452,6 +452,7 @@ pub(super) async fn candidates_impl_step<const PRUNE: bool>(
     {
         return candidates;
     }
+    let checked = candidates.len();
     let mut barriers = obstacles.to_vec();
     barriers.extend(terminal_corridors(start, end, terminals));
     for occupancy in [None, scorer]
@@ -460,7 +461,7 @@ pub(super) async fn candidates_impl_step<const PRUNE: bool>(
     {
         if PRUNE
             && occupancy.is_some()
-            && candidates
+            && candidates[checked..]
                 .iter()
                 .any(|path| quality.attains_bound(path, bound))
         {

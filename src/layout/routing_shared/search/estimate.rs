@@ -20,6 +20,11 @@ impl<'a> Axis<'a> {
                 cuts.push(gap + 1);
             }
         }
+        for cut in target.max(1)..=(target + 1).min(coordinates.len() - 1) {
+            cuts.push(cut);
+        }
+        cuts.sort_unstable();
+        cuts.dedup();
         cuts.push(coordinates.len());
         let mut group = vec![0; coordinates.len()];
         for (i, span) in cuts.windows(2).enumerate() {

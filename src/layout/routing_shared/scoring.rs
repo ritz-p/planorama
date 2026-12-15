@@ -38,7 +38,7 @@ impl std::ops::Deref for Occluder {
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::layout) struct Score {
     node_crossings: usize,
-    pub(super) cost: u128,
+    pub(in crate::layout) cost: u128,
     overlap: u128,
     crossings: usize,
     bends: usize,
@@ -187,7 +187,7 @@ impl Scorer {
         Self::best_score_index(scores.iter())
     }
 
-    pub(super) fn best_score_index<'a>(
+    pub(in crate::layout) fn best_score_index<'a>(
         scores: impl Iterator<Item = &'a Score> + Clone,
     ) -> Option<usize> {
         let baseline = scores
@@ -313,7 +313,14 @@ impl Scorer {
     }
 
     pub(in crate::layout) fn attains_bound(&self, points: &[Point], bound: u128) -> bool {
-        if Self::base_cost(points) > bound {
+        let base = Self::base_cost(points);
+        if base > bound
+            || (base == bound
+                && (self.overlaps(points)
+                    || points
+                        .windows(2)
+                        .any(|p| Self::occlusion_in(&self.soft, p[0], p[1]) != 0)))
+        {
             return false;
         }
         let score = self.score(points, &[]);

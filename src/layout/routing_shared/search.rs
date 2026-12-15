@@ -297,9 +297,27 @@ async fn route_step(
     ports: Option<(Side, Side)>,
     visited: Option<&mut [Point; 2]>,
 ) -> Option<(Vec<Point>, u128)> {
+    if crate::work::unlimited() {
+        route_grid::<false>(grid, start, end, obstacles, scorer, ports, visited).await
+    } else {
+        route_grid::<true>(grid, start, end, obstacles, scorer, ports, visited).await
+    }
+}
+
+async fn route_grid<const COOPERATIVE: bool>(
+    grid: SearchGrid<'_>,
+    start: Point,
+    end: Point,
+    obstacles: &[Bounds],
+    scorer: Option<&Scorer>,
+    ports: Option<(Side, Side)>,
+    visited: Option<&mut [Point; 2]>,
+) -> Option<(Vec<Point>, u128)> {
     let (xs, ys) = (grid.xs, grid.ys);
     let blocked = obstacles::Grid::new_step(xs, ys, obstacles).await;
-    crate::work::checkpoint().await;
+    if COOPERATIVE {
+        crate::work::checkpoint().await;
+    }
     let index =
         |p: Point| ys.binary_search(&p.y).unwrap() * xs.len() + xs.binary_search(&p.x).unwrap();
     let point = |i: usize| Point {
@@ -337,8 +355,10 @@ async fn route_step(
     let mut high = low;
     let mut final_state = None;
     while let Some((distance, state)) = queue.pop() {
-        crate::work::search_work(1).await;
-        crate::work::checkpoint().await;
+        if COOPERATIVE {
+            crate::work::search_work(1).await;
+            crate::work::checkpoint().await;
+        }
         let (current, direction) = (state / 2, state % 2 + 1);
         if distance != labels.distance(state) {
             continue;
@@ -365,7 +385,9 @@ async fn route_step(
             if nx >= xs.len() || ny >= ys.len() {
                 continue;
             }
-            crate::work::checkpoint().await;
+            if COOPERATIVE {
+                crate::work::checkpoint().await;
+            }
             let next = ny * xs.len() + nx;
             let b = Point {
                 x: xs[nx],
@@ -427,7 +449,9 @@ async fn route_step(
                     continue;
                 }
                 labels.set(next_state, candidate, state);
-                queue.check_capacity().await;
+                if COOPERATIVE {
+                    queue.check_capacity().await;
+                }
                 let estimate = candidate
                     + match (&coarse_bounds, &bend_bounds) {
                         (Some(table), _) if next != last => {
@@ -466,7 +490,9 @@ async fn route_step(
     }
     let mut path = vec![end];
     while state != initial {
-        crate::work::checkpoint().await;
+        if COOPERATIVE {
+            crate::work::checkpoint().await;
+        }
         state = labels.previous(state);
         path.push(point(state / 2));
     }

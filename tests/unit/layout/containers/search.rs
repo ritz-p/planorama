@@ -245,6 +245,13 @@ fn frontier_orders_compact_and_wide_priorities_without_truncation() {
     let limit = u32::MAX as u128;
     let mut queue = frontier::Frontier::new(3);
     let mut entries = [
+        ((1 << 21) - 1, (1 << 21) - 1, (1 << 22) - 1),
+        ((1 << 21) - 1, 7, 1 << 22),
+        ((1 << 21) - 1, 7, 0),
+        ((1 << 21) - 1, 8, 0),
+        (1 << 21, 0, 1),
+        (4, 4, usize::MAX),
+        (5, 0, 0),
         (limit + 1, 3, 1),
         (limit, limit, 5),
         (limit, 7, usize::MAX),
@@ -720,4 +727,81 @@ fn coarse_estimates_cap_wide_and_unsettled_costs() {
     let capped = estimate::Estimate::new(&grid, 1, 0, 2, &blocked, &soft);
     assert_eq!(capped.get(0, 6, 2), 2 * BEND_COST);
     assert_eq!(capped.get(0, 0, 2), 0);
+}
+
+#[test]
+fn finite_slices_resume_grid_search_with_the_same_cost_and_path() {
+    let xs = [0, 10, 20, 30, 40, 50, 60];
+    let ys = [0, 10, 20, 30, 40];
+    let wall = [Bounds {
+        origin: Point { x: 20, y: 10 },
+        width: 20,
+        height: 20,
+    }];
+    let mut scorer = Scorer::default();
+    scorer.set_soft(vec![Bounds {
+        origin: Point { x: 10, y: 0 },
+        width: 40,
+        height: 15,
+    }]);
+    let solve = || {
+        route_step(
+            SearchGrid {
+                xs: &xs,
+                ys: &ys,
+                clipped: [false; 4],
+            },
+            Point { x: 0, y: 20 },
+            Point { x: 60, y: 20 },
+            &wall,
+            Some(&scorer),
+            None,
+            None,
+        )
+    };
+    let expected = crate::work::complete(solve()).unwrap();
+    for limited in [false, true] {
+        let mut future = std::pin::pin!(solve());
+        let mut count = 0;
+        loop {
+            count += 1;
+            assert!(count < 10000);
+            match crate::work::step(future.as_mut(), 1, limited).unwrap() {
+                std::task::Poll::Pending => continue,
+                std::task::Poll::Ready(result) => {
+                    assert!(count > xs.len() + ys.len() * 3 + wall.len() + 10);
+                    assert_eq!(result.as_ref(), Some(&expected));
+                    break;
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn coarse_bounds_charge_both_approaches_to_an_interior_target() {
+    let xs = [0, 5, 10, 15, 20, 25, 100];
+    let ys = [10];
+    let grid = SearchGrid {
+        xs: &xs,
+        ys: &ys,
+        clipped: [false; 4],
+    };
+    let blocked = obstacles::Grid::new(&xs, &ys, &[]);
+    let soft = occlusion::Grid::new(
+        &xs,
+        &ys,
+        &[Bounds {
+            origin: Point { x: 11, y: 0 },
+            width: 8,
+            height: 20,
+        }
+        .into()],
+    );
+    for first in [2, 4] {
+        let estimate = estimate::Estimate::new(&grid, first, 3, 1, &blocked, &soft);
+        assert_eq!(estimate.get(3, 0, 1), 0);
+        assert_eq!(estimate.get(first, 0, 1), 8);
+        assert_eq!(estimate.get(first, 0, 1), soft.cost(first, 3));
+    }
 }

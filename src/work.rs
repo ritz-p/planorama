@@ -134,3 +134,7 @@ pub(crate) fn complete<F: Future>(future: F) -> F::Output {
         Poll::Pending => unreachable!("unlimited work completes synchronously"),
     }
 }
+
+pub(crate) fn unlimited() -> bool {
+    !limited() && REMAINING.get() == usize::MAX
+}

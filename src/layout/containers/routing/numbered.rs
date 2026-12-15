@@ -150,13 +150,15 @@ impl Terminals {
                     &barriers,
                     result.clearances[index],
                 ) {
+                    let score = scorer.score(&selected[index], &barriers);
+                    limit = score.cost;
                     candidates.push((
                         usize::MAX,
                         selected[index].clone(),
                         old,
                         result.clearances[index],
+                        score,
                     ));
-                    limit = scorer.readability_cost(&selected[index]);
                 }
                 'batches: for batch in
                     ports::pair_batches(layout.bounds[edge.from], layout.bounds[edge.to])
@@ -218,8 +220,7 @@ impl Terminals {
                         }
                         let corridors = ports::terminal_corridors(pair[0], pair[1], clearances);
                         let mut protected = barriers.clone();
-                        protected
-                            .extend(soft_obstacles(layout, edge).into_iter().map(|o| o.bounds));
+                        protected.extend(scorer.soft().iter().map(|o| o.bounds));
                         if corridors
                             .iter()
                             .any(|&a| protected.iter().any(|&b| overlaps(a, b)))
@@ -236,12 +237,13 @@ impl Terminals {
                         )
                         .await
                         {
-                            optimal = scorer.readability_cost(&path)
+                            let score = scorer.score(&path, &barriers);
+                            optimal = score.cost
                                 == ports::distance_bound(
                                     layout.bounds[edge.from],
                                     layout.bounds[edge.to],
                                 );
-                            candidates.push((rank, path, pair, clearances));
+                            candidates.push((rank, path, pair, clearances, score));
                             if optimal {
                                 break;
                             }
@@ -249,20 +251,16 @@ impl Terminals {
                         if optimal {
                             break 'batches;
                         }
-                        if let Some(best) = scorer.best_index(
-                            candidates.iter().map(|(_, p, _, _)| p.as_slice()),
-                            &barriers,
-                        ) {
-                            limit = scorer.readability_cost(&candidates[best].1);
+                        if let Some(best) =
+                            Scorer::best_score_index(candidates.iter().map(|c| &c.4))
+                        {
+                            limit = candidates[best].4.cost;
                         }
                     }
                 }
-                candidates.sort_by_key(|(rank, _, _, _)| *rank);
-                if let Some(best) = scorer.best_index(
-                    candidates.iter().map(|(_, p, _, _)| p.as_slice()),
-                    &barriers,
-                ) {
-                    let (_, path, pair, clearances) = candidates.swap_remove(best);
+                candidates.sort_by_key(|c| c.0);
+                if let Some(best) = Scorer::best_score_index(candidates.iter().map(|c| &c.4)) {
+                    let (_, path, pair, clearances, _) = candidates.swap_remove(best);
                     result.ports[index] = pair;
                     result.clearances[index] = clearances;
                     result.reservations[index] =
