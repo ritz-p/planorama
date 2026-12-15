@@ -473,11 +473,21 @@ pub(super) async fn apply_step(
             if !ports::valid_with_clearances(&candidate, start, end, &obstacles, clearances) {
                 continue;
             }
-            let candidate = shortcuts::simplify_path_with_clearances(
-                candidate, &obstacles, &scorer, clearances,
-            );
+
+            let candidate = if Scorer::base_cost(&candidate) == bound {
+                candidate
+            } else {
+                shortcuts::simplify_path_with_clearances(candidate, &obstacles, &scorer, clearances)
+            };
+
             let shape = Shape::measure(&candidate);
+            let rank = (shape.s_jogs, shape.offsets, shape.reversals, shape.bends);
             if !shape.fits(baseline[i])
+                || best.as_ref().is_some_and(|((prev, cost), path)| {
+                    rank > *prev
+                        || (rank == *prev
+                            && (path == &candidate || Scorer::base_cost(&candidate) >= *cost))
+                })
                 || !scorer.safe_border_change(seed, &candidate)
                 || candidate
                     .iter()
@@ -496,10 +506,7 @@ pub(super) async fn apply_step(
                 continue;
             }
             let key = (
-                shape.s_jogs,
-                shape.offsets,
-                shape.reversals,
-                shape.bends,
+                rank,
                 scorer.readability_cost(&candidate)
                     + (parallel.deficit(graph, &candidate) / 4) as u128,
             );

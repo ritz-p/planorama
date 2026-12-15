@@ -47,12 +47,62 @@ pub(in crate::layout) struct Score {
 }
 
 #[derive(Default)]
+struct Line {
+    segments: Vec<(usize, usize, usize)>,
+    coverage: Option<Box<Coverage>>,
+}
+
+impl Line {
+    const DIRECT_LIMIT: usize = 8;
+
+    fn insert(&mut self, path: usize, a: usize, b: usize) {
+        self.segments.push((path, a.min(b), a.max(b)));
+        if let Some(coverage) = &mut self.coverage {
+            coverage.insert(a, b);
+        } else if self.segments.len() > Self::DIRECT_LIMIT {
+            let mut coverage = Coverage::default();
+            for &(_, from, to) in &self.segments {
+                coverage.insert(from, to);
+            }
+            self.coverage = Some(Box::new(coverage));
+        }
+    }
+
+    fn remove(&mut self, path: usize) {
+        self.segments.retain(|&(index, from, to)| {
+            if index != path {
+                return true;
+            }
+            if let Some(coverage) = &mut self.coverage {
+                coverage.remove(from, to);
+            }
+            false
+        });
+        if self.coverage.as_deref().is_some_and(Coverage::is_empty) {
+            self.coverage = None;
+        }
+    }
+
+    fn overlap(&self, a: usize, b: usize) -> u128 {
+        if let Some(coverage) = &self.coverage {
+            return coverage.overlap(a, b);
+        }
+        overlap(&self.segments, a.min(b), a.max(b))
+    }
+}
+
+fn overlap(segments: &[(usize, usize, usize)], low: usize, high: usize) -> u128 {
+    segments
+        .iter()
+        .map(|&(_, start, end)| high.min(end).saturating_sub(low.max(start)) as u128)
+        .sum()
+}
+
+#[derive(Default)]
 pub(in crate::layout) struct Scorer {
     pub(in crate::layout) routing_axes: Vec<(bool, usize)>,
-    horizontal: BTreeMap<usize, Coverage>,
-    vertical: BTreeMap<usize, Coverage>,
-    horizontal_paths: BTreeMap<usize, Vec<(usize, usize, usize)>>,
-    vertical_paths: BTreeMap<usize, Vec<(usize, usize, usize)>>,
+    horizontal: BTreeMap<usize, Line>,
+    vertical: BTreeMap<usize, Line>,
     paths: Vec<Vec<Point>>,
     peers: Vec<Bounds>,
     soft: Vec<Occluder>,
@@ -233,12 +283,12 @@ impl Scorer {
     #[cfg(test)]
     pub(in crate::layout) fn junction_cost(&self, point: Point, horizontal: bool) -> u128 {
         let (index, coordinate, along) = if horizontal {
-            (&self.vertical_paths, point.x, point.y)
+            (&self.vertical, point.x, point.y)
         } else {
-            (&self.horizontal_paths, point.y, point.x)
+            (&self.horizontal, point.y, point.x)
         };
-        index.get(&coordinate).map_or(0, |segments| {
-            segments
+        index.get(&coordinate).map_or(0, |line| {
+            line.segments
                 .iter()
                 .filter(|&&(_, from, to)| from < along && along < to)
                 .map(|&(path, _, _)| path)
@@ -252,7 +302,20 @@ impl Scorer {
         self.score(points, &[]).cost
     }
 
+    pub(super) fn base_cost(points: &[Point]) -> u128 {
+        points.len().saturating_sub(2) as u128 * BEND_COST
+            + points
+                .windows(2)
+                .map(|pair| {
+                    pair[0].x.abs_diff(pair[1].x) as u128 + pair[0].y.abs_diff(pair[1].y) as u128
+                })
+                .sum::<u128>()
+    }
+
     pub(in crate::layout) fn attains_bound(&self, points: &[Point], bound: u128) -> bool {
+        if Self::base_cost(points) > bound {
+            return false;
+        }
         let score = self.score(points, &[]);
         score.cost == bound && score.upper_detours == 0
     }
@@ -329,18 +392,18 @@ impl Scorer {
             let (a, b) = (pair[0], pair[1]);
             let horizontal = a.y == b.y;
             let (index, coordinate, from, to) = if horizontal {
-                (&self.vertical_paths, a.y, a.x, b.x)
+                (&self.vertical, a.y, a.x, b.x)
             } else {
-                (&self.horizontal_paths, a.x, a.y, b.y)
+                (&self.horizontal, a.x, a.y, b.y)
             };
             if from == to {
                 continue;
             }
-            for (&along, segments) in index.range((
+            for (&along, line) in index.range((
                 std::ops::Bound::Excluded(from.min(to)),
                 std::ops::Bound::Excluded(from.max(to)),
             )) {
-                for &(path, start, end) in segments {
+                for &(path, start, end) in &line.segments {
                     if start < coordinate && coordinate < end {
                         let (x, y) = if horizontal {
                             (along, coordinate)
@@ -374,28 +437,15 @@ impl Scorer {
         let points = std::mem::take(&mut self.paths[index]);
         for pair in points.windows(2) {
             let (a, b) = (pair[0], pair[1]);
-            let (coverage, segments, coordinate, from, to) = if a.y == b.y {
-                (
-                    &mut self.horizontal,
-                    &mut self.horizontal_paths,
-                    a.y,
-                    a.x,
-                    b.x,
-                )
+            let (lines, coordinate) = if a.y == b.y {
+                (&mut self.horizontal, a.y)
             } else {
-                (&mut self.vertical, &mut self.vertical_paths, a.x, a.y, b.y)
+                (&mut self.vertical, a.x)
             };
-            if from == to {
-                continue;
-            }
-            coverage.get_mut(&coordinate).unwrap().remove(from, to);
-            if coverage[&coordinate].is_empty() {
-                coverage.remove(&coordinate);
-            }
-            if let Some(entries) = segments.get_mut(&coordinate) {
-                entries.retain(|&(path, _, _)| path != index);
-                if entries.is_empty() {
-                    segments.remove(&coordinate);
+            if let Some(line) = lines.get_mut(&coordinate) {
+                line.remove(index);
+                if line.segments.is_empty() {
+                    lines.remove(&coordinate);
                 }
             }
         }
@@ -405,20 +455,16 @@ impl Scorer {
         self.remove(path_index);
         for pair in points.windows(2) {
             let (a, b) = (pair[0], pair[1]);
-            match a.y == b.y {
-                true => self.horizontal.entry(a.y).or_default().insert(a.x, b.x),
-                false => self.vertical.entry(a.x).or_default().insert(a.y, b.y),
-            }
-            let (index, coordinate, from, to) = if a.y == b.y {
-                (&mut self.horizontal_paths, a.y, a.x, b.x)
+            let (lines, coordinate, from, to) = if a.y == b.y {
+                (&mut self.horizontal, a.y, a.x, b.x)
             } else {
-                (&mut self.vertical_paths, a.x, a.y, b.y)
+                (&mut self.vertical, a.x, a.y, b.y)
             };
             if from != to {
-                index
+                lines
                     .entry(coordinate)
                     .or_default()
-                    .push((path_index, from.min(to), from.max(to)));
+                    .insert(path_index, from, to);
             }
         }
         self.paths[path_index] = points;
@@ -450,15 +496,17 @@ impl Scorer {
         horizontal: bool,
     ) -> Vec<GridLine<'a>> {
         let paths = if horizontal {
-            &self.horizontal_paths
+            &self.horizontal
         } else {
-            &self.vertical_paths
+            &self.vertical
         };
         coordinates
             .iter()
             .enumerate()
             .map(|(i, &coordinate)| {
-                let along = paths.get(&coordinate).map_or(&[][..], Vec::as_slice);
+                let along = paths
+                    .get(&coordinate)
+                    .map_or(&[][..], |line| line.segments.as_slice());
                 let interior = coordinates.get(i + 1).is_some_and(|&next| {
                     paths
                         .range((
@@ -510,23 +558,19 @@ impl Scorer {
         };
         let low = from.min(to);
         let high = from.max(to);
-        let overlap = parallel
-            .along
-            .iter()
-            .map(|&(_, start, end)| high.min(end).saturating_sub(low.max(start)) as u128)
-            .sum::<u128>();
+        let overlap = overlap(parallel.along, low, high);
         let crossings = if perpendicular.interior {
             let paths = if horizontal {
-                &self.vertical_paths
+                &self.vertical
             } else {
-                &self.horizontal_paths
+                &self.horizontal
             };
             paths
                 .range((
                     std::ops::Bound::Excluded(low),
                     std::ops::Bound::Excluded(high),
                 ))
-                .map(|(_, segments)| distinct_paths(segments, coordinate))
+                .map(|(_, line)| distinct_paths(&line.segments, coordinate))
                 .sum()
         } else {
             0
@@ -558,9 +602,9 @@ impl Scorer {
     pub(in crate::layout) fn conflict_cost(&self, a: Point, b: Point) -> u128 {
         let horizontal = a.y == b.y;
         let (parallel, perpendicular, coordinate, from, to) = if horizontal {
-            (&self.horizontal, &self.vertical_paths, a.y, a.x, b.x)
+            (&self.horizontal, &self.vertical, a.y, a.x, b.x)
         } else {
-            (&self.vertical, &self.horizontal_paths, a.x, a.y, b.y)
+            (&self.vertical, &self.horizontal, a.x, a.y, b.y)
         };
         let overlap = parallel.get(&coordinate).map_or(0, |c| c.overlap(from, to));
         let crossings = perpendicular
@@ -568,8 +612,8 @@ impl Scorer {
                 std::ops::Bound::Excluded(from.min(to)),
                 std::ops::Bound::Excluded(from.max(to)),
             ))
-            .map(|(_, segments)| {
-                segments
+            .map(|(_, line)| {
+                line.segments
                     .iter()
                     .filter(|&&(_, from, to)| from < coordinate && coordinate < to)
                     .map(|&(path, _, _)| path)

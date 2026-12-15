@@ -164,7 +164,7 @@ fn a_single_path_reserves_visible_border_clearance_in_both_axes() {
                 let initial = border_metrics(&graph, &layout)[0];
                 assert_eq!(measure(&graph, &layout.paths), Metrics::default());
                 assert!(initial.minimum_deficit > 0);
-                let corridors = plan::corridors(&graph, &layout);
+                let corridors = plan::corridors(&graph, &layout).0;
                 assert!(corridors.iter().any(|c| c.border && c.lanes.len() == 1));
                 refine(&graph, &mut layout);
                 let after = border_metrics(&graph, &layout)[0];
@@ -239,6 +239,7 @@ fn protected_border_paths_keep_geometry_and_the_residual_measurable() {
     assert!(initial[0].minimum_deficit > 0);
     assert!(
         plan::corridors(&graph, &layout)
+            .0
             .iter()
             .any(|c| c.demand(&layout).is_some())
     );
@@ -438,7 +439,7 @@ fn corridor_capacity_expands_then_reroutes_mixed_edges_into_whole_lanes() {
         let mut layout = narrow(&graph, transpose);
         let initial = expansion::Snapshot::capture(&layout);
         let old_shape: Vec<_> = layout.paths.iter().map(|p| Shape::measure(p)).collect();
-        let first = plan::corridors(&graph, &layout).remove(0);
+        let first = plan::corridors(&graph, &layout).0.remove(0);
         assert_eq!(first.lanes.len(), 3);
         assert_eq!(first.demand(&layout), Some((500, 44)));
         refine(&graph, &mut layout);
@@ -802,7 +803,7 @@ fn failed_reroute_rolls_back_geometry_scopes_bands_and_protected_junctions() {
         height: 2160,
     });
     let before = expansion::Snapshot::capture(&layout);
-    let mut planned = plan::corridors(&graph, &layout).remove(0);
+    let mut planned = plan::corridors(&graph, &layout).0.remove(0);
     let (cut, amount) = planned.demand(&layout).unwrap();
     assert!(expansion::allocate(&mut layout, false, cut, amount));
     planned.translate(cut, amount);
@@ -948,7 +949,7 @@ fn separate_runs_on_one_track_keep_their_urgency_and_attempt_identity() {
         Point { x: 450, y: 200 },
         Point { x: 650, y: 200 },
     ];
-    let corridors = plan::corridors(&graph, &layout);
+    let corridors = plan::corridors(&graph, &layout).0;
     let first = corridors
         .iter()
         .find(|c| c.horizontal && c.low < 300 && c.high > 200)
@@ -1020,5 +1021,40 @@ fn separates_overlapping_runs_at_distinct_ports_on_one_card() {
             assert_eq!(terminal(before, 1), terminal(after, 1));
             assert!(after.len() <= before.len());
         }
+    }
+}
+
+#[test]
+fn spacing_border_reuse_tracks_path_and_frame_changes() {
+    let graph = corridor_graph(3);
+    for transpose in [false, true] {
+        let mut layout = narrow(&graph, transpose);
+        let before = expansion::Snapshot::capture(&layout);
+        let (_, metrics) = plan::corridors(&graph, &layout);
+        assert_eq!(metrics, border_metrics(&graph, &layout));
+        let check = |layout: &Layout<'_>| {
+            let updated = updated_borders(&graph, layout, &before, &metrics);
+            assert_eq!(updated, border_metrics(&graph, layout));
+            updated
+        };
+        for p in &mut layout.paths[0][1..=2] {
+            if transpose {
+                p.y = 500;
+            } else {
+                p.x = 500;
+            }
+        }
+        let moved = check(&layout);
+        assert_ne!(moved[0], metrics[0]);
+        assert_eq!(moved[1..], metrics[1..]);
+        layout.paths[0].clone_from(&before.paths[0]);
+        if transpose {
+            layout.bounds[6].height -= 30;
+        } else {
+            layout.bounds[6].width -= 30;
+        }
+        assert_ne!(check(&layout), metrics);
+        before.restore(&mut layout);
+        assert_eq!(border_metrics(&graph, &layout), metrics);
     }
 }
