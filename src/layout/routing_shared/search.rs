@@ -104,6 +104,25 @@ pub(super) async fn search_grid_step(
     exact: bool,
     cache: Option<&mut Cache>,
 ) -> Option<Vec<Point>> {
+    if scorer.is_none() && !crate::work::limited() {
+        if let Some(cache) = cache {
+            return cache
+                .unscored_step(start, end, obstacles, ports, exact)
+                .await;
+        }
+    }
+    traverse_step(start, end, obstacles, scorer, ports, exact, cache).await
+}
+
+async fn traverse_step(
+    start: Point,
+    end: Point,
+    obstacles: &[Bounds],
+    scorer: Option<&Scorer>,
+    ports: Option<(Side, Side)>,
+    exact: bool,
+    cache: Option<&mut Cache>,
+) -> Option<Vec<Point>> {
     crate::work::checkpoint().await;
     let mut xs = vec![start.x, end.x];
     let mut ys = vec![start.y, end.y];
@@ -198,10 +217,21 @@ pub(super) async fn search_grid_step(
     } else {
         None
     };
+    let mut visited = [start; 2];
     for region in local.into_iter().chain([grid]) {
-        if let Some((path, cost)) = route_step(region, start, end, obstacles, scorer, ports).await {
+        if let Some((path, cost)) = route_step(
+            region,
+            start,
+            end,
+            obstacles,
+            scorer,
+            ports,
+            reuse.as_ref().map(|_| &mut visited),
+        )
+        .await
+        {
             if let Some((cache, request)) = reuse {
-                cache.insert(request, &path, cost);
+                cache.insert(request, &path, cost, visited);
             }
             return Some(path);
         }
@@ -256,6 +286,7 @@ async fn route_step(
     obstacles: &[Bounds],
     scorer: Option<&Scorer>,
     ports: Option<(Side, Side)>,
+    visited: Option<&mut [Point; 2]>,
 ) -> Option<(Vec<Point>, u128)> {
     let (xs, ys) = (grid.xs, grid.ys);
     let blocked = obstacles::Grid::new_step(xs, ys, obstacles).await;
@@ -282,6 +313,8 @@ async fn route_step(
     let mut queue = frontier::Frontier::new(initial);
     let prune = !crate::work::limited() && scorer.is_some();
     distances[initial] = 0;
+    let mut low = [first % xs.len(), first / xs.len()];
+    let mut high = low;
     let mut final_state = None;
     while let Some((distance, state)) = queue.pop() {
         crate::work::search_work(1).await;
@@ -295,6 +328,10 @@ async fn route_step(
             break;
         }
         let (x, y) = (current % xs.len(), current / xs.len());
+        if visited.is_some() {
+            low = [low[0].min(x), low[1].min(y)];
+            high = [high[0].max(x), high[1].max(y)];
+        }
         if grid.touches_cut(x, y) {
             return None;
         }
@@ -386,6 +423,16 @@ async fn route_step(
     }
     let mut state = final_state?;
     let cost = distances[state];
+    if let Some(bounds) = visited {
+        bounds[0] = Point {
+            x: xs[low[0].saturating_sub(1)],
+            y: ys[low[1].saturating_sub(1)],
+        };
+        bounds[1] = Point {
+            x: xs[(high[0] + 1).min(xs.len() - 1)],
+            y: ys[(high[1] + 1).min(ys.len() - 1)],
+        };
+    }
     let mut path = vec![end];
     while state != initial {
         crate::work::checkpoint().await;

@@ -13,6 +13,15 @@ pub(super) struct Request<'a> {
     pub ys: &'a [usize],
 }
 
+struct Unscored {
+    start: Point,
+    end: Point,
+    ports: Option<(Side, Side)>,
+    obstacles: Vec<Bounds>,
+    exact: bool,
+    path: Option<Vec<Point>>,
+}
+
 struct Entry {
     start: Point,
     end: Point,
@@ -32,11 +41,51 @@ struct Entry {
 #[derive(Default)]
 pub(in crate::layout::routing_shared) struct Cache {
     entries: VecDeque<Entry>,
+    unscored: VecDeque<Unscored>,
 }
 
 impl Cache {
     const MAX_ENTRIES: usize = 64;
     const MAX_PAYLOAD: usize = 64 * 1024;
+
+    const MAX_UNSCORED_PAYLOAD: usize = 16 * 1024;
+
+    pub(super) async fn unscored_step(
+        &mut self,
+        start: Point,
+        end: Point,
+        obstacles: &[Bounds],
+        ports: Option<(Side, Side)>,
+        exact: bool,
+    ) -> Option<Vec<Point>> {
+        if let Some(entry) = self.unscored.iter().rev().find(|e| {
+            e.start == start
+                && e.end == end
+                && e.ports == ports
+                && e.exact == exact
+                && e.obstacles == obstacles
+        }) {
+            return entry.path.clone();
+        }
+        let path = super::traverse_step(start, end, obstacles, None, ports, exact, None).await;
+        if std::mem::size_of_val(obstacles)
+            + std::mem::size_of_val(path.as_deref().unwrap_or_default())
+            <= Self::MAX_UNSCORED_PAYLOAD
+        {
+            if self.unscored.len() == Self::MAX_ENTRIES {
+                self.unscored.pop_front();
+            }
+            self.unscored.push_back(Unscored {
+                start,
+                end,
+                ports,
+                obstacles: obstacles.to_vec(),
+                exact,
+                path: path.clone(),
+            });
+        }
+        path
+    }
 
     pub(super) fn lookup(&self, r: &Request<'_>) -> Option<Vec<Point>> {
         self.entries
@@ -59,17 +108,39 @@ impl Cache {
             .map(|e| e.path.clone())
     }
 
-    pub(super) fn insert(&mut self, r: Request<'_>, path: &[Point], cost: u128) {
+    pub(super) fn insert(
+        &mut self,
+        r: Request<'_>,
+        path: &[Point],
+        cost: u128,
+        visited: [Point; 2],
+    ) {
         let (initial, terminal) = super::directions(r.ports);
         let direct = super::remaining_cost(r.start, r.end, initial, terminal, true);
         let margin = usize::try_from(cost.saturating_sub(direct) / 2).unwrap_or(usize::MAX);
         let low = Point {
-            x: r.start.x.min(r.end.x).saturating_sub(margin),
-            y: r.start.y.min(r.end.y).saturating_sub(margin),
+            x: r.start
+                .x
+                .min(r.end.x)
+                .saturating_sub(margin)
+                .max(visited[0].x),
+            y: r.start
+                .y
+                .min(r.end.y)
+                .saturating_sub(margin)
+                .max(visited[0].y),
         };
         let high = Point {
-            x: r.start.x.max(r.end.x).saturating_add(margin),
-            y: r.start.y.max(r.end.y).saturating_add(margin),
+            x: r.start
+                .x
+                .max(r.end.x)
+                .saturating_add(margin)
+                .min(visited[1].x),
+            y: r.start
+                .y
+                .max(r.end.y)
+                .saturating_add(margin)
+                .min(visited[1].y),
         };
         let size = std::mem::size_of_val(r.xs)
             + std::mem::size_of_val(r.ys)
