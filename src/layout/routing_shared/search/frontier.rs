@@ -3,11 +3,16 @@ use std::collections::BinaryHeap;
 
 pub(super) struct Frontier {
     limited: bool,
-    compact: BinaryHeap<Reverse<(u64, usize)>>,
+    compact: BinaryHeap<Reverse<u64>>,
     wide: BinaryHeap<Reverse<(u128, u128, usize)>>,
 }
 
 impl Frontier {
+    const COST_BITS: u32 = 21;
+    const STATE_BITS: u32 = u64::BITS - 2 * Self::COST_BITS;
+    const MAX_COST: u128 = (1 << Self::COST_BITS) - 1;
+    const MAX_STATE: usize = (1 << Self::STATE_BITS) - 1;
+
     pub fn new(initial: usize) -> Self {
         let limited = crate::work::limited();
         let mut frontier = Self {
@@ -23,11 +28,13 @@ impl Frontier {
         frontier
     }
 
+    #[inline]
     pub fn push(&mut self, estimate: u128, distance: u128, state: usize) {
         debug_assert!(distance <= estimate);
-        if !self.limited && estimate <= u32::MAX as u128 {
-            let priority = ((estimate as u64) << 32) | distance as u64;
-            self.compact.push(Reverse((priority, state)));
+        if !self.limited && estimate <= Self::MAX_COST && state <= Self::MAX_STATE {
+            let priority = ((estimate as u64) << Self::COST_BITS) | distance as u64;
+            self.compact
+                .push(Reverse((priority << Self::STATE_BITS) | state as u64));
         } else {
             self.wide.push(Reverse((estimate, distance, state)));
         }
@@ -52,13 +59,24 @@ impl Frontier {
         }
     }
 
+    #[inline]
     pub fn pop(&mut self) -> Option<(u128, usize)> {
-        if let Some(Reverse((priority, state))) = self.compact.pop() {
-            Some((priority as u32 as u128, state))
-        } else {
-            self.wide
-                .pop()
-                .map(|Reverse((_, distance, state))| (distance, state))
+        if let Some(&Reverse(key)) = self.compact.peek() {
+            let priority = key >> Self::STATE_BITS;
+            let estimate = (priority >> Self::COST_BITS) as u128;
+            let distance = priority as u128 & Self::MAX_COST;
+            let state = key as usize & Self::MAX_STATE;
+            if self
+                .wide
+                .peek()
+                .is_none_or(|&Reverse(other)| (estimate, distance, state) < other)
+            {
+                self.compact.pop();
+                return Some((distance, state));
+            }
         }
+        self.wide
+            .pop()
+            .map(|Reverse((_, distance, state))| (distance, state))
     }
 }

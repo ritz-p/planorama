@@ -18,6 +18,7 @@ impl Labels {
         }
     }
 
+    #[inline]
     pub fn distance(&self, state: usize) -> u128 {
         match self {
             Self::Compact(entries) => (entries[state][0] as u128).wrapping_sub(1),
@@ -25,6 +26,7 @@ impl Labels {
         }
     }
 
+    #[inline]
     pub fn previous(&self, state: usize) -> usize {
         match self {
             Self::Compact(entries) => (entries[state][1] as usize).wrapping_sub(1),
@@ -32,6 +34,7 @@ impl Labels {
         }
     }
 
+    #[inline]
     pub fn set(&mut self, state: usize, distance: u128, parent: usize) {
         if let Self::Compact(entries) = self {
             if distance < u32::MAX as u128 {
