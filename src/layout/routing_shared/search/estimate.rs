@@ -1,6 +1,39 @@
 use super::{BEND_COST, SearchGrid, obstacles, occlusion};
-use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+
+#[derive(Default)]
+struct RadixQueue {
+    base: u32,
+    bins: [Vec<(u32, usize)>; 32],
+    ready: Vec<(u32, usize)>,
+    occupied: u32,
+}
+
+impl RadixQueue {
+    fn push(&mut self, cost: u32, state: usize) {
+        debug_assert!(cost >= self.base);
+        if cost == self.base {
+            self.ready.push((cost, state));
+        } else {
+            let bit = (cost ^ self.base).ilog2();
+            self.bins[bit as usize].push((cost, state));
+            self.occupied |= 1 << bit;
+        }
+    }
+
+    fn pop(&mut self) -> Option<(u32, usize)> {
+        if self.ready.is_empty() && self.occupied != 0 {
+            let first = self.occupied.trailing_zeros() as usize;
+            self.occupied &= self.occupied - 1;
+            let mut items = std::mem::take(&mut self.bins[first]);
+            self.base = items.iter().map(|p| p.0).min().unwrap();
+            for (cost, state) in items.drain(..) {
+                self.push(cost, state);
+            }
+            self.bins[first] = items;
+        }
+        self.ready.pop()
+    }
+}
 
 struct Axis<'a> {
     coordinates: &'a [usize],
@@ -101,11 +134,10 @@ impl Estimate {
         let target = cell(last) * 2 + final_direction - 1;
         let mut extra = vec![u32::MAX; columns * (y.cuts.len() - 1) * 2];
         let mut limit = u32::MAX;
-        let mut queue = BinaryHeap::new();
-        let mut same_cost = Vec::new();
+        let mut queue = RadixQueue::default();
         extra[target] = 0;
-        queue.push(Reverse((0u32, target)));
-        while let Some(Reverse((cost, state))) = same_cost.pop().or_else(|| queue.pop()) {
+        queue.push(0, target);
+        while let Some((cost, state)) = queue.pop() {
             if cost >= limit {
                 break;
             }
@@ -119,11 +151,7 @@ impl Estimate {
                 let candidate = cost.saturating_add(delta);
                 if candidate < extra[to] {
                     extra[to] = candidate;
-                    if candidate == cost {
-                        same_cost.push(Reverse((candidate, to)));
-                    } else {
-                        queue.push(Reverse((candidate, to)));
-                    }
+                    queue.push(candidate, to);
                 }
             };
             relax(state ^ 1, BEND_COST as u32);

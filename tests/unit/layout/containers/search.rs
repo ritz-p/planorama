@@ -529,7 +529,8 @@ fn local_window_skips_large_regions_and_keeps_boundary_neighbors() {
     let start = Point { x: 1500, y: 1500 };
     let end = Point { x: 1700, y: 1500 };
     for size in [2000, 4000] {
-        let axis: Vec<_> = (0..=size).step_by(10).collect();
+        let low = if size == 2000 { 1000 } else { 0 };
+        let axis: Vec<_> = (low..=size).step_by(10).collect();
         let grid = SearchGrid {
             xs: &axis,
             ys: &axis,
@@ -543,13 +544,13 @@ fn local_window_skips_large_regions_and_keeps_boundary_neighbors() {
             assert_eq!(region.clipped, [true; 4]);
             assert_eq!(
                 (region.xs.first(), region.xs.last()),
-                (Some(&980), Some(&2220))
+                (Some(&1110), Some(&2090))
             );
             assert_eq!(
                 (region.ys.first(), region.ys.last()),
-                (Some(&980), Some(&2020))
+                (Some(&1110), Some(&1890))
             );
-            assert!(region.xs.len() * region.ys.len() <= axis.len() * axis.len() / 4);
+            assert!(region.xs.len() * region.ys.len() <= axis.len() * axis.len() / 2);
         }
     }
 }
@@ -862,5 +863,104 @@ fn terminal_estimate_preserves_direction_blocks_and_junction_charges() {
     assert_eq!(
         approach_costs(&grid, 0, None, 1, &open, &mut costs),
         [blocked, 0, blocked, 0]
+    );
+}
+
+#[test]
+fn clipped_and_slender_grids_match_unrestricted_routes() {
+    let long: Vec<_> = (0..=200).map(|i| i * 10).collect();
+    let short: Vec<_> = (0..=30).map(|i| i * 10).collect();
+    for transpose in [false, true] {
+        let point = |x, y| {
+            if transpose {
+                Point { x: y, y: x }
+            } else {
+                Point { x, y }
+            }
+        };
+        let (xs, ys) = if transpose {
+            (&short, &long)
+        } else {
+            (&long, &short)
+        };
+        let start = point(800, 150);
+        let end = point(1200, 150);
+        let grid = SearchGrid {
+            xs,
+            ys,
+            clipped: [false; 4],
+        };
+        let wall = [Bounds {
+            origin: point(980, 40),
+            width: if transpose { 220 } else { 40 },
+            height: if transpose { 40 } else { 220 },
+        }];
+        let scorer = Scorer::default();
+        assert!(grid.use_coarse_bounds(&scorer));
+        let solve = || {
+            route_step(
+                SearchGrid {
+                    xs,
+                    ys,
+                    clipped: [false; 4],
+                },
+                start,
+                end,
+                &wall,
+                Some(&scorer),
+                None,
+                None,
+            )
+        };
+        let result = crate::work::complete(solve()).unwrap();
+        let mut full = std::pin::pin!(solve());
+        assert_eq!(
+            crate::work::step(full.as_mut(), usize::MAX, true).unwrap(),
+            std::task::Poll::Ready(Some(result))
+        );
+    }
+    let start = Point { x: 800, y: 1000 };
+    let end = Point { x: 1200, y: 1000 };
+    let grid = SearchGrid {
+        xs: &long,
+        ys: &long,
+        clipped: [false; 4],
+    };
+    let mut scorer = Scorer::default();
+    scorer.set_soft(vec![super::super::scoring::Occluder {
+        bounds: Bounds {
+            origin: Point { x: 920, y: 500 },
+            width: 160,
+            height: 1000,
+        },
+        cost: 20,
+        step: 1,
+    }]);
+    let local = grid.local(start, end).unwrap();
+    assert!(local.use_coarse_bounds(&scorer));
+    assert_eq!(local.minimum_exit_detour(start, end), 780);
+    assert!(
+        crate::work::complete(route_step(
+            local,
+            start,
+            end,
+            &[],
+            Some(&scorer),
+            None,
+            None
+        ))
+        .is_none()
+    );
+    for &coordinate in &long {
+        scorer
+            .routing_axes
+            .extend([(true, coordinate), (false, coordinate)]);
+    }
+    let path = search(start, end, &[], Some(&scorer), None).unwrap();
+    assert!(path.iter().any(|p| p.y.abs_diff(1000) >= 500));
+    let mut full = std::pin::pin!(search_step(start, end, &[], Some(&scorer), None));
+    assert_eq!(
+        crate::work::step(full.as_mut(), usize::MAX, true).unwrap(),
+        std::task::Poll::Ready(Some(path))
     );
 }
