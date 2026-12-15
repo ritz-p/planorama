@@ -1,8 +1,30 @@
 use super::Bounds;
 
+enum Walls {
+    Painted(Vec<u8>),
+    Counts(Vec<i32>),
+}
+
+impl Walls {
+    #[inline]
+    fn blocked(&self, index: usize) -> bool {
+        match self {
+            Self::Painted(cells) => cells[index] != 0,
+            Self::Counts(cells) => cells[index] > 0,
+        }
+    }
+
+    fn len(&self) -> usize {
+        match self {
+            Self::Painted(cells) => cells.len(),
+            Self::Counts(cells) => cells.len(),
+        }
+    }
+}
+
 pub(super) struct Grid {
-    horizontal: Vec<i32>,
-    vertical: Vec<i32>,
+    horizontal: Walls,
+    vertical: Walls,
     columns: usize,
 }
 
@@ -14,19 +36,20 @@ impl Grid {
 
     pub async fn new_step(xs: &[usize], ys: &[usize], obstacles: &[Bounds]) -> Self {
         let columns = xs.len();
-        let mut horizontal = crate::work::filled_vec(0, columns * ys.len()).await;
-        let mut vertical = crate::work::filled_vec(0, columns * ys.len()).await;
+        let size = columns * ys.len();
         if crate::work::unlimited() {
+            let mut horizontal = vec![0; size];
+            let mut vertical = vec![0; size];
             if Self::paint(xs, ys, obstacles, &mut horizontal, &mut vertical) {
                 return Self {
-                    horizontal,
-                    vertical,
+                    horizontal: Walls::Painted(horizontal),
+                    vertical: Walls::Painted(vertical),
                     columns,
                 };
             }
-            horizontal.fill(0);
-            vertical.fill(0);
         }
+        let mut horizontal = crate::work::filled_vec(0, size).await;
+        let mut vertical = crate::work::filled_vec(0, size).await;
         for bounds in obstacles {
             crate::work::checkpoint().await;
             let left = xs
@@ -74,8 +97,8 @@ impl Grid {
             above = row;
         }
         Self {
-            horizontal,
-            vertical,
+            horizontal: Walls::Counts(horizontal),
+            vertical: Walls::Counts(vertical),
             columns,
         }
     }
@@ -84,8 +107,8 @@ impl Grid {
         xs: &[usize],
         ys: &[usize],
         obstacles: &[Bounds],
-        horizontal: &mut [i32],
-        vertical: &mut [i32],
+        horizontal: &mut [u8],
+        vertical: &mut [u8],
     ) -> bool {
         let columns = xs.len();
         let mut remaining = horizontal.len().saturating_mul(4);
@@ -145,7 +168,7 @@ impl Grid {
                     (0, size)
                 };
                 let mut first = seed;
-                while first >= low + stride && walls[first - stride] == 0 {
+                while first >= low + stride && !walls.blocked(first - stride) {
                     first -= stride;
                 }
                 let mut i = first;
@@ -154,7 +177,7 @@ impl Grid {
                     if turns[i][1 - axis] == u8::MAX {
                         next.push(i);
                     }
-                    if i + stride >= high || walls[i] != 0 {
+                    if i + stride >= high || walls.blocked(i) {
                         break;
                     }
                     i += stride;
@@ -176,7 +199,7 @@ impl Grid {
         } else {
             &self.vertical
         };
-        cells[from.min(to)] > 0
+        cells.blocked(from.min(to))
     }
 }
 

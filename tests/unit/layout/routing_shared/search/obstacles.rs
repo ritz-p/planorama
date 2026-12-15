@@ -99,3 +99,37 @@ fn single_column_steps_use_vertical_obstacles() {
         assert_eq!(grid.blocks(i + 1, i), blocked);
     }
 }
+
+#[test]
+fn painted_walls_match_dense_and_budgeted_counts() {
+    let axis = [0, 10, 20, 30, 40];
+    let rect = Bounds {
+        origin: crate::layout::Point { x: 5, y: 5 },
+        width: 30,
+        height: 30,
+    };
+    let painted = Grid::new(&axis, &axis, &[rect]);
+    assert!(matches!(painted.horizontal, Walls::Painted(_)));
+    let dense = Grid::new(&axis, &axis, &[rect; 256]);
+    assert!(matches!(dense.horizontal, Walls::Counts(_)));
+    let single = [rect];
+    let mut future = std::pin::pin!(Grid::new_step(&axis, &axis, &single));
+    let std::task::Poll::Ready(limited) =
+        crate::work::step(future.as_mut(), usize::MAX, true).unwrap()
+    else {
+        panic!("budgeted grid should fit")
+    };
+    assert!(matches!(limited.vertical, Walls::Counts(_)));
+    for grid in [dense, limited] {
+        assert!(grid.blocks(6, 7));
+        assert!(grid.blocks(11, 6));
+        assert!(!grid.blocks(0, 1));
+        assert!(!grid.blocks(5, 0));
+        for direction in [1, 2] {
+            assert_eq!(
+                grid.bend_bounds(24, direction),
+                painted.bend_bounds(24, direction)
+            );
+        }
+    }
+}

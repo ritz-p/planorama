@@ -308,3 +308,29 @@ fn grid_weights_preserve_rounded_large_coordinates() {
     assert_eq!(grid.contacts.as_ref().unwrap()[0][0], GridContact::SCAN);
     assert_eq!(grid.segment(0, 1, a, b), scorer.segment_cost(a, b));
 }
+
+#[test]
+fn segment_cache_reserves_zero_without_truncating_large_costs() {
+    let a = Point { x: 1, y: 1 };
+    let b = Point { x: 2, y: 1 };
+    let limit = u16::MAX as u128;
+    for cost in [0, limit - 1, limit, limit + 1] {
+        let mut scorer = Scorer::default();
+        scorer.set_soft(vec![crate::layout::routing_shared::scoring::Occluder {
+            bounds: crate::layout::Bounds {
+                origin: Point { x: 0, y: 0 },
+                width: 3,
+                height: 2,
+            },
+            cost,
+            step: 1,
+        }]);
+        let mut grid = Grid::new(&[1, 2], &[1], &scorer);
+        assert_eq!(grid.segment(0, 1, a, b), cost);
+        assert_eq!(grid.segment(1, 0, b, a), cost);
+        assert_eq!(
+            grid.segments[0][0],
+            if cost < limit { cost as u16 + 1 } else { 0 }
+        );
+    }
+}
