@@ -93,6 +93,15 @@ fn weighted_scan_preserves_open_edges_partial_cells_and_overlapping_masks() {
         },
         Occluder {
             bounds: Bounds {
+                origin: Point { x: 2, y: 3 },
+                width: 25,
+                height: 28,
+            },
+            cost: 5,
+            step: 3,
+        },
+        Occluder {
+            bounds: Bounds {
                 origin: Point { x: 42, y: 1 },
                 width: 10,
                 height: 45,

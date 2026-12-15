@@ -77,6 +77,7 @@ pub(super) struct Estimate {
 }
 
 impl Estimate {
+    #[inline]
     pub fn get(&self, x: usize, y: usize, direction: usize) -> u128 {
         let cell = self.y[y] * self.columns + self.x[x];
         self.extra[2 * cell + direction - 1] as u128

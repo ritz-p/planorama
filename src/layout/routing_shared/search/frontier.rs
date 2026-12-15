@@ -28,6 +28,7 @@ impl Frontier {
         frontier
     }
 
+    #[inline]
     pub fn push(&mut self, estimate: u128, distance: u128, state: usize) {
         debug_assert!(distance <= estimate);
         if !self.limited && estimate <= Self::MAX_COST && state <= Self::MAX_STATE {
@@ -58,6 +59,7 @@ impl Frontier {
         }
     }
 
+    #[inline]
     pub fn pop(&mut self) -> Option<(u128, usize)> {
         if let Some(&Reverse(key)) = self.compact.peek() {
             let priority = key >> Self::STATE_BITS;

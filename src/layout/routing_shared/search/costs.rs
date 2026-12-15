@@ -86,6 +86,7 @@ impl<'a> Grid<'a> {
         }
     }
 
+    #[inline]
     pub fn segment(&mut self, from: usize, to: usize, a: Point, b: Point) -> u128 {
         let vertical = usize::from(a.y != b.y);
         let cost = &mut self.segments[from.min(to)][vertical];
@@ -131,6 +132,7 @@ impl<'a> Grid<'a> {
         (*cost - 1) as u128
     }
 
+    #[inline]
     pub fn junction(&mut self, node: usize, point: Point, horizontal: bool) -> u128 {
         let (line, coord) = if horizontal {
             (&self.vertical[node % self.columns], point.y)
