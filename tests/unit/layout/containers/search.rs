@@ -135,21 +135,21 @@ fn remaining_bound_is_consistent_for_every_axis_and_terminal_turn() {
 
 #[test]
 fn local_routes_and_forced_detours_match_the_full_grid() {
-    let start = Point { x: 400, y: 500 };
-    let end = Point { x: 600, y: 500 };
+    let start = Point { x: 1400, y: 1500 };
+    let end = Point { x: 1600, y: 1500 };
     let mut scorer = Scorer::default();
-    for coordinate in (0..=1000).step_by(10) {
+    for coordinate in (0..=3000).step_by(20) {
         scorer
             .routing_axes
             .extend([(true, coordinate), (false, coordinate)]);
     }
-    scorer.insert(vec![Point { x: 420, y: 500 }, Point { x: 580, y: 500 }]);
+    scorer.insert(vec![Point { x: 1420, y: 1500 }, Point { x: 1580, y: 1500 }]);
     let ports = Some((Side::Right, Side::Left));
-    for height in [40, 400] {
+    for height in [40, 1400] {
         let barrier = Bounds {
             origin: Point {
-                x: 480,
-                y: 500 - height / 2,
+                x: 1480,
+                y: 1500 - height / 2,
             },
             width: 40,
             height,
@@ -157,7 +157,7 @@ fn local_routes_and_forced_detours_match_the_full_grid() {
         let obstacles = [barrier];
         scorer.set_borders(&obstacles);
         scorer.set_soft(vec![Bounds {
-            origin: Point { x: 150, y: 510 },
+            origin: Point { x: 1150, y: 1510 },
             width: 650,
             height: 35,
         }]);
@@ -165,7 +165,10 @@ fn local_routes_and_forced_detours_match_the_full_grid() {
         let mut full = std::pin::pin!(search_step(start, end, &obstacles, Some(&scorer), ports));
         let expected = crate::work::step(full.as_mut(), usize::MAX, true).unwrap();
         assert_eq!(expected, std::task::Poll::Ready(Some(path.clone())));
-        assert_eq!(path.iter().any(|p| p.y.abs_diff(500) > 128), height == 400);
+        assert_eq!(
+            path.iter().any(|p| p.y.abs_diff(1500) > 512),
+            height == 1400
+        );
     }
 }
 
@@ -438,4 +441,108 @@ fn scored_spacing_ignores_peers_beyond_explored_neighbors() {
     assert_ne!(run(&scorer, 1), vec![start, end]);
     scorer.replace(0, line(210));
     run(&scorer, 1);
+}
+
+#[test]
+fn compact_labels_preserve_predecessors_and_promote_without_truncation() {
+    use labels::Labels;
+    let mut labels = crate::work::complete(Labels::new_step(4));
+    let limit = u32::MAX as u128;
+    labels.set(0, 0, usize::MAX);
+    labels.set(1, limit - 1, 0);
+    assert!(matches!(labels, Labels::Compact(_)));
+    assert_eq!(labels.distance(1), limit - 1);
+    assert_eq!(labels.previous(1), 0);
+    labels.set(2, limit, 1);
+    assert!(matches!(labels, Labels::Wide { .. }));
+    for (state, (distance, parent)) in [
+        (0, usize::MAX),
+        (limit - 1, 0),
+        (limit, 1),
+        (u128::MAX, usize::MAX),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_eq!(labels.distance(state), distance);
+        assert_eq!(labels.previous(state), parent);
+    }
+    labels.set(3, u128::MAX - 1, 2);
+    assert_eq!(labels.distance(3), u128::MAX - 1);
+    assert_eq!(labels.previous(3), 2);
+    let mut limited = std::pin::pin!(Labels::new_step(4));
+    assert!(matches!(
+        crate::work::step(limited.as_mut(), usize::MAX, true).unwrap(),
+        std::task::Poll::Ready(Labels::Wide { .. })
+    ));
+}
+
+#[test]
+fn costly_grid_segments_keep_the_full_route_and_distance() {
+    use crate::layout::routing_shared::scoring::Occluder;
+    let start = Point { x: 0, y: 5 };
+    let end = Point { x: 3, y: 5 };
+    let mut scorer = Scorer::default();
+    let cost = u32::MAX as u128;
+    scorer.set_soft(vec![Occluder {
+        bounds: Bounds {
+            origin: Point { x: 1, y: 0 },
+            width: 1,
+            height: 10,
+        },
+        cost,
+        step: 1,
+    }]);
+    let solve = || {
+        route_step(
+            SearchGrid {
+                xs: &[0, 1, 2, 3],
+                ys: &[5],
+                clipped: [false; 4],
+            },
+            start,
+            end,
+            &[],
+            Some(&scorer),
+            None,
+            None,
+        )
+    };
+    let result = crate::work::complete(solve()).unwrap();
+    assert_eq!(result, (vec![start, end], cost + 3));
+    let mut full = std::pin::pin!(solve());
+    assert_eq!(
+        crate::work::step(full.as_mut(), usize::MAX, true).unwrap(),
+        std::task::Poll::Ready(Some(result))
+    );
+}
+
+#[test]
+fn local_window_skips_large_regions_and_keeps_boundary_neighbors() {
+    let start = Point { x: 1500, y: 1500 };
+    let end = Point { x: 1700, y: 1500 };
+    for size in [2000, 4000] {
+        let axis: Vec<_> = (0..=size).step_by(10).collect();
+        let grid = SearchGrid {
+            xs: &axis,
+            ys: &axis,
+            clipped: [false; 4],
+        };
+        let region = grid.local(start, end);
+        if size == 2000 {
+            assert!(region.is_none());
+        } else {
+            let region = region.unwrap();
+            assert_eq!(region.clipped, [true; 4]);
+            assert_eq!(
+                (region.xs.first(), region.xs.last()),
+                (Some(&980), Some(&2220))
+            );
+            assert_eq!(
+                (region.ys.first(), region.ys.last()),
+                (Some(&980), Some(&2020))
+            );
+            assert!(region.xs.len() * region.ys.len() <= axis.len() * axis.len() / 4);
+        }
+    }
 }

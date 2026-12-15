@@ -3,6 +3,7 @@ mod cache;
 pub(super) use cache::Cache;
 mod costs;
 mod frontier;
+mod labels;
 mod obstacles;
 mod occlusion;
 use super::scoring::BEND_COST;
@@ -247,7 +248,7 @@ struct SearchGrid<'a> {
 
 impl<'a> SearchGrid<'a> {
     fn local(&self, start: Point, end: Point) -> Option<SearchGrid<'a>> {
-        const MARGIN: usize = 128;
+        const MARGIN: usize = 512;
         let axis = |values: &[usize], a: usize, b: usize| {
             let low = a.min(b).saturating_sub(MARGIN);
             let high = a.max(b).saturating_add(MARGIN);
@@ -258,7 +259,7 @@ impl<'a> SearchGrid<'a> {
         let x = axis(self.xs, start.x, end.x);
         let y = axis(self.ys, start.y, end.y);
         let full = self.xs.len() * self.ys.len();
-        (full >= 4096 && x.len() * y.len() <= full / 2).then(|| SearchGrid {
+        (full >= 4096 && x.len() * y.len() <= full / 4).then(|| SearchGrid {
             clipped: [
                 x.start > 0,
                 x.end < self.xs.len(),
@@ -306,13 +307,12 @@ async fn route_step(
     } else {
         None
     };
-    let mut distances = crate::work::filled_vec(u128::MAX, xs.len() * ys.len() * 2).await;
-    let mut previous = crate::work::filled_vec(usize::MAX, distances.len()).await;
+    let mut labels = labels::Labels::new_step(xs.len() * ys.len() * 2).await;
     let state_index = |node: usize, direction: usize| node * 2 + (direction - 1);
     let initial = state_index(first, initial_direction);
     let mut queue = frontier::Frontier::new(initial);
     let prune = !crate::work::limited() && scorer.is_some();
-    distances[initial] = 0;
+    labels.set(initial, 0, usize::MAX);
     let mut low = [first % xs.len(), first / xs.len()];
     let mut high = low;
     let mut final_state = None;
@@ -320,7 +320,7 @@ async fn route_step(
         crate::work::search_work(1).await;
         crate::work::checkpoint().await;
         let (current, direction) = (state / 2, state % 2 + 1);
-        if distance != distances[state] {
+        if distance != labels.distance(state) {
             continue;
         }
         if current == last {
@@ -365,7 +365,7 @@ async fn route_step(
                 + a.x.abs_diff(b.x) as u128
                 + a.y.abs_diff(b.y) as u128
                 + turns * BEND_COST;
-            if base > distances[next_state] {
+            if base > labels.distance(next_state) {
                 continue;
             }
             let penalty = costs.as_mut().map_or(0, |costs| {
@@ -382,25 +382,24 @@ async fn route_step(
                     }
             });
             let candidate = base + penalty;
-            if candidate == distances[next_state] {
-                let old = previous[next_state];
-                if old != usize::MAX && (distance, state) < (distances[old], old) {
-                    previous[next_state] = state;
+            if candidate == labels.distance(next_state) {
+                let old = labels.previous(next_state);
+                if old != usize::MAX && (distance, state) < (labels.distance(old), old) {
+                    labels.set(next_state, candidate, state);
                 }
                 continue;
             }
-            if candidate < distances[next_state] {
+            if candidate < labels.distance(next_state) {
                 if prune
                     && next != last
-                    && candidate.saturating_sub(distances[next_state ^ 1]) >= BEND_COST
+                    && candidate.saturating_sub(labels.distance(next_state ^ 1)) >= BEND_COST
                     && costs.as_mut().is_some_and(|grid| {
                         grid.junction(next, b, next_direction == 2) <= 2 * BEND_COST
                     })
                 {
                     continue;
                 }
-                distances[next_state] = candidate;
-                previous[next_state] = state;
+                labels.set(next_state, candidate, state);
                 queue.check_capacity().await;
                 let estimate = candidate
                     + match &bend_bounds {
@@ -422,7 +421,7 @@ async fn route_step(
         }
     }
     let mut state = final_state?;
-    let cost = distances[state];
+    let cost = labels.distance(state);
     if let Some(bounds) = visited {
         bounds[0] = Point {
             x: xs[low[0].saturating_sub(1)],
@@ -436,7 +435,7 @@ async fn route_step(
     let mut path = vec![end];
     while state != initial {
         crate::work::checkpoint().await;
-        state = previous[state];
+        state = labels.previous(state);
         path.push(point(state / 2));
     }
     path.reverse();
