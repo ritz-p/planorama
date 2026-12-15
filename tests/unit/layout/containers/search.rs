@@ -298,6 +298,7 @@ fn competing_arrivals_preserve_crossings_and_tie_order() {
                 &wall,
                 Some(&scorer),
                 Some((Side::Right, Side::Top)),
+                None,
             )
         };
         let result = crate::work::complete(solve()).unwrap();
@@ -313,4 +314,128 @@ fn competing_arrivals_preserve_crossings_and_tie_order() {
             std::task::Poll::Ready(Some(result))
         );
     }
+}
+
+#[test]
+fn unscored_spacing_reuses_only_matching_requests() {
+    let mut cache = Cache::default();
+    let start = Point { x: 20, y: 50 };
+    let end = Point { x: 200, y: 50 };
+    let ports = Some((Side::Right, Side::Left));
+    let wall = [Bounds {
+        origin: Point { x: 80, y: 40 },
+        width: 20,
+        height: 20,
+    }];
+    let blocked = [Bounds {
+        origin: Point { x: 10, y: 40 },
+        width: 20,
+        height: 20,
+    }];
+    let mut run = |to, obstacles: &[Bounds], sides, exact, expected| {
+        let before = GRID_SEARCH_COUNT.get();
+        let path = crate::work::complete(search_grid_step(
+            start,
+            to,
+            obstacles,
+            None,
+            sides,
+            exact,
+            Some(&mut cache),
+        ));
+        assert_eq!(GRID_SEARCH_COUNT.get() - before, expected);
+        assert_eq!(path, search_grid(start, to, obstacles, None, sides, exact));
+        path
+    };
+    assert_eq!(run(end, &[], ports, false, 1), Some(vec![start, end]));
+    run(end, &[], ports, false, 0);
+    run(Point { x: 180, y: 50 }, &[], ports, false, 1);
+    run(end, &[], None, false, 1);
+    run(end, &wall, ports, false, 1);
+    run(end, &wall, ports, true, 1);
+    run(end, &wall, ports, true, 0);
+    assert_eq!(run(end, &blocked, ports, false, 1), None);
+    assert_eq!(run(end, &blocked, ports, false, 0), None);
+    run(end, &wall, ports, false, 0);
+}
+
+#[test]
+fn unscored_spacing_respects_budget_and_payload_limits() {
+    let mut cache = Cache::default();
+    let start = Point { x: 20, y: 50 };
+    let end = Point { x: 200, y: 50 };
+    let large = vec![
+        Bounds {
+            origin: Point { x: 300, y: 10 },
+            width: 20,
+            height: 20
+        };
+        1025
+    ];
+    for (limited, obstacles, count) in [
+        (true, &[][..], 1),
+        (false, &[], 1),
+        (true, &[], 1),
+        (false, &[], 0),
+        (false, large.as_slice(), 1),
+        (false, &large, 1),
+    ] {
+        let before = GRID_SEARCH_COUNT.get();
+        let mut future = std::pin::pin!(search_grid_step(
+            start,
+            end,
+            obstacles,
+            None,
+            None,
+            false,
+            Some(&mut cache)
+        ));
+        assert_eq!(
+            crate::work::step(future.as_mut(), usize::MAX, limited).unwrap(),
+            std::task::Poll::Ready(Some(vec![start, end]))
+        );
+        assert_eq!(GRID_SEARCH_COUNT.get() - before, count);
+    }
+}
+
+#[test]
+fn scored_spacing_ignores_peers_beyond_explored_neighbors() {
+    let mut cache = Cache::default();
+    let start = Point { x: 120, y: 200 };
+    let end = Point { x: 400, y: 200 };
+    let walls = [170, 220].map(|y| Bounds {
+        origin: Point { x: 0, y },
+        width: 600,
+        height: 10,
+    });
+    let mut scorer = Scorer::default();
+    scorer.routing_axes = (0..=400).step_by(10).map(|y| (true, y)).collect();
+    scorer.set_soft(vec![Bounds {
+        origin: Point { x: 0, y: 0 },
+        width: 600,
+        height: 400,
+    }]);
+    let mut run = |scorer: &Scorer, count| {
+        let before = GRID_SEARCH_COUNT.get();
+        let path = crate::work::complete(search_grid_step(
+            start,
+            end,
+            &walls,
+            Some(scorer),
+            None,
+            false,
+            Some(&mut cache),
+        ));
+        assert_eq!(GRID_SEARCH_COUNT.get() - before, count);
+        assert_eq!(path, search(start, end, &walls, Some(scorer), None));
+        path.unwrap()
+    };
+    let line = |y| vec![Point { x: 120, y }, Point { x: 400, y }];
+    assert_eq!(run(&scorer, 1), vec![start, end]);
+    scorer.insert(line(60));
+    run(&scorer, 0);
+    scorer.replace(0, line(200));
+    assert_ne!(run(&scorer, 1), vec![start, end]);
+    scorer.replace(0, line(210));
+    run(&scorer, 1);
 }
