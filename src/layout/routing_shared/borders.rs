@@ -758,14 +758,25 @@ impl Index {
         if frames.is_empty() {
             return Metrics::default();
         }
+        let left = enter.x.min(exit.x).min(corner.x);
+        let right = enter.x.max(exit.x).max(corner.x);
+        let top = enter.y.min(exit.y).min(corner.y);
+        let bottom = enter.y.max(exit.y).max(corner.y);
         let covers: Vec<_> = soft
             .iter()
+            .filter(|o| {
+                o.step != 1
+                    || (o.origin.x as f64 <= right
+                        && o.right() as f64 >= left
+                        && o.origin.y as f64 <= bottom
+                        && (o.origin.y + o.height) as f64 >= top)
+            })
             .filter_map(|o| self.cover(o))
             .filter(|(bounds, _)| {
-                bounds.left <= enter.x.max(exit.x).max(corner.x)
-                    && bounds.right >= enter.x.min(exit.x).min(corner.x)
-                    && bounds.top <= enter.y.max(exit.y).max(corner.y)
-                    && bounds.bottom >= enter.y.min(exit.y).min(corner.y)
+                bounds.left <= right
+                    && bounds.right >= left
+                    && bounds.top <= bottom
+                    && bounds.bottom >= top
             })
             .collect();
         let point = |t: f64| Position {

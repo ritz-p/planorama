@@ -208,8 +208,8 @@ impl Scorer {
         let a = self.score(old, obstacles);
         let b = self.score(new, obstacles);
         b.node_crossings == 0
-            && self.safe_border_change(old, new)
             && b.cost < a.cost
+            && self.safe_border_change(old, new)
             && b.bends <= a.bends
             && b.length <= a.length
             && (b.bends < a.bends || b.length < a.length)
