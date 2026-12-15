@@ -248,6 +248,15 @@ fn lane_candidates(
     candidates
 }
 
+pub(super) fn unique_candidates(paths: &[Vec<Point>]) -> impl Iterator<Item = &[Point]> {
+    let mut seen = std::collections::HashSet::new();
+    let deduplicate = crate::work::unlimited();
+    paths
+        .iter()
+        .map(Vec::as_slice)
+        .filter(move |&path| !deduplicate || seen.insert(path))
+}
+
 pub(super) fn preserves_overlap(
     before: &[Vec<Point>],
     after: &[Vec<Point>],
@@ -476,12 +485,13 @@ pub(super) async fn apply_step(
         });
         let mut best = None;
         let mut seed_metrics = None;
-        for candidate in candidates {
+        for candidate in unique_candidates(&candidates) {
             crate::work::checkpoint().await;
-            if !ports::valid_with_clearances(&candidate, start, end, &obstacles, clearances) {
+            if !ports::valid_with_clearances(candidate, start, end, &obstacles, clearances) {
                 continue;
             }
 
+            let candidate = candidate.to_vec();
             let candidate = if Scorer::base_cost(&candidate) == bound {
                 candidate
             } else {

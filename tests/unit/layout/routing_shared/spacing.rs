@@ -1058,3 +1058,25 @@ fn spacing_border_reuse_tracks_path_and_frame_changes() {
         assert_eq!(border_metrics(&graph, &layout), metrics);
     }
 }
+
+#[test]
+fn spacing_checks_duplicate_candidates_once_in_first_seen_order() {
+    let a = Point { x: 0, y: 0 };
+    let b = Point { x: 0, y: 20 };
+    let c = Point { x: 20, y: 20 };
+    let d = Point { x: 20, y: 0 };
+    let paths = [
+        vec![a, b, c],
+        vec![a, d, c],
+        vec![a, b, c],
+        vec![c, b, a],
+        vec![a, d, c],
+    ];
+    let selected = reroute::unique_candidates(&paths).collect::<Vec<_>>();
+    assert_eq!(selected, [&paths[0][..], &paths[1][..], &paths[3][..]]);
+    let mut limited = std::pin::pin!(async { reroute::unique_candidates(&paths).count() });
+    assert_eq!(
+        crate::work::step(limited.as_mut(), usize::MAX, true).unwrap(),
+        std::task::Poll::Ready(paths.len())
+    );
+}
