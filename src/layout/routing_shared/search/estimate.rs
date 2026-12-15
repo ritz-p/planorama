@@ -88,6 +88,7 @@ impl Estimate {
         first: usize,
         last: usize,
         final_direction: usize,
+        approach: Option<[u32; 4]>,
         blocked: &obstacles::Grid,
         occlusion: &occlusion::Grid,
     ) -> Self {
@@ -101,9 +102,10 @@ impl Estimate {
         let mut extra = vec![u32::MAX; columns * (y.cuts.len() - 1) * 2];
         let mut limit = u32::MAX;
         let mut queue = BinaryHeap::new();
+        let mut same_cost = Vec::new();
         extra[target] = 0;
         queue.push(Reverse((0u32, target)));
-        while let Some(Reverse((cost, state))) = queue.pop() {
+        while let Some(Reverse((cost, state))) = same_cost.pop().or_else(|| queue.pop()) {
             if cost >= limit {
                 break;
             }
@@ -117,7 +119,11 @@ impl Estimate {
                 let candidate = cost.saturating_add(delta);
                 if candidate < extra[to] {
                     extra[to] = candidate;
-                    queue.push(Reverse((candidate, to)));
+                    if candidate == cost {
+                        same_cost.push(Reverse((candidate, to)));
+                    } else {
+                        queue.push(Reverse((candidate, to)));
+                    }
                 }
             };
             relax(state ^ 1, BEND_COST as u32);
@@ -133,7 +139,11 @@ impl Estimate {
                 if cut == 0 || cut == along.coordinates.len() {
                     continue;
                 }
-                let delta = along.crossing(cut, from_high, across, line, blocked, occlusion);
+                let delta = if let Some(penalties) = approach.filter(|_| state / 2 == target / 2) {
+                    penalties[2 * (state % 2) + usize::from(from_high)]
+                } else {
+                    along.crossing(cut, from_high, across, line, blocked, occlusion)
+                };
                 relax(
                     if from_high {
                         state + step
