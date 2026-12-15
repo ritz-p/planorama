@@ -6,6 +6,7 @@ pub(super) struct Grid<'a> {
     columns: usize,
     horizontal: Vec<GridLine<'a>>,
     vertical: Vec<GridLine<'a>>,
+    contacts: Option<Vec<[bool; 2]>>,
     segments: Vec<[u32; 2]>,
     junctions: Vec<[u32; 2]>,
     occlusion: occlusion::Grid,
@@ -25,6 +26,7 @@ impl<'a> Grid<'a> {
             columns: xs.len(),
             horizontal: scorer.grid_conflicts(ys, true),
             vertical: scorer.grid_conflicts(xs, false),
+            contacts: (!crate::work::limited()).then(|| scorer.grid_contacts(xs, ys)),
             segments: crate::work::filled_vec([0; 2], xs.len() * ys.len()).await,
             junctions: crate::work::filled_vec([0; 2], xs.len() * ys.len()).await,
             occlusion: occlusion::Grid::new_step(xs, ys, scorer.soft()).await,
@@ -45,10 +47,13 @@ impl<'a> Grid<'a> {
             } else {
                 (row, column)
             };
-            let exact = self
-                .scorer
-                .grid_conflict_cost(a, b, parallel, perpendicular)
-                + self.occlusion.cost(from, to);
+            let exact = self.scorer.grid_conflict_cost(
+                a,
+                b,
+                parallel,
+                perpendicular,
+                self.contacts.as_ref().is_none_or(|c| c[index][vertical]),
+            ) + self.occlusion.cost(from, to);
             if exact >= u32::MAX as u128 {
                 return exact;
             }

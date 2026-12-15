@@ -322,6 +322,68 @@ impl Index {
         }
     }
 
+    fn search_reach(&self, stroke: usize) -> usize {
+        self.reach + PREFERRED + stroke.div_ceil(8)
+    }
+
+    pub(super) fn grid_contacts(
+        &self,
+        xs: &[usize],
+        ys: &[usize],
+        stroke: usize,
+    ) -> Vec<[bool; 2]> {
+        let mut cells = vec![[false; 2]; xs.len() * ys.len()];
+        let reach = self.search_reach(stroke);
+        for frame in &self.frames {
+            let b = frame.bounds;
+            let padding = frame.clearance(stroke, PREFERRED) + 1;
+            for (axis, along, across, start, end, sides) in [
+                (
+                    0,
+                    xs,
+                    ys,
+                    b.origin.x,
+                    b.right(),
+                    [b.origin.y, b.origin.y + b.height],
+                ),
+                (
+                    1,
+                    ys,
+                    xs,
+                    b.origin.y,
+                    b.origin.y + b.height,
+                    [b.origin.x, b.right()],
+                ),
+            ] {
+                let low = start.saturating_sub(padding) as f64;
+                let high = end.saturating_add(padding) as f64;
+                let first = along
+                    .partition_point(|&p| p as f64 <= low)
+                    .saturating_sub(1);
+                let last = along
+                    .partition_point(|&p| (p as f64) < high)
+                    .min(along.len().saturating_sub(1));
+                for side in sides {
+                    let from = across
+                        .partition_point(|&p| ((p as f64) as usize).saturating_add(reach) < side);
+                    let to = across
+                        .partition_point(|&p| ((p as f64) as usize).saturating_sub(reach) <= side);
+                    for line in from..to {
+                        for segment in first..last {
+                            let node = if axis == 0 {
+                                line * xs.len() + segment
+                            } else {
+                                segment * xs.len() + line
+                            };
+                            cells[node][axis] = true;
+                        }
+                    }
+                }
+            }
+        }
+        cells
+    }
+
     fn visit(
         &self,
         a: Position,
@@ -339,7 +401,7 @@ impl Index {
         } else {
             (a.x, a.y.min(b.y), a.y.max(b.y))
         };
-        let reach = self.reach + PREFERRED + stroke.div_ceil(8);
+        let reach = self.search_reach(stroke);
         let center = coordinate as usize;
         let index = if horizontal {
             &self.horizontal
@@ -366,6 +428,9 @@ impl Index {
                 }
                 let gap = ((coordinate - axis as f64).abs() * 4.0).floor() as i64
                     - ((stroke + frame.stroke) / 2) as i64;
+                if gap > (PREFERRED * 4) as i64 && first >= from + radius && last <= to - radius {
+                    continue;
+                }
                 let visible = visible.get_or_insert_with(|| {
                     self.visible(
                         horizontal,
