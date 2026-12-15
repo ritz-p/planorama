@@ -2,11 +2,11 @@ use super::{Bounds, Point, Scorer};
 mod cache;
 pub(super) use cache::Cache;
 mod costs;
+mod frontier;
 mod obstacles;
 mod occlusion;
+use super::scoring::BEND_COST;
 use crate::layout::Side;
-use std::cmp::Reverse;
-use std::collections::BinaryHeap;
 
 #[cfg(test)]
 std::thread_local! {
@@ -279,10 +279,11 @@ async fn route_step(
     let mut previous = crate::work::filled_vec(usize::MAX, distances.len()).await;
     let state_index = |node: usize, direction: usize| node * 2 + (direction - 1);
     let initial = state_index(first, initial_direction);
-    let mut queue = BinaryHeap::from([Reverse((0_u128, 0_u128, initial))]);
+    let mut queue = frontier::Frontier::new(initial);
+    let prune = !crate::work::limited() && scorer.is_some();
     distances[initial] = 0;
     let mut final_state = None;
-    while let Some(Reverse((_, distance, state))) = queue.pop() {
+    while let Some((distance, state)) = queue.pop() {
         crate::work::search_work(1).await;
         crate::work::checkpoint().await;
         let (current, direction) = (state / 2, state % 2 + 1);
@@ -326,7 +327,7 @@ async fn route_step(
             let base = distance
                 + a.x.abs_diff(b.x) as u128
                 + a.y.abs_diff(b.y) as u128
-                + turns * super::scoring::BEND_COST;
+                + turns * BEND_COST;
             if base > distances[next_state] {
                 continue;
             }
@@ -352,29 +353,24 @@ async fn route_step(
                 continue;
             }
             if candidate < distances[next_state] {
+                if prune
+                    && next != last
+                    && candidate.saturating_sub(distances[next_state ^ 1]) >= BEND_COST
+                    && costs.as_mut().is_some_and(|grid| {
+                        grid.junction(next, b, next_direction == 2) <= 2 * BEND_COST
+                    })
+                {
+                    continue;
+                }
                 distances[next_state] = candidate;
                 previous[next_state] = state;
-                crate::generation::budget::Limit::Routing
-                    .check(queue.len().saturating_add(1), 262_144)
-                    .await;
-                if queue.len() == queue.capacity() {
-                    crate::work::check_memory(
-                        (queue.capacity() as u64)
-                            .saturating_mul(64)
-                            .saturating_add(256),
-                    )
-                    .await;
-                    if crate::work::limited() {
-                        crate::work::check_allocation(queue.try_reserve(1).is_ok()).await;
-                    }
-                }
+                queue.check_capacity().await;
                 let estimate = candidate
                     + match &bend_bounds {
                         Some(bounds) if next != last => {
                             b.x.abs_diff(end.x) as u128
                                 + b.y.abs_diff(end.y) as u128
-                                + u128::from(bounds[next][next_direction - 1])
-                                    * super::scoring::BEND_COST
+                                + u128::from(bounds[next][next_direction - 1]) * BEND_COST
                         }
                         _ => remaining_cost(
                             b,
@@ -384,7 +380,7 @@ async fn route_step(
                             scorer.is_some(),
                         ),
                     };
-                queue.push(Reverse((estimate, candidate, next_state)));
+                queue.push(estimate, candidate, next_state);
             }
         }
     }
@@ -428,7 +424,7 @@ fn remaining_cost(
         (_, 0) => u128::from(direction != 1) + u128::from(final_direction != 1),
         _ => 1 + u128::from(direction == final_direction),
     };
-    dx as u128 + dy as u128 + turns * super::scoring::BEND_COST
+    dx as u128 + dy as u128 + turns * BEND_COST
 }
 
 fn reverses(side: Side, a: Point, b: Point) -> bool {
