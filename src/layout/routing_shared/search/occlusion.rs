@@ -193,6 +193,19 @@ impl Grid {
     }
 
     #[inline]
+    pub(super) fn crossing_cost(&self, horizontal: bool, line: usize, position: usize) -> u32 {
+        if self.is_empty() {
+            return 0;
+        }
+        let lines = if horizontal && self.columns > 1 {
+            &self.horizontal
+        } else {
+            &self.vertical
+        };
+        u32::try_from(lines.cost(line, position)).unwrap_or(u32::MAX)
+    }
+
+    #[inline]
     pub fn cost(&self, from: usize, to: usize) -> u128 {
         if self.is_empty() {
             return 0;
