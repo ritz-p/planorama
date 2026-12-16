@@ -1,4 +1,5 @@
 use super::*;
+use frontier::{Frontier, STANDARD_COST_BITS};
 
 #[test]
 fn initial_stub_bend_can_outweigh_a_short_overlap() {
@@ -254,7 +255,7 @@ fn budgeted_search_does_not_reuse_or_store_spacing_routes() {
 fn frontier_matches_tuple_heap_across_refills_and_priority_drops() {
     use std::{cmp::Reverse, collections::BinaryHeap};
 
-    let mut queue = frontier::Frontier::new(9);
+    let mut queue = Frontier::<STANDARD_COST_BITS>::new(9);
     let mut reference = BinaryHeap::from([Reverse((0u128, 0u128, 9usize))]);
     let mut advance = |entries: &[(u128, u128, usize)]| {
         for &(estimate, distance, state) in entries {
@@ -284,7 +285,7 @@ fn frontier_matches_tuple_heap_across_refills_and_priority_drops() {
 #[test]
 fn frontier_orders_compact_and_wide_priorities_without_truncation() {
     let limit = u32::MAX as u128;
-    let mut queue = frontier::Frontier::new(3);
+    let mut queue = Frontier::<STANDARD_COST_BITS>::new(3);
     let mut entries = [
         ((1 << 21) - 1, (1 << 21) - 1, (1 << 22) - 1),
         ((1 << 21) - 1, 7, 1 << 22),
