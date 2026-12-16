@@ -2,7 +2,7 @@ use super::{borders, coverage::Coverage};
 use crate::layout::{Bounds, Layout, Point};
 use crate::model::{EdgeKind, Graph};
 use crate::view::geometry;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 
 #[cfg(test)]
 #[path = "../../../tests/unit/layout/routing/scoring.rs"]
@@ -110,11 +110,31 @@ pub(in crate::layout) struct Scorer {
     kind: Option<EdgeKind>,
 }
 
-type ShortcutCache = HashMap<Vec<Point>, (Score, borders::Metrics)>;
+const MAX_SHORTCUTS: usize = 16;
+const MAX_SHORTCUT_POINTS: usize = 8;
+
+pub(super) struct ShortcutEvaluation {
+    metrics: borders::Metrics,
+    score: Option<Score>,
+}
+
+pub(super) struct ShortcutEntry {
+    points: [Point; MAX_SHORTCUT_POINTS],
+    len: usize,
+    evaluation: ShortcutEvaluation,
+}
+
+impl ShortcutEntry {
+    fn path(&self) -> &[Point] {
+        &self.points[..self.len]
+    }
+}
+
+type ShortcutCache = Vec<ShortcutEntry>;
 
 pub(super) struct ShortcutScores<'a> {
     scorer: &'a Scorer,
-    candidates: Option<ShortcutCache>,
+    candidates: Option<&'a mut ShortcutCache>,
 }
 
 impl<'a> ShortcutScores<'a> {
@@ -125,10 +145,11 @@ impl<'a> ShortcutScores<'a> {
         }
     }
 
-    pub(super) fn batch(scorer: &'a Scorer) -> Self {
+    pub(super) fn batch(scorer: &'a Scorer, entries: &'a mut ShortcutCache) -> Self {
+        entries.clear();
         Self {
             scorer,
-            candidates: crate::work::unlimited().then(HashMap::new),
+            candidates: crate::work::unlimited().then_some(entries),
         }
     }
 
@@ -136,10 +157,10 @@ impl<'a> ShortcutScores<'a> {
         &mut self,
         old: &[Point],
         new: &[Point],
-        baseline: &mut Option<(Score, borders::Metrics)>,
+        baseline: &mut Option<ShortcutEvaluation>,
     ) -> bool {
         self.scorer
-            .safe_shortcut(old, new, &[], baseline, self.candidates.as_mut())
+            .safe_shortcut(old, new, &[], baseline, self.candidates.as_deref_mut())
     }
 }
 
@@ -273,39 +294,70 @@ impl Scorer {
         self.paths.truncate(len);
     }
 
+    fn measure_shortcut(&self, path: &[Point]) -> ShortcutEvaluation {
+        ShortcutEvaluation {
+            metrics: self.border_metrics(path),
+            score: None,
+        }
+    }
+
+    fn shortcut_entry<'a>(
+        &self,
+        entries: &'a mut ShortcutCache,
+        path: &[Point],
+    ) -> Option<&'a mut ShortcutEvaluation> {
+        if path.len() > MAX_SHORTCUT_POINTS {
+            return None;
+        }
+        if let Some(index) = entries.iter().position(|entry| entry.path() == path) {
+            return Some(&mut entries[index].evaluation);
+        }
+        if entries.len() == MAX_SHORTCUTS {
+            return None;
+        }
+        let mut points = [Point { x: 0, y: 0 }; MAX_SHORTCUT_POINTS];
+        points[..path.len()].copy_from_slice(path);
+        entries.push(ShortcutEntry {
+            points,
+            len: path.len(),
+            evaluation: self.measure_shortcut(path),
+        });
+        entries.last_mut().map(|entry| &mut entry.evaluation)
+    }
+
     pub(super) fn safe_shortcut(
         &self,
         old: &[Point],
         new: &[Point],
         obstacles: &[Bounds],
-        baseline: &mut Option<(Score, borders::Metrics)>,
+        baseline: &mut Option<ShortcutEvaluation>,
         cache: Option<&mut ShortcutCache>,
     ) -> bool {
-        let (a, before) = baseline.get_or_insert_with(|| {
-            let metrics = self.border_metrics(old);
-            (self.score_in(old, &[], &self.soft, metrics), metrics)
-        });
-        let cached = cache.as_ref().and_then(|scores| scores.get(new));
-        let after = cached.map_or_else(|| self.border_metrics(new), |(_, metrics)| *metrics);
+        let ShortcutEvaluation {
+            metrics: before,
+            score: original,
+        } = baseline.get_or_insert_with(|| self.measure_shortcut(old));
+        let mut temporary;
+        let evaluation = match cache.and_then(|entries| self.shortcut_entry(entries, new)) {
+            Some(entry) => entry,
+            None => {
+                temporary = self.measure_shortcut(new);
+                &mut temporary
+            }
+        };
+        let after = evaluation.metrics;
         if !Self::preserves_clearance(*before, after) {
             return false;
         }
-        let improves = |b: &Score| {
-            b.node_crossings == 0
-                && b.cost < a.cost
-                && b.bends <= a.bends
-                && b.length <= a.length
-                && (b.bends < a.bends || b.length < a.length)
-        };
-        if let Some((score, _)) = cached {
-            return improves(score);
-        }
-        let score = self.score_in(new, obstacles, &self.soft, after);
-        let accepted = improves(&score);
-        if let Some(scores) = cache.filter(|scores| new.len() <= 16 && scores.len() < 128) {
-            scores.insert(new.to_vec(), (score, after));
-        }
-        accepted
+        let a = original.get_or_insert_with(|| self.score_in(old, &[], &self.soft, *before));
+        let b = evaluation
+            .score
+            .get_or_insert_with(|| self.score_in(new, obstacles, &self.soft, after));
+        b.node_crossings == 0
+            && b.cost < a.cost
+            && b.bends <= a.bends
+            && b.length <= a.length
+            && (b.bends < a.bends || b.length < a.length)
     }
 
     pub(in crate::layout) fn set_peers(&mut self, peers: Vec<Bounds>) {
