@@ -375,6 +375,35 @@ impl Scorer {
         self.score_in(points, nodes, &self.soft, self.border_metrics(points))
     }
 
+    pub(in crate::layout) fn improving_score(
+        &self,
+        points: &[Point],
+        nodes: &[Bounds],
+        best: &Score,
+    ) -> Option<Score> {
+        let base = Self::base_cost(points);
+        if best.node_crossings == 0 && base > best.cost {
+            return None;
+        }
+        let mut crossings = 0;
+        for pair in points.windows(2) {
+            for &node in nodes {
+                if super::crosses(pair[0], pair[1], node) {
+                    crossings += 1;
+                    if crossings > best.node_crossings {
+                        return None;
+                    }
+                }
+            }
+        }
+        if crossings == best.node_crossings && base > best.cost {
+            return None;
+        }
+        let mut score = self.score(points, &[]);
+        score.node_crossings = crossings;
+        (score < *best).then_some(score)
+    }
+
     fn score_in(
         &self,
         points: &[Point],

@@ -585,3 +585,30 @@ fn geometric_bound_keeps_full_scoring_for_ties() {
     assert!(scorer.readability_cost(&path) > bound + 80);
     assert!(!scorer.attains_bound(&path, bound));
 }
+
+#[test]
+fn lane_score_bound_respects_crossing_priority_and_equal_costs() {
+    let wall = [Bounds {
+        origin: Point { x: 30, y: 10 },
+        width: 20,
+        height: 20,
+    }];
+    let direct = points(&[(0, 20), (100, 20)]);
+    let clear = points(&[(0, 20), (0, 40), (100, 40), (100, 20)]);
+    let tie = points(&[(0, 20), (0, 0), (100, 0), (100, 20)]);
+    let long = points(&[(0, 20), (0, 80), (100, 80), (100, 20)]);
+    let mut scorer = Scorer::default();
+    for _ in 0..2 {
+        for a in [&direct, &clear, &tie, &long] {
+            let best = scorer.score(a, &wall);
+            for b in [&direct, &clear, &tie, &long] {
+                let candidate = scorer.score(b, &wall);
+                assert_eq!(
+                    scorer.improving_score(b, &wall, &best),
+                    (candidate < best).then_some(candidate)
+                );
+            }
+        }
+        scorer.insert(clear.clone());
+    }
+}
