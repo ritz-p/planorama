@@ -380,41 +380,45 @@ fn unscored_spacing_reuses_only_matching_requests() {
 }
 
 #[test]
-fn unscored_spacing_respects_budget_and_payload_limits() {
-    let mut cache = Cache::default();
-    let start = Point { x: 20, y: 50 };
-    let end = Point { x: 200, y: 50 };
-    let large = vec![
-        Bounds {
-            origin: Point { x: 300, y: 10 },
-            width: 20,
-            height: 20
-        };
-        32 * 1024 / size_of::<Bounds>() + 1
-    ];
-    for (limited, obstacles, count) in [
-        (true, &[][..], 1),
-        (false, &[], 1),
-        (true, &[], 1),
-        (false, &[], 0),
-        (false, large.as_slice(), 1),
-        (false, &large, 1),
-    ] {
-        let before = GRID_SEARCH_COUNT.get();
-        let mut future = std::pin::pin!(search_grid_step(
-            start,
-            end,
-            obstacles,
-            None,
-            None,
-            false,
-            Some(&mut cache)
-        ));
-        assert_eq!(
-            crate::work::step(future.as_mut(), usize::MAX, limited).unwrap(),
-            std::task::Poll::Ready(Some(vec![start, end]))
-        );
-        assert_eq!(GRID_SEARCH_COUNT.get() - before, count);
+fn spacing_reuse_respects_budget_and_payload_limits() {
+    let scorer = Scorer::default();
+    for (scoring, limit) in [(None, 128), (Some(&scorer), 512)] {
+        let mut cache = Cache::default();
+        let start = Point { x: 20, y: 50 };
+        let end = Point { x: 200, y: 50 };
+        let large = vec![
+            Bounds {
+                origin: Point { x: 300, y: 10 },
+                width: 20,
+                height: 20
+            };
+            limit * 1024 / size_of::<Bounds>()
+        ];
+        for (limited, obstacles, count) in [
+            (true, &[][..], 1),
+            (false, &[], 1),
+            (true, &[], 1),
+            (false, &[], 0),
+            (false, large.as_slice(), 1),
+            (false, &large, 1),
+            (false, &[], 0),
+        ] {
+            let before = GRID_SEARCH_COUNT.get();
+            let mut future = std::pin::pin!(search_grid_step(
+                start,
+                end,
+                obstacles,
+                scoring,
+                None,
+                false,
+                Some(&mut cache)
+            ));
+            assert_eq!(
+                crate::work::step(future.as_mut(), usize::MAX, limited).unwrap(),
+                std::task::Poll::Ready(Some(vec![start, end]))
+            );
+            assert_eq!(GRID_SEARCH_COUNT.get() - before, count);
+        }
     }
 }
 
@@ -1184,9 +1188,9 @@ fn spacing_reuses_large_requests_until_its_byte_budget_is_full() {
         width: 30,
         height: 30,
     };
-    let walls = vec![wall; 24 * 1024 / size_of::<Bounds>()];
+    let walls = vec![wall; 96 * 1024 / size_of::<Bounds>()];
     let mut scorer = Scorer::default();
-    scorer.set_borders(&vec![wall; 72 * 1024 / size_of::<Frame>()]);
+    scorer.set_borders(&vec![wall; 288 * 1024 / size_of::<Frame>()]);
     let mut cache = Cache::default();
     let mut run = |y, scorer: Option<&Scorer>, expected| {
         let start = Point { x: 10, y };
@@ -1204,7 +1208,7 @@ fn spacing_reuses_large_requests_until_its_byte_budget_is_full() {
         assert_eq!(GRID_SEARCH_COUNT.get() - before, expected);
         assert_eq!(result, search(start, end, &walls, scorer, None));
     };
-    for y in 1..=45 {
+    for y in 1..=12 {
         run(y, None, 1);
         run(y, Some(&scorer), 1);
         run(y, None, 0);
@@ -1212,12 +1216,12 @@ fn spacing_reuses_large_requests_until_its_byte_budget_is_full() {
     }
     run(1, None, 1);
     run(1, Some(&scorer), 1);
-    run(45, None, 0);
-    run(45, Some(&scorer), 0);
+    run(12, None, 0);
+    run(12, Some(&scorer), 0);
     scorer.insert(vec![Point { x: 50, y: 0 }, Point { x: 50, y: 100 }]);
-    run(45, Some(&scorer), 1);
+    run(12, Some(&scorer), 1);
     scorer.set_borders(&[]);
-    run(45, Some(&scorer), 1);
+    run(12, Some(&scorer), 1);
 }
 
 #[test]
@@ -1231,7 +1235,7 @@ fn distant_masks_do_not_exhaust_the_scored_spacing_cache() {
     };
     let mut cache = Cache::default();
     let mut scorer = Scorer::default();
-    let mut masks = vec![remote; 5000];
+    let mut masks = vec![remote; 9000];
     let mut run = |scorer: &Scorer, expected| {
         let before = GRID_SEARCH_COUNT.get();
         let result = crate::work::complete(search_grid_step(

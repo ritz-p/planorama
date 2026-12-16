@@ -66,8 +66,8 @@ impl Cache {
     const MAX_ENTRIES: usize = 64;
     const SCORED_BYTES: usize = 4 * 1024 * 1024;
     const UNSCORED_BYTES: usize = 1024 * 1024;
-    const MAX_PAYLOAD: usize = Self::SCORED_BYTES / 32;
-    const MAX_UNSCORED_PAYLOAD: usize = Self::UNSCORED_BYTES / 32;
+    const MAX_PAYLOAD: usize = Self::SCORED_BYTES / 8;
+    const MAX_UNSCORED_PAYLOAD: usize = Self::UNSCORED_BYTES / 8;
 
     fn make_room<T>(entries: &mut VecDeque<T>, remaining: usize, bytes: impl Fn(&T) -> usize) {
         let mut used = entries.iter().map(&bytes).sum::<usize>();
