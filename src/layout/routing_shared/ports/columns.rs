@@ -10,6 +10,7 @@ struct Position {
 
 #[derive(Default)]
 pub(in crate::layout) struct ColumnPaths {
+    pub(in crate::layout) gutters: super::gutters::GutterPaths,
     origins: Vec<usize>,
     routes: HashMap<[(Position, usize); 2], Box<[Position]>>,
 }
