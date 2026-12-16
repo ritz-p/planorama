@@ -46,6 +46,12 @@ pub(in crate::layout) struct Score {
     upper_detours: usize,
 }
 
+impl Score {
+    pub(super) fn within_detour_limits(&self, bends: usize, length: u128) -> bool {
+        self.bends <= bends + 6 && self.length <= length * 2 + 512
+    }
+}
+
 #[derive(Default)]
 struct Line {
     segments: Vec<(usize, usize, usize)>,
@@ -253,8 +259,7 @@ impl Scorer {
             .enumerate()
             .filter(|(_, s)| {
                 s.node_crossings <= baseline.node_crossings
-                    && s.bends <= baseline.bends + 6
-                    && s.length <= baseline.length * 2 + 512
+                    && s.within_detour_limits(baseline.bends, baseline.length)
             })
             .min_by_key(|(_, s)| *s)
             .map(|(index, _)| index)
