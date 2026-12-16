@@ -50,7 +50,7 @@ impl Visibility {
     }
 }
 
-const PAGED_CELLS: usize = 1 << 20;
+const PAGED_CELLS: usize = 1 << 18;
 const PAGE_CELLS: usize = 256;
 type SegmentPage = Box<[[u16; 2]; PAGE_CELLS]>;
 
