@@ -50,6 +50,37 @@ impl Visibility {
     }
 }
 
+const PAGED_CELLS: usize = 1 << 20;
+const PAGE_CELLS: usize = 256;
+type SegmentPage = Box<[[u16; 2]; PAGE_CELLS]>;
+
+enum Segments {
+    Dense(Vec<[u16; 2]>),
+    Paged(Vec<Option<SegmentPage>>),
+}
+
+impl Segments {
+    async fn new_step(size: usize) -> Self {
+        if crate::work::unlimited() && size >= PAGED_CELLS {
+            Self::Paged(vec![None; size.div_ceil(PAGE_CELLS)])
+        } else {
+            Self::Dense(crate::work::filled_vec([0; 2], size).await)
+        }
+    }
+
+    #[inline]
+    fn cell(&mut self, index: usize) -> &mut [u16; 2] {
+        match self {
+            Self::Dense(cells) => &mut cells[index],
+            Self::Paged(pages) => {
+                let page =
+                    pages[index / PAGE_CELLS].get_or_insert_with(|| Box::new([[0; 2]; PAGE_CELLS]));
+                &mut page[index % PAGE_CELLS]
+            }
+        }
+    }
+}
+
 pub(super) struct Grid<'a> {
     scorer: &'a Scorer,
     columns: usize,
@@ -57,7 +88,7 @@ pub(super) struct Grid<'a> {
     horizontal: Vec<GridLine<'a>>,
     vertical: Vec<GridLine<'a>>,
     contacts: Option<Vec<[GridContact; 2]>>,
-    segments: Vec<[u16; 2]>,
+    segments: Segments,
     junctions: Vec<u16>,
     pub(super) occlusion: occlusion::Grid,
     #[cfg(test)]
@@ -87,7 +118,7 @@ impl<'a> Grid<'a> {
             horizontal,
             vertical,
             contacts: (!crate::work::limited()).then(|| scorer.grid_contacts(xs, ys)),
-            segments: crate::work::filled_vec([0; 2], xs.len() * ys.len()).await,
+            segments: Segments::new_step(xs.len() * ys.len()).await,
             junctions: crate::work::filled_vec(0, slots).await,
             occlusion: occlusion::Grid::new_step(xs, ys, scorer.soft()).await,
             #[cfg(test)]
@@ -98,7 +129,7 @@ impl<'a> Grid<'a> {
     #[inline]
     pub fn segment(&mut self, from: usize, to: usize, a: Point, b: Point) -> u128 {
         let vertical = usize::from(a.y != b.y);
-        let cost = &mut self.segments[from.min(to)][vertical];
+        let cost = &mut self.segments.cell(from.min(to))[vertical];
         if *cost == 0 {
             let index = from.min(to);
             let row = &self.horizontal[index / self.columns];
