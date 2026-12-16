@@ -79,10 +79,27 @@ impl<'a> Axis<'a> {
         }
     }
 
+    fn round_trip(&self, cut: usize) -> u32 {
+        let width = self.coordinates[cut] - self.coordinates[cut - 1];
+        u32::try_from(width).unwrap_or(u32::MAX).saturating_mul(2)
+    }
+
+    fn detours(&self, source: usize) -> Vec<u32> {
+        let mut costs = vec![0u32; self.cuts.len() - 1];
+        let low = self.group[source.min(self.target)];
+        let high = self.group[source.max(self.target)];
+        for i in (0..low).rev() {
+            costs[i] = costs[i + 1].saturating_add(self.round_trip(self.cuts[i + 1]));
+        }
+        for i in high + 1..costs.len() {
+            costs[i] = costs[i - 1].saturating_add(self.round_trip(self.cuts[i]));
+        }
+        costs
+    }
+
     fn crossing(
         &self,
         cut: usize,
-        from_high: bool,
         across: &Axis,
         line: usize,
         blocked: &obstacles::Grid,
@@ -105,11 +122,6 @@ impl<'a> Axis<'a> {
                     }
                 }
             }
-        }
-        if from_high == (cut <= self.target) {
-            let width = self.coordinates[cut] - self.coordinates[cut - 1];
-            let extra = u32::try_from(width).unwrap_or(u32::MAX).saturating_mul(2);
-            minimum = minimum.saturating_add(extra);
         }
         minimum
     }
@@ -159,6 +171,8 @@ impl Estimate {
         let [horizontal, vertical] = Self::windows(width, grid.ys.len(), !occlusion.is_empty());
         let x = Axis::new(grid.xs, 1, last % width, [left, right], horizontal);
         let y = Axis::new(grid.ys, width, last / width, [top, bottom], vertical);
+        let focus = !occlusion.is_empty() && width > 1 && grid.ys.len() > 1;
+        let slack = if focus { 8 } else { 2 } * BEND_COST as u32;
         let columns = x.cuts.len() - 1;
         let cell = |node: usize| y.group[node / width] * columns + x.group[node % width];
         let origin = cell(first);
@@ -176,7 +190,7 @@ impl Estimate {
                 continue;
             }
             if state / 2 == origin {
-                limit = limit.min(cost.saturating_add(2 * BEND_COST as u32));
+                limit = limit.min(cost.saturating_add(slack));
             }
             let turned = cost.saturating_add(BEND_COST as u32);
             if turned < extra[state ^ 1] {
@@ -185,10 +199,10 @@ impl Estimate {
             }
             let column = state / 2 % columns;
             let row = state / 2 / columns;
-            let (along, across, index, line, step) = if state % 2 == 0 {
-                (&x, &y, column, row, 2)
+            let (along, across, index, line, step, source) = if state % 2 == 0 {
+                (&x, &y, column, row, 2, first % width)
             } else {
-                (&y, &x, row, column, 2 * columns)
+                (&y, &x, row, column, 2 * columns, first / width)
             };
             for from_high in [false, true] {
                 let cut = along.cuts[index + usize::from(from_high)];
@@ -206,17 +220,39 @@ impl Estimate {
                 let delta = if let Some(penalties) = approach.filter(|_| state / 2 == target / 2) {
                     penalties[2 * (state % 2) + usize::from(from_high)]
                 } else {
-                    along.crossing(cut, from_high, across, line, blocked, occlusion)
+                    along.crossing(cut, across, line, blocked, occlusion)
                 };
-                let candidate = cost.saturating_add(delta);
+                let detour = if focus {
+                    from_high == (cut > source)
+                } else {
+                    from_high == (cut <= along.target)
+                };
+                let candidate = cost.saturating_add(delta).saturating_add(if detour {
+                    along.round_trip(cut)
+                } else {
+                    0
+                });
                 if candidate < extra[to] {
                     extra[to] = candidate;
                     queue.push(candidate, to);
                 }
             }
         }
-        for cost in &mut extra {
-            *cost = (*cost).min(limit);
+        if focus {
+            let dx = x.detours(first % width);
+            let dy = y.detours(first / width);
+            for (line, row) in extra.chunks_exact_mut(columns * 2).zip(dy) {
+                for (pair, &column) in line.chunks_exact_mut(2).zip(&dx) {
+                    let detour = row.saturating_add(column);
+                    for cost in pair {
+                        *cost = (*cost).min(limit).saturating_sub(detour);
+                    }
+                }
+            }
+        } else {
+            for cost in &mut extra {
+                *cost = (*cost).min(limit);
+            }
         }
         Self {
             columns,

@@ -715,6 +715,51 @@ fn coarse_grid_routes_match_budgeted_full_search() {
 }
 
 #[test]
+fn masked_estimates_remove_only_round_trips_outside_the_endpoint_span() {
+    use crate::layout::routing_shared::scoring::Occluder;
+    let axis: Vec<_> = (1..=17).map(|i| 100 * i).collect();
+    let grid = SearchGrid {
+        xs: &axis,
+        ys: &axis,
+        clipped: [false; 4],
+    };
+    let blocked = obstacles::Grid::new(&axis, &axis, &[]);
+    let node = |x: usize, y: usize| y * axis.len() + x;
+    for reversed in [false, true] {
+        let (source, target, left) = if reversed { (13, 12, 0) } else { (3, 4, 500) };
+        let soft = occlusion::Grid::new(
+            &axis,
+            &axis,
+            &[Occluder {
+                bounds: Bounds {
+                    origin: Point { x: left, y: 0 },
+                    width: 1300,
+                    height: 1800,
+                },
+                cost: 10,
+                step: 1,
+            }],
+        );
+        let table = estimate::Estimate::new(
+            &grid,
+            node(source, 4),
+            node(target, 4),
+            1,
+            None,
+            &blocked,
+            &soft,
+        );
+        assert_eq!(table.get(target, 4, 1), 0);
+        assert_eq!(table.get(source, 4, 1), 0);
+        let (outside, far) = if reversed { (11, 0) } else { (5, 16) };
+        let cap = 8 * BEND_COST;
+        assert_eq!(table.get(outside, 4, 1), cap - 200);
+        assert_eq!(table.get(outside, 5, 1), cap - 400);
+        assert_eq!(table.get(far, 8, 1), 0);
+    }
+}
+
+#[test]
 fn coarse_estimates_cap_wide_and_unsettled_costs() {
     use crate::layout::routing_shared::scoring::Occluder;
     let xs = [20];
