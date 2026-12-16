@@ -465,6 +465,7 @@ pub(super) async fn apply_step(
                     Some(&scorer),
                     clearances,
                     Some(cache),
+                    None,
                 )
                 .await,
             );

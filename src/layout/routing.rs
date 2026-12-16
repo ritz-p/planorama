@@ -137,6 +137,18 @@ pub(super) async fn route_selected_step(
         crate::work::checkpoint().await;
         column_widths[ranks[node]] = column_widths[ranks[node]].max(bound.width);
     }
+    let mut order: Vec<_> = (0..graph.edges.len()).collect();
+    order.sort_by_key(|&i| {
+        let edge = &graph.edges[i];
+        (
+            graph.nodes[edge.from].entity.id.as_str(),
+            graph.nodes[edge.to].entity.id.as_str(),
+            edge.kind,
+            edge.change.as_ref().map(|c| (c.address.as_str(), c.action)),
+        )
+    });
+    let mut slots = None;
+    let mut column_paths = super::routing_shared::ports::ColumnPaths::default();
     let mut gutter_widths = vec![100; columns];
     loop {
         let mut column_x = Vec::with_capacity(columns);
@@ -155,33 +167,19 @@ pub(super) async fn route_selected_step(
             .zip(&column_widths)
             .map(|(x, width)| x + width)
             .collect();
+        if sides.is_none() {
+            slots.get_or_insert_with(|| {
+                super::routing_shared::slots::assign(graph, bounds, &incident)
+            });
+            if !crate::work::limited() {
+                column_paths.set_columns(&column_x);
+            }
+        }
         let mut scorer = Scorer::default();
         scorer.set_borders(bounds);
-        let incident: Vec<_> = sources
-            .iter()
-            .zip(&targets)
-            .map(|(s, t)| {
-                s.iter()
-                    .map(|&e| (e, true))
-                    .chain(t.iter().map(|&e| (e, false)))
-                    .collect()
-            })
-            .collect();
-        let (source_slots, target_slots) =
-            super::routing_shared::slots::assign(graph, bounds, &incident);
         let mut lanes = VerticalLanes::default();
         let mut bundle_lanes = vec![None; bundles.len()];
         let mut paths = vec![Vec::new(); graph.edges.len()];
-        let mut order: Vec<_> = (0..graph.edges.len()).collect();
-        order.sort_by_key(|&i| {
-            let edge = &graph.edges[i];
-            (
-                graph.nodes[edge.from].entity.id.as_str(),
-                graph.nodes[edge.to].entity.id.as_str(),
-                edge.kind,
-                edge.change.as_ref().map(|c| (c.address.as_str(), c.action)),
-            )
-        });
         for &edge in &order {
             crate::work::checkpoint().await;
             let link = &graph.edges[edge];
@@ -244,10 +242,7 @@ pub(super) async fn route_selected_step(
                         .collect()
                 }
             };
-            let chosen = candidates
-                .into_iter()
-                .min_by_key(|candidate| scorer.score(&candidate.points, bounds))
-                .expect("routing requires a route candidate");
+            let chosen = RouteCandidate::best(candidates, &scorer, bounds);
             if bundles.group(edge).is_none() {
                 chosen.reserve(&mut lanes);
             }
@@ -273,7 +268,8 @@ pub(super) async fn route_selected_step(
                     chosen.points,
                     bounds,
                     &scorer,
-                    Some((&source_slots[edge], &target_slots[edge])),
+                    slots.as_ref().map(|(s, t)| (&s[edge], &t[edge])),
+                    (!crate::work::limited()).then_some(&mut column_paths),
                 )
                 .await
             } else {

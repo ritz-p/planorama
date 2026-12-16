@@ -47,6 +47,26 @@ impl RouteCandidate {
         }
     }
 
+    pub(super) fn best(
+        candidates: Vec<Self>,
+        scorer: &super::Scorer,
+        bounds: &[super::Bounds],
+    ) -> Self {
+        let mut iter = candidates.into_iter();
+        let mut best = iter.next().expect("routing requires a route candidate");
+        if iter.len() == 0 {
+            return best;
+        }
+        let mut score = scorer.score(&best.points, bounds);
+        for candidate in iter {
+            if let Some(better) = scorer.improving_score(&candidate.points, bounds, &score) {
+                best = candidate;
+                score = better;
+            }
+        }
+        best
+    }
+
     pub(super) fn reserve(&self, lanes: &mut VerticalLanes) {
         for &(lane, from, to) in &self.reservations {
             lanes.reserve(lane, from, to);
