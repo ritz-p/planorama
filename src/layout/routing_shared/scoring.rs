@@ -82,8 +82,10 @@ pub(in crate::layout) struct Score {
 }
 
 impl Score {
+    const EXTRA_BENDS: usize = 6;
+
     pub(super) fn within_detour_limits(&self, bends: usize, length: u128) -> bool {
-        self.bends <= bends + 6 && self.length <= length * 2 + 512
+        self.bends <= bends + Self::EXTRA_BENDS && self.length <= length * 2 + 512
     }
 }
 
@@ -516,6 +518,32 @@ impl Scorer {
 
     pub(in crate::layout) fn score(&self, points: &[Point], nodes: &[Bounds]) -> Score {
         self.score_in(points, nodes, &self.soft, self.border_metrics(points))
+    }
+
+    pub(super) fn port_score(
+        &self,
+        points: &[Point],
+        minimum_length: u128,
+        baseline_cost: u128,
+        limit: u128,
+    ) -> Option<Score> {
+        let max_baseline_bends = baseline_cost.saturating_sub(minimum_length) / BEND_COST;
+        if points.len().saturating_sub(2 + Score::EXTRA_BENDS) as u128 > max_baseline_bends {
+            return None;
+        }
+        let mut bound = Self::base_cost(points);
+        if bound > baseline_cost {
+            if bound > limit {
+                return None;
+            }
+            for pair in points.windows(2) {
+                bound += Self::occlusion_in(&self.soft, pair[0], pair[1]);
+                if bound > limit {
+                    return None;
+                }
+            }
+        }
+        Some(self.score(points, &[]))
     }
 
     pub(in crate::layout) fn improving_score(
