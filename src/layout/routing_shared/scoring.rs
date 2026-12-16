@@ -2,7 +2,7 @@ use super::{borders, coverage::Coverage};
 use crate::layout::{Bounds, Layout, Point};
 use crate::model::{EdgeKind, Graph};
 use crate::view::geometry;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 #[cfg(test)]
 #[path = "../../../tests/unit/layout/routing/scoring.rs"]
@@ -108,6 +108,39 @@ pub(in crate::layout) struct Scorer {
     soft: Vec<Occluder>,
     borders: borders::Index,
     kind: Option<EdgeKind>,
+}
+
+type ShortcutCache = HashMap<Vec<Point>, (Score, borders::Metrics)>;
+
+pub(super) struct ShortcutScores<'a> {
+    scorer: &'a Scorer,
+    candidates: Option<ShortcutCache>,
+}
+
+impl<'a> ShortcutScores<'a> {
+    pub(super) fn new(scorer: &'a Scorer) -> Self {
+        Self {
+            scorer,
+            candidates: None,
+        }
+    }
+
+    pub(super) fn batch(scorer: &'a Scorer) -> Self {
+        Self {
+            scorer,
+            candidates: crate::work::unlimited().then(HashMap::new),
+        }
+    }
+
+    pub(super) fn improves(
+        &mut self,
+        old: &[Point],
+        new: &[Point],
+        baseline: &mut Option<(Score, borders::Metrics)>,
+    ) -> bool {
+        self.scorer
+            .safe_shortcut(old, new, &[], baseline, self.candidates.as_mut())
+    }
 }
 
 impl Scorer {
@@ -246,21 +279,33 @@ impl Scorer {
         new: &[Point],
         obstacles: &[Bounds],
         baseline: &mut Option<(Score, borders::Metrics)>,
+        cache: Option<&mut ShortcutCache>,
     ) -> bool {
         let (a, before) = baseline.get_or_insert_with(|| {
             let metrics = self.border_metrics(old);
             (self.score_in(old, &[], &self.soft, metrics), metrics)
         });
-        let after = self.border_metrics(new);
+        let cached = cache.as_ref().and_then(|scores| scores.get(new));
+        let after = cached.map_or_else(|| self.border_metrics(new), |(_, metrics)| *metrics);
         if !Self::preserves_clearance(*before, after) {
             return false;
         }
-        let b = self.score_in(new, obstacles, &self.soft, after);
-        b.node_crossings == 0
-            && b.cost < a.cost
-            && b.bends <= a.bends
-            && b.length <= a.length
-            && (b.bends < a.bends || b.length < a.length)
+        let improves = |b: &Score| {
+            b.node_crossings == 0
+                && b.cost < a.cost
+                && b.bends <= a.bends
+                && b.length <= a.length
+                && (b.bends < a.bends || b.length < a.length)
+        };
+        if let Some((score, _)) = cached {
+            return improves(score);
+        }
+        let score = self.score_in(new, obstacles, &self.soft, after);
+        let accepted = improves(&score);
+        if let Some(scores) = cache.filter(|scores| new.len() <= 16 && scores.len() < 128) {
+            scores.insert(new.to_vec(), (score, after));
+        }
+        accepted
     }
 
     pub(in crate::layout) fn set_peers(&mut self, peers: Vec<Bounds>) {

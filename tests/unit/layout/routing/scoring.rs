@@ -5,6 +5,43 @@ fn points(values: &[(usize, usize)]) -> Vec<Point> {
 }
 
 #[test]
+fn shortcut_batches_recheck_cost_and_clearance_for_each_baseline() {
+    let direct = points(&[(120, 100), (124, 100)]);
+    let detour = points(&[(120, 100), (120, 90), (124, 90), (124, 100)]);
+    let mut scorer = Scorer::default();
+    let mut scores = ShortcutScores::batch(&scorer);
+    assert!(scores.improves(&detour, &direct, &mut None));
+    assert!(!scores.improves(&direct, &direct, &mut None));
+    assert_eq!(scores.candidates.as_ref().unwrap().len(), 1);
+
+    scorer.set_borders(&[Bounds {
+        origin: Point { x: 100, y: 100 },
+        width: 200,
+        height: 200,
+    }]);
+    let mut scores = ShortcutScores::batch(&scorer);
+    assert!(!scores.improves(&direct, &direct, &mut None));
+    assert_eq!(scores.candidates.as_ref().unwrap().len(), 1);
+    assert!(scorer.readability_cost(&direct) < scorer.readability_cost(&detour));
+    assert!(!scores.improves(&detour, &direct, &mut None));
+    assert_eq!(
+        scores.improves(&detour, &direct, &mut None),
+        scorer.safe_shortcut(&detour, &direct, &[], &mut None, None)
+    );
+
+    let mut limited = std::pin::pin!(async {
+        let mut scores = ShortcutScores::batch(&scorer);
+        assert!(scores.candidates.is_none());
+        assert!(!scores.improves(&detour, &direct, &mut None));
+    });
+    assert!(
+        crate::work::step(limited.as_mut(), usize::MAX, true)
+            .unwrap()
+            .is_ready()
+    );
+}
+
+#[test]
 fn reused_scores_match_rebuilding_after_partial_trials_and_replacements() {
     let mut paths = vec![
         points(&[(10, 30), (90, 30), (90, 80)]),
@@ -102,7 +139,7 @@ fn frame_cost_penalizes_visible_near_misses_and_keeps_detours_bounded() {
         scorer.choose(vec![along.clone(), offset.clone()], &[]),
         Some(offset.clone())
     );
-    assert!(!scorer.safe_shortcut(&offset, &along, &[], &mut None));
+    assert!(!scorer.safe_shortcut(&offset, &along, &[], &mut None, None));
     let brief = points(&[(120, 100), (124, 100)]);
     let detour = points(&[(120, 100), (120, 90), (124, 90), (124, 100)]);
     assert_eq!(scorer.choose(vec![detour, brief.clone()], &[]), Some(brief));
@@ -214,8 +251,8 @@ fn ordinary_crossings_do_not_pay_for_extra_bends_or_detours() {
     scorer.insert(points(&[(350, 480), (350, 520)]));
     assert!(scorer.score(&direct, &[]) < scorer.score(&extreme, &[]));
     assert!(scorer.score(&direct, &[]) < scorer.score(&modest, &[]));
-    assert!(scorer.safe_shortcut(&extreme, &direct, &[], &mut None));
-    assert!(scorer.safe_shortcut(&modest, &direct, &[], &mut None));
+    assert!(scorer.safe_shortcut(&extreme, &direct, &[], &mut None, None));
+    assert!(scorer.safe_shortcut(&modest, &direct, &[], &mut None, None));
     for _ in 0..7 {
         scorer.insert(points(&[(350, 480), (350, 520)]));
     }
