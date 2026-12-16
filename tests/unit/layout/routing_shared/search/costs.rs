@@ -341,7 +341,8 @@ fn segment_cache_reserves_zero_without_truncating_large_costs() {
 
 #[test]
 fn segment_pages_only_allocate_for_touched_cells_in_unlimited_searches() {
-    let size = PAGED_CELLS + 1;
+    let threshold = 262_144;
+    let size = threshold + 1;
     let mut segments = crate::work::complete(Segments::new_step(size));
     let allocated = |cache: &Segments| {
         let Segments::Paged(pages) = cache else {
@@ -349,6 +350,10 @@ fn segment_pages_only_allocate_for_touched_cells_in_unlimited_searches() {
         };
         pages.iter().flatten().count()
     };
+    assert_eq!(
+        allocated(&crate::work::complete(Segments::new_step(threshold))),
+        0
+    );
     assert_eq!(allocated(&segments), 0);
     *segments.cell(PAGE_CELLS - 1) = [1, 2];
     segments.cell(PAGE_CELLS)[1] = 3;
@@ -359,7 +364,7 @@ fn segment_pages_only_allocate_for_touched_cells_in_unlimited_searches() {
     assert_eq!(*segments.cell(size - 1), [4, 0]);
     assert_eq!(allocated(&segments), 3);
     assert!(matches!(
-        crate::work::complete(Segments::new_step(PAGED_CELLS - 1)),
+        crate::work::complete(Segments::new_step(threshold - 1)),
         Segments::Dense(_)
     ));
     for (budget, limited) in [(usize::MAX, true), (1, false)] {
