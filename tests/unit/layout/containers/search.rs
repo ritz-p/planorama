@@ -1020,6 +1020,87 @@ fn open_grid_edges_allow_exterior_detours_in_both_directions() {
 }
 
 #[test]
+fn masked_windows_follow_the_denser_axis_only_on_large_grids() {
+    use estimate::Estimate;
+    for (short, long, expected) in [
+        (511, 1024, [4, 4]),
+        (512, 1024, [12, 3]),
+        (513, 1024, [6, 6]),
+        (512, 2048, [12, 3]),
+        (11, 50000, [6, 6]),
+        (12, 50000, [12, 3]),
+    ] {
+        let [x, y] = expected;
+        assert_eq!(Estimate::windows(short, long, true), [x, y]);
+        assert_eq!(Estimate::windows(long, short, true), [y, x]);
+        assert_eq!(Estimate::windows(short, long, false), [6, 6]);
+        assert_eq!(Estimate::windows(long, short, false), [6, 6]);
+    }
+}
+
+#[test]
+fn asymmetric_estimates_match_full_search_with_occupied_detours() {
+    let axis: Vec<_> = (0..1024).map(|i| i * 2 + i / 7).collect();
+    for vertical in [false, true] {
+        let point = |x, y| {
+            if vertical {
+                Point { x: y, y: x }
+            } else {
+                Point { x, y }
+            }
+        };
+        let (xs, ys) = if vertical {
+            (&axis[..], &axis[..512])
+        } else {
+            (&axis[..512], &axis[..])
+        };
+        let wall = Bounds {
+            origin: point(460, 480),
+            width: 40,
+            height: 40,
+        };
+        let mut scorer = Scorer::default();
+        scorer.set_soft(vec![Bounds {
+            origin: point(452, 472),
+            width: 56,
+            height: 56,
+        }]);
+        scorer.insert(vec![point(410, axis[219]), point(550, axis[219])]);
+        let a = point(axis[193], axis[233]);
+        let b = point(axis[255], axis[233]);
+        let (from, to) = if vertical {
+            (Side::Bottom, Side::Top)
+        } else {
+            (Side::Right, Side::Left)
+        };
+        let obstacles = [wall];
+        for (start, end, sides) in [(a, b, (from, to)), (b, a, (to, from))] {
+            let solve = || {
+                route_step(
+                    SearchGrid {
+                        xs,
+                        ys,
+                        clipped: [false; 4],
+                    },
+                    start,
+                    end,
+                    &obstacles,
+                    Some(&scorer),
+                    Some(sides),
+                    None,
+                )
+            };
+            let result = crate::work::complete(solve()).unwrap();
+            let mut full = std::pin::pin!(solve());
+            assert_eq!(
+                crate::work::step(full.as_mut(), usize::MAX, true).unwrap(),
+                std::task::Poll::Ready(Some(result))
+            );
+        }
+    }
+}
+
+#[test]
 fn large_masked_grid_preserves_tied_detours_at_the_window_threshold() {
     let axis: Vec<_> = (0..1024).collect();
     let start = Point { x: 480, y: 240 };

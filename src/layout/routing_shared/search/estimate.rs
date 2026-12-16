@@ -123,6 +123,22 @@ pub(super) struct Estimate {
 }
 
 impl Estimate {
+    pub(super) fn windows(width: usize, height: usize, masked: bool) -> [usize; 2] {
+        if !masked {
+            return [6, 6];
+        }
+        if width * height < 512 * 1024 {
+            return [4, 4];
+        }
+        if width >= 12 && height >= 2 * width {
+            [12, 3]
+        } else if height >= 12 && width >= 2 * height {
+            [3, 12]
+        } else {
+            [6, 6]
+        }
+    }
+
     #[inline]
     pub fn get(&self, x: usize, y: usize, direction: usize) -> u128 {
         let cell = self.y[y] * self.columns + self.x[x];
@@ -140,14 +156,9 @@ impl Estimate {
     ) -> Self {
         let width = grid.xs.len();
         let [left, right, top, bottom] = grid.clipped;
-        const LARGE_GRID: usize = 512 * 1024;
-        let window = if width * grid.ys.len() >= LARGE_GRID || occlusion.is_empty() {
-            6
-        } else {
-            4
-        };
-        let x = Axis::new(grid.xs, 1, last % width, [left, right], window);
-        let y = Axis::new(grid.ys, width, last / width, [top, bottom], window);
+        let [horizontal, vertical] = Self::windows(width, grid.ys.len(), !occlusion.is_empty());
+        let x = Axis::new(grid.xs, 1, last % width, [left, right], horizontal);
+        let y = Axis::new(grid.ys, width, last / width, [top, bottom], vertical);
         let columns = x.cuts.len() - 1;
         let cell = |node: usize| y.group[node / width] * columns + x.group[node % width];
         let origin = cell(first);
