@@ -161,6 +161,28 @@ plan parser. Input byte budgets still count those characters. Options byte and
 count budgets also apply to synchronous generation. Synchronous generation
 rejects an explicit `memory_budget_mib` with `invalid_options`.
 
+### Resource limit reasons
+
+Wasm generation keeps the existing `code: "resource_limit"` and static `message`.
+When a check identifies the exhausted budget, the thrown JSON string also
+contains a `reason` with one of these stable values.
+
+| Reason | Failed check |
+| --- | --- |
+| `input` | Resumable input bytes or named envelope size |
+| `options` | Options envelope, selection or mapping size or count |
+| `structure` | JSON values, keys or nesting depth |
+| `nodes` | Parsed or projected nodes |
+| `edges` | Parsed, cross-state or projected relationships |
+| `routing` | Search grid, queue or cumulative search work |
+| `output` | Composed diagram bytes |
+
+Only `options` also applies to synchronous generation. Use generic guidance
+when the reason is absent, malformed or unknown. Never display a raw reason
+or infer one from the progress stage. The error includes no input values,
+identifiers or measured counts. Existing consumers can continue reading
+only `code` and `message`. The Rust API still returns `Error::ResourceLimit`.
+
 ### Per-generation memory selection
 
 `memory_budget_mib` is an integer option for Wasm `Generation`: 512, 1024, 2048

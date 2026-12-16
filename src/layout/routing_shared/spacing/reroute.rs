@@ -1,7 +1,7 @@
 use super::*;
 use crate::layout::relationship_markers::{self, Terminal};
 use crate::layout::routing_shared::{
-    scoring::{Occluder, Scorer},
+    scoring::{Occluder, Scorer, ShortcutScores},
     shortcuts,
 };
 
@@ -248,6 +248,15 @@ fn lane_candidates(
     candidates
 }
 
+pub(super) fn unique_candidates(paths: &[Vec<Point>]) -> impl Iterator<Item = &[Point]> {
+    let mut seen = std::collections::HashSet::new();
+    let deduplicate = crate::work::unlimited();
+    paths
+        .iter()
+        .map(Vec::as_slice)
+        .filter(move |&path| !deduplicate || seen.insert(path))
+}
+
 pub(super) fn preserves_overlap(
     before: &[Vec<Point>],
     after: &[Vec<Point>],
@@ -275,7 +284,15 @@ pub(super) fn apply(
     baseline: &[Shape],
     expanded: bool,
 ) -> bool {
-    crate::work::complete(apply_step(graph, layout, plan, before, baseline, expanded))
+    crate::work::complete(apply_step(
+        graph,
+        layout,
+        plan,
+        before,
+        baseline,
+        expanded,
+        &mut Default::default(),
+    ))
 }
 
 pub(super) async fn apply_step(
@@ -285,6 +302,7 @@ pub(super) async fn apply_step(
     before: &expansion::Snapshot,
     baseline: &[Shape],
     expanded: bool,
+    cache: &mut super::super::search::Cache,
 ) -> bool {
     crate::work::checkpoint().await;
     let numbers = relationship_markers::numbers(graph);
@@ -335,6 +353,7 @@ pub(super) async fn apply_step(
         )
     });
     let mut routed = 0;
+    let mut shortcuts = Vec::new();
     for &i in &order {
         crate::work::checkpoint().await;
         let overlap_before: usize = before
@@ -350,7 +369,7 @@ pub(super) async fn apply_step(
         let end = terminal(seed, 1);
         let clearances =
             relationship_markers::terminals(graph, i, numbers[i], [start.side, end.side]);
-        let obstacles = if plan.border {
+        let mut obstacles = if plan.border {
             border_barriers(graph, layout, i)
         } else {
             barriers(graph, layout, i)
@@ -436,61 +455,79 @@ pub(super) async fn apply_step(
                     && scorer.attains_bound(p, bound)
                     && parallel.deficit(graph, p) == 0
                     && ports::valid_with_clearances(p, start, end, &obstacles, clearances)
-                    && layout
-                        .paths
-                        .iter()
-                        .enumerate()
-                        .filter(|(j, _)| *j != i)
-                        .map(|(_, other)| super::super::refinement::overlap(p, other))
-                        .sum::<usize>()
-                        <= overlap_before
+                    && scorer.overlap_length(p) <= overlap_before as u128
             })
         {
             candidates.extend(
-                ports::candidates_with_clearances_step(
+                ports::candidates_impl_step::<true>(
                     start,
                     end,
                     &obstacles,
                     Some(&scorer),
                     clearances,
+                    Some(cache),
+                    None,
                 )
                 .await,
             );
         }
+        let mut low = start.point;
+        let mut high = start.point;
+        for p in candidates.iter().flatten() {
+            low.x = low.x.min(p.x);
+            low.y = low.y.min(p.y);
+            high.x = high.x.max(p.x);
+            high.y = high.y.max(p.y);
+        }
+        obstacles.retain(|b| {
+            b.origin.x < high.x
+                && b.right() > low.x
+                && b.origin.y < high.y
+                && b.origin.y + b.height > low.y
+        });
         let mut best = None;
-        for candidate in candidates {
+        let mut seed_metrics = None;
+        let mut scores = ShortcutScores::batch(&scorer, &mut shortcuts);
+        for candidate in unique_candidates(&candidates) {
             crate::work::checkpoint().await;
-            if !ports::valid_with_clearances(&candidate, start, end, &obstacles, clearances) {
+            if !ports::valid_with_clearances(candidate, start, end, &obstacles, clearances) {
                 continue;
             }
-            let candidate = shortcuts::simplify_path_with_clearances(
-                candidate, &obstacles, &scorer, clearances,
-            );
+
+            let candidate = candidate.to_vec();
+            let candidate = if Scorer::base_cost(&candidate) == bound {
+                candidate
+            } else {
+                shortcuts::simplify_candidate(candidate, &obstacles, &mut scores, clearances)
+            };
+
             let shape = Shape::measure(&candidate);
+            let rank = (shape.s_jogs, shape.offsets, shape.reversals, shape.bends);
             if !shape.fits(baseline[i])
-                || !scorer.safe_border_change(seed, &candidate)
+                || best.as_ref().is_some_and(|((prev, cost), path)| {
+                    rank > *prev
+                        || (rank == *prev
+                            && (path == &candidate || Scorer::base_cost(&candidate) >= *cost))
+                })
                 || candidate
                     .iter()
                     .any(|p| p.x >= layout.width || p.y >= layout.height)
             {
                 continue;
             }
-            let overlap_after: usize = layout
-                .paths
-                .iter()
-                .enumerate()
-                .filter(|(j, _)| *j != i)
-                .map(|(_, p)| super::super::refinement::overlap(&candidate, p))
-                .sum();
-            if overlap_after > overlap_before {
+            let metrics = scorer.border_metrics(&candidate);
+            if !Scorer::preserves_clearance(
+                *seed_metrics.get_or_insert_with(|| scorer.border_metrics(seed)),
+                metrics,
+            ) {
+                continue;
+            }
+            if scorer.overlap_length(&candidate) > overlap_before as u128 {
                 continue;
             }
             let key = (
-                shape.s_jogs,
-                shape.offsets,
-                shape.reversals,
-                shape.bends,
-                scorer.readability_cost(&candidate)
+                rank,
+                scorer.cost_with_border(&candidate, metrics)
                     + (parallel.deficit(graph, &candidate) / 4) as u128,
             );
             if best.as_ref().is_none_or(|(score, _)| key < *score) {

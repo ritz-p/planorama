@@ -37,8 +37,11 @@ or routing; it shares generation's input limit and safe errors. Parser, graph an
 layout types are private. Public diagnostics are deduplicated static descriptions
 without addresses, paths, excerpts or values; CLI diagnostics remain detailed.
 Generation codes are `input_too_large`, `invalid_json`, `unsupported_input`,
-`invalid_options`, `selection_failed`, `generation_failed`; the Worker reports
-runtime traps as generic generation failures.
+`invalid_options`, `selection_failed`, `generation_failed` and `resource_limit`.
+The Worker reports runtime traps as generic generation failures. For
+[`resource_limit`](browser-engine.md#resource-limit-reasons), the sample displays
+fixed guidance in Japanese when the browser language is Japanese and English
+otherwise. The synchronous sample retains its existing generation limits.
 
 Module rows contain `selector` (null for root), `instance` (false for
 configuration aggregates), `direct` and `subtree` counts. Counts distinguish

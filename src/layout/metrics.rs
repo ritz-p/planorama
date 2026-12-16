@@ -161,6 +161,19 @@ fn segments(paths: &[Vec<Point>]) -> Vec<Vec<Segment>> {
         .collect()
 }
 
+pub(super) fn path_overlap(path: &[Point], other: &[Point]) -> u128 {
+    path.windows(2)
+        .filter_map(|p| Segment::new(p[0], p[1]))
+        .map(|a| {
+            other
+                .windows(2)
+                .filter_map(|p| Segment::new(p[0], p[1]))
+                .map(|b| a.overlap(b))
+                .sum::<u128>()
+        })
+        .sum()
+}
+
 fn edge_overlap_distance(paths: &[Vec<Segment>]) -> u128 {
     let mut total = 0;
     for (i, path) in paths.iter().enumerate() {

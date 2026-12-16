@@ -5,6 +5,105 @@ fn points(values: &[(usize, usize)]) -> Vec<Point> {
 }
 
 #[test]
+fn shortcut_batches_recheck_cost_and_clearance_for_each_baseline() {
+    let mut cache = Vec::new();
+    let direct = points(&[(120, 100), (124, 100)]);
+    let detour = points(&[(120, 100), (120, 90), (124, 90), (124, 100)]);
+    let mut scorer = Scorer::default();
+    let mut scores = ShortcutScores::batch(&scorer, &mut cache);
+    assert!(scores.improves(&detour, &direct, &mut None));
+    assert!(!scores.improves(&direct, &direct, &mut None));
+    assert_eq!(scores.candidates.as_ref().unwrap().len(), 1);
+
+    scorer.set_borders(&[Bounds {
+        origin: Point { x: 100, y: 100 },
+        width: 200,
+        height: 200,
+    }]);
+    let mut scores = ShortcutScores::batch(&scorer, &mut cache);
+    assert!(!scores.improves(&direct, &direct, &mut None));
+    assert_eq!(scores.candidates.as_ref().unwrap().len(), 1);
+    assert_eq!(
+        scores.candidates.as_ref().unwrap()[0].evaluation.metrics,
+        scorer.border_metrics(&direct)
+    );
+    assert!(scorer.readability_cost(&direct) < scorer.readability_cost(&detour));
+    assert!(!scores.improves(&detour, &direct, &mut None));
+    assert_eq!(
+        scores.improves(&detour, &direct, &mut None),
+        scorer.safe_shortcut(&detour, &direct, &[], &mut None, None)
+    );
+
+    let mut limited = std::pin::pin!(async {
+        let mut scores = ShortcutScores::batch(&scorer, &mut cache);
+        assert!(scores.candidates.is_none());
+        assert!(!scores.improves(&detour, &direct, &mut None));
+    });
+    assert!(
+        crate::work::step(limited.as_mut(), usize::MAX, true)
+            .unwrap()
+            .is_ready()
+    );
+}
+
+#[test]
+fn shortcut_clearance_misses_are_scored_only_when_a_later_baseline_allows_them() {
+    let mut cache = Vec::new();
+    let mut scorer = Scorer::default();
+    scorer.set_borders(&[Bounds {
+        origin: Point { x: 100, y: 100 },
+        width: 200,
+        height: 200,
+    }]);
+    let direct = points(&[(120, 100), (124, 100)]);
+    let offset = points(&[(120, 100), (120, 90), (124, 90), (124, 100)]);
+    let along = points(&[(120, 100), (200, 100), (200, 60), (124, 60), (124, 100)]);
+    let mut scores = ShortcutScores::batch(&scorer, &mut cache);
+    let mut baseline = None;
+    assert!(!scores.improves(&offset, &direct, &mut baseline));
+    assert!(baseline.as_ref().unwrap().score.is_none());
+    assert!(
+        scores.candidates.as_ref().unwrap()[0]
+            .evaluation
+            .score
+            .is_none()
+    );
+    assert!(scores.improves(&along, &direct, &mut None));
+    let entries = scores.candidates.as_ref().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert!(entries[0].evaluation.score.is_some());
+    assert!(!scores.improves(&offset, &direct, &mut baseline));
+}
+
+#[test]
+fn shortcut_cache_limits_keep_uncached_comparisons_exact() {
+    let mut cache = Vec::new();
+    let scorer = Scorer::default();
+    let mut scores = ShortcutScores::batch(&scorer, &mut cache);
+    for x in 1..=MAX_SHORTCUTS + 1 {
+        let direct = points(&[(0, 0), (x, 0)]);
+        let detour = points(&[(0, 0), (0, 1), (x, 1), (x, 0)]);
+        assert!(scores.improves(&detour, &direct, &mut None));
+    }
+    let first = points(&[(0, 0), (1, 0)]);
+    assert!(!scores.improves(&first, &first, &mut None));
+    let entries = scores.candidates.as_ref().unwrap();
+    assert_eq!(entries.len(), MAX_SHORTCUTS);
+    assert_eq!(entries[0].path(), first);
+    let long: Vec<_> = (0..=MAX_SHORTCUT_POINTS)
+        .map(|x| Point { x, y: 0 })
+        .collect();
+    let capacity = cache.capacity();
+    let mut fresh = ShortcutScores::batch(&scorer, &mut cache);
+    assert_eq!(fresh.candidates.as_ref().unwrap().capacity(), capacity);
+    assert_eq!(
+        fresh.improves(&long, &long, &mut None),
+        scorer.safe_shortcut(&long, &long, &[], &mut None, None)
+    );
+    assert!(fresh.candidates.as_ref().unwrap().is_empty());
+}
+
+#[test]
 fn reused_scores_match_rebuilding_after_partial_trials_and_replacements() {
     let mut paths = vec![
         points(&[(10, 30), (90, 30), (90, 80)]),
@@ -102,7 +201,7 @@ fn frame_cost_penalizes_visible_near_misses_and_keeps_detours_bounded() {
         scorer.choose(vec![along.clone(), offset.clone()], &[]),
         Some(offset.clone())
     );
-    assert!(!scorer.safe_shortcut(&offset, &along, &[]));
+    assert!(!scorer.safe_shortcut(&offset, &along, &[], &mut None, None));
     let brief = points(&[(120, 100), (124, 100)]);
     let detour = points(&[(120, 100), (120, 90), (124, 90), (124, 100)]);
     assert_eq!(scorer.choose(vec![detour, brief.clone()], &[]), Some(brief));
@@ -214,8 +313,8 @@ fn ordinary_crossings_do_not_pay_for_extra_bends_or_detours() {
     scorer.insert(points(&[(350, 480), (350, 520)]));
     assert!(scorer.score(&direct, &[]) < scorer.score(&extreme, &[]));
     assert!(scorer.score(&direct, &[]) < scorer.score(&modest, &[]));
-    assert!(scorer.safe_shortcut(&extreme, &direct, &[]));
-    assert!(scorer.safe_shortcut(&modest, &direct, &[]));
+    assert!(scorer.safe_shortcut(&extreme, &direct, &[], &mut None, None));
+    assert!(scorer.safe_shortcut(&modest, &direct, &[], &mut None, None));
     for _ in 0..7 {
         scorer.insert(points(&[(350, 480), (350, 520)]));
     }
@@ -494,4 +593,121 @@ fn changing_masks_filter_visible_contacts_without_discarding_frames() {
     assert_eq!(scorer.border_frames().len(), frames.len());
     assert!(scorer.border_metrics(&boundary).cost() > 0);
     assert!(scorer.border_metrics(&inside).cost() > 0);
+}
+
+#[test]
+fn saved_port_scores_recheck_eligibility_and_preserve_ties() {
+    let mut scorer = Scorer::default();
+    let straight = points(&[(0, 0), (100, 0)]);
+    scorer.insert(straight.clone());
+    scorer.insert(straight.clone());
+    let detour = points(&[(0, 0), (0, 350), (100, 350), (100, 0)]);
+    let high = points(&[(0, 0), (0, 40), (100, 40), (100, 0)]);
+    let low = points(&[(0, 0), (0, 60), (100, 60), (100, 0)]);
+    let mut scores = vec![(3, scorer.score(&detour, &[]))];
+    let choose = |scores: &[(usize, Score)]| {
+        let i = Scorer::best_score_index(scores.iter().map(|(_, score)| score))?;
+        Some(scores[i].0)
+    };
+    assert_eq!(choose(&[]), None);
+    assert_eq!(choose(&scores), Some(3));
+    scores.push((2, scorer.score(&straight, &[])));
+    assert!(scores[0].1.cost < scores[1].1.cost);
+    assert_eq!(choose(&scores), Some(2));
+    scores.push((1, scorer.score(&high, &[])));
+    scores.push((0, scorer.score(&low, &[])));
+    assert_eq!(choose(&scores), Some(1));
+    scores.push((4, scorer.score(&high, &[])));
+    scores.swap(2, 4);
+    assert_eq!(choose(&scores), Some(4));
+    scores.sort_by_key(|(rank, _)| *rank);
+    assert_eq!(choose(&scores), Some(1));
+}
+
+#[test]
+fn line_coverage_preserves_repeated_segments_across_promotion() {
+    for vertical in [false, true] {
+        let point = |x| {
+            if vertical {
+                Point { x: 40, y: x }
+            } else {
+                Point { x, y: 40 }
+            }
+        };
+        let mut scorer = Scorer::default();
+        let check = |s: &Scorer, indexed: bool| {
+            let lines = if vertical { &s.vertical } else { &s.horizontal };
+            assert_eq!(lines[&40].coverage.is_some(), indexed);
+            for (from, to) in [(10, 45), (55, 0), (0, 10), (35, 35)] {
+                let probe = [point(from), point(to)];
+                let expected: u128 = s
+                    .paths
+                    .iter()
+                    .map(|p| super::super::refinement::overlap(&probe, p) as u128)
+                    .sum();
+                assert_eq!(s.score(&probe, &[]).overlap, expected);
+                assert_eq!(s.overlap_length(&probe), expected);
+                assert_eq!(s.overlaps(&probe), expected > 0);
+            }
+        };
+        for _ in 0..Line::DIRECT_LIMIT {
+            scorer.insert(vec![point(50), point(10)]);
+        }
+        check(&scorer, false);
+        scorer.replace(
+            0,
+            vec![point(10), point(45), point(20), point(20), point(40)],
+        );
+        check(&scorer, true);
+        scorer.remove(0);
+        check(&scorer, true);
+        scorer.truncate(0);
+        assert!(scorer.horizontal.is_empty() && scorer.vertical.is_empty());
+    }
+}
+
+#[test]
+fn geometric_bound_keeps_full_scoring_for_ties() {
+    let path = points(&[(10, 10), (30, 10), (30, 40), (50, 40)]);
+    let mut scorer = Scorer::default();
+    let bound = 70 + 2 * BEND_COST;
+    assert_eq!(Scorer::base_cost(&path), bound);
+    assert!(scorer.attains_bound(&path, bound));
+    assert!(!scorer.attains_bound(&path, bound - 1));
+    scorer.insert(points(&[(30, 20), (30, 30)]));
+    assert!(!scorer.attains_bound(&path, bound));
+    scorer.set_soft(vec![Bounds {
+        origin: Point { x: 20, y: 15 },
+        width: 20,
+        height: 15,
+    }]);
+    assert!(scorer.readability_cost(&path) > bound + 80);
+    assert!(!scorer.attains_bound(&path, bound));
+}
+
+#[test]
+fn lane_score_bound_respects_crossing_priority_and_equal_costs() {
+    let wall = [Bounds {
+        origin: Point { x: 30, y: 10 },
+        width: 20,
+        height: 20,
+    }];
+    let direct = points(&[(0, 20), (100, 20)]);
+    let clear = points(&[(0, 20), (0, 40), (100, 40), (100, 20)]);
+    let tie = points(&[(0, 20), (0, 0), (100, 0), (100, 20)]);
+    let long = points(&[(0, 20), (0, 80), (100, 80), (100, 20)]);
+    let mut scorer = Scorer::default();
+    for _ in 0..2 {
+        for a in [&direct, &clear, &tie, &long] {
+            let best = scorer.score(a, &wall);
+            for b in [&direct, &clear, &tie, &long] {
+                let candidate = scorer.score(b, &wall);
+                assert_eq!(
+                    scorer.improving_score(b, &wall, &best),
+                    (candidate < best).then_some(candidate)
+                );
+            }
+        }
+        scorer.insert(clear.clone());
+    }
 }

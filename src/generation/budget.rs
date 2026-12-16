@@ -1,6 +1,48 @@
 use serde::de::{DeserializeSeed, Error as _, MapAccess, SeqAccess, Visitor};
 use std::cell::Cell;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Limit {
+    Input,
+    Options,
+    Structure,
+    Nodes,
+    Edges,
+    Routing,
+    Output,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Failure {
+    Code(super::Error),
+    Limit(Limit),
+}
+
+impl From<super::Error> for Failure {
+    fn from(error: super::Error) -> Self {
+        Self::Code(error)
+    }
+}
+
+impl Failure {
+    pub(crate) fn code(self) -> super::Error {
+        match self {
+            Self::Code(error) => error,
+            Self::Limit(_) => super::Error::ResourceLimit,
+        }
+    }
+}
+
+impl Limit {
+    pub(crate) fn classify(self, error: super::Error) -> Failure {
+        match error {
+            super::Error::ResourceLimit => Failure::Limit(self),
+            _ => error.into(),
+        }
+    }
+}
+
 #[cfg(test)]
 #[path = "../../tests/unit/generation_budget.rs"]
 mod tests;

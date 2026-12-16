@@ -733,3 +733,28 @@ fn test_bundle(
         },
     )
 }
+
+#[test]
+fn rejected_trial_reuses_only_the_unchanged_prefix() {
+    let first = [Point { x: 10, y: 20 }, Point { x: 20, y: 20 }];
+    let second = [Point { x: 20, y: 20 }, Point { x: 20, y: 30 }];
+    let mut trial = TrialRoutes::default();
+    trial.record(4, &first);
+    trial.record(2, &second);
+    assert_eq!(trial.take(4).as_deref(), Some(first.as_slice()));
+    assert_eq!(trial.take(2).as_deref(), Some(second.as_slice()));
+    assert_eq!(trial.take(2), None);
+    trial.record(4, &first);
+    trial.record(2, &second);
+    assert_eq!(trial.take(1), None);
+    assert_eq!(trial.take(2), None);
+    for limited in [true, false] {
+        let mut record = std::pin::pin!(async { trial.record(4, &first) });
+        assert!(
+            crate::work::step(record.as_mut(), 1, limited)
+                .unwrap()
+                .is_ready()
+        );
+    }
+    assert_eq!(trial.take(4), None);
+}

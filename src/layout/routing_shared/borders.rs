@@ -25,6 +25,10 @@ impl Frame {
         }
     }
 
+    fn gap(self, coordinate: f64, axis: usize, stroke: usize) -> i64 {
+        ((coordinate - axis as f64).abs() * 4.0).floor() as i64
+            - ((stroke + self.stroke) / 2) as i64
+    }
     pub fn clearance(self, stroke: usize, gap: usize) -> usize {
         (gap * 4 + (stroke + self.stroke) / 2).div_ceil(4)
     }
@@ -134,6 +138,40 @@ pub(in crate::layout) struct Contact {
     pub minimum: usize,
     pub preferred: usize,
     pub urgent: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct GridContact(u8);
+
+impl GridContact {
+    pub const SCAN: Self = Self(u8::MAX);
+
+    pub fn cost(
+        self,
+        low: usize,
+        high: usize,
+        visible: Option<&[(usize, usize)]>,
+        unmasked: bool,
+    ) -> Option<u128> {
+        if self == Self::default() {
+            return Some(0);
+        }
+        if self == Self::SCAN {
+            return None;
+        }
+        let length = if let Some(line) = visible {
+            line[line.partition_point(|&(_, end)| end <= low)..]
+                .iter()
+                .take_while(|&&(start, _)| start < high)
+                .map(|&(start, end)| end.min(high) - start.max(low))
+                .sum()
+        } else if unmasked {
+            high - low
+        } else {
+            return None;
+        };
+        Some(self.0 as u128 * length as u128)
+    }
 }
 
 #[derive(Default)]
@@ -322,12 +360,98 @@ impl Index {
         }
     }
 
+    fn search_reach(&self, stroke: usize) -> usize {
+        self.reach + PREFERRED + stroke.div_ceil(8)
+    }
+
+    pub(super) fn grid_contacts(
+        &self,
+        xs: &[usize],
+        ys: &[usize],
+        stroke: usize,
+    ) -> Vec<[GridContact; 2]> {
+        let mut cells = vec![[GridContact::default(); 2]; xs.len() * ys.len()];
+        if xs
+            .last()
+            .into_iter()
+            .chain(ys.last())
+            .any(|&p| p as u128 > 1u128 << 53)
+        {
+            cells.fill([GridContact::SCAN; 2]);
+            return cells;
+        }
+        let reach = self.search_reach(stroke);
+        for frame in &self.frames {
+            let b = frame.bounds;
+            let padding = frame.clearance(stroke, PREFERRED) + 1;
+            for (axis, along, across, start, end, sides) in [
+                (
+                    0,
+                    xs,
+                    ys,
+                    b.origin.x,
+                    b.right(),
+                    [b.origin.y, b.origin.y + b.height],
+                ),
+                (
+                    1,
+                    ys,
+                    xs,
+                    b.origin.y,
+                    b.origin.y + b.height,
+                    [b.origin.x, b.right()],
+                ),
+            ] {
+                let low = start.saturating_sub(padding) as f64;
+                let high = end.saturating_add(padding) as f64;
+                let first = along
+                    .partition_point(|&p| p as f64 <= low)
+                    .saturating_sub(1);
+                let last = along
+                    .partition_point(|&p| (p as f64) < high)
+                    .min(along.len().saturating_sub(1));
+                let radius = frame.radius.min(b.width / 2).min(b.height / 2);
+                let inner_start = along.partition_point(|&p| p < start + radius);
+                let inner_end = along
+                    .partition_point(|&p| p <= end - radius)
+                    .saturating_sub(1);
+                for side in sides {
+                    let from = across
+                        .partition_point(|&p| ((p as f64) as usize).saturating_add(reach) < side);
+                    let to = across
+                        .partition_point(|&p| ((p as f64) as usize).saturating_sub(reach) <= side);
+                    for (line, &coordinate) in across.iter().enumerate().take(to).skip(from) {
+                        let gap = frame.gap(coordinate as f64, side, stroke);
+                        let mut unit = Metrics::default();
+                        unit.observe(gap, 1);
+                        let weight = u8::try_from(unit.cost()).unwrap_or(u8::MAX);
+                        for segment in first..last {
+                            let node = if axis == 0 {
+                                line * xs.len() + segment
+                            } else {
+                                segment * xs.len() + line
+                            };
+                            let cell = &mut cells[node][axis];
+                            if segment >= inner_start && segment < inner_end {
+                                cell.0 = cell.0.saturating_add(weight);
+                            } else {
+                                *cell = GridContact::SCAN;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        cells
+    }
+
     fn visit(
         &self,
         a: Position,
         b: Position,
         stroke: usize,
         soft: &[Occluder],
+        line: Option<&[(usize, usize)]>,
         mut visitor: impl FnMut(Frame, Side, usize, usize, i64),
     ) {
         if a == b || (a.x != b.x && a.y != b.y) {
@@ -339,27 +463,15 @@ impl Index {
         } else {
             (a.x, a.y.min(b.y), a.y.max(b.y))
         };
-        let reach = self.reach + PREFERRED + stroke.div_ceil(8);
+        let reach = self.search_reach(stroke);
         let center = coordinate as usize;
         let index = if horizontal {
             &self.horizontal
         } else {
             &self.vertical
         };
-        let mut nearby = index
-            .range(center.saturating_sub(reach)..=center.saturating_add(reach))
-            .peekable();
-        if nearby.peek().is_none() {
-            return;
-        }
-        let visible = self.visible(
-            horizontal,
-            coordinate,
-            low.floor() as usize,
-            high.ceil() as usize,
-            stroke,
-            soft,
-        );
+        let nearby = index.range(center.saturating_sub(reach)..=center.saturating_add(reach));
+        let mut visible = None;
         for (&axis, sides) in nearby {
             for &(frame_index, side) in sides {
                 let frame = self.frames[frame_index];
@@ -376,9 +488,27 @@ impl Index {
                 if first >= last {
                     continue;
                 }
-                let gap = ((coordinate - axis as f64).abs() * 4.0).floor() as i64
-                    - ((stroke + frame.stroke) / 2) as i64;
-                for &(visible_low, visible_high) in &visible {
+                let gap = frame.gap(coordinate, axis, stroke);
+                if gap > (PREFERRED * 4) as i64 && first >= from + radius && last <= to - radius {
+                    continue;
+                }
+                let visible = line.unwrap_or_else(|| {
+                    visible.get_or_insert_with(|| {
+                        self.visible(
+                            horizontal,
+                            coordinate,
+                            low.floor() as usize,
+                            high.ceil() as usize,
+                            stroke,
+                            soft,
+                        )
+                    })
+                });
+                let visible = &visible[visible.partition_point(|&(_, end)| end <= first)..];
+                for &(visible_low, visible_high) in visible {
+                    if visible_low >= last {
+                        break;
+                    }
                     let visible_low = visible_low.max(first);
                     let visible_high = visible_high.min(last);
                     if visible_low >= visible_high {
@@ -430,10 +560,26 @@ impl Index {
     }
 
     pub fn segment(&self, a: Point, b: Point, stroke: usize, soft: &[Occluder]) -> Metrics {
+        self.segment_on_line(a, b, stroke, soft, None)
+    }
+
+    pub(super) fn segment_on_line(
+        &self,
+        a: Point,
+        b: Point,
+        stroke: usize,
+        soft: &[Occluder],
+        line: Option<&[(usize, usize)]>,
+    ) -> Metrics {
         let mut result = Metrics::default();
-        self.visit(a.into(), b.into(), stroke, soft, |_, _, low, high, gap| {
-            result.observe(gap, high - low)
-        });
+        self.visit(
+            a.into(),
+            b.into(),
+            stroke,
+            soft,
+            line,
+            |_, _, low, high, gap| result.observe(gap, high - low),
+        );
         result
     }
 
@@ -447,6 +593,7 @@ impl Index {
                 p[1].into(),
                 stroke,
                 soft,
+                None,
                 |frame, side, low, high, gap| {
                     if gap >= (PREFERRED * 4) as i64 {
                         return;
@@ -614,7 +761,7 @@ impl Index {
         for (i, p) in points.windows(2).enumerate() {
             let a = Position::from(p[0]).toward(p[1].into(), radii[i]);
             let b = Position::from(p[1]).toward(p[0].into(), radii[i + 1]);
-            self.visit(a, b, stroke, soft, |_, _, low, high, gap| {
+            self.visit(a, b, stroke, soft, None, |_, _, low, high, gap| {
                 result.observe(gap, high - low)
             });
         }
@@ -671,14 +818,25 @@ impl Index {
         if frames.is_empty() {
             return Metrics::default();
         }
+        let left = enter.x.min(exit.x).min(corner.x);
+        let right = enter.x.max(exit.x).max(corner.x);
+        let top = enter.y.min(exit.y).min(corner.y);
+        let bottom = enter.y.max(exit.y).max(corner.y);
         let covers: Vec<_> = soft
             .iter()
+            .filter(|o| {
+                o.step != 1
+                    || (o.origin.x as f64 <= right
+                        && o.right() as f64 >= left
+                        && o.origin.y as f64 <= bottom
+                        && (o.origin.y + o.height) as f64 >= top)
+            })
             .filter_map(|o| self.cover(o))
             .filter(|(bounds, _)| {
-                bounds.left <= enter.x.max(exit.x).max(corner.x)
-                    && bounds.right >= enter.x.min(exit.x).min(corner.x)
-                    && bounds.top <= enter.y.max(exit.y).max(corner.y)
-                    && bounds.bottom >= enter.y.min(exit.y).min(corner.y)
+                bounds.left <= right
+                    && bounds.right >= left
+                    && bounds.top <= bottom
+                    && bounds.bottom >= top
             })
             .collect();
         let point = |t: f64| Position {
@@ -782,7 +940,11 @@ impl Rectangle {
         let radius = radius.min(width).min(height);
         let x = (point.x - (self.left + width)).abs() - (width - radius);
         let y = (point.y - (self.top + height)).abs() - (height - radius);
-        x.max(0.0).hypot(y.max(0.0)) + x.max(y).min(0.0) - radius
+        if x <= 0.0 || y <= 0.0 {
+            x.max(y) - radius
+        } else {
+            x.hypot(y) - radius
+        }
     }
 
     fn interval(

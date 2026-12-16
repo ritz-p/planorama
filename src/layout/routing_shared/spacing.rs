@@ -280,9 +280,31 @@ fn reserve_terminals(graph: &Graph, layout: &Layout<'_>, edge: usize, result: &m
     }
 }
 
+fn updated_borders(
+    graph: &Graph,
+    layout: &Layout<'_>,
+    before: &expansion::Snapshot,
+    metrics: &[super::borders::Metrics],
+) -> Vec<super::borders::Metrics> {
+    if before.bounds != layout.bounds {
+        return border_metrics(graph, layout);
+    }
+    measure_borders(graph, layout, |edge, path| {
+        (before.paths[edge] == path).then_some(metrics[edge])
+    })
+}
+
 pub(in crate::layout) fn border_metrics(
     graph: &Graph,
     layout: &Layout<'_>,
+) -> Vec<super::borders::Metrics> {
+    measure_borders(graph, layout, |_, _| None)
+}
+
+fn measure_borders(
+    graph: &Graph,
+    layout: &Layout<'_>,
+    previous: impl Fn(usize, &[Point]) -> Option<super::borders::Metrics>,
 ) -> Vec<super::borders::Metrics> {
     let mut scorer = super::scoring::Scorer::default();
     scorer.set_layout(graph, layout);
@@ -291,6 +313,9 @@ pub(in crate::layout) fn border_metrics(
         .iter()
         .enumerate()
         .map(|(edge, path)| {
+            if let Some(metrics) = previous(edge, path) {
+                return metrics;
+            }
             scorer.set_kind(graph.edges[edge].kind);
             scorer.set_soft(crate::layout::containers::routing::soft_obstacles(
                 layout,
@@ -338,6 +363,7 @@ async fn refine_with_budget_step(
     let slack = quality::terminal_lane_slack(graph, &layout.paths);
     let mut reference = layout.paths.clone();
     let mut stats = Statistics::default();
+    let mut cache = super::search::Cache::default();
     let mut history = std::collections::BTreeSet::new();
     for _ in 0..budget.sweeps {
         crate::work::checkpoint().await;
@@ -345,7 +371,7 @@ async fn refine_with_budget_step(
             break;
         }
         stats.sweeps += 1;
-        let mut corridors = plan::corridors(graph, layout);
+        let (mut corridors, before_borders) = plan::corridors(graph, layout);
         let mut queued = std::collections::BTreeSet::new();
         corridors.retain(|corridor| {
             corridor
@@ -366,10 +392,8 @@ async fn refine_with_budget_step(
             stats.reconsidered += usize::from(reconsidered);
             stats.attempts += 1;
             let before = expansion::Snapshot::capture(layout);
-            let before_borders = border_metrics(graph, layout);
             let mut planned = corridor.clone();
-            let mut planned_reference = reference.clone();
-            let mut expanded = false;
+            let mut planned_reference = None;
             if let Some((cut, amount)) = planned.demand(layout) {
                 let current = if planned.horizontal {
                     layout.height - original.1
@@ -380,38 +404,43 @@ async fn refine_with_budget_step(
                     && expansion::allocate(layout, planned.horizontal, cut, amount)
                 {
                     expansion::translate_paths(
-                        &mut planned_reference,
+                        planned_reference.insert(reference.clone()),
                         planned.horizontal,
                         cut,
                         amount,
                     );
                     planned.translate(cut, amount);
-                    expanded = true;
                 }
             }
+            let expanded = planned_reference.is_some();
             planned.allocate(layout);
-            let planned_baseline =
-                quality::translated_baseline(&baseline, &planned_reference, &slack);
+            let planned_baseline = planned_reference
+                .as_ref()
+                .map(|paths| quality::translated_baseline(&baseline, paths, &slack));
             if reroute::apply_step(
                 graph,
                 layout,
                 &planned,
                 &before,
-                &planned_baseline,
+                planned_baseline.as_deref().unwrap_or(&current_baseline),
                 expanded,
+                &mut cache,
             )
             .await
+                && (expanded || before.paths != layout.paths)
                 && quality::improves(
                     graph,
                     &before.paths,
                     &layout.paths,
                     &before_borders,
-                    &border_metrics(graph, layout),
+                    &updated_borders(graph, layout, &before, &before_borders),
                     expanded,
                 )
             {
                 changed = true;
-                reference = planned_reference;
+                if let Some(paths) = planned_reference {
+                    reference = paths;
+                }
                 stats.accepted += 1;
                 stats.accepted_reconsiderations += usize::from(reconsidered);
                 stats.expansions += usize::from(expanded);
@@ -422,14 +451,23 @@ async fn refine_with_budget_step(
                 let fallback = expansion::Snapshot::capture(layout);
                 let mut planned = corridor;
                 planned.allocate(layout);
-                if reroute::apply_step(graph, layout, &planned, &fallback, &current_baseline, false)
-                    .await
+                if reroute::apply_step(
+                    graph,
+                    layout,
+                    &planned,
+                    &fallback,
+                    &current_baseline,
+                    false,
+                    &mut cache,
+                )
+                .await
+                    && fallback.paths != layout.paths
                     && quality::improves(
                         graph,
                         &fallback.paths,
                         &layout.paths,
                         &before_borders,
-                        &border_metrics(graph, layout),
+                        &updated_borders(graph, layout, &fallback, &before_borders),
                         false,
                     )
                 {

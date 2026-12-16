@@ -34,3 +34,39 @@ test('offline monitor detects attempted HTTP(S) and severe console errors; clean
   }
   assert.ok(driver.process.exitCode !== null || driver.process.signalCode !== null);
 });
+
+test('ChromeDriver retries a port conflict once after draining output and propagates other failures', async () => {
+  const { EventEmitter } = require('node:events');
+  const busy = 'bind() failed: Address already in use';
+  const driver = new Driver();
+  const children = [];
+  const launch = (...events) => () => {
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.stderr = new EventEmitter();
+    children.push(child);
+    const entry = events.shift();
+    assert.ok(entry, 'unexpected launch');
+    queueMicrotask(() => {
+      if (entry instanceof Error) return child.emit('error', entry);
+      if (entry === 'ready') {
+        child.stdout.emit('data', 'ChromeDriver was started successfully on port 4251.');
+        return;
+      }
+      const [code, message] = entry;
+      child.emit('exit', code);
+      child.stderr.emit('data', message.slice(0, 8));
+      child.stderr.emit('data', message.slice(8));
+      child.emit('close', code);
+    });
+    return child;
+  };
+  assert.equal(await driver.launchChromeDriver(launch([1, busy], 'ready')), 4251);
+  assert.equal(children.length, 2);
+  assert.equal(driver.process, children[1]);
+  await assert.rejects(driver.launchChromeDriver(launch([1, busy], [1, busy])), /Address already in use/);
+  await assert.rejects(driver.launchChromeDriver(launch([1, 'invalid flag'])), /invalid flag/);
+  await assert.rejects(driver.launchChromeDriver(launch([2, busy])), /exited 2/);
+  await assert.rejects(driver.launchChromeDriver(launch(new Error('spawn failed'))), /spawn failed/);
+  assert.equal(children.length, 7);
+});

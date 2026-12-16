@@ -8,6 +8,27 @@ let elapsedTimer;
 let settingsRead = 0;
 const stages = Object.freeze({parsing: 'Parsing plan', selection: 'Interpreting and selecting resources', placement: 'Placing resources', routing: 'Routing connections', output: 'Composing output'});
 
+const limitMessages = {
+  input: ['Input is too large. Use smaller plan files.', '入力サイズが上限を超えました。より小さいプランを使ってください。'],
+  options: ['Too many or oversized settings. Shorten selectors or select fewer items.', '設定の件数またはサイズが上限を超えました。指定を短くするか、選択数を減らしてください。'],
+  structure: ['The JSON structure is too large or deeply nested. Simplify the input.', 'JSON の要素数または階層の深さが上限を超えました。入力を簡素化してください。'],
+  nodes: ['Too many nodes. Use a plan with fewer resources.', 'ノード数が上限を超えました。リソースの少ないプランを使ってください。'],
+  edges: ['Too many connections. Use a plan with fewer dependencies.', '接続数が上限を超えました。依存関係の少ないプランを使ってください。'],
+  routing: ['Routing exceeded the search limit. Select fewer modules or narrow the focus.', '経路探索が上限を超えました。モジュール数を減らすか、表示範囲を絞ってください。'],
+  output: ['The diagram is too large. Narrow the selection or try SVG output.', '出力サイズが上限を超えました。表示範囲を絞るか、SVG 出力を試してください。'],
+};
+
+function generationMessage(error, language = navigator.language) {
+  if (error.code !== 'resource_limit') return error.message;
+  const japanese = /^ja(?:-|$)/i.test(language);
+  if (typeof error.reason === 'string' && Object.hasOwn(limitMessages, error.reason)) {
+    return limitMessages[error.reason][japanese ? 1 : 0];
+  }
+  return japanese
+    ? 'ブラウザの生成上限を超えました。入力を小さくするか、表示範囲を絞ってください。'
+    : 'The browser generation budget was exceeded. Reduce the input or select fewer modules or a narrower focus.';
+}
+
 function startElapsed() {
   const started = performance.now();
   const update = () => { element('elapsed').textContent = `Elapsed: ${Math.floor((performance.now() - started) / 1000)} s`; };
@@ -488,7 +509,7 @@ element('generate-form').onsubmit = async event => {
       }
       stop();
       if (!data.ok) {
-        element('status').textContent = data.error.message;
+        element('status').textContent = generationMessage(data.error);
         return;
       }
       const type = format === 'svg' ? 'image/svg+xml' : 'text/html';

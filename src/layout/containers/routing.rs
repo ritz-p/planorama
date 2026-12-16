@@ -258,6 +258,7 @@ async fn route_selected_impl_step(
             path
         }
     };
+    let mut trial = bundles::TrialRoutes::default();
     for &index in &order {
         crate::work::checkpoint().await;
         let edge = &graph.edges[index];
@@ -283,6 +284,7 @@ async fn route_selected_impl_step(
                         .all(|&edge| !resource_edges[edge] && paths[edge].is_empty())
             }) {
                 if attempted.insert(group_index) {
+                    trial = bundles::TrialRoutes::default();
                     if let Some(bundled) = bundles::try_bundle_step(
                         graph,
                         layout,
@@ -290,10 +292,15 @@ async fn route_selected_impl_step(
                         (&source_slots, &target_slots),
                         &mut scorer,
                         &reservations,
-                        independent,
+                        async |index, scorer: &Scorer| {
+                            let path = independent(index, scorer).await;
+                            trial.record(index, &path);
+                            path
+                        },
                     )
                     .await
                     {
+                        trial = bundles::TrialRoutes::default();
                         for (index, path) in bundled.paths {
                             crate::work::checkpoint().await;
                             bundled_edges[index] = true;
@@ -306,7 +313,10 @@ async fn route_selected_impl_step(
                 }
             }
         }
-        let path = independent(index, &scorer).await;
+        let path = match trial.take(index) {
+            Some(path) => path,
+            None => independent(index, &scorer).await,
+        };
         scorer.insert(path.clone());
         paths[index] = path;
     }

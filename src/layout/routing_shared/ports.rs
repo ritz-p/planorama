@@ -1,5 +1,8 @@
+mod columns;
+mod gutters;
 use super::{Bounds, Point, Scorer, Simplification, crosses, search, simplify};
 use crate::layout::{Port, Side, relationship_markers::Terminal};
+pub(in crate::layout) use columns::ColumnPaths;
 
 #[cfg(test)]
 pub(in crate::layout) fn select(
@@ -21,7 +24,7 @@ pub(in crate::layout) async fn select_step(
     scorer: &Scorer,
 ) -> Vec<Point> {
     crate::work::checkpoint().await;
-    select_with_slots_step(source, target, baseline, obstacles, scorer, None).await
+    select_with_slots_step(source, target, baseline, obstacles, scorer, None, None).await
 }
 
 pub(in crate::layout) fn facing_pairs(source: Bounds, target: Bounds) -> Vec<(Side, Side)> {
@@ -122,7 +125,7 @@ pub(in crate::layout) fn select_with_slots(
     slots: Option<(&[usize; 4], &[usize; 4])>,
 ) -> Vec<Point> {
     crate::work::complete(select_with_slots_step(
-        source, target, baseline, obstacles, scorer, slots,
+        source, target, baseline, obstacles, scorer, slots, None,
     ))
 }
 
@@ -133,9 +136,10 @@ pub(in crate::layout) async fn select_with_slots_step(
     obstacles: &[Bounds],
     scorer: &Scorer,
     slots: Option<(&[usize; 4], &[usize; 4])>,
+    columns: Option<&mut ColumnPaths>,
 ) -> Vec<Point> {
     crate::work::checkpoint().await;
-    select_candidates_step(source, target, &baseline, obstacles, scorer, slots)
+    select_candidates_step(source, target, &baseline, obstacles, scorer, slots, columns)
         .await
         .unwrap_or(baseline)
 }
@@ -170,6 +174,7 @@ pub(in crate::layout) async fn select_from_ports_step(
         obstacles,
         scorer,
         Some(slots),
+        None,
     )
     .await
 }
@@ -181,6 +186,7 @@ async fn select_candidates_step(
     obstacles: &[Bounds],
     scorer: &Scorer,
     slots: Option<(&[usize; 4], &[usize; 4])>,
+    mut columns: Option<&mut ColumnPaths>,
 ) -> Option<Vec<Point>> {
     crate::work::checkpoint().await;
     let offset = |bounds: Bounds, point: Point, side| {
@@ -247,31 +253,36 @@ async fn select_candidates_step(
                 && end.point == last
                 && valid_with_clearances(baseline, start, end, obstacles, [Terminal::plain(16); 2])
             {
-                candidates.push((rank, baseline.to_vec()));
+                candidates.push((rank, baseline.to_vec(), scorer.score(baseline, &[])));
             }
-            for candidate in candidates_with_clearances_step(
+            crate::work::checkpoint().await;
+            for candidate in candidates_impl_step::<true>(
                 start,
                 end,
                 obstacles,
                 Some(scorer),
-                [Terminal::plain(16); 2],
+                [Terminal::plain(ColumnPaths::CLEARANCE); 2],
+                None,
+                columns.as_deref_mut(),
             )
             .await
             {
-                if scorer.readability_cost(&candidate) == distance_bound(source, target) {
+                let score = scorer.score(&candidate, &[]);
+                if score.cost == distance_bound(source, target) {
                     return Some(candidate);
                 }
-                candidates.push((rank, candidate));
+                candidates.push((rank, candidate, score));
             }
             if let Some(best) =
-                scorer.best_index(candidates.iter().map(|(_, p)| p.as_slice()), obstacles)
+                Scorer::best_score_index(candidates.iter().map(|(_, _, score)| score))
             {
-                limit = scorer.readability_cost(&candidates[best].1);
+                limit = candidates[best].2.cost;
             }
         }
     }
-    candidates.sort_by_key(|(rank, _)| *rank);
-    scorer.choose(candidates.into_iter().map(|(_, p)| p).collect(), obstacles)
+    candidates.sort_by_key(|(rank, _, _)| *rank);
+    let best = Scorer::best_score_index(candidates.iter().map(|(_, _, score)| score))?;
+    Some(candidates.swap_remove(best).1)
 }
 
 fn on_side(bounds: Bounds, point: Point, side: Side) -> bool {
@@ -352,7 +363,7 @@ pub(in crate::layout) async fn candidates_with_clearances_step(
     terminals: [Terminal; 2],
 ) -> Vec<Vec<Point>> {
     crate::work::checkpoint().await;
-    candidates_impl_step::<true>(start, end, obstacles, scorer, terminals).await
+    candidates_impl_step::<true>(start, end, obstacles, scorer, terminals, None, None).await
 }
 
 #[cfg(test)]
@@ -364,16 +375,18 @@ fn candidates_impl<const PRUNE: bool>(
     terminals: [Terminal; 2],
 ) -> Vec<Vec<Point>> {
     crate::work::complete(candidates_impl_step::<PRUNE>(
-        start, end, obstacles, scorer, terminals,
+        start, end, obstacles, scorer, terminals, None, None,
     ))
 }
 
-async fn candidates_impl_step<const PRUNE: bool>(
+pub(super) async fn candidates_impl_step<const PRUNE: bool>(
     start: Port,
     end: Port,
     obstacles: &[Bounds],
     scorer: Option<&Scorer>,
     terminals: [Terminal; 2],
+    mut cache: Option<&mut search::Cache>,
+    mut columns: Option<&mut ColumnPaths>,
 ) -> Vec<Vec<Point>> {
     crate::work::checkpoint().await;
     #[cfg(test)]
@@ -449,6 +462,7 @@ async fn candidates_impl_step<const PRUNE: bool>(
     {
         return candidates;
     }
+    let checked = candidates.len();
     let mut barriers = obstacles.to_vec();
     barriers.extend(terminal_corridors(start, end, terminals));
     for occupancy in [None, scorer]
@@ -457,21 +471,37 @@ async fn candidates_impl_step<const PRUNE: bool>(
     {
         if PRUNE
             && occupancy.is_some()
-            && candidates
+            && candidates[checked..]
                 .iter()
                 .any(|path| quality.attains_bound(path, bound))
         {
             break;
         }
-        if let Some(middle) = search::search_step(
-            first,
-            last,
-            &barriers,
-            occupancy,
-            Some((start.side, end.side)),
-        )
-        .await
-        {
+        crate::work::checkpoint().await;
+        let middle = if let Some(paths) = columns.as_deref_mut() {
+            let sides = (start.side, end.side);
+            match occupancy {
+                None => paths.search_step(first, last, sides, &barriers).await,
+                Some(scorer) => {
+                    paths
+                        .gutters
+                        .search_step(first, last, sides, &barriers, scorer)
+                        .await
+                }
+            }
+        } else {
+            search::search_grid_step(
+                first,
+                last,
+                &barriers,
+                occupancy,
+                Some((start.side, end.side)),
+                false,
+                cache.as_deref_mut(),
+            )
+            .await
+        };
+        if let Some(middle) = middle {
             let path = simplify(
                 std::iter::once(start.point)
                     .chain(middle)

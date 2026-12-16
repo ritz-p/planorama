@@ -58,6 +58,27 @@ pub(super) fn dependencies(graph: &Graph, layout: &Layout<'_>) -> Vec<Group> {
         .collect()
 }
 
+#[derive(Default)]
+pub(super) struct TrialRoutes(std::collections::VecDeque<(usize, Vec<Point>)>);
+
+impl TrialRoutes {
+    pub(super) fn record(&mut self, index: usize, path: &[Point]) {
+        if crate::work::unlimited() {
+            self.0.push_back((index, path.to_vec()));
+        }
+    }
+
+    pub(super) fn take(&mut self, index: usize) -> Option<Vec<Point>> {
+        let (next, path) = self.0.pop_front()?;
+        if next == index {
+            Some(path)
+        } else {
+            self.0.clear();
+            None
+        }
+    }
+}
+
 pub(super) struct Bundle {
     pub paths: Vec<(usize, Vec<Point>)>,
     pub junctions: Vec<Point>,
@@ -91,7 +112,7 @@ pub(super) async fn try_bundle_step(
     offsets: (&[[usize; 4]], &[[usize; 4]]),
     scorer: &mut Scorer,
     reservations: &[Bounds],
-    independent: impl AsyncFn(usize, &Scorer) -> Vec<Point>,
+    mut independent: impl AsyncFnMut(usize, &Scorer) -> Vec<Point>,
 ) -> Option<Bundle> {
     let target = layout.bounds[group.target];
     let first = *group.sources.first()?;
@@ -127,7 +148,7 @@ pub(super) async fn try_bundle_step(
                             group,
                             scorer,
                             reservations,
-                            &independent,
+                            &mut independent,
                         )
                         .await;
                         independent_cost = Some(cost);
@@ -168,7 +189,7 @@ async fn independent_cost_step(
     group: &Group,
     scorer: &mut Scorer,
     reservations: &[Bounds],
-    independent: impl AsyncFn(usize, &Scorer) -> Vec<Point>,
+    mut independent: impl AsyncFnMut(usize, &Scorer) -> Vec<Point>,
 ) -> u128 {
     let mut cost = 0;
     let checkpoint = scorer.len();

@@ -101,7 +101,9 @@ pub(crate) async fn resolve_step(plans: &MultiPlan, mappings: &[Mapping]) -> Res
                                 output_action: output.action,
                             },
                         });
-                        crate::work::check_limit(edges.len(), 1024).await;
+                        crate::generation::budget::Limit::Edges
+                            .check(edges.len(), crate::generation::MAX_BROWSER_EDGES)
+                            .await;
                     }
                 }
                 Err(reason) => {

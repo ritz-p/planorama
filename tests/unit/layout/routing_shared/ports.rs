@@ -744,3 +744,72 @@ fn perpendicular_pair_beats_equal_quality_facing_pairs() {
     assert_eq!(chosen.last(), Some(&target.port(Side::Top, 40).point));
     assert!(scorer.readability_cost(&chosen) < scorer.readability_cost(&preferred));
 }
+
+#[test]
+fn column_paths_match_fresh_search_after_gutters_widen() {
+    let mut paths = ColumnPaths::default();
+    let mut hits = 0;
+    let mut misses = 0;
+    for columns in [[60, 260, 460], [60, 520, 720], [60, 530, 1200]] {
+        paths.set_columns(&columns);
+        let obstacles = [0, 1, 2].map(|i| Bounds {
+            origin: Point {
+                x: columns[i],
+                y: [120, 170, 240][i],
+            },
+            width: 100,
+            height: 90,
+        });
+        for reverse in [false, true] {
+            let (a, b) = if reverse { (2, 0) } else { (0, 2) };
+            for (left, right) in candidate_pairs(obstacles[a], obstacles[b]) {
+                let start = obstacles[a].port(left, 45).outward(16);
+                let end = obstacles[b].port(right, 45).outward(16);
+                let sides = (left, right);
+                let expected = search::search(start, end, &obstacles, None, Some(sides));
+                let before = search::GRID_SEARCH_COUNT.get();
+                let actual =
+                    crate::work::complete(paths.search_step(start, end, sides, &obstacles));
+                assert_eq!(actual, expected);
+                if search::GRID_SEARCH_COUNT.get() == before {
+                    hits += 1;
+                } else {
+                    misses += 1;
+                }
+            }
+        }
+        if columns[1] == 260 {
+            assert_eq!(hits, 0);
+        }
+    }
+    assert!(hits > 0);
+    assert!(misses > 32);
+}
+
+#[test]
+fn column_paths_recheck_detours_sides_and_offsets() {
+    let mut paths = ColumnPaths::default();
+    paths.set_columns(&[60, 300, 540]);
+    let wall = [Bounds {
+        origin: Point { x: 300, y: 100 },
+        width: 100,
+        height: 100,
+    }];
+    let start = Point { x: 176, y: 150 };
+    let direct = Point { x: 524, y: 80 };
+    let detour = Point { x: 524, y: 150 };
+    let mut check = |end, side, hit| {
+        let sides = (side, Side::Left);
+        let expected = search::search(start, end, &wall, None, Some(sides));
+        let before = search::GRID_SEARCH_COUNT.get();
+        let actual = crate::work::complete(paths.search_step(start, end, sides, &wall));
+        assert_eq!(actual, expected);
+        assert_eq!(search::GRID_SEARCH_COUNT.get() == before, hit);
+    };
+    check(direct, Side::Right, false);
+    check(direct, Side::Right, true);
+    check(direct, Side::Top, false);
+    check(Point { x: 524, y: 81 }, Side::Right, false);
+    check(detour, Side::Right, false);
+    check(detour, Side::Right, false);
+}

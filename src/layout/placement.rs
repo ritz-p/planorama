@@ -26,6 +26,38 @@ struct Group<'a> {
     height: usize,
 }
 
+fn order_tree_by_leaves(group: &mut Group<'_>, expanded: &Expanded<'_>) {
+    let columns = &mut group.columns;
+    if columns.len() < 3 || columns[0].len() != 1 {
+        return;
+    }
+    let last = columns.len() - 1;
+    for (node, vertex) in expanded.vertices.iter().enumerate() {
+        if vertex.resource.is_none()
+            || expanded.incoming[node].len() != usize::from(vertex.rank != 0)
+            || expanded.outgoing[node].is_empty() != (vertex.rank == last)
+            || expanded.outgoing[node]
+                .iter()
+                .any(|&child| expanded.vertices[child].rank != vertex.rank + 1)
+        {
+            return;
+        }
+    }
+    let mut first_leaf = (0..expanded.vertices.len()).collect::<Vec<_>>();
+    for column in columns[1..last].iter_mut().rev() {
+        for &node in column.iter() {
+            if let Some(first) = expanded.outgoing[node]
+                .iter()
+                .map(|&child| first_leaf[child])
+                .min()
+            {
+                first_leaf[node] = first;
+            }
+        }
+        column.sort_by_key(|&node| first_leaf[node]);
+    }
+}
+
 fn update_positions(
     groups: &mut [Group<'_>],
     positions: &mut [Point],
@@ -111,6 +143,9 @@ pub(super) fn place_with_heights<'a>(
         })
         .collect();
     groups.sort_by_key(|g| (g.label != "root", g.label));
+    if let [group] = groups.as_mut_slice() {
+        order_tree_by_leaves(group, &expanded);
+    }
     let mut positions = vec![Point { x: 0, y: 0 }; expanded.vertices.len()];
     update_positions(&mut groups, &mut positions, &heights, column_step, row_gap);
     for sweep in 0..6 {

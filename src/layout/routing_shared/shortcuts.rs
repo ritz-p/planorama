@@ -1,3 +1,4 @@
+use super::scoring::ShortcutScores;
 use super::{Bounds, Point, Scorer, Simplification, ports, simple, simplify};
 use crate::layout::{Port, Side, relationship_markers::Terminal};
 use crate::model::EdgeKind;
@@ -58,9 +59,18 @@ pub(in crate::layout) fn simplify_path(
 }
 
 pub(in crate::layout) fn simplify_path_with_clearances(
-    mut path: Vec<Point>,
+    path: Vec<Point>,
     obstacles: &[Bounds],
     scorer: &Scorer,
+    terminals: [Terminal; 2],
+) -> Vec<Point> {
+    simplify_candidate(path, obstacles, &mut ShortcutScores::new(scorer), terminals)
+}
+
+pub(super) fn simplify_candidate(
+    mut path: Vec<Point>,
+    obstacles: &[Bounds],
+    scores: &mut ShortcutScores<'_>,
     terminals: [Terminal; 2],
 ) -> Vec<Point> {
     path = simplify(path, Simplification::PreserveReversals);
@@ -83,11 +93,19 @@ pub(in crate::layout) fn simplify_path_with_clearances(
     };
     let start = port(path[0], path[1]);
     let end = port(path[path.len() - 1], path[path.len() - 2]);
+    let length = |path: &[Point]| {
+        path.windows(2)
+            .map(|p| p[0].x.abs_diff(p[1].x) as u128 + p[0].y.abs_diff(p[1].y) as u128)
+            .sum::<u128>()
+    };
     loop {
+        let original_length = length(&path);
         let mut replacement = None;
+        let mut baseline = None;
+        let mut previous: Option<Vec<Point>> = None;
         'scan: for from in 0..path.len().saturating_sub(2) {
             for to in (from + 2..path.len()).rev() {
-                for middle in simple::candidates(path[from], path[to]) {
+                for middle in simple::shortcuts(path[from], path[to]) {
                     let candidate = simplify(
                         path[..from]
                             .iter()
@@ -96,16 +114,29 @@ pub(in crate::layout) fn simplify_path_with_clearances(
                             .chain(path[to + 1..].iter().copied()),
                         Simplification::PreserveReversals,
                     );
-                    if ports::valid_with_clearances(&candidate, start, end, obstacles, terminals)
-                        && candidate.windows(3).all(|p| {
-                            !((p[0].x == p[1].x && p[1].x == p[2].x)
-                                || (p[0].y == p[1].y && p[1].y == p[2].y))
-                        })
-                        && scorer.safe_shortcut(&path, &candidate, obstacles)
+                    if candidate.len() > path.len() || candidate == path {
+                        continue;
+                    }
+                    let distance = length(&candidate);
+                    if distance > original_length
+                        || (distance == original_length && candidate.len() == path.len())
+                    {
+                        continue;
+                    }
+                    if previous.as_ref() == Some(&candidate) {
+                        continue;
+                    }
+                    if candidate.windows(3).all(|p| {
+                        !((p[0].x == p[1].x && p[1].x == p[2].x)
+                            || (p[0].y == p[1].y && p[1].y == p[2].y))
+                    }) && ports::valid_with_clearances(
+                        &candidate, start, end, obstacles, terminals,
+                    ) && scores.improves(&path, &candidate, &mut baseline)
                     {
                         replacement = Some(candidate);
                         break 'scan;
                     }
+                    previous = Some(candidate);
                 }
             }
         }

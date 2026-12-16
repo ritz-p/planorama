@@ -1,8 +1,30 @@
 use super::Bounds;
 
+enum Walls {
+    Painted(Vec<u8>),
+    Counts(Vec<i32>),
+}
+
+impl Walls {
+    #[inline]
+    fn blocked(&self, index: usize) -> bool {
+        match self {
+            Self::Painted(cells) => cells[index] != 0,
+            Self::Counts(cells) => cells[index] > 0,
+        }
+    }
+
+    fn len(&self) -> usize {
+        match self {
+            Self::Painted(cells) => cells.len(),
+            Self::Counts(cells) => cells.len(),
+        }
+    }
+}
+
 pub(super) struct Grid {
-    horizontal: Vec<i32>,
-    vertical: Vec<i32>,
+    horizontal: Walls,
+    vertical: Walls,
     columns: usize,
 }
 
@@ -14,8 +36,20 @@ impl Grid {
 
     pub async fn new_step(xs: &[usize], ys: &[usize], obstacles: &[Bounds]) -> Self {
         let columns = xs.len();
-        let mut horizontal = crate::work::filled_vec(0, columns * ys.len()).await;
-        let mut vertical = crate::work::filled_vec(0, columns * ys.len()).await;
+        let size = columns * ys.len();
+        if crate::work::unlimited() {
+            let mut horizontal = vec![0; size];
+            let mut vertical = vec![0; size];
+            if Self::paint(xs, ys, obstacles, &mut horizontal, &mut vertical) {
+                return Self {
+                    horizontal: Walls::Painted(horizontal),
+                    vertical: Walls::Painted(vertical),
+                    columns,
+                };
+            }
+        }
+        let mut horizontal = crate::work::filled_vec(0, size).await;
+        let mut vertical = crate::work::filled_vec(0, size).await;
         for bounds in obstacles {
             crate::work::checkpoint().await;
             let left = xs
@@ -53,29 +87,119 @@ impl Grid {
                 *cell = count;
             }
         }
-        for column in 0..columns {
+        let mut rows = vertical.chunks_exact_mut(columns);
+        let mut above = rows.next().unwrap();
+        for row in rows {
             crate::work::checkpoint().await;
-            let mut count = 0;
-            for row in 0..ys.len() {
-                let cell = &mut vertical[row * columns + column];
-                count += *cell;
-                *cell = count;
+            for (cell, &prior) in row.iter_mut().zip(above.iter()) {
+                *cell += prior;
             }
+            above = row;
         }
         Self {
-            horizontal,
-            vertical,
+            horizontal: Walls::Counts(horizontal),
+            vertical: Walls::Counts(vertical),
             columns,
         }
     }
 
+    fn paint(
+        xs: &[usize],
+        ys: &[usize],
+        obstacles: &[Bounds],
+        horizontal: &mut [u8],
+        vertical: &mut [u8],
+    ) -> bool {
+        let columns = xs.len();
+        let mut remaining = horizontal.len().saturating_mul(4);
+        let range = |axis: &[usize], low: usize, high: usize| {
+            let first = axis.partition_point(|&v| v <= low);
+            let last = axis.partition_point(|&v| v < high);
+            (
+                first..last,
+                first.saturating_sub(1)..last.min(axis.len() - 1),
+            )
+        };
+        for bounds in obstacles {
+            let (xs_inside, xs_crossing) = range(xs, bounds.origin.x, bounds.right());
+            let (ys_inside, ys_crossing) =
+                range(ys, bounds.origin.y, bounds.origin.y + bounds.height);
+            let cells = xs_crossing.len() * ys_inside.len() + xs_inside.len() * ys_crossing.len();
+            if cells > remaining {
+                return false;
+            }
+            remaining -= cells;
+            if !xs_crossing.is_empty() {
+                for row in ys_inside {
+                    let base = row * columns;
+                    horizontal[base + xs_crossing.start..base + xs_crossing.end].fill(1);
+                }
+            }
+            if !xs_inside.is_empty() {
+                for row in ys_crossing {
+                    let base = row * columns;
+                    vertical[base + xs_inside.start..base + xs_inside.end].fill(1);
+                }
+            }
+        }
+        true
+    }
+
+    pub fn bend_bounds(&self, last: usize, final_direction: usize) -> Vec<[u8; 2]> {
+        let size = self.horizontal.len();
+        let mut turns = vec![[u8::MAX; 2]; size];
+        let mut frontier = vec![last];
+        let mut next = Vec::new();
+        let mut axis = final_direction - 1;
+        for depth in 0..u8::MAX {
+            let (stride, walls) = if axis == 0 {
+                (1, &self.horizontal)
+            } else {
+                (self.columns, &self.vertical)
+            };
+            for seed in frontier.drain(..) {
+                if turns[seed][axis] != u8::MAX {
+                    continue;
+                }
+                let (low, high) = if axis == 0 {
+                    let row = seed / self.columns * self.columns;
+                    (row, row + self.columns)
+                } else {
+                    (0, size)
+                };
+                let mut first = seed;
+                while first >= low + stride && !walls.blocked(first - stride) {
+                    first -= stride;
+                }
+                let mut i = first;
+                loop {
+                    turns[i][axis] = depth;
+                    if turns[i][1 - axis] == u8::MAX {
+                        next.push(i);
+                    }
+                    if i + stride >= high || walls.blocked(i) {
+                        break;
+                    }
+                    i += stride;
+                }
+            }
+            if next.is_empty() {
+                break;
+            }
+            std::mem::swap(&mut next, &mut frontier);
+            axis = 1 - axis;
+        }
+        turns
+    }
+
+    #[inline]
     pub fn blocks(&self, from: usize, to: usize) -> bool {
-        let cells = if from / self.columns == to / self.columns {
+        let cells = if self.columns > 1 && from.abs_diff(to) == 1 {
             &self.horizontal
         } else {
             &self.vertical
         };
-        cells[from.min(to)] > 0
+        cells.blocked(from.min(to))
     }
 }
 

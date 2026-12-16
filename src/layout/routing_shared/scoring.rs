@@ -38,7 +38,7 @@ impl std::ops::Deref for Occluder {
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::layout) struct Score {
     node_crossings: usize,
-    cost: u128,
+    pub(in crate::layout) cost: u128,
     overlap: u128,
     crossings: usize,
     bends: usize,
@@ -47,17 +47,121 @@ pub(in crate::layout) struct Score {
 }
 
 #[derive(Default)]
+struct Line {
+    segments: Vec<(usize, usize, usize)>,
+    coverage: Option<Box<Coverage>>,
+}
+
+impl Line {
+    const DIRECT_LIMIT: usize = 8;
+
+    fn insert(&mut self, path: usize, a: usize, b: usize) {
+        self.segments.push((path, a.min(b), a.max(b)));
+        if let Some(coverage) = &mut self.coverage {
+            coverage.insert(a, b);
+        } else if self.segments.len() > Self::DIRECT_LIMIT {
+            let mut coverage = Coverage::default();
+            for &(_, from, to) in &self.segments {
+                coverage.insert(from, to);
+            }
+            self.coverage = Some(Box::new(coverage));
+        }
+    }
+
+    fn remove(&mut self, path: usize) {
+        self.segments.retain(|&(index, from, to)| {
+            if index != path {
+                return true;
+            }
+            if let Some(coverage) = &mut self.coverage {
+                coverage.remove(from, to);
+            }
+            false
+        });
+        if self.coverage.as_deref().is_some_and(Coverage::is_empty) {
+            self.coverage = None;
+        }
+    }
+
+    fn overlap(&self, a: usize, b: usize) -> u128 {
+        if let Some(coverage) = &self.coverage {
+            return coverage.overlap(a, b);
+        }
+        overlap(&self.segments, a.min(b), a.max(b))
+    }
+}
+
+fn overlap(segments: &[(usize, usize, usize)], low: usize, high: usize) -> u128 {
+    segments
+        .iter()
+        .map(|&(_, start, end)| high.min(end).saturating_sub(low.max(start)) as u128)
+        .sum()
+}
+
+#[derive(Default)]
 pub(in crate::layout) struct Scorer {
     pub(in crate::layout) routing_axes: Vec<(bool, usize)>,
-    horizontal: BTreeMap<usize, Coverage>,
-    vertical: BTreeMap<usize, Coverage>,
-    horizontal_paths: BTreeMap<usize, Vec<(usize, usize, usize)>>,
-    vertical_paths: BTreeMap<usize, Vec<(usize, usize, usize)>>,
+    horizontal: BTreeMap<usize, Line>,
+    vertical: BTreeMap<usize, Line>,
     paths: Vec<Vec<Point>>,
     peers: Vec<Bounds>,
     soft: Vec<Occluder>,
     borders: borders::Index,
     kind: Option<EdgeKind>,
+}
+
+const MAX_SHORTCUTS: usize = 16;
+const MAX_SHORTCUT_POINTS: usize = 8;
+
+pub(super) struct ShortcutEvaluation {
+    metrics: borders::Metrics,
+    score: Option<Score>,
+}
+
+pub(super) struct ShortcutEntry {
+    points: [Point; MAX_SHORTCUT_POINTS],
+    len: usize,
+    evaluation: ShortcutEvaluation,
+}
+
+impl ShortcutEntry {
+    fn path(&self) -> &[Point] {
+        &self.points[..self.len]
+    }
+}
+
+type ShortcutCache = Vec<ShortcutEntry>;
+
+pub(super) struct ShortcutScores<'a> {
+    scorer: &'a Scorer,
+    candidates: Option<&'a mut ShortcutCache>,
+}
+
+impl<'a> ShortcutScores<'a> {
+    pub(super) fn new(scorer: &'a Scorer) -> Self {
+        Self {
+            scorer,
+            candidates: None,
+        }
+    }
+
+    pub(super) fn batch(scorer: &'a Scorer, entries: &'a mut ShortcutCache) -> Self {
+        entries.clear();
+        Self {
+            scorer,
+            candidates: crate::work::unlimited().then_some(entries),
+        }
+    }
+
+    pub(super) fn improves(
+        &mut self,
+        old: &[Point],
+        new: &[Point],
+        baseline: &mut Option<ShortcutEvaluation>,
+    ) -> bool {
+        self.scorer
+            .safe_shortcut(old, new, &[], baseline, self.candidates.as_deref_mut())
+    }
 }
 
 impl Scorer {
@@ -101,8 +205,10 @@ impl Scorer {
     }
 
     pub(in crate::layout) fn safe_border_change(&self, old: &[Point], new: &[Point]) -> bool {
-        let before = self.border_metrics(old);
-        let after = self.border_metrics(new);
+        Self::preserves_clearance(self.border_metrics(old), self.border_metrics(new))
+    }
+
+    pub(super) fn preserves_clearance(before: borders::Metrics, after: borders::Metrics) -> bool {
         after.minimum_deficit <= before.minimum_deficit
             && after.minimum.unwrap_or(i64::MAX)
                 >= before
@@ -128,22 +234,29 @@ impl Scorer {
 
     pub(in crate::layout) fn best_index<'a>(
         &self,
-        candidates: impl Iterator<Item = &'a [Point]> + Clone,
+        candidates: impl Iterator<Item = &'a [Point]>,
         obstacles: &[Bounds],
     ) -> Option<usize> {
-        let baseline = candidates
-            .clone()
+        let scores = candidates
             .map(|p| self.score(p, obstacles))
+            .collect::<Vec<_>>();
+        Self::best_score_index(scores.iter())
+    }
+
+    pub(in crate::layout) fn best_score_index<'a>(
+        scores: impl Iterator<Item = &'a Score> + Clone,
+    ) -> Option<usize> {
+        let baseline = scores
+            .clone()
             .min_by_key(|s| (s.node_crossings, s.length + s.bends as u128 * BEND_COST))?;
-        candidates
+        scores
             .enumerate()
-            .map(|(index, p)| (index, self.score(p, obstacles)))
             .filter(|(_, s)| {
                 s.node_crossings <= baseline.node_crossings
                     && s.bends <= baseline.bends + 6
                     && s.length <= baseline.length * 2 + 512
             })
-            .min_by(|(_, a), (_, b)| a.cmp(b))
+            .min_by_key(|(_, s)| *s)
             .map(|(index, _)| index)
     }
     pub(in crate::layout) fn set_soft(&mut self, soft: Vec<impl Into<Occluder>>) {
@@ -181,27 +294,66 @@ impl Scorer {
         self.paths.truncate(len);
     }
 
-    pub(in crate::layout) fn safe_shortcut(
+    fn measure_shortcut(&self, path: &[Point]) -> ShortcutEvaluation {
+        ShortcutEvaluation {
+            metrics: self.border_metrics(path),
+            score: None,
+        }
+    }
+
+    fn shortcut_entry<'a>(
+        &self,
+        entries: &'a mut ShortcutCache,
+        path: &[Point],
+    ) -> Option<&'a mut ShortcutEvaluation> {
+        if path.len() > MAX_SHORTCUT_POINTS {
+            return None;
+        }
+        if let Some(index) = entries.iter().position(|entry| entry.path() == path) {
+            return Some(&mut entries[index].evaluation);
+        }
+        if entries.len() == MAX_SHORTCUTS {
+            return None;
+        }
+        let mut points = [Point { x: 0, y: 0 }; MAX_SHORTCUT_POINTS];
+        points[..path.len()].copy_from_slice(path);
+        entries.push(ShortcutEntry {
+            points,
+            len: path.len(),
+            evaluation: self.measure_shortcut(path),
+        });
+        entries.last_mut().map(|entry| &mut entry.evaluation)
+    }
+
+    pub(super) fn safe_shortcut(
         &self,
         old: &[Point],
         new: &[Point],
         obstacles: &[Bounds],
+        baseline: &mut Option<ShortcutEvaluation>,
+        cache: Option<&mut ShortcutCache>,
     ) -> bool {
-        let length = |path: &[Point]| {
-            path.windows(2)
-                .map(|p| p[0].x.abs_diff(p[1].x) as u128 + p[0].y.abs_diff(p[1].y) as u128)
-                .sum::<u128>()
+        let ShortcutEvaluation {
+            metrics: before,
+            score: original,
+        } = baseline.get_or_insert_with(|| self.measure_shortcut(old));
+        let mut temporary;
+        let evaluation = match cache.and_then(|entries| self.shortcut_entry(entries, new)) {
+            Some(entry) => entry,
+            None => {
+                temporary = self.measure_shortcut(new);
+                &mut temporary
+            }
         };
-        if new.len() > old.len()
-            || length(new) > length(old)
-            || (new.len() == old.len() && length(new) == length(old))
-        {
+        let after = evaluation.metrics;
+        if !Self::preserves_clearance(*before, after) {
             return false;
         }
-        let a = self.score(old, obstacles);
-        let b = self.score(new, obstacles);
+        let a = original.get_or_insert_with(|| self.score_in(old, &[], &self.soft, *before));
+        let b = evaluation
+            .score
+            .get_or_insert_with(|| self.score_in(new, obstacles, &self.soft, after));
         b.node_crossings == 0
-            && self.safe_border_change(old, new)
             && b.cost < a.cost
             && b.bends <= a.bends
             && b.length <= a.length
@@ -221,27 +373,38 @@ impl Scorer {
             .any(|path| path.first() == Some(&point) || path.last() == Some(&point))
     }
     pub(in crate::layout) fn overlaps(&self, points: &[Point]) -> bool {
-        points.windows(2).any(|pair| {
-            let (a, b) = (pair[0], pair[1]);
-            let (index, coordinate, from, to) = if a.y == b.y {
-                (&self.horizontal, a.y, a.x, b.x)
-            } else {
-                (&self.vertical, a.x, a.y, b.y)
-            };
-            index
-                .get(&coordinate)
-                .is_some_and(|coverage| coverage.overlap(from, to) > 0)
-        })
+        points
+            .windows(2)
+            .any(|pair| self.segment_overlap(pair[0], pair[1]) > 0)
     }
 
+    pub(super) fn overlap_length(&self, points: &[Point]) -> u128 {
+        points
+            .windows(2)
+            .map(|pair| self.segment_overlap(pair[0], pair[1]))
+            .sum()
+    }
+
+    fn segment_overlap(&self, a: Point, b: Point) -> u128 {
+        let (index, coordinate, from, to) = if a.y == b.y {
+            (&self.horizontal, a.y, a.x, b.x)
+        } else {
+            (&self.vertical, a.x, a.y, b.y)
+        };
+        index
+            .get(&coordinate)
+            .map_or(0, |line| line.overlap(from, to))
+    }
+
+    #[cfg(test)]
     pub(in crate::layout) fn junction_cost(&self, point: Point, horizontal: bool) -> u128 {
         let (index, coordinate, along) = if horizontal {
-            (&self.vertical_paths, point.x, point.y)
+            (&self.vertical, point.x, point.y)
         } else {
-            (&self.horizontal_paths, point.y, point.x)
+            (&self.horizontal, point.y, point.x)
         };
-        index.get(&coordinate).map_or(0, |segments| {
-            segments
+        index.get(&coordinate).map_or(0, |line| {
+            line.segments
                 .iter()
                 .filter(|&&(_, from, to)| from < along && along < to)
                 .map(|&(path, _, _)| path)
@@ -255,17 +418,42 @@ impl Scorer {
         self.score(points, &[]).cost
     }
 
+    pub(super) fn base_cost(points: &[Point]) -> u128 {
+        points.len().saturating_sub(2) as u128 * BEND_COST
+            + points
+                .windows(2)
+                .map(|pair| {
+                    pair[0].x.abs_diff(pair[1].x) as u128 + pair[0].y.abs_diff(pair[1].y) as u128
+                })
+                .sum::<u128>()
+    }
+
     pub(in crate::layout) fn attains_bound(&self, points: &[Point], bound: u128) -> bool {
+        let base = Self::base_cost(points);
+        if base > bound
+            || (base == bound
+                && (self.overlaps(points)
+                    || points
+                        .windows(2)
+                        .any(|p| Self::occlusion_in(&self.soft, p[0], p[1]) != 0)))
+        {
+            return false;
+        }
         let score = self.score(points, &[]);
         score.cost == bound && score.upper_detours == 0
     }
 
+    pub(super) fn cost_with_border(&self, points: &[Point], metrics: borders::Metrics) -> u128 {
+        self.score_in(points, &[], &self.soft, metrics).cost
+    }
+
+    #[cfg(test)]
     pub(in crate::layout) fn readability_cost_with_soft(
         &self,
         points: &[Point],
         soft: &[Occluder],
     ) -> u128 {
-        self.score_in(points, &[], soft, self.kind()).cost
+        self.readability_cost_for(points, soft, self.kind())
     }
 
     pub(in crate::layout) fn readability_cost_for(
@@ -274,15 +462,43 @@ impl Scorer {
         soft: &[Occluder],
         kind: EdgeKind,
     ) -> u128 {
-        if kind == self.kind() {
-            self.readability_cost_with_soft(points, soft)
-        } else {
-            self.score_in(points, &[], soft, kind).cost
-        }
+        let border = self
+            .borders
+            .path(points, geometry::relationship_stroke(kind), soft);
+        self.score_in(points, &[], soft, border).cost
     }
 
     pub(in crate::layout) fn score(&self, points: &[Point], nodes: &[Bounds]) -> Score {
-        self.score_in(points, nodes, &self.soft, self.kind())
+        self.score_in(points, nodes, &self.soft, self.border_metrics(points))
+    }
+
+    pub(in crate::layout) fn improving_score(
+        &self,
+        points: &[Point],
+        nodes: &[Bounds],
+        best: &Score,
+    ) -> Option<Score> {
+        let base = Self::base_cost(points);
+        if best.node_crossings == 0 && base > best.cost {
+            return None;
+        }
+        let mut crossings = 0;
+        for pair in points.windows(2) {
+            for &node in nodes {
+                if super::crosses(pair[0], pair[1], node) {
+                    crossings += 1;
+                    if crossings > best.node_crossings {
+                        return None;
+                    }
+                }
+            }
+        }
+        if crossings == best.node_crossings && base > best.cost {
+            return None;
+        }
+        let mut score = self.score(points, &[]);
+        score.node_crossings = crossings;
+        (score < *best).then_some(score)
     }
 
     fn score_in(
@@ -290,7 +506,7 @@ impl Scorer {
         points: &[Point],
         nodes: &[Bounds],
         soft: &[Occluder],
-        kind: EdgeKind,
+        border: borders::Metrics,
     ) -> Score {
         let mut score = Score {
             node_crossings: 0,
@@ -332,18 +548,18 @@ impl Scorer {
             let (a, b) = (pair[0], pair[1]);
             let horizontal = a.y == b.y;
             let (index, coordinate, from, to) = if horizontal {
-                (&self.vertical_paths, a.y, a.x, b.x)
+                (&self.vertical, a.y, a.x, b.x)
             } else {
-                (&self.horizontal_paths, a.x, a.y, b.y)
+                (&self.horizontal, a.x, a.y, b.y)
             };
             if from == to {
                 continue;
             }
-            for (&along, segments) in index.range((
+            for (&along, line) in index.range((
                 std::ops::Bound::Excluded(from.min(to)),
                 std::ops::Bound::Excluded(from.max(to)),
             )) {
-                for &(path, start, end) in segments {
+                for &(path, start, end) in &line.segments {
                     if start < coordinate && coordinate < end {
                         let (x, y) = if horizontal {
                             (along, coordinate)
@@ -360,10 +576,7 @@ impl Scorer {
             + score.crossings as u128 * CROSSING_COST
             + score.bends as u128 * BEND_COST
             + score.length
-            + self
-                .borders
-                .path(points, geometry::relationship_stroke(kind), soft)
-                .cost();
+            + border.cost();
         score
     }
 
@@ -377,28 +590,15 @@ impl Scorer {
         let points = std::mem::take(&mut self.paths[index]);
         for pair in points.windows(2) {
             let (a, b) = (pair[0], pair[1]);
-            let (coverage, segments, coordinate, from, to) = if a.y == b.y {
-                (
-                    &mut self.horizontal,
-                    &mut self.horizontal_paths,
-                    a.y,
-                    a.x,
-                    b.x,
-                )
+            let (lines, coordinate) = if a.y == b.y {
+                (&mut self.horizontal, a.y)
             } else {
-                (&mut self.vertical, &mut self.vertical_paths, a.x, a.y, b.y)
+                (&mut self.vertical, a.x)
             };
-            if from == to {
-                continue;
-            }
-            coverage.get_mut(&coordinate).unwrap().remove(from, to);
-            if coverage[&coordinate].is_empty() {
-                coverage.remove(&coordinate);
-            }
-            if let Some(entries) = segments.get_mut(&coordinate) {
-                entries.retain(|&(path, _, _)| path != index);
-                if entries.is_empty() {
-                    segments.remove(&coordinate);
+            if let Some(line) = lines.get_mut(&coordinate) {
+                line.remove(index);
+                if line.segments.is_empty() {
+                    lines.remove(&coordinate);
                 }
             }
         }
@@ -408,23 +608,151 @@ impl Scorer {
         self.remove(path_index);
         for pair in points.windows(2) {
             let (a, b) = (pair[0], pair[1]);
-            match a.y == b.y {
-                true => self.horizontal.entry(a.y).or_default().insert(a.x, b.x),
-                false => self.vertical.entry(a.x).or_default().insert(a.y, b.y),
-            }
-            let (index, coordinate, from, to) = if a.y == b.y {
-                (&mut self.horizontal_paths, a.y, a.x, b.x)
+            let (lines, coordinate, from, to) = if a.y == b.y {
+                (&mut self.horizontal, a.y, a.x, b.x)
             } else {
-                (&mut self.vertical_paths, a.x, a.y, b.y)
+                (&mut self.vertical, a.x, a.y, b.y)
             };
             if from != to {
-                index
+                lines
                     .entry(coordinate)
                     .or_default()
-                    .push((path_index, from.min(to), from.max(to)));
+                    .insert(path_index, from, to);
             }
         }
         self.paths[path_index] = points;
+    }
+
+    pub(super) fn occupied_segments(
+        &self,
+        low: Point,
+        high: Point,
+    ) -> impl Iterator<Item = (usize, Point, Point)> + '_ {
+        self.paths
+            .iter()
+            .enumerate()
+            .flat_map(move |(index, path)| {
+                path.windows(2).filter_map(move |p| {
+                    let (a, b) = (p[0], p[1]);
+                    (a.x.min(b.x) <= high.x
+                        && a.x.max(b.x) >= low.x
+                        && a.y.min(b.y) <= high.y
+                        && a.y.max(b.y) >= low.y)
+                        .then_some((index, a, b))
+                })
+            })
+    }
+
+    pub(super) fn grid_conflicts<'a>(
+        &'a self,
+        coordinates: &[usize],
+        horizontal: bool,
+    ) -> Vec<GridLine<'a>> {
+        let paths = if horizontal {
+            &self.horizontal
+        } else {
+            &self.vertical
+        };
+        let mut iter = paths.iter().peekable();
+        coordinates
+            .iter()
+            .enumerate()
+            .map(|(i, &coordinate)| {
+                while iter.next_if(|&(&c, _)| c < coordinate).is_some() {}
+                let along = iter
+                    .next_if(|&(&c, _)| c == coordinate)
+                    .map_or(&[][..], |(_, line)| line.segments.as_slice());
+                let mut interior = Interior::Empty;
+                if let Some(&next) = coordinates.get(i + 1) {
+                    if let Some((_, line)) = iter.next_if(|&(&c, _)| c < next) {
+                        interior = if iter.peek().is_some_and(|&(&c, _)| c < next) {
+                            Interior::Multiple
+                        } else {
+                            Interior::Single(&line.segments)
+                        };
+                    }
+                }
+                GridLine {
+                    along,
+                    interior,
+                    offset: 0,
+                }
+            })
+            .collect()
+    }
+
+    pub(super) fn grid_contacts(
+        &self,
+        xs: &[usize],
+        ys: &[usize],
+    ) -> Vec<[borders::GridContact; 2]> {
+        self.borders
+            .grid_contacts(xs, ys, geometry::relationship_stroke(self.kind()))
+    }
+
+    pub(super) fn visible_line(&self, horizontal: bool, coordinate: usize) -> Vec<(usize, usize)> {
+        self.borders.visible(
+            horizontal,
+            coordinate as f64,
+            0,
+            usize::MAX,
+            geometry::relationship_stroke(self.kind()),
+            &self.soft,
+        )
+    }
+
+    pub(super) fn grid_conflict_cost(
+        &self,
+        a: Point,
+        b: Point,
+        parallel: &GridLine,
+        perpendicular: &GridLine,
+        contact: borders::GridContact,
+        visible: Option<&[(usize, usize)]>,
+    ) -> u128 {
+        let horizontal = a.y == b.y;
+        let (coordinate, from, to) = if horizontal {
+            (a.y, a.x, b.x)
+        } else {
+            (a.x, a.y, b.y)
+        };
+        let low = from.min(to);
+        let high = from.max(to);
+        let overlap = overlap(parallel.along, low, high);
+        let crossings = match perpendicular.interior {
+            Interior::Empty => 0,
+            Interior::Single(line) => distinct_paths(line, coordinate),
+            Interior::Multiple => {
+                let paths = if horizontal {
+                    &self.vertical
+                } else {
+                    &self.horizontal
+                };
+                paths
+                    .range((
+                        std::ops::Bound::Excluded(low),
+                        std::ops::Bound::Excluded(high),
+                    ))
+                    .map(|(_, line)| distinct_paths(&line.segments, coordinate))
+                    .sum()
+            }
+        };
+        let border = if let Some(cost) = contact.cost(low, high, visible, self.soft.is_empty()) {
+            cost
+        } else if visible.is_some() {
+            self.borders
+                .segment_on_line(
+                    a,
+                    b,
+                    geometry::relationship_stroke(self.kind()),
+                    &self.soft,
+                    visible,
+                )
+                .cost()
+        } else {
+            self.border_cost(a, b, &self.soft)
+        };
+        overlap * 8 + crossings as u128 * CROSSING_COST + border
     }
 
     #[cfg(test)]
@@ -432,12 +760,13 @@ impl Scorer {
         self.conflict_cost(a, b) + Self::occlusion_in(&self.soft, a, b)
     }
 
+    #[cfg(test)]
     pub(in crate::layout) fn conflict_cost(&self, a: Point, b: Point) -> u128 {
         let horizontal = a.y == b.y;
         let (parallel, perpendicular, coordinate, from, to) = if horizontal {
-            (&self.horizontal, &self.vertical_paths, a.y, a.x, b.x)
+            (&self.horizontal, &self.vertical, a.y, a.x, b.x)
         } else {
-            (&self.vertical, &self.horizontal_paths, a.x, a.y, b.y)
+            (&self.vertical, &self.horizontal, a.x, a.y, b.y)
         };
         let overlap = parallel.get(&coordinate).map_or(0, |c| c.overlap(from, to));
         let crossings = perpendicular
@@ -445,8 +774,8 @@ impl Scorer {
                 std::ops::Bound::Excluded(from.min(to)),
                 std::ops::Bound::Excluded(from.max(to)),
             ))
-            .map(|(_, segments)| {
-                segments
+            .map(|(_, line)| {
+                line.segments
                     .iter()
                     .filter(|&&(_, from, to)| from < coordinate && coordinate < to)
                     .map(|&(path, _, _)| path)
@@ -456,4 +785,37 @@ impl Scorer {
             .sum::<usize>();
         overlap * 8 + crossings as u128 * CROSSING_COST + self.border_cost(a, b, &self.soft)
     }
+}
+
+enum Interior<'a> {
+    Empty,
+    Single(&'a [(usize, usize, usize)]),
+    Multiple,
+}
+
+pub(super) struct GridLine<'a> {
+    pub(super) offset: usize,
+    along: &'a [(usize, usize, usize)],
+    interior: Interior<'a>,
+}
+
+impl GridLine<'_> {
+    pub(super) fn is_empty(&self) -> bool {
+        self.along.is_empty()
+    }
+    pub(super) fn junction(&self, coordinate: usize) -> u128 {
+        distinct_paths(self.along, coordinate) as u128 * CROSSING_COST
+    }
+}
+
+fn distinct_paths(segments: &[(usize, usize, usize)], coordinate: usize) -> usize {
+    let mut previous = None;
+    let mut count = 0;
+    for &(path, from, to) in segments {
+        if from < coordinate && coordinate < to && previous != Some(path) {
+            previous = Some(path);
+            count += 1;
+        }
+    }
+    count
 }

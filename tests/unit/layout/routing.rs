@@ -331,3 +331,45 @@ fn eight_overlapping_edges_get_distinct_lanes_inside_the_gutter() {
         route(&graph, &ranks, &mut again, &[192, 1360]).paths
     );
 }
+
+#[test]
+fn lane_selection_preserves_first_minimum_and_reservations() {
+    let start = Point { x: 100, y: 80 };
+    let end = Point { x: 320, y: 210 };
+    let lanes = VerticalLanes::default().candidates(0, start.y, end.y, 3);
+    let candidates = || {
+        lanes
+            .iter()
+            .map(|&lane| RouteCandidate::direct(start, end, lane, &[100]))
+            .collect::<Vec<_>>()
+    };
+    for walls in [
+        vec![],
+        vec![Bounds {
+            origin: Point { x: 120, y: 100 },
+            width: 20,
+            height: 20,
+        }],
+    ] {
+        let mut scorer = Scorer::default();
+        for _ in 0..4 {
+            let all = candidates();
+            let expected = all
+                .iter()
+                .enumerate()
+                .min_by_key(|(_, p)| scorer.score(&p.points, &walls))
+                .unwrap()
+                .0;
+            let chosen = RouteCandidate::best(candidates(), &scorer, &walls);
+            assert_eq!(chosen.points, all[expected].points);
+            let mut reserved = VerticalLanes::default();
+            chosen.reserve(&mut reserved);
+            assert!(
+                !reserved
+                    .candidates(0, start.y, end.y, 3)
+                    .contains(&lanes[expected])
+            );
+            scorer.insert(chosen.points);
+        }
+    }
+}
