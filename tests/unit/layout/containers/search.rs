@@ -840,6 +840,57 @@ fn finite_slices_resume_grid_search_with_the_same_cost_and_path() {
 }
 
 #[test]
+fn free_runs_preserve_turns_crossings_and_the_origin_limit() {
+    use crate::layout::routing_shared::scoring::Occluder;
+    let axis: Vec<_> = (0..=40).map(|i| i * 10).collect();
+    let line = [10];
+    for vertical in [false, true] {
+        let (xs, ys, direction) = if vertical {
+            (&line[..], &axis[..], 2)
+        } else {
+            (&axis[..], &line[..], 1)
+        };
+        let grid = SearchGrid {
+            xs,
+            ys,
+            clipped: [false; 4],
+        };
+        let blocked = obstacles::Grid::new(xs, ys, &[]);
+        let mask = |start, cost| Occluder {
+            bounds: Bounds {
+                origin: if vertical {
+                    Point { x: 0, y: start }
+                } else {
+                    Point { x: start, y: 0 }
+                },
+                width: if vertical { 20 } else { 10 },
+                height: if vertical { 10 } else { 20 },
+            },
+            cost,
+            step: 1,
+        };
+        let soft = occlusion::Grid::new(xs, ys, &[mask(110, 1), mask(270, u128::from(u32::MAX))]);
+        for first in [13, 26] {
+            let table =
+                estimate::Estimate::new(&grid, first, 20, direction, Some([0; 4]), &blocked, &soft);
+            for i in 0..axis.len() {
+                let (x, y) = (i % xs.len(), i / xs.len());
+                let cost = match i {
+                    0..12 => 10,
+                    12..28 => 0,
+                    _ => 2 * BEND_COST,
+                };
+                assert_eq!(table.get(x, y, direction), cost);
+                assert_eq!(
+                    table.get(x, y, 3 - direction),
+                    (cost + BEND_COST).min(2 * BEND_COST)
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn coarse_bounds_charge_both_approaches_to_an_interior_target() {
     let xs = [0, 5, 10, 15, 20, 25, 100];
     let ys = [10];
