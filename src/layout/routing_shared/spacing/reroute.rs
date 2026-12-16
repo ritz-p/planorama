@@ -1,7 +1,7 @@
 use super::*;
 use crate::layout::relationship_markers::{self, Terminal};
 use crate::layout::routing_shared::{
-    scoring::{Occluder, Scorer},
+    scoring::{Occluder, Scorer, ShortcutScores},
     shortcuts,
 };
 
@@ -486,6 +486,7 @@ pub(super) async fn apply_step(
         });
         let mut best = None;
         let mut seed_metrics = None;
+        let mut scores = ShortcutScores::batch(&scorer);
         for candidate in unique_candidates(&candidates) {
             crate::work::checkpoint().await;
             if !ports::valid_with_clearances(candidate, start, end, &obstacles, clearances) {
@@ -496,7 +497,7 @@ pub(super) async fn apply_step(
             let candidate = if Scorer::base_cost(&candidate) == bound {
                 candidate
             } else {
-                shortcuts::simplify_path_with_clearances(candidate, &obstacles, &scorer, clearances)
+                shortcuts::simplify_candidate(candidate, &obstacles, &mut scores, clearances)
             };
 
             let shape = Shape::measure(&candidate);

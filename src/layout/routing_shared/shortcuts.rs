@@ -1,3 +1,4 @@
+use super::scoring::ShortcutScores;
 use super::{Bounds, Point, Scorer, Simplification, ports, simple, simplify};
 use crate::layout::{Port, Side, relationship_markers::Terminal};
 use crate::model::EdgeKind;
@@ -58,9 +59,18 @@ pub(in crate::layout) fn simplify_path(
 }
 
 pub(in crate::layout) fn simplify_path_with_clearances(
-    mut path: Vec<Point>,
+    path: Vec<Point>,
     obstacles: &[Bounds],
     scorer: &Scorer,
+    terminals: [Terminal; 2],
+) -> Vec<Point> {
+    simplify_candidate(path, obstacles, &mut ShortcutScores::new(scorer), terminals)
+}
+
+pub(super) fn simplify_candidate(
+    mut path: Vec<Point>,
+    obstacles: &[Bounds],
+    scores: &mut ShortcutScores<'_>,
     terminals: [Terminal; 2],
 ) -> Vec<Point> {
     path = simplify(path, Simplification::PreserveReversals);
@@ -121,7 +131,7 @@ pub(in crate::layout) fn simplify_path_with_clearances(
                             || (p[0].y == p[1].y && p[1].y == p[2].y))
                     }) && ports::valid_with_clearances(
                         &candidate, start, end, obstacles, terminals,
-                    ) && scorer.safe_shortcut(&path, &candidate, &[], &mut baseline)
+                    ) && scores.improves(&path, &candidate, &mut baseline)
                     {
                         replacement = Some(candidate);
                         break 'scan;
