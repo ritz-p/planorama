@@ -2,6 +2,7 @@ use super::super::{borders::Frame, scoring::Occluder};
 use super::{Bounds, Point, Scorer, Side};
 use crate::model::EdgeKind;
 use std::collections::VecDeque;
+use std::sync::Arc;
 
 pub(super) struct Request<'a> {
     pub start: Point,
@@ -17,7 +18,8 @@ struct Unscored {
     start: Point,
     end: Point,
     ports: Option<(Side, Side)>,
-    obstacles: Vec<Bounds>,
+    bytes: usize,
+    obstacles: Arc<[Bounds]>,
     exact: bool,
     path: Option<Vec<Point>>,
 }
@@ -32,9 +34,10 @@ struct Entry {
     extent: [Point; 2],
     xs: Vec<usize>,
     ys: Vec<usize>,
-    obstacles: Vec<Bounds>,
-    frames: Vec<Frame>,
-    soft: Vec<Occluder>,
+    obstacles: Arc<[Bounds]>,
+    bytes: usize,
+    frames: Arc<[Frame]>,
+    soft: Box<[Occluder]>,
     segments: Box<[(usize, Point, Point)]>,
     path: Vec<Point>,
 }
@@ -61,9 +64,20 @@ pub(in crate::layout::routing_shared) struct Cache {
 
 impl Cache {
     const MAX_ENTRIES: usize = 64;
-    const MAX_PAYLOAD: usize = 64 * 1024;
+    const SCORED_BYTES: usize = 4 * 1024 * 1024;
+    const UNSCORED_BYTES: usize = 1024 * 1024;
+    const MAX_PAYLOAD: usize = Self::SCORED_BYTES / 32;
+    const MAX_UNSCORED_PAYLOAD: usize = Self::UNSCORED_BYTES / 32;
 
-    const MAX_UNSCORED_PAYLOAD: usize = 16 * 1024;
+    fn make_room<T>(entries: &mut VecDeque<T>, remaining: usize, bytes: impl Fn(&T) -> usize) {
+        let mut used = entries.iter().map(&bytes).sum::<usize>();
+        while entries.len() >= Self::MAX_ENTRIES || used > remaining {
+            let oldest = entries
+                .pop_front()
+                .expect("a full cache has at least one entry");
+            used -= bytes(&oldest);
+        }
+    }
 
     pub(super) async fn unscored_step(
         &mut self,
@@ -78,23 +92,23 @@ impl Cache {
                 && e.end == end
                 && e.ports == ports
                 && e.exact == exact
-                && e.obstacles == obstacles
+                && e.obstacles.as_ref() == obstacles
         }) {
             return entry.path.clone();
         }
         let path = super::traverse_step(start, end, obstacles, None, ports, exact, None).await;
-        if std::mem::size_of_val(obstacles)
-            + std::mem::size_of_val(path.as_deref().unwrap_or_default())
-            <= Self::MAX_UNSCORED_PAYLOAD
-        {
-            if self.unscored.len() == Self::MAX_ENTRIES {
-                self.unscored.pop_front();
-            }
+        let bytes = std::mem::size_of_val(obstacles)
+            + std::mem::size_of_val(path.as_deref().unwrap_or_default());
+        if bytes <= Self::MAX_UNSCORED_PAYLOAD {
+            Self::make_room(&mut self.unscored, Self::UNSCORED_BYTES - bytes, |e| {
+                e.bytes
+            });
             self.unscored.push_back(Unscored {
+                bytes,
                 start,
                 end,
                 ports,
-                obstacles: obstacles.to_vec(),
+                obstacles: obstacles.into(),
                 exact,
                 path: path.clone(),
             });
@@ -113,8 +127,8 @@ impl Cache {
                     && e.kind == r.scorer.kind()
                     && e.xs == within(r.xs, e.extent[0].x, e.extent[1].x)
                     && e.ys == within(r.ys, e.extent[0].y, e.extent[1].y)
-                    && e.obstacles == r.obstacles
-                    && e.frames == r.scorer.border_frames()
+                    && e.obstacles.as_ref() == r.obstacles
+                    && e.frames.as_ref() == r.scorer.border_frames()
                     && masks(r.scorer, e.extent).eq(e.soft.iter().copied())
                     && r.scorer
                         .occupied_segments(e.low, e.high)
@@ -156,7 +170,7 @@ impl Cache {
             + std::mem::size_of_val(ys)
             + std::mem::size_of_val(r.obstacles)
             + std::mem::size_of_val(r.scorer.border_frames())
-            + std::mem::size_of_val(r.scorer.soft())
+            + masks(r.scorer, extent).count() * std::mem::size_of::<Occluder>()
             + std::mem::size_of_val(path);
         let capacity =
             (Self::MAX_PAYLOAD.saturating_sub(size)) / std::mem::size_of::<(usize, Point, Point)>();
@@ -168,10 +182,21 @@ impl Cache {
         if segments.len() == capacity {
             return;
         }
-        if self.entries.len() == Self::MAX_ENTRIES {
-            self.entries.pop_front();
-        }
+        let bytes = size + std::mem::size_of_val(segments.as_slice());
+        let frames = r.scorer.border_frames();
+        let frames = self
+            .entries
+            .back()
+            .filter(|e| e.frames.as_ref() == frames)
+            .map_or_else(|| Arc::from(frames), |e| Arc::clone(&e.frames));
+        let obstacles = self
+            .unscored
+            .back()
+            .filter(|e| e.obstacles.as_ref() == r.obstacles)
+            .map_or_else(|| Arc::from(r.obstacles), |e| Arc::clone(&e.obstacles));
+        Self::make_room(&mut self.entries, Self::SCORED_BYTES - bytes, |e| e.bytes);
         self.entries.push_back(Entry {
+            bytes,
             start: r.start,
             end: r.end,
             ports: r.ports,
@@ -181,8 +206,8 @@ impl Cache {
             extent,
             xs: xs.to_vec(),
             ys: ys.to_vec(),
-            obstacles: r.obstacles.to_vec(),
-            frames: r.scorer.border_frames().to_vec(),
+            obstacles,
+            frames,
             soft: masks(r.scorer, extent).collect(),
             segments: segments.into_boxed_slice(),
             path: path.to_vec(),

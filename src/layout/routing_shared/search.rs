@@ -258,7 +258,7 @@ impl<'a> SearchGrid<'a> {
 
     fn local(&self, start: Point, end: Point, masked: bool) -> Option<SearchGrid<'a>> {
         let full = self.xs.len() * self.ys.len();
-        let margin = if full >= 512 * 1024 {
+        let margin = if full >= 512 * 1024 || masked {
             384.max(start.x.abs_diff(end.x).max(start.y.abs_diff(end.y)) / 4)
         } else {
             384
