@@ -1,4 +1,5 @@
 mod columns;
+mod gutters;
 use super::{Bounds, Point, Scorer, Simplification, crosses, search, simplify};
 use crate::layout::{Port, Side, relationship_markers::Terminal};
 pub(in crate::layout) use columns::ColumnPaths;
@@ -477,10 +478,17 @@ pub(super) async fn candidates_impl_step<const PRUNE: bool>(
             break;
         }
         crate::work::checkpoint().await;
-        let middle = if let Some(paths) = columns.as_deref_mut().filter(|_| occupancy.is_none()) {
-            paths
-                .search_step(first, last, (start.side, end.side), &barriers)
-                .await
+        let middle = if let Some(paths) = columns.as_deref_mut() {
+            let sides = (start.side, end.side);
+            match occupancy {
+                None => paths.search_step(first, last, sides, &barriers).await,
+                Some(scorer) => {
+                    paths
+                        .gutters
+                        .search_step(first, last, sides, &barriers, scorer)
+                        .await
+                }
+            }
         } else {
             search::search_grid_step(
                 first,

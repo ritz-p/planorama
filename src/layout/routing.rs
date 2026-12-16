@@ -173,6 +173,7 @@ pub(super) async fn route_selected_step(
             });
             if !crate::work::limited() {
                 column_paths.set_columns(&column_x);
+                column_paths.gutters.begin(&column_x, &column_right);
             }
         }
         let mut scorer = Scorer::default();
@@ -275,6 +276,7 @@ pub(super) async fn route_selected_step(
             } else {
                 chosen.points
             };
+            column_paths.gutters.record(scorer.len(), &points);
             scorer.insert(points.clone());
             paths[edge] = points;
         }
