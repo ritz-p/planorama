@@ -78,6 +78,15 @@ impl Grid {
         self.horizontal.offsets.is_empty()
     }
 
+    pub(super) fn line_changes_at(&self, horizontal: bool, index: usize) -> bool {
+        let lines = if horizontal {
+            &self.horizontal
+        } else {
+            &self.vertical
+        };
+        lines.offsets[index] != lines.offsets[index + 1]
+    }
+
     #[cfg(test)]
     pub fn new(xs: &[usize], ys: &[usize], obstacles: &[Occluder]) -> Self {
         crate::work::complete(Self::new_step(xs, ys, obstacles))
