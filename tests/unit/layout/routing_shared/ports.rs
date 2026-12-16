@@ -886,12 +886,12 @@ fn later_ports_keep_ties_and_improvements_after_a_skipped_pair() {
         source.port(Side::Right, 50).point,
         target.port(Side::Left, 50).point,
     ];
-    let run = |width, limited| {
+    let run = |width, limited, y, height| {
         let mut scorer = Scorer::default();
         scorer.set_soft(vec![Bounds {
-            origin: Point { x: 220, y: 10 },
+            origin: Point { x: 220, y },
             width,
-            height: 520,
+            height,
         }]);
         CANDIDATE_COUNT.set(0);
         let mut future = std::pin::pin!(select_step(
@@ -908,10 +908,18 @@ fn later_ports_keep_ties_and_improvements_after_a_skipped_pair() {
         };
         (path, CANDIDATE_COUNT.get())
     };
+    let narrow = |width, limited| run(width, limited, 70, 160);
+    let (detour, below) = narrow(223, false);
+    assert_eq!(detour, narrow(223, true).0);
+    let (tie, examined) = narrow(224, false);
+    assert_eq!(tie, narrow(224, true).0);
+    assert!(below < examined);
+    let run = |width, limited| run(width, limited, 10, 520);
     let (path, below) = run(209, false);
     assert_eq!(path, direct);
     assert!(below < run(209, true).1);
-    assert!(below < run(210, false).1);
+    assert_eq!(below, run(210, false).1);
+    assert_eq!(run(210, false).0, run(210, true).0);
     let (detour, examined) = run(250, false);
     let (reference, all) = run(250, true);
     assert!(examined < all);

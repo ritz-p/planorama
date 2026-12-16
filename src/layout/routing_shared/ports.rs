@@ -245,6 +245,7 @@ async fn select_candidates_step(
     let mut candidates = Vec::new();
     let mut limit = u128::MAX;
     let mut always_eligible = false;
+    let mut baseline_cost = u128::MAX;
     for batch in pair_batches(source, target) {
         crate::work::checkpoint().await;
         let mut pairs: Vec<_> = batch
@@ -285,11 +286,26 @@ async fn select_candidates_step(
             {
                 continue;
             }
-            if always_eligible
-                && limit - bound < 2 * super::scoring::BEND_COST
-                && bound + extra_bends(start, end, obstacles) * super::scoring::BEND_COST > limit
-            {
-                continue;
+            if always_eligible {
+                let geometric =
+                    bound + extra_bends(start, end, obstacles) * super::scoring::BEND_COST;
+                if geometric > limit {
+                    continue;
+                }
+                if geometric > baseline_cost
+                    && start.point.x != end.point.x
+                    && start.point.y != end.point.y
+                {
+                    let a = start.outward(ColumnPaths::CLEARANCE);
+                    let b = end.outward(ColumnPaths::CLEARANCE);
+                    if scorer
+                        .soft()
+                        .iter()
+                        .any(|m| m.crossing_bound(a, b) > limit - geometric)
+                    {
+                        continue;
+                    }
+                }
             }
             if start.point == first
                 && end.point == last
@@ -315,9 +331,10 @@ async fn select_candidates_step(
                 }
                 candidates.push((rank, candidate, score));
             }
-            if let Some(best) =
-                Scorer::best_score_index(candidates.iter().map(|(_, _, score)| score))
+            if let Some((best, cost)) =
+                Scorer::best_with_baseline(candidates.iter().map(|(_, _, score)| score))
             {
+                baseline_cost = cost;
                 limit = candidates[best].2.cost;
                 always_eligible = columns.is_none()
                     && !crate::work::limited()
