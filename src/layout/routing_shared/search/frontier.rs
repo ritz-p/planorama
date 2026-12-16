@@ -11,6 +11,7 @@ pub(super) struct Frontier {
 }
 
 impl Frontier {
+    const MAX_RECYCLED_KEYS: usize = 4096;
     const COST_BITS: u32 = 21;
     const STATE_BITS: u32 = u64::BITS - 2 * Self::COST_BITS;
     const ESTIMATE_SHIFT: u32 = Self::STATE_BITS + Self::COST_BITS;
@@ -96,7 +97,9 @@ impl Frontier {
             }
         });
         let old = std::mem::replace(&mut self.compact, BinaryHeap::from(items));
-        self.bins[first] = old.into_vec();
+        if old.capacity() <= Self::MAX_RECYCLED_KEYS {
+            self.bins[first] = old.into_vec();
+        }
     }
 
     #[inline]
@@ -123,3 +126,7 @@ impl Frontier {
             .map(|Reverse((_, distance, state))| (distance, state))
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/layout/routing_shared/search/frontier.rs"]
+mod tests;
