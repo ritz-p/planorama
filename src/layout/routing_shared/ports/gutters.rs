@@ -1,5 +1,6 @@
 use super::{Bounds, Point, Scorer, Side, search};
 use std::collections::HashMap;
+use std::ops::Range;
 
 #[derive(Clone, Copy)]
 struct Expansion {
@@ -126,7 +127,42 @@ impl Expansion {
     }
 }
 
-type Routes = HashMap<(usize, usize, usize), Box<[Point]>>;
+type Key = (usize, usize, usize);
+
+#[derive(Default)]
+struct Routes {
+    points: Vec<Point>,
+    candidates: HashMap<Key, Range<usize>>,
+    chosen: Vec<Range<usize>>,
+}
+
+impl Routes {
+    fn clear(&mut self) {
+        self.points.clear();
+        self.candidates.clear();
+        self.chosen.clear();
+    }
+
+    fn append(points: &mut Vec<Point>, path: &[Point]) -> Range<usize> {
+        let start = points.len();
+        points.extend_from_slice(path);
+        start..points.len()
+    }
+
+    fn save(&mut self, key: Key, path: &[Point]) {
+        self.candidates
+            .entry(key)
+            .or_insert_with(|| Self::append(&mut self.points, path));
+    }
+
+    fn candidate(&self, key: Key) -> Option<&[Point]> {
+        Some(&self.points[self.candidates.get(&key)?.clone()])
+    }
+
+    fn chosen(&self, index: usize) -> Option<&[Point]> {
+        Some(&self.points[self.chosen.get(index)?.clone()])
+    }
+}
 
 #[derive(Default)]
 pub(in crate::layout) struct GutterPaths {
@@ -134,7 +170,6 @@ pub(in crate::layout) struct GutterPaths {
     expansion: Option<Expansion>,
     previous: Routes,
     current: Routes,
-    chosen: Vec<Box<[Point]>>,
 }
 
 impl GutterPaths {
@@ -159,26 +194,26 @@ impl GutterPaths {
         if self.columns.is_empty() {
             return;
         }
-        if index >= Self::MAX_ENTRIES || points.len() > Self::MAX_POINTS {
+        if index != self.current.chosen.len()
+            || index >= Self::MAX_ENTRIES
+            || points.len() > Self::MAX_POINTS
+        {
             self.expansion = None;
             self.columns.clear();
-            self.chosen.clear();
+            self.current.clear();
             return;
         }
         if let Some(gap) = self.expansion {
             if !self
-                .chosen
-                .get(index)
+                .previous
+                .chosen(index)
                 .is_some_and(|old| gap.preserves(old, points))
             {
                 self.expansion = None;
             }
         }
-        if index == self.chosen.len() {
-            self.chosen.push(points.into());
-        } else {
-            self.chosen[index] = points.into();
-        }
+        let range = Routes::append(&mut self.current.points, points);
+        self.current.chosen.push(range);
     }
 
     pub(super) async fn search_step(
@@ -195,13 +230,13 @@ impl GutterPaths {
         let key = (scorer.len(), sides.0 as usize, sides.1 as usize);
         let saved = self
             .expansion
-            .and_then(|gap| gap.translate(self.previous.get(&key)?, start, end, scorer));
+            .and_then(|gap| gap.translate(self.previous.candidate(key)?, start, end, scorer));
         let path = match saved {
             Some(path) => path,
             None => search::search_step(start, end, obstacles, Some(scorer), Some(sides)).await?,
         };
-        if self.current.len() < Self::MAX_ENTRIES && path.len() <= Self::MAX_POINTS {
-            self.current.insert(key, path.as_slice().into());
+        if self.current.candidates.len() < Self::MAX_ENTRIES && path.len() <= Self::MAX_POINTS {
+            self.current.save(key, &path);
         }
         Some(path)
     }
