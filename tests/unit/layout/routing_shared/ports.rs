@@ -813,3 +813,116 @@ fn column_paths_recheck_detours_sides_and_offsets() {
     check(detour, Side::Right, false);
     check(detour, Side::Right, false);
 }
+
+#[test]
+fn port_bend_bounds_allow_reversals_and_require_clear_projections() {
+    for rotate in [false, true] {
+        let point = |x, y| {
+            if rotate {
+                Point { x: y, y: x }
+            } else {
+                Point { x, y }
+            }
+        };
+        let start = Port {
+            point: point(200, 100),
+            side: if rotate { Side::Bottom } else { Side::Right },
+        };
+        let mut end = Port {
+            point: point(100, 200),
+            side: if rotate { Side::Top } else { Side::Left },
+        };
+        let blocker = |y: usize| Bounds {
+            origin: point(150, y - 10),
+            width: 20,
+            height: 20,
+        };
+        let both = [blocker(100), blocker(200)];
+        assert_eq!(extra_bends(start, end, &both), 2);
+        let path = [
+            start.point,
+            point(216, 100),
+            point(216, 200),
+            point(84, 200),
+            end.point,
+        ];
+        assert!(valid_with_clearances(
+            &path,
+            start,
+            end,
+            &both[..1],
+            [Terminal::plain(16); 2]
+        ));
+        assert_eq!(extra_bends(start, end, &both[..1]), 1);
+        end.side = if rotate { Side::Left } else { Side::Top };
+        let path = [start.point, point(216, 100), point(100, 100), end.point];
+        assert!(valid_with_clearances(
+            &path,
+            start,
+            end,
+            &[],
+            [Terminal::plain(16); 2]
+        ));
+        assert_eq!(extra_bends(start, end, &[]), 1);
+        assert_eq!(extra_bends(start, end, &both), 2);
+        end.point = point(216, 116);
+        assert_eq!(extra_bends(start, end, &[]), 0);
+    }
+}
+
+#[test]
+fn later_ports_keep_ties_and_improvements_after_a_skipped_pair() {
+    let source = Bounds {
+        origin: Point { x: 100, y: 100 },
+        width: 100,
+        height: 100,
+    };
+    let target = Bounds {
+        origin: Point { x: 500, y: 100 },
+        ..source
+    };
+    let obstacles = [source, target];
+    let direct = vec![
+        source.port(Side::Right, 50).point,
+        target.port(Side::Left, 50).point,
+    ];
+    let run = |width, limited, y, height| {
+        let mut scorer = Scorer::default();
+        scorer.set_soft(vec![Bounds {
+            origin: Point { x: 220, y },
+            width,
+            height,
+        }]);
+        CANDIDATE_COUNT.set(0);
+        let mut future = std::pin::pin!(select_step(
+            source,
+            target,
+            direct.clone(),
+            &obstacles,
+            &scorer
+        ));
+        let std::task::Poll::Ready(path) =
+            crate::work::step(future.as_mut(), usize::MAX, limited).unwrap()
+        else {
+            panic!()
+        };
+        (path, CANDIDATE_COUNT.get())
+    };
+    let narrow = |width, limited| run(width, limited, 70, 160);
+    let (detour, below) = narrow(223, false);
+    assert_eq!(detour, narrow(223, true).0);
+    let (tie, examined) = narrow(224, false);
+    assert_eq!(tie, narrow(224, true).0);
+    assert!(below < examined);
+    let run = |width, limited| run(width, limited, 10, 520);
+    let (path, below) = run(209, false);
+    assert_eq!(path, direct);
+    assert!(below < run(209, true).1);
+    assert_eq!(below, run(210, false).1);
+    assert_eq!(run(210, false).0, run(210, true).0);
+    let (detour, examined) = run(250, false);
+    let (reference, all) = run(250, true);
+    assert!(examined < all);
+    assert_eq!(detour, reference);
+    assert_eq!(detour[0], source.port(Side::Top, 50).point);
+}

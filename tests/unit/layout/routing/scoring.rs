@@ -711,3 +711,44 @@ fn lane_score_bound_respects_crossing_priority_and_equal_costs() {
         scorer.insert(clear.clone());
     }
 }
+
+#[test]
+fn crossing_bound_uses_the_cheaper_of_scaled_passage_and_detour() {
+    let mask = Occluder {
+        bounds: Bounds {
+            origin: Point { x: 11, y: 11 },
+            width: 30,
+            height: 30,
+        },
+        step: 2,
+        cost: 1,
+    };
+    for rotate in [false, true] {
+        let p = |x, y| {
+            if rotate {
+                Point { x: y, y: x }
+            } else {
+                Point { x, y }
+            }
+        };
+        let a = p(5, 26);
+        let b = p(47, 26);
+        assert_eq!(mask.crossing_bound(a, b), 15);
+        assert_eq!(mask.crossing_bound(b, a), 15);
+        assert_eq!(mask.crossing_bound(p(5, 12), b), 2);
+        assert_eq!(mask.crossing_bound(p(5, 11), b), 0);
+        assert_eq!(mask.crossing_bound(p(21, 21), p(26, 26)), 6);
+        for y in 0..=50 {
+            let path = [a, p(5, y), p(47, y), b];
+            let cost = path
+                .windows(2)
+                .map(|pair| {
+                    let [u, v] = [pair[0], pair[1]];
+                    (u.x.abs_diff(v.x) + u.y.abs_diff(v.y)) as u128
+                        + Scorer::occlusion_in(&[mask], u, v)
+                })
+                .sum::<u128>();
+            assert!(cost >= 42 + mask.crossing_bound(a, b));
+        }
+    }
+}

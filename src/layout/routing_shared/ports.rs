@@ -115,6 +115,41 @@ pub(in crate::layout) fn cost_bound(start: Port, end: Port, terminals: [Terminal
         + bends * super::scoring::BEND_COST
 }
 
+fn extra_bends(start: Port, end: Port, obstacles: &[Bounds]) -> u128 {
+    let first = start.outward(ColumnPaths::CLEARANCE);
+    let last = end.outward(ColumnPaths::CLEARANCE);
+    let horizontal = |side| matches!(side, Side::Left | Side::Right);
+    let backwards = |side, a: Point, b: Point| match side {
+        Side::Left => a.x < b.x,
+        Side::Right => a.x > b.x,
+        Side::Top => a.y < b.y,
+        Side::Bottom => a.y > b.y,
+    };
+    let blocked = |side, a: Point, b: Point| {
+        let corner = if horizontal(side) {
+            Point { x: b.x, y: a.y }
+        } else {
+            Point { x: a.x, y: b.y }
+        };
+        obstacles.iter().any(|&bounds| crosses(a, corner, bounds))
+    };
+    if horizontal(start.side) == horizontal(end.side) {
+        let aligned = if horizontal(start.side) {
+            first.y == last.y
+        } else {
+            first.x == last.x
+        };
+        if aligned || start.side == end.side || !backwards(start.side, first, last) {
+            return 0;
+        }
+        return 1 + u128::from(blocked(start.side, first, last) && blocked(end.side, last, first));
+    }
+    if blocked(start.side, first, last) || blocked(end.side, last, first) {
+        return 2;
+    }
+    u128::from(backwards(start.side, first, last)) + u128::from(backwards(end.side, last, first))
+}
+
 #[cfg(test)]
 pub(in crate::layout) fn select_with_slots(
     source: Bounds,
@@ -209,6 +244,8 @@ async fn select_candidates_step(
     };
     let mut candidates = Vec::new();
     let mut limit = u128::MAX;
+    let mut always_eligible = false;
+    let mut baseline_cost = u128::MAX;
     for batch in pair_batches(source, target) {
         crate::work::checkpoint().await;
         let mut pairs: Vec<_> = batch
@@ -249,6 +286,27 @@ async fn select_candidates_step(
             {
                 continue;
             }
+            if always_eligible {
+                let geometric =
+                    bound + extra_bends(start, end, obstacles) * super::scoring::BEND_COST;
+                if geometric > limit {
+                    continue;
+                }
+                if geometric > baseline_cost
+                    && start.point.x != end.point.x
+                    && start.point.y != end.point.y
+                {
+                    let a = start.outward(ColumnPaths::CLEARANCE);
+                    let b = end.outward(ColumnPaths::CLEARANCE);
+                    if scorer
+                        .soft()
+                        .iter()
+                        .any(|m| m.crossing_bound(a, b) > limit - geometric)
+                    {
+                        continue;
+                    }
+                }
+            }
             if start.point == first
                 && end.point == last
                 && valid_with_clearances(baseline, start, end, obstacles, [Terminal::plain(16); 2])
@@ -273,10 +331,16 @@ async fn select_candidates_step(
                 }
                 candidates.push((rank, candidate, score));
             }
-            if let Some(best) =
-                Scorer::best_score_index(candidates.iter().map(|(_, _, score)| score))
+            if let Some((best, cost)) =
+                Scorer::best_with_baseline(candidates.iter().map(|(_, _, score)| score))
             {
+                baseline_cost = cost;
                 limit = candidates[best].2.cost;
+                always_eligible = columns.is_none()
+                    && !crate::work::limited()
+                    && candidates[best]
+                        .2
+                        .within_detour_limits(0, distance_bound(source, target));
             }
         }
     }

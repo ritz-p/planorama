@@ -325,12 +325,48 @@ fn segment_cache_reserves_zero_without_truncating_large_costs() {
             cost,
             step: 1,
         }]);
-        let mut grid = Grid::new(&[1, 2], &[1], &scorer);
-        assert_eq!(grid.segment(0, 1, a, b), cost);
-        assert_eq!(grid.segment(1, 0, b, a), cost);
-        assert_eq!(
-            grid.segments[0][0],
-            if cost < limit { cost as u16 + 1 } else { 0 }
+        for size in [2, PAGED_CELLS] {
+            let mut grid = Grid::new(&[1, 2], &[1], &scorer);
+            grid.segments = crate::work::complete(Segments::new_step(size));
+            assert_eq!(grid.segment(0, 1, a, b), cost);
+            assert_eq!(grid.segment(1, 0, b, a), cost);
+            assert_eq!(grid.evaluations[0], usize::from(cost < limit));
+            assert_eq!(
+                grid.segments.cell(0)[0],
+                if cost < limit { cost as u16 + 1 } else { 0 }
+            );
+        }
+    }
+}
+
+#[test]
+fn segment_pages_only_allocate_for_touched_cells_in_unlimited_searches() {
+    let size = PAGED_CELLS + 1;
+    let mut segments = crate::work::complete(Segments::new_step(size));
+    let allocated = |cache: &Segments| {
+        let Segments::Paged(pages) = cache else {
+            panic!("expected paged segment costs")
+        };
+        pages.iter().flatten().count()
+    };
+    assert_eq!(allocated(&segments), 0);
+    *segments.cell(PAGE_CELLS - 1) = [1, 2];
+    segments.cell(PAGE_CELLS)[1] = 3;
+    segments.cell(size - 1)[0] = 4;
+    assert_eq!(*segments.cell(0), [0, 0]);
+    assert_eq!(*segments.cell(PAGE_CELLS - 1), [1, 2]);
+    assert_eq!(*segments.cell(PAGE_CELLS), [0, 3]);
+    assert_eq!(*segments.cell(size - 1), [4, 0]);
+    assert_eq!(allocated(&segments), 3);
+    assert!(matches!(
+        crate::work::complete(Segments::new_step(PAGED_CELLS - 1)),
+        Segments::Dense(_)
+    ));
+    for (budget, limited) in [(usize::MAX, true), (1, false)] {
+        let mut setup = std::pin::pin!(Segments::new_step(size));
+        let result = crate::work::step(setup.as_mut(), budget, limited).unwrap();
+        assert!(
+            matches!(result, std::task::Poll::Ready(Segments::Dense(cells)) if cells.len() == size)
         );
     }
 }

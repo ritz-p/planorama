@@ -18,6 +18,41 @@ pub(in crate::layout) struct Occluder {
     pub step: usize,
 }
 
+impl Occluder {
+    pub(super) fn crossing_bound(&self, a: Point, b: Point) -> u128 {
+        let left = a.x.min(b.x);
+        let right = a.x.max(b.x);
+        let top = a.y.min(b.y);
+        let bottom = a.y.max(b.y);
+        let x = self.origin.x;
+        let y = self.origin.y;
+        let end_y = y + self.height;
+        let axis = |from: usize, to: usize, low: usize, high: usize, detour: usize| {
+            if detour == 0 {
+                return 0;
+            }
+            let span = (to.min(high) / self.step).saturating_sub(from.max(low) / self.step);
+            (span as u128)
+                .saturating_mul(self.cost)
+                .min(2 * detour as u128)
+        };
+        axis(
+            left,
+            right,
+            x,
+            self.right(),
+            top.saturating_sub(y).min(end_y.saturating_sub(bottom)),
+        ) + axis(
+            top,
+            bottom,
+            y,
+            end_y,
+            left.saturating_sub(x)
+                .min(self.right().saturating_sub(right)),
+        )
+    }
+}
+
 impl From<Bounds> for Occluder {
     fn from(bounds: Bounds) -> Self {
         Self {
@@ -44,6 +79,12 @@ pub(in crate::layout) struct Score {
     bends: usize,
     length: u128,
     upper_detours: usize,
+}
+
+impl Score {
+    pub(super) fn within_detour_limits(&self, bends: usize, length: u128) -> bool {
+        self.bends <= bends + 6 && self.length <= length * 2 + 512
+    }
 }
 
 #[derive(Default)]
@@ -246,6 +287,12 @@ impl Scorer {
     pub(in crate::layout) fn best_score_index<'a>(
         scores: impl Iterator<Item = &'a Score> + Clone,
     ) -> Option<usize> {
+        Self::best_with_baseline(scores).map(|(index, _)| index)
+    }
+
+    pub(super) fn best_with_baseline<'a>(
+        scores: impl Iterator<Item = &'a Score> + Clone,
+    ) -> Option<(usize, u128)> {
         let baseline = scores
             .clone()
             .min_by_key(|s| (s.node_crossings, s.length + s.bends as u128 * BEND_COST))?;
@@ -253,11 +300,10 @@ impl Scorer {
             .enumerate()
             .filter(|(_, s)| {
                 s.node_crossings <= baseline.node_crossings
-                    && s.bends <= baseline.bends + 6
-                    && s.length <= baseline.length * 2 + 512
+                    && s.within_detour_limits(baseline.bends, baseline.length)
             })
             .min_by_key(|(_, s)| *s)
-            .map(|(index, _)| index)
+            .map(|(index, _)| (index, baseline.length + baseline.bends as u128 * BEND_COST))
     }
     pub(in crate::layout) fn set_soft(&mut self, soft: Vec<impl Into<Occluder>>) {
         self.soft = soft.into_iter().map(Into::into).collect();
