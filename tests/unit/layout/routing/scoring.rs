@@ -6,10 +6,11 @@ fn points(values: &[(usize, usize)]) -> Vec<Point> {
 
 #[test]
 fn shortcut_batches_recheck_cost_and_clearance_for_each_baseline() {
+    let mut cache = Vec::new();
     let direct = points(&[(120, 100), (124, 100)]);
     let detour = points(&[(120, 100), (120, 90), (124, 90), (124, 100)]);
     let mut scorer = Scorer::default();
-    let mut scores = ShortcutScores::batch(&scorer);
+    let mut scores = ShortcutScores::batch(&scorer, &mut cache);
     assert!(scores.improves(&detour, &direct, &mut None));
     assert!(!scores.improves(&direct, &direct, &mut None));
     assert_eq!(scores.candidates.as_ref().unwrap().len(), 1);
@@ -19,9 +20,13 @@ fn shortcut_batches_recheck_cost_and_clearance_for_each_baseline() {
         width: 200,
         height: 200,
     }]);
-    let mut scores = ShortcutScores::batch(&scorer);
+    let mut scores = ShortcutScores::batch(&scorer, &mut cache);
     assert!(!scores.improves(&direct, &direct, &mut None));
     assert_eq!(scores.candidates.as_ref().unwrap().len(), 1);
+    assert_eq!(
+        scores.candidates.as_ref().unwrap()[0].evaluation.metrics,
+        scorer.border_metrics(&direct)
+    );
     assert!(scorer.readability_cost(&direct) < scorer.readability_cost(&detour));
     assert!(!scores.improves(&detour, &direct, &mut None));
     assert_eq!(
@@ -30,7 +35,7 @@ fn shortcut_batches_recheck_cost_and_clearance_for_each_baseline() {
     );
 
     let mut limited = std::pin::pin!(async {
-        let mut scores = ShortcutScores::batch(&scorer);
+        let mut scores = ShortcutScores::batch(&scorer, &mut cache);
         assert!(scores.candidates.is_none());
         assert!(!scores.improves(&detour, &direct, &mut None));
     });
@@ -39,6 +44,63 @@ fn shortcut_batches_recheck_cost_and_clearance_for_each_baseline() {
             .unwrap()
             .is_ready()
     );
+}
+
+#[test]
+fn shortcut_clearance_misses_are_scored_only_when_a_later_baseline_allows_them() {
+    let mut cache = Vec::new();
+    let mut scorer = Scorer::default();
+    scorer.set_borders(&[Bounds {
+        origin: Point { x: 100, y: 100 },
+        width: 200,
+        height: 200,
+    }]);
+    let direct = points(&[(120, 100), (124, 100)]);
+    let offset = points(&[(120, 100), (120, 90), (124, 90), (124, 100)]);
+    let along = points(&[(120, 100), (200, 100), (200, 60), (124, 60), (124, 100)]);
+    let mut scores = ShortcutScores::batch(&scorer, &mut cache);
+    let mut baseline = None;
+    assert!(!scores.improves(&offset, &direct, &mut baseline));
+    assert!(baseline.as_ref().unwrap().score.is_none());
+    assert!(
+        scores.candidates.as_ref().unwrap()[0]
+            .evaluation
+            .score
+            .is_none()
+    );
+    assert!(scores.improves(&along, &direct, &mut None));
+    let entries = scores.candidates.as_ref().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert!(entries[0].evaluation.score.is_some());
+    assert!(!scores.improves(&offset, &direct, &mut baseline));
+}
+
+#[test]
+fn shortcut_cache_limits_keep_uncached_comparisons_exact() {
+    let mut cache = Vec::new();
+    let scorer = Scorer::default();
+    let mut scores = ShortcutScores::batch(&scorer, &mut cache);
+    for x in 1..=MAX_SHORTCUTS + 1 {
+        let direct = points(&[(0, 0), (x, 0)]);
+        let detour = points(&[(0, 0), (0, 1), (x, 1), (x, 0)]);
+        assert!(scores.improves(&detour, &direct, &mut None));
+    }
+    let first = points(&[(0, 0), (1, 0)]);
+    assert!(!scores.improves(&first, &first, &mut None));
+    let entries = scores.candidates.as_ref().unwrap();
+    assert_eq!(entries.len(), MAX_SHORTCUTS);
+    assert_eq!(entries[0].path(), first);
+    let long: Vec<_> = (0..=MAX_SHORTCUT_POINTS)
+        .map(|x| Point { x, y: 0 })
+        .collect();
+    let capacity = cache.capacity();
+    let mut fresh = ShortcutScores::batch(&scorer, &mut cache);
+    assert_eq!(fresh.candidates.as_ref().unwrap().capacity(), capacity);
+    assert_eq!(
+        fresh.improves(&long, &long, &mut None),
+        scorer.safe_shortcut(&long, &long, &[], &mut None, None)
+    );
+    assert!(fresh.candidates.as_ref().unwrap().is_empty());
 }
 
 #[test]

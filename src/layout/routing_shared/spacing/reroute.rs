@@ -353,6 +353,7 @@ pub(super) async fn apply_step(
         )
     });
     let mut routed = 0;
+    let mut shortcuts = Vec::new();
     for &i in &order {
         crate::work::checkpoint().await;
         let overlap_before: usize = before
@@ -486,7 +487,7 @@ pub(super) async fn apply_step(
         });
         let mut best = None;
         let mut seed_metrics = None;
-        let mut scores = ShortcutScores::batch(&scorer);
+        let mut scores = ShortcutScores::batch(&scorer, &mut shortcuts);
         for candidate in unique_candidates(&candidates) {
             crate::work::checkpoint().await;
             if !ports::valid_with_clearances(candidate, start, end, &obstacles, clearances) {
