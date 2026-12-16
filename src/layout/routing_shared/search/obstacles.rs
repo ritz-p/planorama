@@ -1,7 +1,7 @@
 use super::Bounds;
 
 enum Walls {
-    Painted(Vec<u8>),
+    Painted(Vec<u64>),
     Counts(Vec<i32>),
 }
 
@@ -9,15 +9,22 @@ impl Walls {
     #[inline]
     fn blocked(&self, index: usize) -> bool {
         match self {
-            Self::Painted(cells) => cells[index] != 0,
+            Self::Painted(cells) => cells[index / 64] & (1 << (index % 64)) != 0,
             Self::Counts(cells) => cells[index] > 0,
         }
     }
 
-    fn len(&self) -> usize {
-        match self {
-            Self::Painted(cells) => cells.len(),
-            Self::Counts(cells) => cells.len(),
+    fn mark(words: &mut [u64], start: usize, end: usize) {
+        let first = start / 64;
+        let last = (end - 1) / 64;
+        let left = u64::MAX << (start % 64);
+        let right = u64::MAX >> (63 - (end - 1) % 64);
+        if first == last {
+            words[first] |= left & right;
+        } else {
+            words[first] |= left;
+            words[first + 1..last].fill(u64::MAX);
+            words[last] |= right;
         }
     }
 }
@@ -26,6 +33,7 @@ pub(super) struct Grid {
     horizontal: Walls,
     vertical: Walls,
     columns: usize,
+    size: usize,
 }
 
 impl Grid {
@@ -38,13 +46,14 @@ impl Grid {
         let columns = xs.len();
         let size = columns * ys.len();
         if crate::work::unlimited() {
-            let mut horizontal = vec![0; size];
-            let mut vertical = vec![0; size];
+            let mut horizontal = vec![0; size.div_ceil(64)];
+            let mut vertical = vec![0; size.div_ceil(64)];
             if Self::paint(xs, ys, obstacles, &mut horizontal, &mut vertical) {
                 return Self {
                     horizontal: Walls::Painted(horizontal),
                     vertical: Walls::Painted(vertical),
                     columns,
+                    size,
                 };
             }
         }
@@ -100,6 +109,7 @@ impl Grid {
             horizontal: Walls::Counts(horizontal),
             vertical: Walls::Counts(vertical),
             columns,
+            size,
         }
     }
 
@@ -107,11 +117,11 @@ impl Grid {
         xs: &[usize],
         ys: &[usize],
         obstacles: &[Bounds],
-        horizontal: &mut [u8],
-        vertical: &mut [u8],
+        horizontal: &mut [u64],
+        vertical: &mut [u64],
     ) -> bool {
         let columns = xs.len();
-        let mut remaining = horizontal.len().saturating_mul(4);
+        let mut remaining = (columns * ys.len()).saturating_mul(4);
         let range = |axis: &[usize], low: usize, high: usize| {
             let first = axis.partition_point(|&v| v <= low);
             let last = axis.partition_point(|&v| v < high);
@@ -132,13 +142,13 @@ impl Grid {
             if !xs_crossing.is_empty() {
                 for row in ys_inside {
                     let base = row * columns;
-                    horizontal[base + xs_crossing.start..base + xs_crossing.end].fill(1);
+                    Walls::mark(horizontal, base + xs_crossing.start, base + xs_crossing.end);
                 }
             }
             if !xs_inside.is_empty() {
                 for row in ys_crossing {
                     let base = row * columns;
-                    vertical[base + xs_inside.start..base + xs_inside.end].fill(1);
+                    Walls::mark(vertical, base + xs_inside.start, base + xs_inside.end);
                 }
             }
         }
@@ -146,7 +156,7 @@ impl Grid {
     }
 
     pub fn bend_bounds(&self, last: usize, final_direction: usize) -> Vec<[u8; 2]> {
-        let size = self.horizontal.len();
+        let size = self.size;
         let mut turns = vec![[u8::MAX; 2]; size];
         let mut frontier = vec![last];
         let mut next = Vec::new();
