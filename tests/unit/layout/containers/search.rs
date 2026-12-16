@@ -251,6 +251,37 @@ fn budgeted_search_does_not_reuse_or_store_spacing_routes() {
 }
 
 #[test]
+fn frontier_matches_tuple_heap_across_refills_and_priority_drops() {
+    use std::{cmp::Reverse, collections::BinaryHeap};
+
+    let mut queue = frontier::Frontier::new(9);
+    let mut reference = BinaryHeap::from([Reverse((0u128, 0u128, 9usize))]);
+    let mut advance = |entries: &[(u128, u128, usize)]| {
+        for &(estimate, distance, state) in entries {
+            queue.push(estimate, distance, state);
+            reference.push(Reverse((estimate, distance, state)));
+        }
+        let expected = reference
+            .pop()
+            .map(|Reverse((_, distance, state))| (distance, state));
+        let actual = queue.pop();
+        assert_eq!(actual, expected);
+        actual
+    };
+
+    advance(&[(127, 1, 2), (64, 2, 7), (65, 3, 5), (128, 0, 4), (64, 4, 1)]);
+    advance(&[(64, 2, 3), (64, 2, 1 << 22), (66, 1, 2)]);
+    advance(&[(63, 9, 5), (64, 1, 8), (64, 2, 7)]);
+    advance(&[(62, 8, usize::MAX), (65, 0, 1), (1 << 21, 0, 0)]);
+    while advance(&[]).is_some() {}
+    for bit in 0..21 {
+        let base = 1u128 << bit;
+        advance(&[(base + 1, 1, bit), (2 * base - 1, 0, 3), (base, 0, 4)]);
+        advance(&[(base - 1, 0, 1), (base, 0, usize::MAX)]);
+    }
+    while advance(&[]).is_some() {}
+}
+#[test]
 fn frontier_orders_compact_and_wide_priorities_without_truncation() {
     let limit = u32::MAX as u128;
     let mut queue = frontier::Frontier::new(3);
