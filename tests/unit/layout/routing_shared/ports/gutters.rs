@@ -162,3 +162,48 @@ fn cached_searches_match_fresh_grids_across_multiple_widenings() {
         assert!(hits > 0);
     }
 }
+
+#[test]
+fn pass_storage_reuses_capacity_without_reusing_stale_paths() {
+    let mut cache = GutterPaths::default();
+    let key = (0, Side::Right as usize, Side::Left as usize);
+    let candidate = [p(176, 100), p(484, 100)];
+    let chosen = [p(160, 100), p(500, 100)];
+    cache.begin(&[60, 500], &[160, 600]);
+    cache.current.save(key, &candidate);
+    cache.record(0, &chosen);
+    cache.current.save(key, &candidate);
+    assert_eq!(cache.current.points.len(), candidate.len() + chosen.len());
+    let capacity = cache.current.points.capacity();
+
+    cache.begin(&[60, 520], &[160, 620]);
+    assert_eq!(cache.previous.candidate(key), Some(candidate.as_slice()));
+    assert_eq!(cache.previous.chosen(0), Some(chosen.as_slice()));
+    assert!(cache.current.candidate(key).is_none());
+    cache.record(0, &[p(160, 100), p(520, 100)]);
+    assert!(cache.expansion.is_some());
+
+    cache.begin(&[60, 540], &[160, 640]);
+    assert!(cache.previous.candidate(key).is_none());
+    assert!(cache.current.candidate(key).is_none());
+    assert!(cache.current.chosen(0).is_none());
+    assert!(cache.current.points.is_empty());
+    assert_eq!(cache.current.points.capacity(), capacity);
+}
+
+#[test]
+fn incomplete_reservation_history_disables_the_next_expansion() {
+    for (index, length) in [(1, 2), (0, GutterPaths::MAX_POINTS + 1)] {
+        let mut cache = GutterPaths::default();
+        cache.begin(&[60, 500], &[160, 600]);
+        cache.current.save((0, 0, 1), &[p(176, 100), p(484, 100)]);
+        cache.record(index, &vec![p(160, 100); length]);
+        cache.begin(&[60, 520], &[160, 620]);
+        assert!(cache.expansion.is_none());
+        assert!(cache.previous.points.is_empty());
+        assert!(cache.previous.candidates.is_empty());
+        cache.record(0, &[p(160, 100), p(520, 100)]);
+        cache.begin(&[60, 540], &[160, 640]);
+        assert!(cache.expansion.is_some());
+    }
+}
