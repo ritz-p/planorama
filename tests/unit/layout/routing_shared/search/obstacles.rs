@@ -133,3 +133,49 @@ fn painted_walls_match_dense_and_budgeted_counts() {
         }
     }
 }
+
+#[test]
+fn painted_walls_preserve_overlapping_ranges_across_word_boundaries() {
+    use crate::layout::Point;
+    let xs: Vec<_> = (0..199).collect();
+    let ys = [0, 1, 2, 3, 4];
+    let obstacles = [
+        Bounds {
+            origin: Point { x: 0, y: 0 },
+            width: 185,
+            height: 2,
+        },
+        Bounds {
+            origin: Point { x: 50, y: 1 },
+            width: 64,
+            height: 3,
+        },
+        Bounds {
+            origin: Point { x: 111, y: 1 },
+            width: 87,
+            height: 3,
+        },
+    ];
+    let painted = Grid::new(&xs, &ys, &obstacles);
+    let dense = Grid::new(&xs, &ys, &obstacles.repeat(16));
+    assert!(matches!(painted.horizontal, Walls::Painted(_)));
+    assert!(matches!(dense.horizontal, Walls::Counts(_)));
+    let size = xs.len() * ys.len();
+    for from in 0..size {
+        for stride in [1, xs.len()] {
+            if from + stride >= size || (stride == 1 && (from + 1) % xs.len() == 0) {
+                continue;
+            }
+            let to = from + stride;
+            let expected = dense.blocks(from, to);
+            assert_eq!(painted.blocks(from, to), expected);
+            assert_eq!(painted.blocks(to, from), expected);
+        }
+    }
+    for direction in [1, 2] {
+        assert_eq!(
+            painted.bend_bounds(size - 1, direction),
+            dense.bend_bounds(size - 1, direction)
+        );
+    }
+}
