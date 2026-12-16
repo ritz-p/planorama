@@ -1084,6 +1084,69 @@ fn masked_windows_follow_the_denser_axis_only_on_large_grids() {
 }
 
 #[test]
+fn refined_estimates_respect_internal_starts_and_mask_transitions() {
+    use crate::layout::routing_shared::scoring::Occluder;
+    let sparse: Vec<_> = [0, 32, 34]
+        .into_iter()
+        .chain((0..253).map(|i| 90 + 2 * i))
+        .collect();
+    let dense: Vec<_> = (0..512).map(|i| 2 * i).collect();
+    for transpose in [false, true] {
+        let point = |x, y| {
+            if transpose {
+                Point { x: y, y: x }
+            } else {
+                Point { x, y }
+            }
+        };
+        let bounds = Bounds {
+            origin: point(0, 1),
+            width: if transpose { 2 } else { 32 },
+            height: if transpose { 32 } else { 2 },
+        };
+        let (along, across) = if transpose { (2, 1) } else { (1, 2) };
+        for rows in [511, 512] {
+            let (xs, ys) = if transpose {
+                (&dense[..rows], &sparse[..])
+            } else {
+                (&sparse[..], &dense[..rows])
+            };
+            let blocked = obstacles::Grid::new(xs, ys, &[]);
+            let soft = occlusion::Grid::new(
+                xs,
+                ys,
+                &[Occluder {
+                    bounds,
+                    cost: 2,
+                    step: 2,
+                }],
+            );
+            let index = |p: Point| p.y * xs.len() + p.x;
+            let start = point(0, 1);
+            let end = point(4, 3);
+            for clipped in [[false; 4], [true; 4]] {
+                let grid = SearchGrid { xs, ys, clipped };
+                let table = estimate::Estimate::new(
+                    &grid,
+                    index(start),
+                    index(end),
+                    across,
+                    None,
+                    &blocked,
+                    &soft,
+                );
+                let charge = if rows == 512 { 32 } else { 0 };
+                assert_eq!(table.get(start.x, start.y, along), BEND_COST + charge);
+                for p in [point(1, 1), point(0, 0), point(0, 2)] {
+                    assert_eq!(table.get(p.x, p.y, along), BEND_COST);
+                }
+                assert_eq!(table.get(end.x, end.y, across), 0);
+            }
+        }
+    }
+}
+
+#[test]
 fn asymmetric_estimates_match_full_search_with_occupied_detours() {
     let axis: Vec<_> = (0..1024).map(|i| i * 2 + i / 7).collect();
     for vertical in [false, true] {
