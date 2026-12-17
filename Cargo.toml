@@ -46,7 +46,8 @@ hcl-rs = "0.19.8"
 same-file = "1.0.6"
 toml = "0.8.23"
 tempfile = "3"
-zip = { version = "2.4.2", default-features = false, features = ["deflate"] }
+flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
+rawzip = "0.5.3"
 
 [dev-dependencies]
 proc-macro2 = "1"

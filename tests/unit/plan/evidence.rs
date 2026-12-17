@@ -3,28 +3,84 @@ use crate::model::TerraformPlan;
 use std::io::Write;
 
 fn archive(files: &[(&str, &str)]) -> Vec<u8> {
-    let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let mut zip = rawzip::ZipArchiveWriter::new(Vec::new());
+    let mut add = |name: &str, data: &[u8]| {
+        let (mut file, config) = zip
+            .new_file(name)
+            .compression_method(rawzip::CompressionMethod::STORE)
+            .start()
+            .unwrap();
+        let mut writer = config.wrap(&mut file);
+        writer.write_all(data).unwrap();
+        let (_, descriptor) = writer.finish().unwrap();
+        file.finish(descriptor).unwrap();
+    };
     if !files.iter().any(|(name, _)| *name == ".terraform.lock.hcl") {
-        zip.start_file(
+        add(
             ".terraform.lock.hcl",
-            zip::write::SimpleFileOptions::default(),
-        )
-        .unwrap();
-        zip.write_all(
             b"provider \"registry.terraform.io/hashicorp/aws\" { version = \"5.100.0\" }\n",
-        )
-        .unwrap();
+        );
     }
     for (name, content) in files {
-        zip.start_file(*name, zip::write::SimpleFileOptions::default())
-            .unwrap();
         if *name == "tfplan" && *content == "fixture" {
-            zip.write_all(b"\x08\x03\x72\x051.9.8").unwrap();
+            add(name, b"\x08\x03\x72\x051.9.8");
         } else {
-            zip.write_all(content.as_bytes()).unwrap();
+            add(name, content.as_bytes());
         }
     }
-    zip.finish().unwrap().into_inner()
+    zip.finish().unwrap()
+}
+
+#[test]
+fn archive_rejects_ambiguous_headers_and_corruption() {
+    let saved = snapshot(STATIC);
+    let locate = |pattern: &[u8]| {
+        saved
+            .windows(pattern.len())
+            .position(|bytes| bytes == pattern)
+            .unwrap()
+    };
+    let directory = locate(b"PK\x01\x02");
+    let descriptor = locate(b"PK\x07\x08");
+    let end = locate(b"PK\x05\x06");
+    assert!(archive::read(&saved, 1024, 4096).is_some());
+    for offset in [
+        30,
+        8,
+        6,
+        14,
+        18,
+        22,
+        descriptor - 1,
+        descriptor + 4,
+        descriptor + 8,
+        descriptor + 12,
+        directory + 16,
+        end + 10,
+    ] {
+        let mut changed = saved.clone();
+        changed[offset] ^= 1;
+        assert!(
+            archive::read(&changed, 1024, 4096).is_none(),
+            "offset {offset}"
+        );
+    }
+    let mut encrypted = saved.clone();
+    encrypted[6] |= 1;
+    encrypted[directory + 8] |= 1;
+    assert!(archive::read(&encrypted, 1024, 4096).is_none());
+    let mut symlink = saved;
+    symlink[directory + 5] = 3;
+    symlink[directory + 40..directory + 42].copy_from_slice(&0o120777u16.to_le_bytes());
+    assert!(archive::read(&symlink, 1024, 4096).is_none());
+}
+
+#[test]
+fn archive_observes_entry_and_total_size_limits() {
+    let saved = archive(&[(".terraform.lock.hcl", "123"), ("tfplan", "12345")]);
+    assert!(archive::read(&saved, 5, 8).is_some());
+    assert!(archive::read(&saved, 4, 8).is_none());
+    assert!(archive::read(&saved, 5, 7).is_none());
 }
 
 fn fixture() -> Value {

@@ -65,6 +65,8 @@ duplicate providers, malformed configuration and unsupported override files are
 input errors. Both `.tf` and `.tf.json` files are read; external configuration
 directories or hand-written completeness declarations are not accepted.
 Snapshot entries are limited to 64 MiB each and 128 MiB total uncompressed.
+Planorama reads stored and Deflate entries in memory. It rejects encrypted
+entries, symbolic links, inconsistent ZIP metadata and invalid checksums.
 
 Providers are matched by their exact local name, alias and declaration module to
 the state-local configuration key. Resource/module bindings come from the matched
