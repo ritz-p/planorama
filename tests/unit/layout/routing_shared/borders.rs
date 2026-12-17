@@ -483,15 +483,20 @@ fn contact_pages_separate_axes_and_allocate_only_touched_ranges() {
     let mut grid = GridContacts::new(columns, rows);
     assert_eq!(grid.get(0, 0), GridContact::default());
     assert_eq!(allocated(&grid), [0, 0]);
-    grid.add(0, 0, CONTACT_PAGE - 1, 3);
-    grid.add(0, 0, CONTACT_PAGE, 5);
-    grid.add(1, CONTACT_PAGE, 0, 7);
-    grid.add(1, columns - 1, rows - 2, 11);
+    grid.add(0, 0, 0..columns - 1, 0);
+    grid.add(1, 1, 5..5, 1);
+    assert_eq!(allocated(&grid), [0, 0]);
+    grid.add(0, 0, CONTACT_PAGE - 1..CONTACT_PAGE + 1, 3);
+    grid.add(0, 0, CONTACT_PAGE..CONTACT_PAGE + 1, 2);
+    grid.add(1, CONTACT_PAGE, 0..1, 7);
+    grid.add(1, columns - 1, rows - 2..rows - 1, 11);
+    assert_eq!(grid.get(CONTACT_PAGE - 2, 0), GridContact::default());
+    assert_eq!(grid.get(CONTACT_PAGE + 1, 0), GridContact::default());
     assert_eq!(grid.get(CONTACT_PAGE - 1, 0), GridContact(3));
     assert_eq!(grid.get(CONTACT_PAGE, 0), GridContact(5));
     assert_eq!(grid.get(CONTACT_PAGE, 1), GridContact(7));
     assert_eq!(grid.get(columns * (rows - 1) - 1, 1), GridContact(11));
-    grid.add(1, CONTACT_PAGE, 0, 250);
+    grid.add(1, CONTACT_PAGE, 0..1, 250);
     assert_eq!(grid.get(CONTACT_PAGE, 1), GridContact::SCAN);
     assert_eq!(allocated(&grid), [2, 2]);
 }
@@ -514,4 +519,20 @@ fn paged_contacts_match_dense_weights_across_rectangular_grid() {
             }
         }
     }
+}
+
+#[test]
+fn contact_ranges_scan_both_corners_without_a_straight_segment() {
+    let mut narrow = frame(10, 2);
+    narrow.bounds.width = 20;
+    let index = Index::new(vec![narrow]);
+    let xs = [0, 50, 99, 105, 115, 121, 150, 200];
+    let contacts = index.grid_contacts(&xs, &[100], geometry::DEPENDENCY_STROKE);
+    assert_eq!(contacts.get(0, 0), GridContact::default());
+    for segment in 1..6 {
+        assert_eq!(contacts.get(segment, 0), GridContact::SCAN);
+    }
+    assert_eq!(contacts.get(6, 0), GridContact::default());
+    let outside = index.grid_contacts(&[0, 20], &[100], geometry::DEPENDENCY_STROKE);
+    assert_eq!(outside.get(0, 0), GridContact::default());
 }
