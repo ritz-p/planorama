@@ -2,8 +2,21 @@ use crate::model::architecture::{Action, ArchitectureGraph, EdgeKind, StateId};
 use crate::model::architecture::{Architecture, Endpoint};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Purpose {
+    #[default]
+    Full,
+    Overview,
+    Network,
+    Dependency,
+    Security,
+    Changes,
+}
+
 #[derive(Default)]
 pub struct Options {
+    pub view: Purpose,
     pub anonymize: bool,
     pub cloudflare_value_matches: bool,
     pub cloudflare_accounts: Vec<String>,
@@ -318,6 +331,80 @@ pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, Stri
                     scope.and_then(|scope| scope.zone.as_deref()),
                 )
         });
+    }
+    match options.view {
+        Purpose::Dependency => {
+            let mut endpoints = BTreeSet::new();
+            for (state, graph) in &all.states {
+                for edge in graph
+                    .edges
+                    .iter()
+                    .filter(|edge| edge.kind == EdgeKind::Dependency)
+                {
+                    endpoints.extend([(state.clone(), edge.from), (state.clone(), edge.to)]);
+                }
+            }
+            for (from, to) in &cross {
+                endpoints.extend([from.clone(), to.clone()]);
+            }
+            selected.retain(|k| endpoints.contains(k));
+        }
+        Purpose::Network | Purpose::Security => {
+            let mut seeds: BTreeSet<_> = selected
+                .iter()
+                .filter(|(state, i)| {
+                    let node = &all.states[state].nodes[*i];
+                    let tokens: &[&str] = if options.view == Purpose::Security {
+                        if matches!(
+                            node.role,
+                            crate::model::ResourceRole::Identity
+                                | crate::model::ResourceRole::Policy
+                        ) {
+                            return true;
+                        }
+                        &[
+                            "security",
+                            "iam",
+                            "kms",
+                            "key",
+                            "policy",
+                            "role",
+                            "firewall",
+                            "secret",
+                            "rbac",
+                            "encryption",
+                            "acl",
+                            "waf",
+                        ]
+                    } else {
+                        &[
+                            "vpc",
+                            "subnet",
+                            "subnetwork",
+                            "network",
+                            "gateway",
+                            "route",
+                            "router",
+                            "lb",
+                            "elb",
+                            "ingress",
+                            "endpoint",
+                            "peering",
+                            "nat",
+                            "dns",
+                            "loadbalancer",
+                            "firewall",
+                            "vpn",
+                        ]
+                    };
+                    node.resource_type.split('_').any(|t| tokens.contains(&t))
+                })
+                .cloned()
+                .collect();
+            expand(&mut seeds, &neighbors, 1, Some(&selected));
+            selected = seeds;
+        }
+        _ => {}
     }
     let allowed = options
         .context_depth

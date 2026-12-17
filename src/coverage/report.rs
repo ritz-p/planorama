@@ -60,6 +60,9 @@ pub(crate) fn render<'a>(
         (true, true) => "focus + changed-only + required context",
         (true, false) => "focus + required context",
         (false, true) => "changed-only + required context",
+        (false, false) if options.view != crate::view::Purpose::Full => {
+            "purpose view + required context"
+        }
         (false, false) if options.modules.is_empty() => "no CLI filter",
         (false, false) => "modules + required context",
     };

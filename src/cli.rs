@@ -7,6 +7,7 @@ use crate::diff;
 mod files;
 mod layout_diagnostics;
 mod modules;
+mod overview;
 mod provider_plan;
 mod settings;
 mod state_overview;
@@ -24,7 +25,7 @@ pub(super) enum OutputFormat {
     Json,
 }
 
-const HELP: &str = "planorama — Terraform plan JSON → SVG / HTML (pure Rust)\n\nUsage: planorama diff BEFORE AFTER [--anonymize] [--detailed-exitcode] [[--format json|markdown] [-o PATH] | --svg-dir NEW_DIRECTORY]\n       planorama diff --before-state ID=PATH --after-state ID=PATH [--remote-state MAPPING]\n       planorama <plan.json | -> [--format svg|html|json] [-o <path | ->] [--address-format qualified|terraform] [--diagnostics]\n\n  -o, --output PATH   Output file (default: diagram.svg, diagram.html or architecture.json); '-' for stdout\n  --svg-id-prefix PREFIX  Prefix standalone SVG IDs and references\n  --config PATH      Load explicit TOML generation settings\n  --preset NAME      Select a named preset (requires --config)\n  --no-<BOOLEAN>     Disable a boolean generation option\n  --spatial-type TYPE  Display an allowed AWS type spatially (repeatable)\n  --no-spatial-types  Clear configured Spatial types\n  --no-modules       Clear configured module selection\n  --no-focus         Clear configured focus and inherited depth\n  --cloudflare-account ID|unknown  Select Cloudflare Account scope (repeatable)\n  --cloudflare-zone ID|unknown  Select Cloudflare Zone scope (repeatable)\n  --cloudflare-groups  Show an administrative membership index\n  --no-cloudflare-accounts / --no-cloudflare-zones  Clear scope selection\n  --cloudflare-value-matches  Opt in to typed Cloudflare value matches (not verified Terraform references)\n  --anonymize        Replace identifiers with export-local pseudonyms; withhold free text and reports\n  --format FORMAT    Output format: svg (default) self-contained html or architecture json\n  --hide-relationship-legend  Omit relationship explanations; keep action colors\n  --omit-relationship-legend  Omit the entire relationship legend (default); overrides partial hide\n  --no-omit-relationship-legend  Show the card, including explanations unless hidden\n  --icon-mode MODE   Service display: {icon_modes}\n  --address-format FORMAT  Resource labels: qualified (default) or terraform\n  --provider-plan PATH  Verify accounts against a saved Terraform 1.9.8 or 1.16.6 / AWS 5.100.0 plan\n  --state-provider-plan ID=PATH  Saved plan evidence for one named state\n  --list-modules     List original module instances/counts; stdout by default; no diagram\n  --modules ADDRESS...  Select module subtrees (repeatable; STATE:ADDRESS for named states)\n  --changed-only     Retain changes and required context\n  --context-depth N  Include neighbors of changes within N hops (requires --changed-only)\n  --focus ADDRESS    Select a resource (STATE:ADDRESS for named states)\n  --focus-depth N    Neighbor depth (default: 1; requires --focus)\n  --state-overview    Draw verified dependencies between named states as SVG\n  --remote-state CONSUMER:ADDRESS=PRODUCER  Map a named remote-state data source\n  --timings          Report generation stage timings on stderr\n  --diagnostics      Explain unresolved references and semantic fallbacks on stderr\n  --html-diagnostics  Include bounded routing hotspots (requires --format html)\n  --html-semantic-diagnostics  Include bounded semantic findings (requires --format html)\n  --coverage-report PATH  Write a separate Markdown coverage report\n  --coverage-selection-details N  Include up to N selected identities/reasons (0-1000; requires report)\n  --layout-diagnostics  Report final layout quality on stderr\n  --layout-diagnostics-json PATH  Write a versioned layout report to a separate JSON file\n  -h, --help          Show help\n  -V, --version       Show version\n\nInput: terraform show -json <saved-plan> (not terraform plan -json).\nJSON-only inputs leave AWS accounts unknown. Provider evidence requires Terraform and initialized schemas.\nLines show reference or architectural relationships; containment uses nested boxes.\nArbitrary evaluated attribute values are not displayed; allowlisted Organizations policy-type labels are shown.\nStandalone SVG may show validated, non-sensitive Route destination constants\nfrom configuration (CIDRs / prefix-list IDs); HTML omits these constants.\n";
+const HELP: &str = "planorama — Terraform plan JSON → SVG / HTML (pure Rust)\n\nUsage: planorama diff BEFORE AFTER [--anonymize] [--detailed-exitcode] [[--format json|markdown] [-o PATH] | --svg-dir NEW_DIRECTORY]\n       planorama diff --before-state ID=PATH --after-state ID=PATH [--remote-state MAPPING]\n       planorama <plan.json | -> [--format svg|html|json] [-o <path | ->] [--address-format qualified|terraform] [--diagnostics]\n\n  -o, --output PATH   Output file (default: diagram.svg, diagram.html or architecture.json); '-' for stdout\n  --svg-id-prefix PREFIX  Prefix standalone SVG IDs and references\n  --config PATH      Load explicit TOML generation settings\n  --preset NAME      Select a named preset (requires --config)\n  --no-<BOOLEAN>     Disable a boolean generation option\n  --spatial-type TYPE  Display an allowed AWS type spatially (repeatable)\n  --no-spatial-types  Clear configured Spatial types\n  --no-modules       Clear configured module selection\n  --no-focus         Clear configured focus and inherited depth\n  --cloudflare-account ID|unknown  Select Cloudflare Account scope (repeatable)\n  --cloudflare-zone ID|unknown  Select Cloudflare Zone scope (repeatable)\n  --cloudflare-groups  Show an administrative membership index\n  --no-cloudflare-accounts / --no-cloudflare-zones  Clear scope selection\n  --cloudflare-value-matches  Opt in to typed Cloudflare value matches (not verified Terraform references)\n  --anonymize        Replace identifiers with export-local pseudonyms; withhold free text and reports\n  --format FORMAT    Output format: svg (default) self-contained html or architecture json\n  --hide-relationship-legend  Omit relationship explanations; keep action colors\n  --omit-relationship-legend  Omit the entire relationship legend (default); overrides partial hide\n  --no-omit-relationship-legend  Show the card, including explanations unless hidden\n  --icon-mode MODE   Service display: {icon_modes}\n  --address-format FORMAT  Resource labels: qualified (default) or terraform\n  --provider-plan PATH  Verify accounts against a saved Terraform 1.9.8 or 1.16.6 / AWS 5.100.0 plan\n  --state-provider-plan ID=PATH  Saved plan evidence for one named state\n  --list-modules     List original module instances/counts; stdout by default; no diagram\n  --modules ADDRESS...  Select module subtrees (repeatable; STATE:ADDRESS for named states)\n  --view NAME        full, overview, network, dependency, security or changes\n  --changed-only     Retain changes and required context\n  --context-depth N  Include neighbors of changes within N hops (requires --changed-only)\n  --focus ADDRESS    Select a resource (STATE:ADDRESS for named states)\n  --focus-depth N    Neighbor depth (default: 1; requires --focus)\n  --state-overview    Draw verified dependencies between named states as SVG\n  --remote-state CONSUMER:ADDRESS=PRODUCER  Map a named remote-state data source\n  --timings          Report generation stage timings on stderr\n  --diagnostics      Explain unresolved references and semantic fallbacks on stderr\n  --html-diagnostics  Include bounded routing hotspots (requires --format html)\n  --html-semantic-diagnostics  Include bounded semantic findings (requires --format html)\n  --coverage-report PATH  Write a separate Markdown coverage report\n  --coverage-selection-details N  Include up to N selected identities/reasons (0-1000; requires report)\n  --layout-diagnostics  Report final layout quality on stderr\n  --layout-diagnostics-json PATH  Write a versioned layout report to a separate JSON file\n  -h, --help          Show help\n  -V, --version       Show version\n\nInput: terraform show -json <saved-plan> (not terraform plan -json).\nJSON-only inputs leave AWS accounts unknown. Provider evidence requires Terraform and initialized schemas.\nLines show reference or architectural relationships; containment uses nested boxes.\nArbitrary evaluated attribute values are not displayed; allowlisted Organizations policy-type labels are shown.\nStandalone SVG may show validated, non-sensitive Route destination constants\nfrom configuration (CIDRs / prefix-list IDs); HTML omits these constants.\n";
 
 pub(crate) fn run() -> Result<u8, String> {
     let mut args = std::env::args().skip(1).peekable();
@@ -145,6 +146,10 @@ fn generate(mut args: std::iter::Peekable<impl Iterator<Item = String>>) -> Resu
             "--no-hide-relationship-legend" => settings.hide_relationship_legend = Some(false),
             "--omit-relationship-legend" => settings.omit_relationship_legend = Some(true),
             "--no-omit-relationship-legend" => settings.omit_relationship_legend = Some(false),
+            "--view" => {
+                let value = args.next().ok_or("--view requires a name")?;
+                settings.view=Some(serde_json::from_value(serde_json::Value::String(value)).map_err(|_|"unknown --view; expected full, overview, network, dependency, security or changes")?);
+            }
             "--changed-only" => settings.changed_only = Some(true),
             "--no-changed-only" => settings.changed_only = Some(false),
             "--modules" => {
@@ -324,6 +329,11 @@ fn generate(mut args: std::iter::Peekable<impl Iterator<Item = String>>) -> Resu
         filter.changed_only = value;
     }
     filter.context_depth = settings.context_depth;
+    filter.view = settings.view.unwrap_or_default();
+    if filter.view == crate::view::Purpose::Changes {
+        filter.changed_only = true;
+        filter.context_depth.get_or_insert(1);
+    }
     if let Some(value) = settings.modules {
         filter.modules = value;
     }
@@ -347,6 +357,15 @@ fn generate(mut args: std::iter::Peekable<impl Iterator<Item = String>>) -> Resu
     }
     if let Some(value) = settings.layout_diagnostics {
         layout_diagnostics.text = value;
+    }
+    if filter.view == crate::view::Purpose::Overview
+        && (matches!(output_format, OutputFormat::Json)
+            || layout_diagnostics.enabled()
+            || filter.html_semantic_diagnostics)
+    {
+        return Err(
+            "--view overview requires SVG or HTML without layout or viewer diagnostics".into(),
+        );
     }
     let timing = crate::timing::Session::start(timings);
     if filter.anonymize
@@ -542,6 +561,11 @@ fn generate(mut args: std::iter::Peekable<impl Iterator<Item = String>>) -> Resu
     let mut report = serde_json::Value::Null;
     let image = match output_format {
         OutputFormat::Json => architecture_json::export([(None, &*graph)], &[])?,
+        format if filter.view == crate::view::Purpose::Overview => overview::render(
+            [("Default state", &*graph)],
+            0,
+            matches!(format, OutputFormat::Html),
+        ),
         format => crate::generation::render(
             &graph,
             &Layout::new(&graph),

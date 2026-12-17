@@ -303,3 +303,37 @@ fn changed_context_obeys_depth_and_cycles() {
         );
     }
 }
+
+#[test]
+fn purpose_views_select_and_summarize() {
+    let plan = include_bytes!("../../examples/plan.json");
+    for format in ["svg", "html"] {
+        for (view, marker) in [
+            ("overview", "Architecture overview"),
+            ("network", "aws_subnet.main"),
+            ("dependency", "aws_instance.web"),
+            ("changes", "aws_s3_bucket.legacy"),
+        ] {
+            let result = support::run_with_args(plan, &["--format", format, "--view", view]);
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            let body = String::from_utf8(result.stdout).unwrap();
+            assert!(body.contains(marker), "{view} {format}");
+            if view == "network" || view == "dependency" {
+                assert!(!body.contains("aws_s3_bucket.legacy"));
+            }
+        }
+    }
+    let security = br#"{"format_version":"1.2","resource_changes":[{"type":"aws_iam_role","address":"aws_iam_role.reader","change":{"actions":["create"]}},{"type":"aws_instance","address":"aws_instance.extra","change":{"actions":["create"]}}]}"#;
+    let result = support::run_with_args(security, &["--view", "security"]);
+    let svg = String::from_utf8(result.stdout).unwrap();
+    assert!(svg.contains("aws_iam_role.reader") && !svg.contains("aws_instance.extra"));
+    assert!(
+        !support::run_with_args(plan, &["--view", "bad"])
+            .status
+            .success()
+    );
+}
