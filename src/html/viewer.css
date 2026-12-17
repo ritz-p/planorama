@@ -94,3 +94,13 @@ p { line-height: 1.5; }
 #group-list details { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin: 0; overflow-wrap: anywhere; }
 #group-list summary { font-weight: 650; color: #155e75; cursor: pointer; }
 #group-list button { width: 100%; margin-top: 8px; overflow-wrap: anywhere; text-align: left; }
+
+#review { margin: 12px 0; }
+#review summary { font-weight: 650; cursor: pointer; }
+#review h3 { font-size: 14px; margin-bottom: 8px; }
+#review p { font-size: 12px; color: #475569; }
+#review-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#review-categories,#review-targets { display: grid; gap: 6px; padding-left: 0; list-style: none; }
+#review-targets { max-height: 30vh; overflow: auto; }
+#review button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+#review [aria-pressed="true"] { color: #fff; background: #155e75; }

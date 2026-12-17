@@ -25,6 +25,14 @@ Use `--coverage-report PATH` for a separate Markdown report of input/selected/
 excluded resources and unknown scope counts. SVG and HTML share the same
 [coverage accounting](coverage.md); the diagram reserves no summary space.
 
+**Change review** counts the currently visible resources by action. Select an
+action or review category and choose a resource to reveal it. Review categories
+overlap and highlight RDS instance or cluster replacements, S3 bucket deletions,
+IAM policy actions and reported drift. These are prompts for inspection.
+Unresolved references count distinct visible resources in the embedded sample
+from `--html-semantic-diagnostics`. Missing diagnostics are shown as unavailable.
+VPC folding and logical action filtering refresh counts. Search terms do not.
+
 **Browse groups** opens a compact card view for visible resources. Choose module,
 account / region, service, resource type or resource instances. State boundaries
 remain separate. Instance grouping removes only a final count or for_each key.

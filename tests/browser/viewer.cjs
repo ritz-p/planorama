@@ -49,6 +49,38 @@ class ViewerTests {
             return ['x','y','width','height'].every(k => Math.abs(Number(r.getAttribute(k)) - b[k]) < .001);
         `), 'overview frame follows viewBox');
     }
+    test_review_dashboard_distinguishes_actions_and_unavailable_diagnostics() {
+        this.load('examples/plan.json');
+        this.find('#review summary').send_keys(Keys.ENTER);
+        wait(() => this.find('#review-count').text.includes('6 of 6'), 'review counts');
+        this.assertIn('Replace (1)', this.find('#review-actions').text);
+        this.assertIn('Unresolved references unavailable', this.find('#review-findings').text);
+        this.find('#review-categories button:nth-child(2)').send_keys(Keys.ENTER);
+        this.find('#review-targets button').send_keys(Keys.ENTER);
+        this.assertEqual('aws_s3_bucket.legacy', this.find('[data-viewer-selected]').get_attribute('data-terraform-address'));
+        this.load('examples/plan.json', '--html-semantic-diagnostics', '--changed-only');
+        this.find('#review summary').send_keys(Keys.ENTER);
+        wait(() => this.find('#review-findings').text.includes('findings omitted'), 'review findings');
+        this.assertIn('Unresolved references (', this.find('#review-categories').text);
+    }
+    test_review_dashboard_counts_drift_on_relationships_and_cards() {
+        const plan = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/association-plan.json')));
+        const association = 'aws_route_table_association.private';
+        const subnet = 'aws_subnet.private';
+        plan.resource_drift = plan.resource_changes
+            .filter(r => [association, subnet].includes(r.address))
+            .map(({address, type, change}) => ({address, type, change: {actions: ['delete'], before: change.after}}));
+        this.load('-', {input_plan: plan});
+        this.find('#review summary').send_keys(Keys.ENTER);
+        wait(() => this.find('#review-categories').text.includes('Drift'), 'drift category');
+        const drift = this.driver.find_elements(By.CSS_SELECTOR, '#review-categories button').find(el => el.text.startsWith('Drift'));
+        this.assertEqual(drift.text, 'Drift (2)');
+        drift.send_keys(Keys.ENTER);
+        const targets = this.driver.find_elements(By.CSS_SELECTOR, '#review-targets button');
+        this.assertEqual(targets.map(el => el.text).sort(), [association, subnet].map(address => address + ' · managed').sort());
+        targets.find(el => el.text.startsWith(association)).send_keys(Keys.ENTER);
+        this.assertEqual(this.find('[data-viewer-selected]').get_attribute('data-source-address'), association);
+    }
     test_relation_groups_use_verified_deployment_region() {
         this.load('tests/fixtures/vpc-controls-plan.json');
         const scope = this.driver.execute_script("return JSON.parse(document.getElementById('viewer-provider-data').textContent).find(r => r[1] === 'aws_vpc_dhcp_options_association.main')[5]");
