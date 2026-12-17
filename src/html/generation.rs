@@ -54,6 +54,9 @@ pub(crate) fn attach(
         settings["focus_depth"] = Value::Null;
         settings["remote_state_mappings"] = json!([]);
     }
+    if let Some(depth) = filter.context_depth {
+        settings["context_depth"] = depth.into();
+    }
     if filter.cloudflare_value_matches {
         settings["cloudflare_value_matches"] = true.into();
     }

@@ -92,6 +92,15 @@ Containment ancestors and verified owning Route Tables are then retained automat
 retain both endpoints transitively, even at depth zero, to preserve provenance.
 Context nodes can therefore be unchanged or outside the requested depth.
 
+Use `--changed-only --context-depth 1` to include unchanged neighbors of all
+matching changes. Depth counts undirected architecture hops, like focus.
+Explicit module, scope and focus limits apply to traversal. Required parents and
+cross-state provenance are added afterwards. Omit the option or use zero for
+the original selection. Non-anonymous CLI output reports additional nodes and
+distinct adjacent nodes outside the view on stderr. These are graph nodes,
+not Terraform instance counts. Coverage selection details identify added
+neighbors as “change neighborhood”. TOML accepts `context-depth`.
+
 RDS cluster membership and EFS/KMS/S3 encryption/Secrets Manager presentation ownership do not
 expand selection.
 If the owner is excluded, selected children return to ordinary visible cards.

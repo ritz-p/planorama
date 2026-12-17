@@ -262,3 +262,44 @@ fn multi_state_focus_disambiguates_and_keeps_cross_state_context() {
     assert_eq!(svg.matches("data-cross-state=\"true\"").count(), 3);
     assert!(svg.contains("data-terraform-address=\"aws_subnet.app\""));
 }
+
+#[test]
+fn changed_context_obeys_depth_and_cycles() {
+    let mut changes = vec![];
+    let mut resources = vec![];
+    for (index, next) in [1, 2, 3, 0].into_iter().enumerate() {
+        let address = format!("terraform_data.r{index}");
+        let action = if index == 0 { "update" } else { "no-op" };
+        changes
+            .push(json!({"address":address,"type":"terraform_data","change":{"actions":[action]}}));
+        resources.push(json!({"address":address,"expressions":{"input":{"references":[format!("terraform_data.r{next}.id")]}}}));
+    }
+    let input = json!({"format_version":"1.2","resource_changes":changes,"configuration":{"root_module":{"resources":resources}}}).to_string();
+    for (depth, expected) in [("0", 1), ("1", 3), ("2", 4), ("100", 4)] {
+        let result = support::run_with_args(
+            input.as_bytes(),
+            &["--changed-only", "--context-depth", depth],
+        );
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let output = String::from_utf8(result.stdout).unwrap();
+        assert_eq!(output.matches("data-terraform-address=").count(), expected);
+        assert!(String::from_utf8_lossy(&result.stderr).contains(&format!(
+            "{} adjacent",
+            if expected == 1 { 2 } else { 4 - expected }
+        )));
+    }
+    for args in [
+        vec!["--context-depth", "1"],
+        vec!["--changed-only", "--context-depth", "-1"],
+    ] {
+        assert!(
+            !support::run_with_args(input.as_bytes(), &args)
+                .status
+                .success()
+        );
+    }
+}
