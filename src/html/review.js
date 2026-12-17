@@ -36,7 +36,7 @@ function changeReview({ byId }, index, { select, button }) {
     add(categories, 'RDS replacements', r => r.action.toLowerCase() === 'replace' && /^aws_(db_instance|rds_cluster|rds_cluster_instance)$/.test(r.type));
     add(categories, 'S3 bucket deletions', r => r.action.toLowerCase() === 'delete' && r.type === 'aws_s3_bucket');
     add(categories, 'IAM policy changes', r => !['read','unchanged'].includes(r.action.toLowerCase()) && /^aws_iam_(?:(?:role|group|user)_)?policy$/.test(r.type));
-    add(categories, 'Drift', r => byId(r.id).hasAttribute('data-drift'));
+    add(categories, 'Drift', r => r.hasDrift || byId(r.id).hasAttribute('data-drift'));
     if (available) add(categories, 'Unresolved references', r => unresolved.has(key(r)));
     byId('review-findings').textContent = available
       ? 'Unresolved references count resources with embedded findings. ' + data.omitted + ' findings omitted. Input completeness: ' + (data.input_complete === null ? 'unknown' : data.input_complete ? 'complete' : 'incomplete') + '.'

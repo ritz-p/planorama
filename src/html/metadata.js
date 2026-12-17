@@ -28,8 +28,11 @@ function metadata(svg, byId) {
       for (const source of relation.provenance.filter(p => p.kind === 'resource')) {
         const suffix = hex(source.address) + (source.deposed_key === null ? '-current' : '-deposed-' + hex(source.deposed_key));
         const id = `${prefix}resource-${suffix}`;
+        const hasDrift = !!source.metadata?.drift?.length;
         if (resourceIds.has(id)) {
-          resources.find(resource => resource.id === id).relationship = true;
+          const resource = resources.find(resource => resource.id === id);
+          resource.relationship = true;
+          resource.hasDrift ||= hasDrift;
           continue;
         }
         const row = rows.find(row => row.dataset.sourceIdentity === 'terraform:' + suffix);
@@ -38,7 +41,7 @@ function metadata(svg, byId) {
         resourceIds.add(id);
         const parts = addressParts(source.address);
         const deployment = providers.get(JSON.stringify([state, source.address, source.deposed_key]));
-        resources.push({ id, address: source.address, qualified: parts.module === 'root' ? 'module.root.' + source.address : source.address, identity: 'terraform:' + suffix, ...parts, state, deposed: source.deposed_key, action: source.action, provider: deployment?.provider || null, scope: deployment?.scope, relationship: true });
+        resources.push({ id, address: source.address, qualified: parts.module === 'root' ? 'module.root.' + source.address : source.address, identity: 'terraform:' + suffix, ...parts, state, deposed: source.deposed_key, action: source.action, provider: deployment?.provider || null, scope: deployment?.scope, relationship: true, hasDrift });
       }
     }
   }
