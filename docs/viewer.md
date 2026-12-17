@@ -330,8 +330,12 @@ resources* within 1, 2 or 3 hops (default 2). Ordinary one-hop selection remains
 the default until that action is used. Resource rows and discovery paths show
 change actions, state-qualified identities, recorded relationship direction and
 provenance. Unchanged resources can be explored as context; changed resources
-retain their existing action colors. Purple dashed outlines mark direct results,
-and teal dotted outlines mark additional hops.
+retain their existing action colors. Dashed outlines mark direct results and dotted outlines mark additional hops.
+Purple marks upstream dependencies, teal marks downstream dependents and amber
+marks resources reachable in both directions along dependency paths within the
+chosen depth. Gray marks paths that require a direction change or an association.
+The result list names each category. Labels reflect the traversed dependencies,
+while the discovery path shows the first route found.
 
 Verified dependency arrows run from dependencies to dependents. **Upstream
 dependencies** follows incoming arrows; **Downstream dependents** follows outgoing

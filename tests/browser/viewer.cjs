@@ -1697,6 +1697,24 @@ class ViewerTests {
         this.assertGreater(result.lines, 1);
         this.assertTrue(result.inside); this.assertFalse(result.clipped); this.assertFalse(result.broken);
     }
+    test_impact_shows_direction_cycles_and_mixed_paths_together() {
+        const plan = {format_version:'1.2', resource_changes:['origin','up','down','cycle','peer'].map(name => ({
+            address:'aws_instance.' + name, type:'aws_instance', change:{actions:['create']}
+        })), configuration:{root_module:{resources:[
+            ['origin',['up','cycle']], ['cycle',['origin']], ['down',['origin']], ['peer',['up']]
+        ].map(([name, refs]) => ({address:'aws_instance.' + name, expressions:{input:{references:refs.map(r => 'aws_instance.' + r + '.id')}}}))}}};
+        this.load('-', {input_plan:plan});
+        this.choose('aws_instance.origin');
+        Select(this.find('#impact-direction')).select_by_value('both');
+        this.find('#impact-explore').click();
+        const roles = this.driver.execute_script("return Object.fromEntries([...document.querySelectorAll('[data-impact-hop]')].map(el => [el.dataset.terraformAddress,el.dataset.impactDirection]))");
+        this.assertEqual(roles, {'aws_instance.up':'upstream', 'aws_instance.down':'downstream', 'aws_instance.cycle':'both', 'aws_instance.peer':'related'});
+        this.assertIn('Both directions', this.find('#impact-results').text);
+        this.assertTrue(this.driver.find_elements(By.CSS_SELECTOR, 'path[data-impact-direction="upstream"]'));
+        this.assertTrue(this.driver.find_elements(By.CSS_SELECTOR, 'path[data-impact-direction="downstream"]'));
+        Select(this.find('#impact-direction')).select_by_value('upstream');
+        this.assertFalse(this.driver.find_elements(By.CSS_SELECTOR, '[data-impact-direction]'));
+    }
     test_impact_dependency_depth_direction_keyboard_and_reset() {
         let plan = {'format_version': '1.2', 'resource_changes': [['a', 'create'], ['b', 'update'], ['c', 'delete']].map(([name, action]) => ({address: 'aws_instance.' + name, type: 'aws_instance', change: {actions: [action]}})), 'configuration': {'root_module': {'resources': [['b', 'a'], ['c', 'b']].map(([name, dependency]) => ({address: 'aws_instance.' + name, expressions: {input: {references: ['aws_instance.' + dependency + '.id']}}}))}}};
         this.load('-', { input_plan: plan });

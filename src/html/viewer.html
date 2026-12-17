@@ -83,6 +83,7 @@
 <label><input id="impact-associations" type="checkbox"> Include verified AWS associations (non-causal)</label>
 <button id="impact-explore" type="button">Explore impact</button>
 <p id="impact-status" role="status">Select a resource, then explore potentially related resources. This does not predict Terraform apply or runtime effects.</p>
+<p>Upstream dependencies are purple, downstream dependents teal, and resources reached in both directions amber. Gray marks mixed paths or associations. Dashed outlines indicate direct neighbors, dotted outlines additional hops.</p>
 <div id="impact-results"></div>
 </section>
 <section id="diagnostics" aria-label="Routing diagnostics">

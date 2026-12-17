@@ -60,9 +60,6 @@ p { line-height: 1.5; }
 #logical-filter-controls legend { overflow-wrap: anywhere; }
 #logical-filter-controls label { display: block; }
 #logical-filter-controls input { width: auto; }
-#viewport [data-impact-hop="1"] { outline: 3px dashed #7c3aed; outline-offset: 4px; }
-#viewport [data-impact-hop="2"], #viewport [data-impact-hop="3"] { outline: 3px dotted #0f766e; outline-offset: 4px; }
-#viewport[data-selection] path[data-impact-edge] { opacity: 1; filter: drop-shadow(0 0 2px #0f766e); }
 #viewport { overflow: hidden; min-width: 0; position: relative; background: white; touch-action: none; cursor: grab; }
 #viewport > svg { width: 100%; height: 100%; display: block; }
 #viewport [data-viewer-target] { cursor: pointer; }
@@ -70,6 +67,14 @@ p { line-height: 1.5; }
 #viewport [data-viewer-related] { outline: 2px dashed #7c3aed; outline-offset: 2px; }
 #viewport[data-selection] path[data-edge-kind]:not([data-viewer-edge]) { opacity: .25; }
 #viewport path[data-viewer-edge] { filter: drop-shadow(0 0 2px #64748b); }
+[data-impact-direction="upstream"] { --impact-color: #6d28d9; }
+[data-impact-direction="downstream"] { --impact-color: #047568; }
+[data-impact-direction="both"] { --impact-color: #b45309; }
+[data-impact-direction="related"] { --impact-color: #475569; }
+#impact-results li[data-impact-direction] { border-left: 4px solid var(--impact-color); padding-left: 8px; }
+#viewport [data-impact-hop][data-impact-direction] { outline: 3px dotted var(--impact-color); outline-offset: 4px; }
+#viewport [data-impact-hop="1"][data-impact-direction] { outline-style: dashed; }
+#viewport[data-selection] path[data-impact-edge][data-impact-direction] { opacity: 1; filter: drop-shadow(0 0 3px var(--impact-color)); }
 @media (max-width: 700px) { main { grid-template-columns: 1fr; grid-template-rows: 40% 60%; } aside { border-bottom: 1px solid #cbd5e1; } #results { max-height: 15vh; } }
 #viewport g[data-path-step] { outline: 3px dashed #5b21b6; outline-offset: 3px; }
 #viewport[data-selection] path[data-path-step] { opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 2px #5b21b6); }
@@ -189,6 +194,7 @@ p { line-height: 1.5; }
 <label><input id="impact-associations" type="checkbox"> Include verified AWS associations (non-causal)</label>
 <button id="impact-explore" type="button">Explore impact</button>
 <p id="impact-status" role="status">Select a resource, then explore potentially related resources. This does not predict Terraform apply or runtime effects.</p>
+<p>Upstream dependencies are purple, downstream dependents teal, and resources reached in both directions amber. Gray marks mixed paths or associations. Dashed outlines indicate direct neighbors, dotted outlines additional hops.</p>
 <div id="impact-results"></div>
 </section>
 <section id="diagnostics" aria-label="Routing diagnostics">
@@ -1791,6 +1797,7 @@ function impact(context, index, selection, coordinator) {
     for (const el of svg.querySelectorAll('[data-impact-hop], [data-impact-edge]')) {
       el.removeAttribute('data-impact-hop'); el.removeAttribute('data-impact-edge');
     }
+    for (const el of svg.querySelectorAll('[data-impact-direction]')) el.removeAttribute('data-impact-direction');
     results.replaceChildren(); status.textContent = initial;
   }
   const name = key => {
@@ -1812,14 +1819,34 @@ function impact(context, index, selection, coordinator) {
       return;
     }
     status.textContent = `Potentially related resources from ${name(origin)}: ${result.found.size - 1} within ${depth.value} hops, ${direction.options[direction.selectedIndex].text}. ${selected.action === 'unchanged' ? 'Origin is unchanged context. ' : ''}${result.truncated ? 'Exploration truncated by graph, node, edge or scan limits. ' : ''}Only this effective view is searched; filtered/unavailable resources are not evidence of absence. Dependencies point to dependents. Associations follow their recorded direction (undirected in either direction) and do not establish causality. No apply or runtime effects are predicted.`;
+    const upstream = new Set([origin]), downstream = new Set([origin]);
+    const directions = new Map();
+    const labels = {upstream: 'Upstream', downstream: 'Downstream', both: 'Both directions', related: 'Mixed path or association'};
+    function classify(up, down) {
+      return up ? (down ? 'both' : 'upstream') : (down ? 'downstream' : 'related');
+    }
+    for (let hop = 0; hop < Math.min(3, Number(depth.value)); hop++) {
+      const beforeUp = new Set(upstream), beforeDown = new Set(downstream);
+      for (const edge of result.traversed.values()) {
+        if (edge.semantics !== 'dependency') continue;
+        const up = direction.value !== 'downstream' && beforeUp.has(edge.to) && graph.nodes.has(edge.to);
+        const down = direction.value !== 'upstream' && beforeDown.has(edge.from) && graph.nodes.has(edge.from);
+        if (up) upstream.add(edge.from);
+        if (down) downstream.add(edge.to);
+        directions.set(edge.id, classify(up, down));
+      }
+    }
     const list = document.createElement('ol');
     for (const entry of result.found.values()) {
       if (!entry.depth) continue;
       const row = document.createElement('li');
       const resource = graph.nodes.get(entry.key);
-      const label = `${entry.depth === 1 ? 'Direct' : 'Additional'} · hop ${entry.depth} · ${name(entry.key)}`;
+      const side = classify(upstream.has(entry.key), downstream.has(entry.key));
+      row.dataset.impactDirection = side;
+      const label = `${labels[side]} · ${entry.depth === 1 ? 'Direct' : 'Additional'} · hop ${entry.depth} · ${name(entry.key)}`;
       if (resource && byId(resource.id)) {
         const el = byId(resource.id); el.setAttribute('data-impact-hop', entry.depth);
+        el.dataset.impactDirection = side;
         row.append(selection.button(label, () => selection.select(resource.id)));
       } else row.textContent = label;
       const path = document.createElement('details');
@@ -1845,7 +1872,11 @@ function impact(context, index, selection, coordinator) {
       const matches = visitedPairs.get(JSON.stringify([from, to, edge.dataset.edgeKind, direction])) || [];
       const sources = new Set((edge.dataset.relationshipIds || '').split(' ').flatMap(id =>
         Array.from(index.relationshipEntries.get(id)?.querySelectorAll('[data-source-identity]') || []).map(row => row.dataset.sourceIdentity)));
-      if (matches.some(match => match.semantics === 'dependency' || match.provenance.some(p => p.kind === 'resource' && sources.has(index.sourceIdentity(p))))) edge.setAttribute('data-impact-edge', 'true');
+      const match = matches.find(item => item.semantics === 'dependency' || item.provenance.some(p => p.kind === 'resource' && sources.has(index.sourceIdentity(p))));
+      if (match) {
+        edge.setAttribute('data-impact-edge', 'true');
+        edge.dataset.impactDirection = directions.get(match.id) || 'related';
+      }
     }
     const details = document.createElement('details');
     const heading = document.createElement('summary');
