@@ -755,11 +755,7 @@ impl Scorer {
             .collect()
     }
 
-    pub(super) fn grid_contacts(
-        &self,
-        xs: &[usize],
-        ys: &[usize],
-    ) -> Vec<[borders::GridContact; 2]> {
+    pub(super) fn grid_contacts(&self, xs: &[usize], ys: &[usize]) -> borders::GridContacts {
         self.borders
             .grid_contacts(xs, ys, geometry::relationship_stroke(self.kind()))
     }
