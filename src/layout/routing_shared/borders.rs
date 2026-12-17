@@ -200,15 +200,23 @@ impl GridContacts {
     }
 
     #[inline]
-    fn add(&mut self, axis: usize, line: usize, segment: usize, weight: u8) {
-        let cell = match self {
+    fn add(&mut self, axis: usize, line: usize, range: std::ops::Range<usize>, weight: u8) {
+        if range.is_empty() || weight == 0 {
+            return;
+        }
+        match self {
             Self::Dense { columns, cells } => {
-                let node = if axis == 0 {
-                    line * *columns + segment
+                if axis == 0 {
+                    let base = line * *columns;
+                    for pair in &mut cells[base + range.start..base + range.end] {
+                        pair[0].0 = pair[0].0.saturating_add(weight);
+                    }
                 } else {
-                    segment * *columns + line
-                };
-                &mut cells[node][axis]
+                    for segment in range {
+                        let cell = &mut cells[segment * *columns + line][1];
+                        cell.0 = cell.0.saturating_add(weight);
+                    }
+                }
             }
             Self::Paged {
                 columns,
@@ -216,14 +224,21 @@ impl GridContacts {
                 axes,
             } => {
                 let stride = if axis == 0 { *columns } else { *rows };
-                let index = line * stride + segment;
-                let page = axes[axis][index / CONTACT_PAGE]
-                    .get_or_insert_with(|| Box::new([GridContact::default(); CONTACT_PAGE]));
-                &mut page[index % CONTACT_PAGE]
+                let mut index = line * stride + range.start;
+                let end = line * stride + range.end;
+                while index < end {
+                    let offset = index % CONTACT_PAGE;
+                    let len = (end - index).min(CONTACT_PAGE - offset);
+                    let page = axes[axis][index / CONTACT_PAGE]
+                        .get_or_insert_with(|| Box::new([GridContact::default(); CONTACT_PAGE]));
+                    for cell in &mut page[offset..offset + len] {
+                        cell.0 = cell.0.saturating_add(weight);
+                    }
+                    index += len;
+                }
             }
-            Self::Scan => return,
-        };
-        cell.0 = cell.0.saturating_add(weight);
+            Self::Scan => {}
+        }
     }
 }
 
@@ -493,6 +508,11 @@ impl Index {
                 let inner_end = along
                     .partition_point(|&p| p <= end - radius)
                     .saturating_sub(1);
+                if first >= last {
+                    continue;
+                }
+                let straight_start = inner_start.clamp(first, last);
+                let straight_end = inner_end.clamp(straight_start, last);
                 for side in sides {
                     let from = across
                         .partition_point(|&p| ((p as f64) as usize).saturating_add(reach) < side);
@@ -503,16 +523,9 @@ impl Index {
                         let mut unit = Metrics::default();
                         unit.observe(gap, 1);
                         let weight = u8::try_from(unit.cost()).unwrap_or(u8::MAX);
-                        for segment in first..last {
-                            let contribution = if segment >= inner_start && segment < inner_end {
-                                weight
-                            } else {
-                                GridContact::SCAN.0
-                            };
-                            if contribution != 0 {
-                                cells.add(axis, line, segment, contribution);
-                            }
-                        }
+                        cells.add(axis, line, first..straight_start, GridContact::SCAN.0);
+                        cells.add(axis, line, straight_start..straight_end, weight);
+                        cells.add(axis, line, straight_end..last, GridContact::SCAN.0);
                     }
                 }
             }
