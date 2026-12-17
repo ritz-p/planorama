@@ -3,6 +3,7 @@ use crate::svg::escape;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 use std::fmt::Write;
+#[cfg(not(target_arch = "wasm32"))]
 use std::{fs, io, path::Path};
 
 #[derive(Default)]
@@ -25,6 +26,7 @@ struct Edge {
 }
 
 struct Diagram {
+    indices: BTreeMap<Key, usize>,
     cards: BTreeMap<usize, String>,
     edges: BTreeSet<Edge>,
     nested: BTreeSet<Edge>,
@@ -137,6 +139,10 @@ impl Layout {
             }
         }
         Diagram {
+            indices: indices
+                .into_iter()
+                .map(|(key, id)| (key.clone(), id))
+                .collect(),
             cards,
             edges,
             nested,
@@ -260,6 +266,36 @@ impl Layout {
     }
 }
 
+fn pair(
+    before: &Snapshot,
+    after: &Snapshot,
+    mapping: &BTreeMap<Key, Key>,
+    anonymous: bool,
+) -> (Layout, Diagram, Diagram) {
+    let old: BTreeMap<_, _> = before
+        .nodes
+        .keys()
+        .enumerate()
+        .map(|(i, k)| (k, i))
+        .collect();
+    let mut new: BTreeMap<_, _> = mapping.iter().map(|(a, b)| (b, old[a])).collect();
+    let mut next = old.len();
+    for key in after.nodes.keys() {
+        new.entry(key).or_insert_with(|| {
+            let id = next;
+            next += 1;
+            id
+        });
+    }
+    let mut layout = Layout::default();
+    let left = layout.add(before, &old, anonymous);
+    let right = layout.add(after, &new, anonymous);
+    layout.place(&left, &right);
+
+    (layout, left, right)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 pub(super) fn write(
     dir: &Path,
     before: &Snapshot,
@@ -283,25 +319,7 @@ pub(super) fn write(
         Err(e) if e.kind() == io::ErrorKind::NotFound => {}
         Err(e) => return Err(e),
     }
-    let old: BTreeMap<_, _> = before
-        .nodes
-        .keys()
-        .enumerate()
-        .map(|(i, k)| (k, i))
-        .collect();
-    let mut new: BTreeMap<_, _> = mapping.iter().map(|(a, b)| (b, old[a])).collect();
-    let mut next = old.len();
-    for key in after.nodes.keys() {
-        new.entry(key).or_insert_with(|| {
-            let id = next;
-            next += 1;
-            id
-        });
-    }
-    let mut layout = Layout::default();
-    let left = layout.add(before, &old, anonymous);
-    let right = layout.add(after, &new, anonymous);
-    layout.place(&left, &right);
+    let (layout, left, right) = pair(before, after, mapping, anonymous);
     let parent = dir
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -316,4 +334,119 @@ pub(super) fn write(
         layout.render(&right, "After"),
     )?;
     fs::rename(temp.path(), dir)
+}
+
+pub(super) fn page(
+    before: &Snapshot,
+    after: &Snapshot,
+    diff: &super::Comparison,
+    anonymous: bool,
+) -> String {
+    use serde_json::json;
+    let (layout, left, right) = pair(before, after, &diff.mapping, anonymous);
+    let inverse: BTreeMap<_, _> = diff.mapping.iter().map(|(a, b)| (b, a)).collect();
+    let resource = |a: Option<&Key>, b: Option<&Key>| {
+        let mut ids = Vec::new();
+        let mut labels = Vec::new();
+        for (side, diagram, key) in [("before", &left, a), ("after", &right, b)] {
+            if let Some(slot) = key.and_then(|k| diagram.indices.get(k)) {
+                ids.push(format!("{side}-slot-{slot}"));
+                labels.push(diagram.cards[slot].as_str());
+            }
+        }
+        labels.dedup();
+        json!([labels.join(" → "), ids])
+    };
+    let links = |diagram: &Diagram, edges: &BTreeSet<super::Link>, removed: bool| {
+        let side = if removed { "before" } else { "after" };
+        edges
+            .iter()
+            .filter_map(|edge| {
+                let index = |key: &Key| {
+                    let key = if removed {
+                        inverse.get(key).copied().unwrap_or(key)
+                    } else {
+                        key
+                    };
+                    diagram.indices.get(key).copied()
+                };
+                let (mut a, mut b) = (index(&edge.from)?, index(&edge.to)?);
+                if edge.direction == "undirected" && a > b {
+                    std::mem::swap(&mut a, &mut b);
+                }
+                let label = format!(
+                    "{} · {} ({}) · {}",
+                    diagram.cards[&a], edge.kind, edge.direction, diagram.cards[&b]
+                );
+                Some(json!([
+                    label,
+                    [format!("{side}-slot-{a}"), format!("{side}-slot-{b}")],
+                    edge.kind,
+                    edge.direction
+                ]))
+            })
+            .collect::<Vec<_>>()
+    };
+    let rows = json!([
+        [
+            "Added",
+            "added",
+            diff.added
+                .iter()
+                .map(|k| resource(None, Some(k)))
+                .collect::<Vec<_>>()
+        ],
+        [
+            "Removed",
+            "removed",
+            diff.removed
+                .iter()
+                .map(|k| resource(Some(k), None))
+                .collect::<Vec<_>>()
+        ],
+        [
+            "Changed or moved",
+            "changed",
+            diff.changed
+                .iter()
+                .map(|c| resource(Some(&c.before), Some(&c.after)))
+                .collect::<Vec<_>>()
+        ],
+        [
+            "Unknown matches",
+            "unknown",
+            diff.unknown
+                .iter()
+                .map(|k| resource(Some(k), Some(k)))
+                .collect::<Vec<_>>()
+        ],
+        [
+            "New links",
+            "added",
+            links(&right, &diff.added_links, false)
+        ],
+        [
+            "Removed links",
+            "removed",
+            links(&left, &diff.removed_links, true)
+        ]
+    ]);
+    let svg = |diagram: &Diagram, title: &str, prefix: &str| {
+        layout
+            .render(diagram, title)
+            .replace("id=\"slot-", &format!("id=\"{prefix}-slot-"))
+            .replace("=\"slot-", &format!("=\"{prefix}-slot-"))
+            .replace("=\"title\"", &format!("=\"{prefix}-title\""))
+            .replace("id=\"arrow\"", &format!("id=\"{prefix}-arrow\""))
+            .replace(
+                "marker-end=\"url(#arrow)\"",
+                &format!("marker-end=\"url(#{prefix}-arrow)\""),
+            )
+    };
+    format!(
+        include_str!("comparison.html"),
+        left = svg(&left, "Before", "before"),
+        right = svg(&right, "After", "after"),
+        rows = crate::html::safe_json(&rows)
+    )
 }

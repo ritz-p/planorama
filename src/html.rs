@@ -146,7 +146,7 @@ fn resources(graph: &Graph, state: &str, prefix: &str) -> Vec<Value> {
     })).collect()
 }
 
-fn safe_json(value: &Value) -> String {
+pub(crate) fn safe_json(value: &Value) -> String {
     let json = value.to_string();
     let Some(start) = json.find(['&', '<', '>', '\u{2028}', '\u{2029}']) else {
         return json;

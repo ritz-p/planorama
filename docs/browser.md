@@ -352,6 +352,12 @@ memory capacity, not browser RSS or JavaScript heap.
 
 ## Architecture comparison
 
+In the sample UI, choose one Plan JSON as Before and open **Compare two plans**
+to choose After. The comparison starts anonymized and ignores diagram settings.
+**Compare plans** previews and downloads an offline HTML comparison with
+synchronized scrolling and zoom. The Worker calls `compare_html` with the same
+arguments and limits as `compare_plans` and returns HTML instead of JSON.
+
 `wasm_bindgen.compare_plans(beforeJson, afterJson, anonymize)` returns the same
 schema-version-1 JSON report as `planorama diff BEFORE AFTER`. Each side is one
 Plan. Rust callers use `planorama::compare_plans` and receive a JSON value.

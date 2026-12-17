@@ -154,3 +154,42 @@ fn shared_svg_keeps_the_slot_for_an_explicit_move() {
         geometry("after.svg", "aws_vpc.after")
     );
 }
+
+#[test]
+fn html_diff_links_slots_and_withholds_anonymous_labels() {
+    let dir = tempfile::tempdir().unwrap();
+    for (file, after) in [("left", false), ("right", true)] {
+        fs::write(dir.path().join(file), plan(after).to_string()).unwrap();
+    }
+    for anonymous in [false, true] {
+        let mut command = cli();
+        command
+            .arg("diff")
+            .arg(dir.path().join("left"))
+            .arg(dir.path().join("right"))
+            .args(["--format", "html"]);
+        if anonymous {
+            command.arg("--anonymize");
+        }
+        let result = command.output().unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let html = String::from_utf8(result.stdout).unwrap();
+        for part in [
+            "before-slot-",
+            "after-slot-",
+            "New links",
+            "Removed links",
+            "Unknown matches",
+            "Side by side",
+        ] {
+            assert!(html.contains(part), "{part}");
+        }
+        assert_eq!(html.contains("aws_subnet.added"), !anonymous);
+        assert_eq!(html.contains("aws_subnet.removed"), !anonymous);
+        assert_eq!(html.matches("</script>").count(), 1);
+    }
+}
