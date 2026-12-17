@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 
+const {analyze,formatRisks} = require('./action-risk.cjs');
+
 function flag(value) {
   if (value !== 'true' && value !== 'false') throw Error('Expected true or false');
   return value === 'true';
@@ -12,7 +14,7 @@ function planCounts(plan) {
   if (!Array.isArray(plan.resource_changes)) return null;
   const counts = new Map(actions.map(k => [k, 0]));
   for (const row of plan.resource_changes) {
-    const steps = row.change?.actions;
+    const steps = row?.change?.actions;
     let kind = 'other';
     if (Array.isArray(steps)) {
       if (steps.includes('create') && steps.includes('delete')) kind = 'replace';
@@ -51,6 +53,7 @@ function run(binary, env, execute = execFileSync) {
     }
     selection.push('--context-depth',depth);
   }
+  const risk = flag(env.PLANORAMA_RISK ?? 'false');
   const comment = flag(env.PLANORAMA_COMMENT ?? 'false');
   const summary = flag(env.PLANORAMA_SUMMARY);
   flag(env.PLANORAMA_UPLOAD);
@@ -68,11 +71,18 @@ function run(binary, env, execute = execFileSync) {
   execute(binary, [input, '--format', format, ...privacy, ...selection, '-o', diagram], options);
   if (before) execute(binary, ['diff', before, input, '--format', 'markdown', ...privacy, '-o', comparison], options);
   if (html) execute(binary, ['diff', before, input, '--format', 'html', ...privacy, '-o', html], options);
-  const plan = summary || comment ? JSON.parse(fs.readFileSync(input,'utf8').replace(/^\uFEFF/,'')) : null;
+  const plan = summary || comment || risk ? JSON.parse(fs.readFileSync(input,'utf8').replace(/^\uFEFF/,'')) : null;
   const counts = plan ? planCounts(plan) : null;
   if (comment) fs.appendFileSync(env.GITHUB_OUTPUT,'counts=' + JSON.stringify(counts) + '\n');
+  const assessment = risk ? analyze(plan) : null;
+  if (assessment) {
+    const report = path.join(dir,'risk.md');
+    fs.writeFileSync(report,assessment.report);
+    fs.appendFileSync(env.GITHUB_OUTPUT,'risk_report=' + report + '\nrisk_counts=' + JSON.stringify(assessment.counts) + '\n');
+  }
   if (summary) {
     let text = '## Planorama\n\n' + formatCounts(counts);
+    if (assessment) text += formatRisks(assessment.counts);
     if (before) {
       text += fs.statSync(comparison).size > 900 * 1024
         ? '\nComparison too large for the job summary. See the comparison output.\n'
