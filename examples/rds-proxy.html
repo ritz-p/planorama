@@ -90,6 +90,17 @@ p { line-height: 1.5; }
 .endpoint-guides.top { top: 4px; }
 .endpoint-guides.bottom { bottom: 4px; }
 .endpoint-guides button { pointer-events: auto; max-width: 36vw; overflow-wrap: anywhere; }
+
+#open-groups { margin: 8px 0; }
+#groups { width: min(94vw, 1050px); max-height: 84dvh; border: 1px solid #94a3b8; border-radius: 10px; padding: 20px; color: inherit; background: #f8fafc; }
+#groups::backdrop { background: #0f172a66; }
+#groups form { float: right; }
+#groups h2 { margin-top: 0; }
+#group-by { padding: 7px; max-width: 100%; }
+#group-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,285px),1fr)); align-items: start; gap: 12px; }
+#group-list details { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin: 0; overflow-wrap: anywhere; }
+#group-list summary { font-weight: 650; color: #155e75; cursor: pointer; }
+#group-list button { width: 100%; margin-top: 8px; overflow-wrap: anywhere; text-align: left; }
 </style>
 </head>
 <body>
@@ -97,6 +108,21 @@ p { line-height: 1.5; }
 <main>
 <aside aria-label="Resources and relationships">
 <details id="generation-info"><summary>Generation information</summary><div id="generation-details"></div></details>
+<button type="button" id="open-groups" aria-haspopup="dialog">Browse groups</button>
+<dialog id="groups" aria-labelledby="groups-title">
+<form method="dialog"><button>Close</button></form>
+<h2 id="groups-title">Resource groups</h2>
+<label for="group-by">Group by</label>
+<select id="group-by">
+<option value="module">Module</option>
+<option value="scope">Account / region</option>
+<option value="service">Service</option>
+<option value="type">Resource type</option>
+<option value="instances">Resource instances (count / for_each)</option>
+</select>
+<p id="group-count" role="status"></p>
+<div id="group-list"></div>
+</dialog>
 <details id="overview" hidden><summary>Overview map</summary>
 <p id="overview-help">Click or drag to move the view. Focus the map and use arrow keys to pan, +/− to zoom, F to fit, or Escape to close. The blue frame marks the current view.</p>
 <div id="overview-content"></div>
@@ -173,7 +199,7 @@ p { line-height: 1.5; }
 <svg xmlns="http://www.w3.org/2000/svg" width="1839" height="1706" viewBox="0 0 1839 1706" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
 <desc id="description">12 resources (8 spatial cards, 4 logical resources in 3 group cards) · 16 relationships Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker><mask id="container-occlusion-0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1839" height="1028" style="mask-type:luminance"><rect width="1839" height="1028" fill="white"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker><mask id="container-occlusion-0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1839" height="1028" style="mask-type:luminance"><rect width="1839" height="1028" fill="white"/>
 <rect data-occluder="resource-6177735f7375626e65742e61-current" x="637" y="502" width="404" height="156" rx="14" fill="black"/>
 </mask>
 <mask id="container-occlusion-1" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1839" height="1028" style="mask-type:luminance"><rect width="1839" height="1028" fill="white"/>
@@ -268,15 +294,15 @@ Target group: module.root.aws_db_proxy_default_target_group.app [target_group_na
 <g data-edge-kind="dependency" data-source="resource-6177735f64625f70726f78795f64656661756c745f7461726765745f67726f75702e617070-current" data-target="resource-6177735f64625f70726f78795f7461726765742e696e7374616e6365-current"><title>module.root.aws_db_proxy_default_target_group.app → module.root.aws_db_proxy_target.instance (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f69616d5f726f6c652e617070-current" data-target="resource-6177735f64625f70726f78792e617070-current"><title>module.root.aws_iam_role.app → module.root.aws_db_proxy.app (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f7264735f636c75737465722e617070-current" data-target="resource-6177735f64625f70726f78795f7461726765742e636c7573746572-current"><title>module.root.aws_rds_cluster.app → module.root.aws_db_proxy_target.cluster (dependency)</title></g>
-<path d="M 559 544 L 621 544 Q 629 544 629 536 L 629 502 Q 629 494 637 494 L 1054 494 Q 1062 494 1062 502 L 1062 521 Q 1062 529 1070 529 L 1079 529 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f736563726574736d616e616765725f7365637265742e617070-current" data-target="resource-6177735f64625f70726f78792e617070-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-1)"><title>module.root.aws_secretsmanager_secret.app → module.root.aws_db_proxy.app (dependency)</title></path>
-<path d="M 1559 780 L 1571 780 Q 1579 780 1579 772 L 1579 684 " data-edge-kind="connection" role="img" tabindex="0" data-directionality="undirected" data-source="resource-6177735f73656375726974795f67726f75702e617070-current" data-target="resource-6177735f64625f70726f78792e617070-current" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="0 3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#container-occlusion-1)"><title>module.root.aws_security_group.app ↔ module.root.aws_db_proxy.app (connection)</title></path>
-<path d="M 1039 580 L 1047 580 Q 1055 580 1055 572 L 1055 571 Q 1055 563 1063 563 L 1079 563 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f7375626e65742e61-current" data-target="resource-6177735f64625f70726f78792e617070-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-2)"><title>module.root.aws_subnet.a → module.root.aws_db_proxy.app (dependency)</title></path>
-<path d="M 1039 772 L 1047 772 Q 1055 772 1055 764 L 1055 571 Q 1055 563 1063 563 L 1079 563 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f7375626e65742e62-current" data-target="resource-6177735f64625f70726f78792e617070-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-0)"><title>module.root.aws_subnet.b → module.root.aws_db_proxy.app (dependency)</title></path>
+<path d="M 559 544 L 621 544 Q 629 544 629 536 L 629 502 Q 629 494 637 494 L 1054 494 Q 1062 494 1062 502 L 1062 521 Q 1062 529 1070 529 L 1079 529 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f736563726574736d616e616765725f7365637265742e617070-current" data-target="resource-6177735f64625f70726f78792e617070-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-1)"><title>module.root.aws_secretsmanager_secret.app → module.root.aws_db_proxy.app (dependency)</title></path>
+<path d="M 1559 780 L 1571 780 Q 1579 780 1579 772 L 1579 684 " data-edge-kind="connection" role="img" tabindex="0" data-directionality="undirected" data-source="resource-6177735f73656375726974795f67726f75702e617070-current" data-target="resource-6177735f64625f70726f78792e617070-current" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="0 3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#container-occlusion-1)"><title>module.root.aws_security_group.app ↔ module.root.aws_db_proxy.app (connection)</title></path>
+<path d="M 1039 580 L 1047 580 Q 1055 580 1055 572 L 1055 571 Q 1055 563 1063 563 L 1079 563 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f7375626e65742e61-current" data-target="resource-6177735f64625f70726f78792e617070-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-2)"><title>module.root.aws_subnet.a → module.root.aws_db_proxy.app (dependency)</title></path>
+<path d="M 1039 772 L 1047 772 Q 1055 772 1055 764 L 1055 571 Q 1055 563 1063 563 L 1079 563 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f7375626e65742e62-current" data-target="resource-6177735f64625f70726f78792e617070-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-0)"><title>module.root.aws_subnet.b → module.root.aws_db_proxy.app (dependency)</title></path>
 <g data-edge-kind="containment" data-source="resource-6177735f7670632e6d61696e-current" data-target="resource-6177735f73656375726974795f67726f75702e617070-current"><title>module.root.aws_vpc.main → module.root.aws_security_group.app (containment)</title></g>
 <g data-edge-kind="containment" data-source="resource-6177735f7670632e6d61696e-current" data-target="resource-6177735f7375626e65742e61-current"><title>module.root.aws_vpc.main → module.root.aws_subnet.a (containment)</title></g>
 <g data-edge-kind="containment" data-source="resource-6177735f7670632e6d61696e-current" data-target="resource-6177735f7375626e65742e62-current"><title>module.root.aws_vpc.main → module.root.aws_subnet.b (containment)</title></g>
 <g data-edge-kind="containment" data-source="resource-6177735f7670632e6d61696e-current" data-target="resource-6177735f64625f70726f78792e617070-current"><title>module.root.aws_vpc.main → module.root.aws_db_proxy.app (containment)</title></g>
-<circle aria-hidden="true" data-junction-edges="[[&quot;resource-6177735f7375626e65742e61-current&quot;,&quot;resource-6177735f64625f70726f78792e617070-current&quot;]]" cx="1055" cy="580" r="3" fill="#94a3b8" mask="url(#container-occlusion-2)"/>
+<circle aria-hidden="true" data-junction-edges="[[&quot;resource-6177735f7375626e65742e61-current&quot;,&quot;resource-6177735f64625f70726f78792e617070-current&quot;]]" cx="1055" cy="580" r="3" fill="#475569" mask="url(#container-occlusion-2)"/>
 <g id="resource-6177735f64625f696e7374616e63652e617070-current" data-architecture-id="terraform:6177735f64625f696e7374616e63652e617070-current" data-qualified-address="module.root.aws_db_instance.app" data-terraform-address="aws_db_instance.app" role="group" tabindex="0"><title>module.root.aws_db_instance.app — create</title>
 <rect x="60" y="294" width="320" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="322" font-size="11" fill="#047857" xml:space="preserve">create</text>
@@ -332,13 +358,13 @@ Execution role reference: module.root.aws_iam_role.app [role_arn; direct attribu
 <text x="611" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f736563726574736d616e616765725f7365637265742e617070-current" data-target="resource-6177735f64625f70726f78792e617070-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="559" cy="544" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="559" cy="544" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f73656375726974795f67726f75702e617070-current" data-target="resource-6177735f64625f70726f78792e617070-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="1559" cy="780" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/><circle data-endpoint="target" aria-hidden="true" cx="1579" cy="684" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="1559" cy="780" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle data-endpoint="target" aria-hidden="true" cx="1579" cy="684" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f7375626e65742e61-current" data-target="resource-6177735f64625f70726f78792e617070-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="1039" cy="580" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="1039" cy="580" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f7375626e65742e62-current" data-target="resource-6177735f64625f70726f78792e617070-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="1039" cy="772" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="1039" cy="772" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 </g>
 </g>
 </svg>
@@ -346,8 +372,8 @@ Execution role reference: module.root.aws_iam_role.app [role_arn; direct attribu
 </section>
 </main>
 <noscript>Enable JavaScript for search and navigation. The diagram is included below.</noscript>
-<script id="viewer-data" type="application/json">[{"action":"create","address":"aws_db_instance.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f64625f696e7374616e63652e617070-current","identity":"terraform:6177735f64625f696e7374616e63652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_db_instance.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_db_instance"},{"action":"create","address":"aws_db_proxy.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f64625f70726f78792e617070-current","identity":"terraform:6177735f64625f70726f78792e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_db_proxy.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_db_proxy"},{"action":"create","address":"aws_db_proxy_default_target_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f64625f70726f78795f64656661756c745f7461726765745f67726f75702e617070-current","identity":"terraform:6177735f64625f70726f78795f64656661756c745f7461726765745f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_db_proxy_default_target_group.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_db_proxy_default_target_group"},{"action":"create","address":"aws_db_proxy_target.cluster","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f64625f70726f78795f7461726765742e636c7573746572-current","identity":"terraform:6177735f64625f70726f78795f7461726765742e636c7573746572-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_db_proxy_target.cluster","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_db_proxy_target"},{"action":"create","address":"aws_db_proxy_target.instance","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f64625f70726f78795f7461726765742e696e7374616e6365-current","identity":"terraform:6177735f64625f70726f78795f7461726765742e696e7374616e6365-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_db_proxy_target.instance","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_db_proxy_target"},{"action":"create","address":"aws_iam_role.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f69616d5f726f6c652e617070-current","identity":"terraform:6177735f69616d5f726f6c652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_iam_role.app","scope":{"account":null,"global":true,"provider":"AWS","region":null},"state":"","type":"aws_iam_role"},{"action":"create","address":"aws_rds_cluster.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f7264735f636c75737465722e617070-current","identity":"terraform:6177735f7264735f636c75737465722e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_rds_cluster.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_rds_cluster"},{"action":"create","address":"aws_secretsmanager_secret.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f736563726574736d616e616765725f7365637265742e617070-current","identity":"terraform:6177735f736563726574736d616e616765725f7365637265742e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_secretsmanager_secret.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_secretsmanager_secret"},{"action":"create","address":"aws_security_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f73656375726974795f67726f75702e617070-current","identity":"terraform:6177735f73656375726974795f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_security_group.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_security_group"},{"action":"create","address":"aws_subnet.a","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e61-current","identity":"terraform:6177735f7375626e65742e61-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.a","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_subnet"},{"action":"create","address":"aws_subnet.b","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e62-current","identity":"terraform:6177735f7375626e65742e62-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.b","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_subnet"},{"action":"create","address":"aws_vpc.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f7670632e6d61696e-current","identity":"terraform:6177735f7670632e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_vpc.main","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_vpc"}]</script>
-<script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":"bef80274a260e227bd95fdfd8cd15b383c7c93ed-dirty","version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
+<script id="viewer-data" type="application/json">[{"account":null,"action":"create","address":"aws_db_instance.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f64625f696e7374616e63652e617070-current","identity":"terraform:6177735f64625f696e7374616e63652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_db_instance.app","region":"us-east-1","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon RDS","state":"","type":"aws_db_instance"},{"account":null,"action":"create","address":"aws_db_proxy.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f64625f70726f78792e617070-current","identity":"terraform:6177735f64625f70726f78792e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_db_proxy.app","region":"us-east-1","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon RDS","state":"","type":"aws_db_proxy"},{"account":null,"action":"create","address":"aws_db_proxy_default_target_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f64625f70726f78795f64656661756c745f7461726765745f67726f75702e617070-current","identity":"terraform:6177735f64625f70726f78795f64656661756c745f7461726765745f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_db_proxy_default_target_group.app","region":"us-east-1","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon RDS","state":"","type":"aws_db_proxy_default_target_group"},{"account":null,"action":"create","address":"aws_db_proxy_target.cluster","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f64625f70726f78795f7461726765742e636c7573746572-current","identity":"terraform:6177735f64625f70726f78795f7461726765742e636c7573746572-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_db_proxy_target.cluster","region":"us-east-1","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon RDS","state":"","type":"aws_db_proxy_target"},{"account":null,"action":"create","address":"aws_db_proxy_target.instance","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f64625f70726f78795f7461726765742e696e7374616e6365-current","identity":"terraform:6177735f64625f70726f78795f7461726765742e696e7374616e6365-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_db_proxy_target.instance","region":"us-east-1","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon RDS","state":"","type":"aws_db_proxy_target"},{"account":null,"action":"create","address":"aws_iam_role.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f69616d5f726f6c652e617070-current","identity":"terraform:6177735f69616d5f726f6c652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_iam_role.app","region":"global","scope":{"account":null,"global":true,"provider":"AWS","region":null},"service":"AWS Identity and Access Management","state":"","type":"aws_iam_role"},{"account":null,"action":"create","address":"aws_rds_cluster.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f7264735f636c75737465722e617070-current","identity":"terraform:6177735f7264735f636c75737465722e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_rds_cluster.app","region":"us-east-1","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon RDS","state":"","type":"aws_rds_cluster"},{"account":null,"action":"create","address":"aws_secretsmanager_secret.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f736563726574736d616e616765725f7365637265742e617070-current","identity":"terraform:6177735f736563726574736d616e616765725f7365637265742e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_secretsmanager_secret.app","region":"us-east-1","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"AWS Secrets Manager","state":"","type":"aws_secretsmanager_secret"},{"account":null,"action":"create","address":"aws_security_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f73656375726974795f67726f75702e617070-current","identity":"terraform:6177735f73656375726974795f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_security_group.app","region":"us-east-1","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_security_group"},{"account":null,"action":"create","address":"aws_subnet.a","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e61-current","identity":"terraform:6177735f7375626e65742e61-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.a","region":"us-east-1","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_subnet"},{"account":null,"action":"create","address":"aws_subnet.b","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e62-current","identity":"terraform:6177735f7375626e65742e62-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.b","region":"us-east-1","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_subnet"},{"account":null,"action":"create","address":"aws_vpc.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f7670632e6d61696e-current","identity":"terraform:6177735f7670632e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_vpc.main","region":"us-east-1","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_vpc"}]</script>
+<script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":null,"version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
 <script id="viewer-provider-data" type="application/json">[]</script>
 
 
@@ -650,7 +676,7 @@ function exportPresentation(context, index, requested, provenanceSeeds, tracedPa
   for (const el of svg.querySelectorAll('[data-container], [data-route-table], [data-member-cluster]')) {
     if (ids.has(el.dataset.container || el.dataset.routeTable || el.dataset.memberCluster)) keep.add(el);
   }
-  for (const el of svg.querySelectorAll('[data-endpoints]')) {
+  for (const el of svg.querySelectorAll('[data-endpoints], [data-dlq-reference]')) {
     if (pairs.has(JSON.stringify([el.dataset.source, el.dataset.target]))) keep.add(el);
   }
   for (const el of svg.querySelectorAll('[data-junction-edges]')) {
@@ -683,7 +709,7 @@ function exportPresentation(context, index, requested, provenanceSeeds, tracedPa
     if (index.targets.has(el.id) && !ids.has(el.id)) return null;
     if (el.hasAttribute('data-relationship-entry') && !entries.has(el.id)) return null;
     if (el.hasAttribute('data-component-member') && !keep.has(el)) return null;
-    if (el.matches('[data-edge-kind], [data-endpoints], [data-junction-edges], [data-relationship-marker]') && !keep.has(el)) return null;
+    if (el.matches('[data-edge-kind], [data-endpoints], [data-dlq-reference], [data-junction-edges], [data-relationship-marker]') && !keep.has(el)) return null;
     const atomic = inside || keep.has(el) || el.localName === 'defs';
     if (!atomic && el !== svg && !ancestors.has(el)) return null;
     const clone = el.cloneNode(false);
@@ -1189,6 +1215,59 @@ function selectionHistory(context, index, view, coordinator, select) {
   forward.addEventListener('click', () => move(1));
   update();
   return { before, after, clear, save };
+}
+
+function grouping({ byId }, index, { select, button }) {
+  const dialog = byId('groups'), mode = byId('group-by'), list = byId('group-list');
+  function category(r) {
+    switch (mode.value) {
+      case 'scope': return [r.account || r.cloudflare_scope?.account || 'Unknown account', r.region || 'Unknown region'];
+      case 'service': return [r.provider, r.service || r.type];
+      case 'type': return [r.provider, r.type];
+      case 'instances': {
+        const base = r.address.replace(/\[(?:\d+|"(?:[^"\\]|\\.)*")\]$/, '');
+        return [r.provider, base];
+      }
+      default: return [r.module || 'root'];
+    }
+  }
+  function render() {
+    const groups = new Map();
+    let visible = 0;
+    for (const r of index.resources) {
+      if (!index.available(r.id)) continue;
+      const fields = [r.state, ...category(r)];
+      const key = JSON.stringify(fields);
+      if (!groups.has(key)) groups.set(key, { label: fields.filter(Boolean).join(' · '), members: [] });
+      groups.get(key).members.push(r);
+      visible++;
+    }
+    byId('group-count').textContent = groups.size + ' groups · ' + visible + ' of ' + index.resources.length + ' resources visible. Search filters apply only to search results.';
+    list.replaceChildren();
+    for (const group of [...groups.values()].sort((a, b) => a.label.localeCompare(b.label))) {
+      const card = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = group.label + ' (' + group.members.length + ')';
+      card.append(summary);
+      card.addEventListener('toggle', () => {
+        if (!card.open || card.childElementCount > 1) return;
+        for (const r of group.members) {
+          card.append(button(index.label(r) + ' · ' + r.action, () => {
+            dialog.close();
+            select(r.id);
+          }));
+        }
+      });
+      list.append(card);
+    }
+  }
+  mode.addEventListener('change', render);
+  byId('open-groups').addEventListener('click', () => {
+    render();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    mode.focus();
+  });
 }
 
 function searching(context, index, selection, coordinator) {
@@ -2003,6 +2082,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
     }
   };
   const { select, button, clearHistory } = selection(context, index, view, highlights, coordinator);
+  grouping(context, index, { select, button });
   const guides = endpointGuides(context, index, view, select);
   coordinator.showEndpoints = guides.show;
   neighborhoodExport(context, index, coordinator, exporter);
@@ -2064,7 +2144,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
     }
     view.keydown(event);
   });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); clear(); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !byId('groups').open) { event.preventDefault(); clear(); } });
   byId('clear').addEventListener('click', clear);
   byId('fit').addEventListener('click', fit);
   byId('zoom-in').addEventListener('click', () => zoom(.8));

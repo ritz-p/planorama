@@ -90,6 +90,17 @@ p { line-height: 1.5; }
 .endpoint-guides.top { top: 4px; }
 .endpoint-guides.bottom { bottom: 4px; }
 .endpoint-guides button { pointer-events: auto; max-width: 36vw; overflow-wrap: anywhere; }
+
+#open-groups { margin: 8px 0; }
+#groups { width: min(94vw, 1050px); max-height: 84dvh; border: 1px solid #94a3b8; border-radius: 10px; padding: 20px; color: inherit; background: #f8fafc; }
+#groups::backdrop { background: #0f172a66; }
+#groups form { float: right; }
+#groups h2 { margin-top: 0; }
+#group-by { padding: 7px; max-width: 100%; }
+#group-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,285px),1fr)); align-items: start; gap: 12px; }
+#group-list details { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin: 0; overflow-wrap: anywhere; }
+#group-list summary { font-weight: 650; color: #155e75; cursor: pointer; }
+#group-list button { width: 100%; margin-top: 8px; overflow-wrap: anywhere; text-align: left; }
 </style>
 </head>
 <body>
@@ -97,6 +108,21 @@ p { line-height: 1.5; }
 <main>
 <aside aria-label="Resources and relationships">
 <details id="generation-info"><summary>Generation information</summary><div id="generation-details"></div></details>
+<button type="button" id="open-groups" aria-haspopup="dialog">Browse groups</button>
+<dialog id="groups" aria-labelledby="groups-title">
+<form method="dialog"><button>Close</button></form>
+<h2 id="groups-title">Resource groups</h2>
+<label for="group-by">Group by</label>
+<select id="group-by">
+<option value="module">Module</option>
+<option value="scope">Account / region</option>
+<option value="service">Service</option>
+<option value="type">Resource type</option>
+<option value="instances">Resource instances (count / for_each)</option>
+</select>
+<p id="group-count" role="status"></p>
+<div id="group-list"></div>
+</dialog>
 <details id="overview" hidden><summary>Overview map</summary>
 <p id="overview-help">Click or drag to move the view. Focus the map and use arrow keys to pan, +/− to zoom, F to fit, or Escape to close. The blue frame marks the current view.</p>
 <div id="overview-content"></div>
@@ -225,7 +251,7 @@ VPC reference: module.root.google_compute_network.main [network; direct attribut
 </section>
 </main>
 <noscript>Enable JavaScript for search and navigation. The diagram is included below.</noscript>
-<script id="viewer-data" type="application/json">[{"action":"create","address":"google_compute_network.main","changed_paths":{"available":true,"paths":["$[\"id\"]","$[\"name\"]","$[\"project\"]"],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-676f6f676c655f70726f6a6563742e686f7374-current"],"deposed":null,"id":"resource-676f6f676c655f636f6d707574655f6e6574776f726b2e6d61696e-current","identity":"terraform:676f6f676c655f636f6d707574655f6e6574776f726b2e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/google","qualified":"module.root.google_compute_network.main","scope":null,"state":"","type":"google_compute_network"},{"action":"create","address":"google_compute_subnetwork.apps","changed_paths":{"available":true,"paths":["$[\"id\"]","$[\"name\"]","$[\"region\"]"],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-676f6f676c655f70726f6a6563742e686f7374-current"],"deposed":null,"id":"resource-676f6f676c655f636f6d707574655f7375626e6574776f726b2e61707073-current","identity":"terraform:676f6f676c655f636f6d707574655f7375626e6574776f726b2e61707073-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/google","qualified":"module.root.google_compute_subnetwork.apps","scope":null,"state":"","type":"google_compute_subnetwork"},{"action":"create","address":"google_project.host","changed_paths":{"available":true,"paths":["$[\"name\"]","$[\"project_id\"]"],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-676f6f676c655f70726f6a6563742e686f7374-current","identity":"terraform:676f6f676c655f70726f6a6563742e686f7374-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/google","qualified":"module.root.google_project.host","scope":null,"state":"","type":"google_project"}]</script>
+<script id="viewer-data" type="application/json">[{"account":null,"action":"create","address":"google_compute_network.main","changed_paths":{"available":true,"paths":["$[\"id\"]","$[\"name\"]","$[\"project\"]"],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-676f6f676c655f70726f6a6563742e686f7374-current"],"deposed":null,"id":"resource-676f6f676c655f636f6d707574655f6e6574776f726b2e6d61696e-current","identity":"terraform:676f6f676c655f636f6d707574655f6e6574776f726b2e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/google","qualified":"module.root.google_compute_network.main","region":null,"scope":null,"service":"Compute Engine","state":"","type":"google_compute_network"},{"account":null,"action":"create","address":"google_compute_subnetwork.apps","changed_paths":{"available":true,"paths":["$[\"id\"]","$[\"name\"]","$[\"region\"]"],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-676f6f676c655f70726f6a6563742e686f7374-current"],"deposed":null,"id":"resource-676f6f676c655f636f6d707574655f7375626e6574776f726b2e61707073-current","identity":"terraform:676f6f676c655f636f6d707574655f7375626e6574776f726b2e61707073-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/google","qualified":"module.root.google_compute_subnetwork.apps","region":null,"scope":null,"service":"Compute Engine","state":"","type":"google_compute_subnetwork"},{"account":null,"action":"create","address":"google_project.host","changed_paths":{"available":true,"paths":["$[\"name\"]","$[\"project_id\"]"],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-676f6f676c655f70726f6a6563742e686f7374-current","identity":"terraform:676f6f676c655f70726f6a6563742e686f7374-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/google","qualified":"module.root.google_project.host","region":null,"scope":null,"service":"Resource Manager","state":"","type":"google_project"}]</script>
 <script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":null,"version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
 <script id="viewer-provider-data" type="application/json">[]</script>
 
@@ -1070,6 +1096,59 @@ function selectionHistory(context, index, view, coordinator, select) {
   return { before, after, clear, save };
 }
 
+function grouping({ byId }, index, { select, button }) {
+  const dialog = byId('groups'), mode = byId('group-by'), list = byId('group-list');
+  function category(r) {
+    switch (mode.value) {
+      case 'scope': return [r.account || r.cloudflare_scope?.account || 'Unknown account', r.region || 'Unknown region'];
+      case 'service': return [r.provider, r.service || r.type];
+      case 'type': return [r.provider, r.type];
+      case 'instances': {
+        const base = r.address.replace(/\[(?:\d+|"(?:[^"\\]|\\.)*")\]$/, '');
+        return [r.provider, base];
+      }
+      default: return [r.module || 'root'];
+    }
+  }
+  function render() {
+    const groups = new Map();
+    let visible = 0;
+    for (const r of index.resources) {
+      if (!index.available(r.id)) continue;
+      const fields = [r.state, ...category(r)];
+      const key = JSON.stringify(fields);
+      if (!groups.has(key)) groups.set(key, { label: fields.filter(Boolean).join(' · '), members: [] });
+      groups.get(key).members.push(r);
+      visible++;
+    }
+    byId('group-count').textContent = groups.size + ' groups · ' + visible + ' of ' + index.resources.length + ' resources visible. Search filters apply only to search results.';
+    list.replaceChildren();
+    for (const group of [...groups.values()].sort((a, b) => a.label.localeCompare(b.label))) {
+      const card = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = group.label + ' (' + group.members.length + ')';
+      card.append(summary);
+      card.addEventListener('toggle', () => {
+        if (!card.open || card.childElementCount > 1) return;
+        for (const r of group.members) {
+          card.append(button(index.label(r) + ' · ' + r.action, () => {
+            dialog.close();
+            select(r.id);
+          }));
+        }
+      });
+      list.append(card);
+    }
+  }
+  mode.addEventListener('change', render);
+  byId('open-groups').addEventListener('click', () => {
+    render();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    mode.focus();
+  });
+}
+
 function searching(context, index, selection, coordinator) {
   const { search, results, byId } = context;
   const { resources, label } = index;
@@ -1882,6 +1961,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
     }
   };
   const { select, button, clearHistory } = selection(context, index, view, highlights, coordinator);
+  grouping(context, index, { select, button });
   const guides = endpointGuides(context, index, view, select);
   coordinator.showEndpoints = guides.show;
   neighborhoodExport(context, index, coordinator, exporter);
@@ -1943,7 +2023,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
     }
     view.keydown(event);
   });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); clear(); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !byId('groups').open) { event.preventDefault(); clear(); } });
   byId('clear').addEventListener('click', clear);
   byId('fit').addEventListener('click', fit);
   byId('zoom-in').addEventListener('click', () => zoom(.8));

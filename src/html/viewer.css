@@ -83,3 +83,14 @@ p { line-height: 1.5; }
 .endpoint-guides.top { top: 4px; }
 .endpoint-guides.bottom { bottom: 4px; }
 .endpoint-guides button { pointer-events: auto; max-width: 36vw; overflow-wrap: anywhere; }
+
+#open-groups { margin: 8px 0; }
+#groups { width: min(94vw, 1050px); max-height: 84dvh; border: 1px solid #94a3b8; border-radius: 10px; padding: 20px; color: inherit; background: #f8fafc; }
+#groups::backdrop { background: #0f172a66; }
+#groups form { float: right; }
+#groups h2 { margin-top: 0; }
+#group-by { padding: 7px; max-width: 100%; }
+#group-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,285px),1fr)); align-items: start; gap: 12px; }
+#group-list details { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin: 0; overflow-wrap: anywhere; }
+#group-list summary { font-weight: 650; color: #155e75; cursor: pointer; }
+#group-list button { width: 100%; margin-top: 8px; overflow-wrap: anywhere; text-align: left; }

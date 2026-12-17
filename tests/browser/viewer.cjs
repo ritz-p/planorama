@@ -49,6 +49,19 @@ class ViewerTests {
             return ['x','y','width','height'].every(k => Math.abs(Number(r.getAttribute(k)) - b[k]) < .001);
         `), 'overview frame follows viewBox');
     }
+    test_group_explorer_keeps_instances_and_selects_from_keyboard() {
+        this.load('examples/plan.json');
+        this.find('#open-groups').send_keys(Keys.ENTER);
+        for (const mode of ['scope', 'service', 'type', 'module', 'instances']) {
+            Select(this.find('#group-by')).select_by_value(mode);
+            this.assertIn('6 of 6 resources visible', this.find('#group-count').text);
+        }
+        const item = this.driver.find_elements(By.CSS_SELECTOR, '#group-list summary').find(el => el.text.includes('aws_instance.web (2)'));
+        item.send_keys(Keys.ENTER);
+        wait(() => this.driver.find_elements(By.CSS_SELECTOR, '#group-list button').length === 2, 'expanded instance group');
+        this.find('#group-list button').send_keys(Keys.ENTER);
+        this.assertIn('aws_instance.web[', this.find('[data-viewer-selected]').get_attribute('data-terraform-address'));
+    }
     test_vpc_folding_aggregates_and_restores_original_relationships() {
         const plan = JSON.parse(readFileSync(join(ROOT,'tests/fixtures/association-plan.json')));
         const resources = plan.configuration.root_module.resources;
