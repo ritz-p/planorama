@@ -94,6 +94,8 @@ planorama plan.json --config planorama.toml --preset review -o review.html
 
 Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用意したジョブに次のステップを追加します。`<COMMIT_SHA>` にはこの Action を含む確認済みのコミット SHA を指定します。リポジトリ自身のチェックアウトでは `uses: ./` でも実行できます。
 
+[Action の配布手順](docs/releases.md#action-v1)で初回公開後は、`ritz-p/planorama@v1` で 1 系の最新版、`ritz-p/planorama@action-v1.0.0` のような版別タグで特定版を選べます。利用前に[タグ一覧](https://github.com/ritz-p/planorama/tags)で公開状況を確認してください。
+
 ```yaml
 - uses: ritz-p/planorama@<COMMIT_SHA>
   id: diagram
