@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - action.yml
-      - scripts/action.cjs
+      - scripts/action*.cjs
       - tests/ci/action.test.cjs
       - .github/workflows/action_smoke.yml
 permissions:
@@ -16,6 +16,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - run: node --test tests/ci/action.test.cjs
       - uses: ./
         id: report
         with:

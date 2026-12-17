@@ -105,7 +105,8 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
     artifact-name: planorama-review
 ```
 
-- Bash、Node.js、rustup と Cargo が必要です。Action の版に含まれるソースとロックファイルから CLI をビルドします。plan のパスはワークスペースを基準に解決します。
+- Ubuntu で Bash と Node.js を使います。既定では rustup と Cargo で Action に含まれる CLI をビルドします。plan のパスはワークスペースを基準に解決します。
+- ビルドを省くには `binary-path` に準備済み CLI の絶対パスまたはワークスペース相対パスを、`binary-sha256` に実行ファイルの SHA-256 を指定します。Linux x64 の[公式配布](docs/releases.md)開始後は、代わりに `binary-version`（例 `v0.1.0`）と配布アーカイブの `binary-sha256` を指定できます。こちらは curl と tar を使います。ハッシュは信頼できる場所で確認して固定し、PR 由来の値を使わないでください。不一致の場合は実行を停止します。
 - `format` は `html`（既定）または `svg` です。`changed-only` の既定は `false` で、図のみに適用します。`before-plan` に比較元の JSON を指定すると、全体の構成差分も Markdown で生成します。出力パスは `steps.diagram.outputs.diagram` と `steps.diagram.outputs.comparison`（比較元なしの場合は空）です。
 - `before-plan` と一緒に `comparison-html: 'true'` を指定すると、Markdown に加えてオフラインで開ける `comparison.html` を同じ artifact に保存します。パスは `steps.diagram.outputs.comparison-html`（既定では空）です。比較には両方の plan 全体を使い、図と同じ仮名化設定を適用します。
 - 既定では plan 全体の操作件数と任意の比較結果をジョブサマリーに追記し、図と比較結果だけを artifact に保存します。`summary: 'false'` と `upload-artifact: 'false'` で個別に停止できます。複数回使う場合は異なる artifact 名を指定してください。

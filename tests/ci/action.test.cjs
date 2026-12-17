@@ -86,3 +86,33 @@ test('action adds an optional offline comparison without changing the Markdown s
   assert.match(summary, /## Changes/);
   assert.doesNotMatch(summary, /<html>/);
 });
+
+test('action verifies local executables and official archives before use', t => {
+  const {install} = require('../../scripts/action-install.cjs');
+  const env = fixture(t);
+  const binary = path.join(env.RUNNER_TEMP,'planorama');
+  const digest = bytes => require('node:crypto').createHash('sha256').update(bytes).digest('hex');
+  const data = Buffer.from('synthetic executable');
+  fs.writeFileSync(path.join(env.GITHUB_WORKSPACE,'cli'),data);
+  const local = {...env, PLANORAMA_BINARY_PATH:'cli', PLANORAMA_BINARY_SHA256:digest(data)};
+  for (const options of [{PLANORAMA_BINARY_SHA256:'bad'}, {PLANORAMA_BINARY_SHA256:'0'.repeat(64)},
+    {PLANORAMA_BINARY_VERSION:'v1.2.3'}, {PLANORAMA_BINARY_VERSION:'../invalid',PLANORAMA_BINARY_PATH:''}]) {
+    assert.throws(() => install(binary,{...local,...options},assert.fail));
+  }
+  assert.ok(!fs.existsSync(binary));
+  install(binary,local,assert.fail);
+  assert.deepEqual(fs.readFileSync(binary),data);
+  assert.ok(fs.statSync(binary).mode & 0o100);
+  const stem = 'planorama-v0.1.0-x86_64-unknown-linux-gnu';
+  fs.mkdirSync(path.join(env.RUNNER_TEMP,stem));
+  fs.copyFileSync(binary,path.join(env.RUNNER_TEMP,stem,'planorama'));
+  const archive = require('node:child_process').execFileSync('tar',['-czf','-','-C',env.RUNNER_TEMP,stem]);
+  const release = {...env,PLANORAMA_BINARY_VERSION:'v0.1.0',PLANORAMA_BINARY_SHA256:digest(archive)};
+  const download = url => {
+    assert.equal(url,'https://github.com/ritz-p/planorama/releases/download/v0.1.0/'+stem+'.tar.gz');
+    return archive;
+  };
+  assert.throws(() => install(binary+'-bad',release,()=>Buffer.from('corrupt')), /digest/);
+  install(binary+'-verified',release,download);
+  assert.deepEqual(fs.readFileSync(binary+'-verified'),data);
+});

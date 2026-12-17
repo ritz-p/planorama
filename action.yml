@@ -4,6 +4,15 @@ inputs:
   plan:
     description: Path to the saved plan JSON relative to the workspace.
     required: true
+  binary-version:
+    description: Official Linux x64 CLI release tag (vX.Y.Z). Requires binary-sha256.
+    default: ''
+  binary-path:
+    description: Prebuilt CLI path relative to the workspace or absolute. Requires binary-sha256.
+    default: ''
+  binary-sha256:
+    description: Pinned SHA-256 of the release archive or the local executable.
+    default: ''
   before-plan:
     description: Earlier plan JSON for a separate Markdown comparison.
     default: ''
@@ -44,6 +53,9 @@ runs:
     - id: render
       shell: bash
       env:
+        PLANORAMA_BINARY_VERSION: ${{ inputs.binary-version }}
+        PLANORAMA_BINARY_PATH: ${{ inputs.binary-path }}
+        PLANORAMA_BINARY_SHA256: ${{ inputs.binary-sha256 }}
         PLANORAMA_INPUT: ${{ inputs.plan }}
         PLANORAMA_BEFORE: ${{ inputs.before-plan }}
         PLANORAMA_COMPARISON_HTML: ${{ inputs.comparison-html }}
@@ -56,8 +68,14 @@ runs:
         set -euo pipefail
         cd "$GITHUB_ACTION_PATH"
         build="$(mktemp -d "$RUNNER_TEMP/planorama-build.XXXXXXXX")"
-        cargo build --release --locked --bin planorama --target-dir "$build"
-        node scripts/action.cjs "$build/release/planorama"
+        if [[ -n "$PLANORAMA_BINARY_PATH$PLANORAMA_BINARY_VERSION$PLANORAMA_BINARY_SHA256" ]]; then
+          binary="$build/planorama"
+          node scripts/action-install.cjs "$binary"
+        else
+          cargo build --release --locked --bin planorama --target-dir "$build"
+          binary="$build/release/planorama"
+        fi
+        node scripts/action.cjs "$binary"
     - name: Upload Planorama outputs
       if: inputs.upload-artifact == 'true'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
