@@ -7,7 +7,6 @@ use crate::diff;
 mod files;
 mod layout_diagnostics;
 mod modules;
-mod overview;
 mod provider_plan;
 mod settings;
 mod state_overview;
@@ -561,7 +560,7 @@ fn generate(mut args: std::iter::Peekable<impl Iterator<Item = String>>) -> Resu
     let mut report = serde_json::Value::Null;
     let image = match output_format {
         OutputFormat::Json => architecture_json::export([(None, &*graph)], &[])?,
-        format if filter.view == crate::view::Purpose::Overview => overview::render(
+        format if filter.view == crate::view::Purpose::Overview => crate::overview::render(
             [("Default state", &*graph)],
             0,
             matches!(format, OutputFormat::Html),

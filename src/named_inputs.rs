@@ -113,26 +113,7 @@ pub(crate) async fn generate_step(
 ) -> Result<Generated, Failure> {
     crate::generation::validate_option_sizes(options)
         .map_err(|error| Limit::Options.classify(error))?;
-    if (options.html_diagnostics || options.html_semantic_diagnostics)
-        && !matches!(options.format, OutputFormat::Html)
-    {
-        return Err(Error::InvalidOptions.into());
-    }
-    let filter = view::Options {
-        anonymize: options.anonymize,
-        cloudflare_value_matches: options.cloudflare_value_matches,
-        cloudflare_accounts: options.cloudflare_accounts.clone(),
-        cloudflare_zones: options.cloudflare_zones.clone(),
-        spatial_types: options.spatial_types.clone(),
-        changed_only: options.changed_only,
-        focus: options.focus.clone(),
-        depth: options.focus_depth,
-        modules: options.modules.clone(),
-        icon_mode: options.icon_mode,
-        html_semantic_diagnostics: options.html_semantic_diagnostics,
-        ..Default::default()
-    };
-    filter.validate().map_err(|_| Error::InvalidOptions)?;
+    let filter = crate::generation::selection(options)?;
     crate::generation::progress::report("parsing");
     validate(
         inputs,
@@ -232,6 +213,24 @@ pub(crate) async fn generate_step(
         )
         .await;
     crate::work::checkpoint().await;
+    if filter.view == view::Purpose::Overview {
+        crate::generation::progress::report("output");
+        let content = crate::overview::render(
+            architecture
+                .states
+                .iter()
+                .map(|(id, g)| (id.as_str(), &**g)),
+            architecture.relationships().len(),
+            matches!(options.format, OutputFormat::Html),
+        );
+        Limit::Output
+            .check(content.len(), crate::generation::MAX_BROWSER_OUTPUT_BYTES)
+            .await;
+        return Ok(Generated {
+            content,
+            diagnostics,
+        });
+    }
     crate::generation::progress::report("placement");
     let format = svg::Options {
         address_format: options.address_format,

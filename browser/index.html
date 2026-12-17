@@ -37,7 +37,14 @@ input[type="text"] { width: min(95%, 40rem) }
     <label>Zone IDs<textarea id="cloudflare-zones" rows="2"></textarea></label>
     <label><input id="cloudflare-groups" type="checkbox"> Show administrative membership index (not physical containment)</label>
   </fieldset>
+  <label>View <select id="view" aria-describedby="context-help">
+    <option value="full">Full</option><option value="overview">Overview</option>
+    <option value="network">Network</option><option value="security">Security</option>
+    <option value="dependency">Dependency</option><option value="changes">Changes</option>
+  </select></label>
   <label><input id="changed" type="checkbox"> Changed only</label>
+  <label>Change context depth <input id="context-depth" type="text" inputmode="numeric" autocomplete="off" disabled aria-describedby="context-help"></label>
+  <p id="context-help">Changes always selects changed resources and defaults to one hop. Changed only in other views defaults to zero. Overview groups nodes and omits edges. Network and Security are discovery filters, not reachability or permission checks.</p>
   <fieldset>
     <legend>Generation settings</legend>
     <p id="settings-help">Changing a setting cancels generation and clears the previous result. Generate again to apply your settings.</p>

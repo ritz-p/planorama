@@ -69,7 +69,9 @@ group by state/address and return `STATE:ADDRESS`. Pass selectors unchanged.
 | `cloudflare_groups` | Boolean; show administrative membership index (default false) |
 | `anonymize` | Boolean, false; [full identifier anonymization](anonymization.md), incompatible with either HTML diagnostics option |
 | `html_diagnostics` | Boolean, false; requires `format: "html"` |
-| `changed_only` | Boolean, false |
+| `view` | `full` (default), `overview`, `network`, `security`, `dependency` or `changes`. See [purpose views](filtering.md). Overview omits edges and does not support diagnostics. |
+| `changed_only` | Boolean, false. Changes always enables it. |
+| `context_depth` | Nonnegative integer through 4294967295. Requires Changed only or Changes. Empty uses one hop in Changes and zero otherwise. Independent of focus depth. |
 | `focus` | Resource address or null |
 | `focus_depth` | Nonnegative integer; requires focus; default neighbor depth 1 |
 | `modules` | Array of module addresses, default empty |

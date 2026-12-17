@@ -273,10 +273,12 @@ async function main() {
       wait(() => existsSync(join(temp, 'diagram.' + format)), 'offline download');
       const saved = readFileSync(join(temp, 'diagram.' + format), 'utf8');
       assert.equal(saved, run(small, {format}).content);
+      driver.execute_script("document.getElementById('preview').scrollIntoView({block:'center'})");
       driver.command('POST', '/frame', {id: driver.find_element(By.CSS_SELECTOR, '#preview')});
       wait(() => driver.execute_script('return !!document.querySelector("svg")'), 'preview loaded');
       if (format === 'html') {
         wait(() => driver.execute_script('return document.getElementById("result-count").textContent.includes("resources")'), 'interactive HTML preview');
+        driver.find_element(By.CSS_SELECTOR, '#search').click();
         driver.find_element(By.CSS_SELECTOR, '#search').send_keys('aws_ecs_service.app');
         wait(() => driver.execute_script('return document.querySelectorAll("#results button").length === 1'), 'preview search');
       }

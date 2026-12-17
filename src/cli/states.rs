@@ -110,7 +110,7 @@ pub(super) fn run(
                 .map(|(id, graph)| (Some(id.as_str()), &**graph)),
             architecture.relationships(),
         )?,
-        output if filter.view == crate::view::Purpose::Overview => super::overview::render(
+        output if filter.view == crate::view::Purpose::Overview => crate::overview::render(
             architecture
                 .states
                 .iter()
