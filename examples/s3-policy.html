@@ -254,7 +254,7 @@ p { line-height: 1.5; }
 </section>
 </main>
 <noscript>Enable JavaScript for search and navigation. The diagram is included below.</noscript>
-<script id="viewer-data" type="application/json">[{"account":null,"action":"unchanged","address":"aws_s3_bucket.assets[0]","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f73335f6275636b65742e6173736574735b305d-current","identity":"terraform:6177735f73335f6275636b65742e6173736574735b305d-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_s3_bucket.assets[0]","region":"us-west-2","scope":{"account":null,"global":false,"provider":"AWS","region":"us-west-2"},"service":"Amazon S3","state":"","type":"aws_s3_bucket"},{"account":null,"action":"update","address":"aws_s3_bucket_policy.assets","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f73335f6275636b65745f706f6c6963792e617373657473-current","identity":"terraform:6177735f73335f6275636b65745f706f6c6963792e617373657473-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_s3_bucket_policy.assets","region":"us-west-2","scope":{"account":null,"global":false,"provider":"AWS","region":"us-west-2"},"service":"Amazon S3","state":"","type":"aws_s3_bucket_policy"},{"account":null,"action":"create","address":"aws_s3_bucket_policy.literal","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f73335f6275636b65745f706f6c6963792e6c69746572616c-current","identity":"terraform:6177735f73335f6275636b65745f706f6c6963792e6c69746572616c-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_s3_bucket_policy.literal","region":"us-west-2","scope":{"account":null,"global":false,"provider":"AWS","region":"us-west-2"},"service":"Amazon S3","state":"","type":"aws_s3_bucket_policy"}]</script>
+<script id="viewer-data" type="application/json">[{"action":"unchanged","address":"aws_s3_bucket.assets[0]","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f73335f6275636b65742e6173736574735b305d-current","identity":"terraform:6177735f73335f6275636b65742e6173736574735b305d-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_s3_bucket.assets[0]","scope":{"account":null,"global":false,"provider":"AWS","region":"us-west-2"},"service":"Amazon S3","state":"","type":"aws_s3_bucket"},{"action":"update","address":"aws_s3_bucket_policy.assets","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f73335f6275636b65745f706f6c6963792e617373657473-current","identity":"terraform:6177735f73335f6275636b65745f706f6c6963792e617373657473-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_s3_bucket_policy.assets","scope":{"account":null,"global":false,"provider":"AWS","region":"us-west-2"},"service":"Amazon S3","state":"","type":"aws_s3_bucket_policy"},{"action":"create","address":"aws_s3_bucket_policy.literal","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f73335f6275636b65745f706f6c6963792e6c69746572616c-current","identity":"terraform:6177735f73335f6275636b65745f706f6c6963792e6c69746572616c-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_s3_bucket_policy.literal","scope":{"account":null,"global":false,"provider":"AWS","region":"us-west-2"},"service":"Amazon S3","state":"","type":"aws_s3_bucket_policy"}]</script>
 <script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":null,"version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
 <script id="viewer-provider-data" type="application/json">[]</script>
 
@@ -291,8 +291,7 @@ function generationInformation(byId) {
 function metadata(svg, byId) {
   const resources = JSON.parse(byId('viewer-data').textContent).filter(r => byId(r.id));
   const resourceIds = new Set(resources.map(r => r.id));
-  const providers = new Map(JSON.parse(byId('viewer-provider-data').textContent).map(([state, address, deposed, provider]) => [JSON.stringify([state, address, deposed]), provider]));
-  const changedPaths = new Map(JSON.parse(byId('viewer-provider-data').textContent).map(([state, address, deposed, , paths]) => [JSON.stringify([state, address, deposed]), paths]));
+  const providers = new Map(JSON.parse(byId('viewer-provider-data').textContent).map(([state, address, deposed, provider, paths, scope]) => [JSON.stringify([state, address, deposed]), { provider, paths, scope }]));
   const hex = text => Array.from(new TextEncoder().encode(text), byte => byte.toString(16).padStart(2, '0')).join('');
   const addressParts = address => {
     const parts = []; let start = 0, depth = 0, quoted = false, escaped = false;
@@ -328,11 +327,12 @@ function metadata(svg, byId) {
         row.id = id;
         resourceIds.add(id);
         const parts = addressParts(source.address);
-        resources.push({ id, address: source.address, qualified: parts.module === 'root' ? 'module.root.' + source.address : source.address, identity: 'terraform:' + suffix, ...parts, state, deposed: source.deposed_key, action: source.action, provider: providers.get(JSON.stringify([state, source.address, source.deposed_key])) || null, relationship: true });
+        const deployment = providers.get(JSON.stringify([state, source.address, source.deposed_key]));
+        resources.push({ id, address: source.address, qualified: parts.module === 'root' ? 'module.root.' + source.address : source.address, identity: 'terraform:' + suffix, ...parts, state, deposed: source.deposed_key, action: source.action, provider: deployment?.provider || null, scope: deployment?.scope, relationship: true });
       }
     }
   }
-  for (const resource of resources) resource.changed_paths ||= changedPaths.get(JSON.stringify([resource.state, resource.address, resource.deposed]));
+  for (const resource of resources) resource.changed_paths ||= providers.get(JSON.stringify([resource.state, resource.address, resource.deposed]))?.paths;
   const targets = new Map(resources.map(r => [r.id, r]));
   const title = el => el.querySelector(':scope > title')?.textContent || '';
   const label = r => `${r.state ? r.state + ':' : ''}${r.address} · ${r.mode}${r.deposed ? ' · deposed: ' + r.deposed : ''}`;
@@ -1103,7 +1103,7 @@ function grouping({ byId }, index, { select, button }) {
   const dialog = byId('groups'), mode = byId('group-by'), list = byId('group-list');
   function category(r) {
     switch (mode.value) {
-      case 'scope': return [r.account || r.cloudflare_scope?.account || 'Unknown account', r.region || 'Unknown region'];
+      case 'scope': return [r.scope?.account || r.cloudflare_scope?.account || 'Unknown account', r.scope?.global ? 'global' : r.scope?.region || 'Unknown region'];
       case 'service': return [r.provider, r.service || r.type];
       case 'type': return [r.provider, r.type];
       case 'instances': {

@@ -2,7 +2,7 @@ function grouping({ byId }, index, { select, button }) {
   const dialog = byId('groups'), mode = byId('group-by'), list = byId('group-list');
   function category(r) {
     switch (mode.value) {
-      case 'scope': return [r.account || r.cloudflare_scope?.account || 'Unknown account', r.region || 'Unknown region'];
+      case 'scope': return [r.scope?.account || r.cloudflare_scope?.account || 'Unknown account', r.scope?.global ? 'global' : r.scope?.region || 'Unknown region'];
       case 'service': return [r.provider, r.service || r.type];
       case 'type': return [r.provider, r.type];
       case 'instances': {
