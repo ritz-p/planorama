@@ -49,6 +49,28 @@ class ViewerTests {
             return ['x','y','width','height'].every(k => Math.abs(Number(r.getAttribute(k)) - b[k]) < .001);
         `), 'overview frame follows viewBox');
     }
+    load_overview(...args) {
+        const output = join(this.temp, 'overview.html');
+        execFileSync(BINARY, [...args, '--view', 'overview', '--format', 'html', '-o', output], {cwd: ROOT});
+        this.driver.get(pathToFileURL(output).href);
+    }
+    test_overview_reflows_cards_without_shrinking_text() {
+        this.load_overview('examples/plan.json');
+        const cards = () => this.driver.execute_script("return Array.from(document.querySelectorAll('svg g'), g => g.getBoundingClientRect().toJSON())");
+        const wide = cards();
+        this.assertEqual(wide[0].top, wide[1].top);
+        try {
+            this.driver.execute_cdp_cmd('Emulation.setDeviceMetricsOverride', {width:390, height:700, deviceScaleFactor:1, mobile:false});
+            wait(() => cards()[1].top > cards()[0].bottom, 'single column');
+            const narrow = cards();
+            this.assertEqual(narrow.length, wide.length);
+            this.assertTrue(narrow.every(card => card.width >= 300 && card.right <= 390));
+            this.assertTrue(this.driver.execute_script("return document.documentElement.scrollWidth <= innerWidth"));
+        } finally {
+            this.driver.execute_cdp_cmd('Emulation.clearDeviceMetricsOverride', {});
+        }
+        wait(() => cards()[0].top === cards()[1].top, 'wide layout restored');
+    }
     test_review_dashboard_distinguishes_actions_and_unavailable_diagnostics() {
         this.load('examples/plan.json');
         this.find('#review summary').send_keys(Keys.ENTER);

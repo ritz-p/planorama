@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Architecture overview</title>
+<style>
+body { margin:0; background:#f1f5f9; color:#15384d; font:16px system-ui,sans-serif }
+main { max-width:1792px; margin:auto }
+svg { display:block; max-width:100%; height:auto; margin:auto }
+</style></head><body>
+<main>__OVERVIEW__</main>
+<script>
+const main = document.querySelector('main');
+const diagram = main.querySelector('svg');
+const cards = Array.from(diagram.querySelectorAll('g'));
+const caption = diagram.querySelector(':scope > text:last-of-type');
+const counts = caption.textContent;
+const scope = 'indicates unavailable scope';
+const note = caption.cloneNode();
+note.setAttribute('y', '87');
+note.textContent = '— ' + scope;
+caption.after(note);
+let previous = 0;
+function arrange() {
+  const columns = Math.max(1, Math.min(cards.length, Math.floor((main.clientWidth - 32) / 352)));
+  if (columns === previous) return;
+  previous = columns;
+  const compact = columns === 1;
+  const width = columns * 352 + 32;
+  const offset = compact ? 112 : 88;
+  const height = offset + 24 + Math.ceil(cards.length / columns) * 124;
+  caption.textContent = compact ? counts : counts + ' · — ' + scope;
+  note.setAttribute('display', compact ? 'inline' : 'none');
+  diagram.setAttribute('width', width);
+  diagram.setAttribute('height', height);
+  diagram.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+  cards.forEach((card, i) => card.setAttribute('transform', 'translate(' + (24 + i % columns * 352) + ' ' + (offset + Math.floor(i / columns) * 124) + ')'));
+}
+arrange();
+new ResizeObserver(arrange).observe(main);
+</script>
+</body></html>
