@@ -1,4 +1,3 @@
-#[cfg(not(target_arch = "wasm32"))]
 #[path = "cli/diff/diagrams.rs"]
 mod diagrams;
 #[cfg(not(target_arch = "wasm32"))]
@@ -473,6 +472,7 @@ fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
 enum ReportFormat {
     Json,
     Markdown,
+    Html,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -506,7 +506,8 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
                 format = Some(match args.next().as_deref() {
                     Some("json") => ReportFormat::Json,
                     Some("markdown") => ReportFormat::Markdown,
-                    _ => return Err("diff --format requires json or markdown".into()),
+                    Some("html") => ReportFormat::Html,
+                    _ => return Err("diff --format requires json, markdown or html".into()),
                 });
             }
             "--svg-dir" => {
@@ -538,8 +539,9 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
     for (_, path) in before.iter().chain(&after) {
         crate::cli::states::protect_input(path, &output)?;
     }
-    let before = snapshot(&before, &mappings, svg_dir.is_some());
-    let after = snapshot(&after, &mappings, svg_dir.is_some());
+    let html = format == Some(ReportFormat::Html);
+    let before = snapshot(&before, &mappings, svg_dir.is_some() || html);
+    let after = snapshot(&after, &mappings, svg_dir.is_some() || html);
     let markdown = format == Some(ReportFormat::Markdown);
     let mut code = 0;
     let bytes = match (before, after) {
@@ -554,7 +556,9 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
                     .map_err(|e| e.to_string());
             }
             let names = anonymous.then(|| diff.pseudonyms(&before, &after));
-            if markdown {
+            if html {
+                diagrams::page(&before, &after, &diff, anonymous).into_bytes()
+            } else if markdown {
                 markdown::render(&diff, &names, &before, &after).into_bytes()
             } else {
                 serde_json::to_vec_pretty(&diff.json(&names)).map_err(|e| e.to_string())?
@@ -613,6 +617,31 @@ pub(crate) fn comparison(
     after: &str,
     anonymize: bool,
 ) -> Result<serde_json::Value, crate::Error> {
+    let (before, after) = browser_pair(before, after, false)?;
+    let diff = compare(&before, &after);
+    let names = anonymize.then(|| diff.pseudonyms(&before, &after));
+    Ok(diff.json(&names))
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn browser_html(
+    before: &str,
+    after: &str,
+    anonymous: bool,
+) -> Result<String, crate::Error> {
+    let (before, after) = browser_pair(before, after, true)?;
+    let page = diagrams::page(&before, &after, &compare(&before, &after), anonymous);
+    if page.len() > crate::generation::MAX_BROWSER_OUTPUT_BYTES {
+        return Err(crate::Error::ResourceLimit);
+    }
+    Ok(page)
+}
+
+fn browser_pair(
+    before: &str,
+    after: &str,
+    diagrams: bool,
+) -> Result<(Snapshot, Snapshot), crate::Error> {
     use crate::generation::{MAX_BROWSER_EDGES, MAX_BROWSER_INPUT_BYTES, MAX_BROWSER_NODES};
     if before.len().max(after.len()) > MAX_BROWSER_INPUT_BYTES {
         return Err(crate::Error::ResourceLimit);
@@ -638,17 +667,13 @@ pub(crate) fn comparison(
             .into(),
         };
         let snapshot =
-            snapshot_plans(&plans, &[], false).map_err(|_| crate::Error::GenerationFailed)?;
+            snapshot_plans(&plans, &[], diagrams).map_err(|_| crate::Error::GenerationFailed)?;
         if snapshot.nodes.len() > MAX_BROWSER_NODES || snapshot.edges.len() > MAX_BROWSER_EDGES {
             return Err(crate::Error::ResourceLimit);
         }
         Ok(snapshot)
     };
-    let before = snapshot(before)?;
-    let after = snapshot(after)?;
-    let diff = compare(&before, &after);
-    let names = anonymize.then(|| diff.pseudonyms(&before, &after));
-    Ok(diff.json(&names))
+    Ok((snapshot(before)?, snapshot(after)?))
 }
 
 pub(crate) fn encode_comparison(

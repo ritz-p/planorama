@@ -419,6 +419,7 @@ async function loadAssets() {
   ]);
   assets = {module: await WebAssembly.compile(bytes), url: URL.createObjectURL(new Blob([glue, '\n', code], {type: 'text/javascript'}))};
   element('generate').disabled = false;
+  element('compare').disabled = false;
   element('status').textContent = 'Ready. Generation works offline while this page remains open.';
   element('inspect-modules').disabled = false;
   element('inspect-resources').disabled = false;
@@ -471,6 +472,12 @@ element('cancel').onclick = () => {
   element('status').textContent = 'Cancelled. Select a file or generate again.';
 };
 
+for (const id of ['after-plan','compare-anonymous']) element(id).onchange = () => {
+  stop();
+  clearResult();
+  element('status').textContent = 'Comparison options changed.';
+};
+
 element('generate-form').onsubmit = async event => {
   event.preventDefault();
   settingsRead++;
@@ -479,7 +486,13 @@ element('generate-form').onsubmit = async event => {
   const request = serial;
   const snapshot = snapshotInputs('status');
   if (!snapshot || !assets) return;
-  const options = snapshotOptions();
+  const comparing = event.submitter === element('compare');
+  const after = element('after-plan').files[0];
+  if (comparing && (snapshot.named || !after || Math.max(snapshot.entries[0].file.size,after.size)>2*1024*1024)) {
+    element('status').textContent = 'Select a single Before plan and an After plan, each up to 2 MiB.';
+    return;
+  }
+  const options = comparing ? {format:'html',anonymize:element('compare-anonymous').checked} : snapshotOptions();
   if (!options) return;
   const {format} = options;
   element('generate').disabled = true;
@@ -519,11 +532,16 @@ element('generate-form').onsubmit = async event => {
       previewUrl = URL.createObjectURL(new Blob([preview], {type: 'text/html'}));
       element('preview').src = previewUrl;
       element('download').href = resultUrl;
-      element('download').download = 'diagram.' + format;
+      element('download').download = (comparing ? 'comparison.' : 'diagram.') + format;
       element('download').textContent = 'Download ' + format.toUpperCase();
       element('download').hidden = false;
       element('status').textContent = `Generated in ${Math.round(data.elapsed_ms)} ms. ${data.diagnostics.join(' ')}`;
     };
+    if (comparing) {
+      payload.operation='compare';
+      payload.after=await after.text();
+      if (request !== serial) return;
+    }
     worker.postMessage({module: assets.module, ...payload, options, request});
   } catch (error) {
     if (request !== serial) return;

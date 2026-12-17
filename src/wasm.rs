@@ -225,3 +225,8 @@ pub fn compare_plans(before: &str, after: &str, anonymize: bool) -> Result<Strin
     crate::diff::encode_comparison(&value, crate::generation::MAX_BROWSER_OUTPUT_BYTES)
         .map_err(error)
 }
+
+#[wasm_bindgen]
+pub fn compare_html(before: &str, after: &str, anonymize: bool) -> Result<String, JsValue> {
+    crate::diff::browser_html(before, after, anonymize).map_err(error)
+}

@@ -89,6 +89,12 @@ input[type="text"] { width: min(95%, 40rem) }
   <button id="export-settings" type="button" aria-describedby="settings-file-help">Export settings</button>
   <button id="import-settings" type="button" aria-describedby="settings-file-help">Import settings</button>
   <button id="generate" disabled>Generate</button>
+  <details><summary>Compare two plans</summary>
+    <p>Use the single Plan JSON above as Before. Comparison ignores diagram settings. Maximum 2 MiB per file.</p>
+    <label>After <input id="after-plan" type="file" accept=".json,application/json"></label>
+    <label><input id="compare-anonymous" type="checkbox" checked> Anonymize comparison</label>
+    <button id="compare" disabled>Compare plans</button>
+  </details>
   <button id="cancel" type="button" disabled>Cancel</button>
 </form>
 <input id="settings-file" type="file" accept=".json,application/json" aria-label="Browser settings file" hidden>

@@ -2,6 +2,11 @@ self.onmessage = ({data}) => {
   try {
     const wasm = wasm_bindgen.initSync({module: data.module});
     const started = performance.now();
+    if (data.operation === 'compare') {
+      const content = wasm_bindgen.compare_html(data.json, data.after, data.options.anonymize);
+      self.postMessage({ok:true,content,elapsed_ms:performance.now()-started,diagnostics:[]});
+      return;
+    }
     let lastStage;
     const progress = stage => {
       if (stage === lastStage) return;

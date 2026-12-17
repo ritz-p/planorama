@@ -247,6 +247,16 @@ Use `--anonymize` for numbered state labels. The default file is
 
 ## Offline comparison page
 
+Run `planorama diff before.json after.json --format html -o comparison.html`.
+Use the display menu to switch between synchronized panes or show either side.
+Scroll either diagram to pan, zoom with the toolbar and choose a difference to
+reveal its first endpoint. A changed parent can put the second endpoint at a
+different position. Nested containment has no separate path. Unknown matches
+remain separate. Add `--anonymize` to use comparison-local labels.
+This uses the CLI diff options for named states and detailed exit codes too.
+
+### Script with separate Markdown and SVG files
+
 For a single pair of trusted, local plan files and a release CLI, use a new
 output directory. Keep both inputs unchanged until the command finishes.
 
