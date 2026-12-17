@@ -531,6 +531,14 @@ class ViewerTests {
         this.load('tests/fixtures/lambda-plan.json', '--focus', 'aws_lambda_function.app', '--focus-depth', '0');
         this.assertEqual(this.driver.execute_script("return [...document.querySelectorAll('#viewport a[href]')].filter(a=>!document.getElementById(a.getAttribute('href').slice(1))).length"), 0);
     }
+    test_changed_context_generation_depth() {
+        for (const [args, expected] of [[[], '0 (matches default)'], [['--context-depth', '2'], '2']]) {
+            this.load('examples/plan.json', '--changed-only', ...args);
+            this.find('#generation-info summary').click();
+            this.assertEqual(this.find('#generation-details dt').text, 'Change context depth');
+            this.assertEqual(this.find('#generation-details dd').text, expected);
+        }
+    }
     test_generation_information_full_selected_and_unavailable() {
         this.load('tests/fixtures/viewer-plan.json');
         this.find('#generation-info summary').click();
