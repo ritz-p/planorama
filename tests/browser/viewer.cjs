@@ -49,6 +49,20 @@ class ViewerTests {
             return ['x','y','width','height'].every(k => Math.abs(Number(r.getAttribute(k)) - b[k]) < .001);
         `), 'overview frame follows viewBox');
     }
+    test_review_dashboard_distinguishes_actions_and_unavailable_diagnostics() {
+        this.load('examples/plan.json');
+        this.find('#review summary').send_keys(Keys.ENTER);
+        wait(() => this.find('#review-count').text.includes('6 of 6'), 'review counts');
+        this.assertIn('Replace (1)', this.find('#review-actions').text);
+        this.assertIn('Unresolved references unavailable', this.find('#review-findings').text);
+        this.find('#review-categories button:nth-child(2)').send_keys(Keys.ENTER);
+        this.find('#review-targets button').send_keys(Keys.ENTER);
+        this.assertEqual('aws_s3_bucket.legacy', this.find('[data-viewer-selected]').get_attribute('data-terraform-address'));
+        this.load('examples/plan.json', '--html-semantic-diagnostics', '--changed-only');
+        this.find('#review summary').send_keys(Keys.ENTER);
+        wait(() => this.find('#review-findings').text.includes('findings omitted'), 'review findings');
+        this.assertIn('Unresolved references (', this.find('#review-categories').text);
+    }
     test_group_explorer_keeps_instances_and_selects_from_keyboard() {
         this.load('examples/plan.json');
         this.find('#open-groups').send_keys(Keys.ENTER);

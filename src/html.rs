@@ -289,6 +289,8 @@ fn viewer_script() -> &'static str {
                     "\n",
                     include_str!("html/selection-history.js"),
                     "\n",
+                    include_str!("html/review.js"),
+                    "\n",
                     include_str!("html/grouping.js"),
                     "\n",
                     include_str!("html/searching.js"),

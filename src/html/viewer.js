@@ -52,8 +52,10 @@ __PLANORAMA_VIEWER_MODULES__
   const impactView = impact(context, index, { select, button }, coordinator);
   adapters.register(impactView);
   adapters.register(relationshipPath(context, index, coordinator, exporter));
-  const redrawVpcs = vpcFolding(context, index, coordinator, renderResults);
-  actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); renderResults(); });
+  const review = changeReview(context, index, { select, button });
+  const visibleChanged = () => { renderResults(); review(); };
+  const redrawVpcs = vpcFolding(context, index, coordinator, visibleChanged);
+  actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); visibleChanged(); });
   search.addEventListener('input', () => adapters.reset());
   const { fit, zoom, updateView } = view;
   const destinations = [...svg.querySelectorAll('[data-architecture], [data-annotation-section]')].filter(el => {

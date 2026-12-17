@@ -101,6 +101,16 @@ p { line-height: 1.5; }
 #group-list details { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin: 0; overflow-wrap: anywhere; }
 #group-list summary { font-weight: 650; color: #155e75; cursor: pointer; }
 #group-list button { width: 100%; margin-top: 8px; overflow-wrap: anywhere; text-align: left; }
+
+#review { margin: 12px 0; }
+#review summary { font-weight: 650; cursor: pointer; }
+#review h3 { font-size: 14px; margin-bottom: 8px; }
+#review p { font-size: 12px; color: #475569; }
+#review-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#review-categories,#review-targets { display: grid; gap: 6px; padding-left: 0; list-style: none; }
+#review-targets { max-height: 30vh; overflow: auto; }
+#review button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+#review [aria-pressed="true"] { color: #fff; background: #155e75; }
 </style>
 </head>
 <body>
@@ -108,6 +118,11 @@ p { line-height: 1.5; }
 <main>
 <aside aria-label="Resources and relationships">
 <details id="generation-info"><summary>Generation information</summary><div id="generation-details"></div></details>
+<details id="review"><summary>Change review</summary>
+<p id="review-count"></p><div id="review-actions"></div>
+<h3>Review by resource</h3><div id="review-categories"></div>
+<p id="review-findings"></p><ol id="review-targets"></ol>
+</details>
 <button type="button" id="open-groups" aria-haspopup="dialog">Browse groups</button>
 <dialog id="groups" aria-labelledby="groups-title">
 <form method="dialog"><button>Close</button></form>
@@ -1201,6 +1216,54 @@ function selectionHistory(context, index, view, coordinator, select) {
   return { before, after, clear, save };
 }
 
+function changeReview({ byId }, index, { select, button }) {
+  const panel = byId('review'), list = byId('review-targets');
+  const source = byId('viewer-semantic-diagnostics');
+  const data = source && JSON.parse(source.textContent);
+  const available = data?.schema_version === 1 && data.available;
+  const key = r => JSON.stringify([r.state, r.address, r.mode, r.deposed]);
+  const unresolved = new Set(available ? data.records.filter(r => r.category === 'unresolved').map(key) : []);
+  function render() {
+    if (!panel.open) return;
+    const visible = index.resources.filter(r => index.available(r.id));
+    const actions = byId('review-actions'), categories = byId('review-categories');
+    actions.replaceChildren();
+    categories.replaceChildren();
+    list.replaceChildren();
+    byId('review-count').textContent = visible.length + ' of ' + index.resources.length + ' generated resources visible. Review categories can overlap.';
+    function add(container, title, predicate) {
+      const matches = visible.filter(predicate);
+      const control = button(title + ' (' + matches.length + ')', () => {
+        for (const el of panel.querySelectorAll('[aria-pressed]')) el.setAttribute('aria-pressed', String(el === control));
+        list.replaceChildren();
+        for (const r of matches) {
+          const item = document.createElement('li');
+          item.append(button(index.label(r), () => select(r.id)));
+          list.append(item);
+        }
+        list.scrollTop = 0;
+        list.firstElementChild?.firstElementChild.focus();
+      });
+      control.setAttribute('aria-pressed', 'false');
+      control.disabled = !matches.length;
+      container.append(control);
+    }
+    for (const action of ['Create', 'Update', 'Delete', 'Replace', 'Read', 'Unchanged', 'Other']) {
+      add(actions, action, r => r.action.toLowerCase() === action.toLowerCase());
+    }
+    add(categories, 'RDS replacements', r => r.action.toLowerCase() === 'replace' && /^aws_(db_instance|rds_cluster|rds_cluster_instance)$/.test(r.type));
+    add(categories, 'S3 bucket deletions', r => r.action.toLowerCase() === 'delete' && r.type === 'aws_s3_bucket');
+    add(categories, 'IAM policy changes', r => !['read','unchanged'].includes(r.action.toLowerCase()) && /^aws_iam_(?:(?:role|group|user)_)?policy$/.test(r.type));
+    add(categories, 'Drift', r => byId(r.id).hasAttribute('data-drift'));
+    if (available) add(categories, 'Unresolved references', r => unresolved.has(key(r)));
+    byId('review-findings').textContent = available
+      ? 'Unresolved references count resources with embedded findings. ' + data.omitted + ' findings omitted. Input completeness: ' + (data.input_complete === null ? 'unknown' : data.input_complete ? 'complete' : 'incomplete') + '.'
+      : 'Unresolved references unavailable. Generate HTML with semantic diagnostics to include findings.';
+  }
+  panel.addEventListener('toggle', render);
+  return render;
+}
+
 function grouping({ byId }, index, { select, button }) {
   const dialog = byId('groups'), mode = byId('group-by'), list = byId('group-list');
   function category(r) {
@@ -2077,8 +2140,10 @@ function vpcFolding(context, index, coordinator, renderResults) {
   const impactView = impact(context, index, { select, button }, coordinator);
   adapters.register(impactView);
   adapters.register(relationshipPath(context, index, coordinator, exporter));
-  const redrawVpcs = vpcFolding(context, index, coordinator, renderResults);
-  actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); renderResults(); });
+  const review = changeReview(context, index, { select, button });
+  const visibleChanged = () => { renderResults(); review(); };
+  const redrawVpcs = vpcFolding(context, index, coordinator, visibleChanged);
+  actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); visibleChanged(); });
   search.addEventListener('input', () => adapters.reset());
   const { fit, zoom, updateView } = view;
   const destinations = [...svg.querySelectorAll('[data-architecture], [data-annotation-section]')].filter(el => {
