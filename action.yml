@@ -34,6 +34,9 @@ inputs:
   anonymize:
     description: Pseudonymize identifiers in the diagram and comparison.
     default: 'true'
+  comment-on-pr:
+    description: Post or update aggregate counts on same-repository pull requests.
+    default: 'false'
   summary:
     description: Append action counts and optional comparison to the job summary.
     default: 'true'
@@ -70,6 +73,7 @@ runs:
         PLANORAMA_CONTEXT_DEPTH: ${{ inputs.context-depth }}
         PLANORAMA_CHANGED: ${{ inputs.changed-only }}
         PLANORAMA_ANONYMIZE: ${{ inputs.anonymize }}
+        PLANORAMA_COMMENT: ${{ inputs.comment-on-pr }}
         PLANORAMA_SUMMARY: ${{ inputs.summary }}
         PLANORAMA_UPLOAD: ${{ inputs.upload-artifact }}
       run: |
@@ -85,9 +89,22 @@ runs:
         fi
         node scripts/action.cjs "$binary"
     - name: Upload Planorama outputs
+      id: upload
       if: inputs.upload-artifact == 'true'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ steps.render.outputs.directory }}
         if-no-files-found: error
+    - name: Update Planorama PR comment
+      if: >-
+        inputs.comment-on-pr == 'true' && github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.actor != 'dependabot[bot]'
+      shell: bash
+      env:
+        PLANORAMA_TOKEN: ${{ github.token }}
+        PLANORAMA_COUNTS: ${{ steps.render.outputs.counts }}
+        PLANORAMA_ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+        PLANORAMA_ARTIFACT_NAME: ${{ inputs.artifact-name }}
+      run: node "$GITHUB_ACTION_PATH/scripts/action-comment.cjs"
