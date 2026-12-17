@@ -27,9 +27,10 @@ pub(super) fn render<'a>(
                     .unwrap_or("—")
             };
             let service = node.service_name.unwrap_or(&node.resource_type);
-            *groups
+            groups
                 .entry((state, account, region, service))
-                .or_insert(0usize) += 1;
+                .or_insert_with(Vec::new)
+                .push(node);
         }
     }
     let cols = groups.len().clamp(1, 3);
@@ -43,7 +44,28 @@ pub(super) fn render<'a>(
     let mut svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" role="img" width="{width}" height="{height}" viewBox="0 0 {width} {height}" font-family="system-ui,sans-serif"><title>Architecture overview</title><rect width="100%" height="100%" fill="#f1f5f9"/><text x="24" y="37" font-size="23" font-weight="700" fill="#10273b">Architecture overview</text><text x="24" y="66" font-size="14" fill="#38546a">{total} nodes · {edges} edges omitted{hint}</text>"##
     );
-    for (i, ((state, account, region, service), count)) in groups.into_iter().enumerate() {
+    let mut details = String::new();
+    for (i, ((state, account, region, service), members)) in groups.into_iter().enumerate() {
+        let count = members.len();
+        if html {
+            write!(
+                details,
+                "<template><h2 id=\"group-title\">{}</h2><p>{} · {} / {} · {count} nodes</p><ul>",
+                escape(service),
+                escape(state),
+                escape(account),
+                escape(region)
+            )
+            .unwrap();
+            for node in members {
+                write!(details, "<li><code>{}</code>", escape(&node.address)).unwrap();
+                if let Some(key) = &node.deposed_key {
+                    write!(details, " · deposed {}", escape(key)).unwrap();
+                }
+                write!(details, " · {:?}</li>", node.action).unwrap();
+            }
+            details.push_str("</ul></template>");
+        }
         let x = 24 + i % cols * 352;
         let y = 88 + i / cols * 124;
         write!(svg,r##"<g transform="translate({x} {y})"><rect width="336" height="108" rx="10" fill="#fff" stroke="#cad7e1"/><text x="314" y="37" font-size="22" font-weight="700" text-anchor="end" fill="#0f766e">{count}</text>"##).unwrap();
@@ -69,6 +91,7 @@ pub(super) fn render<'a>(
     }
     svg.push_str("</svg>");
     if html {
+        svg.push_str(&details);
         include_str!("overview.html").replace("__OVERVIEW__", &svg)
     } else {
         svg

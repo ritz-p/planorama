@@ -54,6 +54,26 @@ class ViewerTests {
         execFileSync(BINARY, [...args, '--view', 'overview', '--format', 'html', '-o', output], {cwd: ROOT});
         this.driver.get(pathToFileURL(output).href);
     }
+    test_overview_inspects_members_and_restores_keyboard_focus() {
+        this.load_overview('examples/plan.json');
+        const cards = this.driver.find_elements(By.CSS_SELECTOR, 'svg [role="button"]');
+        const addresses = [];
+        for (const card of cards) {
+            card.send_keys(Keys.ENTER);
+            const rows = this.driver.find_elements(By.CSS_SELECTOR, 'dialog[open] li');
+            this.assertEqual(rows.length, Number(card.find_element(By.CSS_SELECTOR, 'text').text));
+            addresses.push(...rows.map(row => row.text));
+            this.find('dialog button').send_keys(Keys.ESCAPE);
+            wait(() => this.driver.execute_script('return document.activeElement === arguments[0]', card), 'return to overview group');
+        }
+        this.assertEqual(addresses.length, 6);
+        this.assertTrue(addresses.some(value => value.includes('aws_s3_bucket.legacy') && value.includes('Delete')));
+        this.load_overview('examples/plan.json', '--anonymize');
+        this.assertNotIn('aws_s3_bucket.legacy', this.driver.execute_script('return document.documentElement.outerHTML'));
+        this.find('svg [role="button"]').click();
+        this.find('dialog button').click();
+        this.assertFalse(this.driver.execute_script('return document.querySelector("dialog").open'));
+    }
     test_overview_reflows_cards_without_shrinking_text() {
         this.load_overview('examples/plan.json');
         const cards = () => this.driver.execute_script("return Array.from(document.querySelectorAll('svg g'), g => g.getBoundingClientRect().toJSON())");

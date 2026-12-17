@@ -7,12 +7,50 @@
 body { margin:0; background:#f1f5f9; color:#15384d; font:16px system-ui,sans-serif }
 main { max-width:1792px; margin:auto }
 svg { display:block; max-width:100%; height:auto; margin:auto }
+[role="button"] { cursor:pointer }
+[role="button"]:hover rect, [role="button"]:focus rect { stroke:#0f766e; stroke-width:3px }
+dialog { width:min(42rem,82vw); max-height:75vh; border:1px solid #94a3b8; border-radius:12px; color:inherit; overflow-wrap:anywhere }
+dialog::backdrop { background:#10273b88 }
+dialog button { padding:.6rem 1rem; font:inherit; color:white; background:#0f766e; border:0; border-radius:6px; cursor:pointer }
+li { padding:.5rem 0; line-height:1.5 }
+#hint { margin:1rem 1.5rem 0; line-height:1.5 }
 </style></head><body>
-<main>__OVERVIEW__</main>
+<main><p id="hint" hidden>Select a group to inspect its resources and planned actions.</p>__OVERVIEW__</main>
+<dialog aria-labelledby="group-title"><button type="button" autofocus>Back to overview</button><section></section></dialog>
 <script>
 const main = document.querySelector('main');
 const diagram = main.querySelector('svg');
 const cards = Array.from(diagram.querySelectorAll('g'));
+const modal = document.querySelector('dialog');
+const content = modal.querySelector('section');
+const templates = main.querySelectorAll('template');
+diagram.setAttribute('role','group');
+document.getElementById('hint').hidden = cards.length === 0;
+let opener;
+modal.querySelector('button').onclick = () => modal.close();
+modal.addEventListener('close', () => {
+  content.replaceChildren();
+  opener.focus();
+});
+cards.forEach((card, i) => {
+  const template = templates[i].content;
+  card.setAttribute('role', 'button');
+  card.setAttribute('tabindex', '0');
+  card.setAttribute('aria-haspopup', 'dialog');
+  card.setAttribute('aria-label', template.querySelector('h2').textContent + ' · ' + template.querySelector('p').textContent);
+  function show() {
+    opener = card;
+    content.replaceChildren(template.cloneNode(true));
+    modal.showModal();
+    modal.scrollTop = 0;
+  }
+  card.addEventListener('click', show);
+  card.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) show();
+  });
+});
 const caption = diagram.querySelector(':scope > text:last-of-type');
 const counts = caption.textContent;
 const scope = 'indicates unavailable scope';
