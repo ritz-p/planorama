@@ -156,7 +156,7 @@ absent. See [scope evidence and management index](cloudflare.md#account--zone-se
 
 Pass `--view NAME` or set `view` in TOML. Use `full` to restore the usual diagram.
 
-- `overview` groups projected nodes by state, account, region and service (type when unavailable). The static SVG or HTML reports omitted graph edges. It skips routing and interactive diagnostics. A dash means unavailable scope. Counts exclude lowered relationship resources.
+- `overview` groups projected nodes by state, account, region and service (type when unavailable). Both outputs report omitted graph edges. HTML adapts the number of columns to the window width. SVG keeps a fixed layout. It skips routing and interactive diagnostics. A dash means unavailable scope. Counts exclude lowered relationship resources.
 - `network` starts from network-related type tokens such as subnet, gateway and ingress. `security` starts from identity and policy roles and tokens such as iam, security, kms and firewall. Both include one hop of neighbors. These are discovery heuristics, not exhaustive classifications or evidence of reachability or permissions.
 - `dependency` retains endpoints of recorded dependency and cross-state edges. Detailed views retain context and other relationships between included nodes. Combine with `--focus` and `--focus-depth` to explore one area.
 - `changes` enables changed-only with one hop by default. Override with `--context-depth`.
