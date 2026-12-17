@@ -65,6 +65,9 @@ pub(crate) fn attach(
         settings["focus_depth"] = Value::Null;
         settings["remote_state_mappings"] = json!([]);
     }
+    if filter.view != crate::view::Purpose::Full {
+        settings["view"] = json!(filter.view);
+    }
     if let Some(depth) = filter.context_depth {
         settings["context_depth"] = depth.into();
     }
@@ -75,7 +78,7 @@ pub(crate) fn attach(
         "schema_version": 1,
         "generator": { "name": "Planorama", "version": env!("CARGO_PKG_VERSION"), "revision": crate::build_revision() },
         "setting_origins": null,
-        "selected_view": filter.changed_only || filter.focus.is_some() || !filter.modules.is_empty() || !filter.cloudflare_accounts.is_empty() || !filter.cloudflare_zones.is_empty(),
+        "selected_view": filter.view!=crate::view::Purpose::Full || filter.changed_only || filter.focus.is_some() || !filter.modules.is_empty() || !filter.cloudflare_accounts.is_empty() || !filter.cloudflare_zones.is_empty(),
         "settings": settings,
     });
     document.replacen(

@@ -110,6 +110,14 @@ pub(super) fn run(
                 .map(|(id, graph)| (Some(id.as_str()), &**graph)),
             architecture.relationships(),
         )?,
+        output if filter.view == crate::view::Purpose::Overview => super::overview::render(
+            architecture
+                .states
+                .iter()
+                .map(|(id, g)| (id.as_str(), &**g)),
+            architecture.relationships().len(),
+            matches!(output, super::OutputFormat::Html),
+        ),
         super::OutputFormat::Svg if layout_diagnostics.enabled() => svg::render_states_report(
             &architecture,
             format,
