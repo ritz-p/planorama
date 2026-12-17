@@ -127,6 +127,7 @@ fn resources(graph: &Graph, state: &str, prefix: &str) -> Vec<Value> {
         "qualified": node.resource_address().qualified(),
         "identity": node.entity.id.as_str(),
         "module": node.module,
+        "service": node.service_name,
         "state": state,
         "type": node.resource_type,
         "provider": node.provider.source(),
@@ -187,7 +188,15 @@ fn provenance_providers(graph: &Graph, state: &str) -> Vec<Value> {
                 deployment
                     .as_ref()
                     .and_then(|deployment| deployment.provider.source()),
-                change.metadata.changed_paths
+                change.metadata.changed_paths,
+                deployment
+                    .as_ref()
+                    .and_then(|d| d.scope.as_ref())
+                    .map(|scope| json!({
+                        "account":scope.account.as_ref().map(|account|account.as_str()),
+                        "region":scope.region.as_ref().map(|region|&region.0),
+                        "global":scope.global
+                    }))
             ]))
         })
         .collect()
@@ -285,6 +294,8 @@ fn viewer_script() -> &'static str {
                     include_str!("html/selection.js"),
                     "\n",
                     include_str!("html/selection-history.js"),
+                    "\n",
+                    include_str!("html/grouping.js"),
                     "\n",
                     include_str!("html/searching.js"),
                     include_str!("html/action-filtering.js"),

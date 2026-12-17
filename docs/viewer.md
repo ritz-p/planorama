@@ -25,6 +25,14 @@ Use `--coverage-report PATH` for a separate Markdown report of input/selected/
 excluded resources and unknown scope counts. SVG and HTML share the same
 [coverage accounting](coverage.md); the diagram reserves no summary space.
 
+**Browse groups** opens a compact card view for visible resources. Choose module,
+account / region, service, resource type or resource instances. State boundaries
+remain separate. Instance grouping removes only a final count or for_each key.
+When a service label is unavailable its type is used. Unknown scopes are labeled.
+Expand a group and select a member to return to the diagram. Escape closes the
+group view. Opening it again reflects VPC folds and logical action filters.
+Search facets only affect the search list. The SVG layout and exports stay intact.
+
 Use the VPC selector and **Collapse VPC** to hide its descendants. Boundary links
 show their relationship kind and count. **Expand VPC** restores the original
 resources, relationship numbers and routes.

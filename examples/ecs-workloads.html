@@ -74,6 +74,33 @@ p { line-height: 1.5; }
 #viewport g[data-path-step] { outline: 3px dashed #5b21b6; outline-offset: 3px; }
 #viewport[data-selection] path[data-path-step] { opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 2px #5b21b6); }
 [data-vpc-hidden] { display: none !important; }
+
+#viewport:is([data-label-density="overview"], [data-label-density="intermediate"])
+  [data-terraform-address]:not([data-viewer-selected], :focus-within) > :is([data-resource-type-heading], text[font-size="10"]),
+#viewport[data-label-density="overview"]
+  [data-terraform-address]:not([data-presentation-header], [data-viewer-selected], :focus-within) text,
+#viewport[data-label-density="overview"] [data-relationship-marker] a:not([data-viewer-related], :focus) text {
+  opacity: 0;
+}
+.endpoint-guides { position: absolute; display: flex; gap: 4px; max-width: 96%; pointer-events: none; }
+.endpoint-guides.left, .endpoint-guides.right { top: 50%; transform: translateY(-50%); flex-direction: column; }
+.endpoint-guides.left { left: 4px; }
+.endpoint-guides.right { right: 4px; }
+.endpoint-guides.top, .endpoint-guides.bottom { left: 50%; transform: translateX(-50%); }
+.endpoint-guides.top { top: 4px; }
+.endpoint-guides.bottom { bottom: 4px; }
+.endpoint-guides button { pointer-events: auto; max-width: 36vw; overflow-wrap: anywhere; }
+
+#open-groups { margin: 8px 0; }
+#groups { width: min(94vw, 1050px); max-height: 84dvh; border: 1px solid #94a3b8; border-radius: 10px; padding: 20px; color: inherit; background: #f8fafc; }
+#groups::backdrop { background: #0f172a66; }
+#groups form { float: right; }
+#groups h2 { margin-top: 0; }
+#group-by { padding: 7px; max-width: 100%; }
+#group-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,285px),1fr)); align-items: start; gap: 12px; }
+#group-list details { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin: 0; overflow-wrap: anywhere; }
+#group-list summary { font-weight: 650; color: #155e75; cursor: pointer; }
+#group-list button { width: 100%; margin-top: 8px; overflow-wrap: anywhere; text-align: left; }
 </style>
 </head>
 <body>
@@ -81,6 +108,21 @@ p { line-height: 1.5; }
 <main>
 <aside aria-label="Resources and relationships">
 <details id="generation-info"><summary>Generation information</summary><div id="generation-details"></div></details>
+<button type="button" id="open-groups" aria-haspopup="dialog">Browse groups</button>
+<dialog id="groups" aria-labelledby="groups-title">
+<form method="dialog"><button>Close</button></form>
+<h2 id="groups-title">Resource groups</h2>
+<label for="group-by">Group by</label>
+<select id="group-by">
+<option value="module">Module</option>
+<option value="scope">Account / region</option>
+<option value="service">Service</option>
+<option value="type">Resource type</option>
+<option value="instances">Resource instances (count / for_each)</option>
+</select>
+<p id="group-count" role="status"></p>
+<div id="group-list"></div>
+</dialog>
 <details id="overview" hidden><summary>Overview map</summary>
 <p id="overview-help">Click or drag to move the view. Focus the map and use arrow keys to pan, +/− to zoom, F to fit, or Escape to close. The blue frame marks the current view.</p>
 <div id="overview-content"></div>
@@ -118,6 +160,7 @@ p { line-height: 1.5; }
 <button id="path-start" type="button">Use selection as start</button>
 <span id="path-origin"></span>
 <button id="path-find" type="button">Trace to selection</button>
+<button id="export-path" type="button" disabled>Export traced path SVG</button>
 <button id="path-clear" type="button">Clear path</button>
 <p>Follows recorded relationship directions in the visible diagram. A path does not establish network reachability.</p>
 <output id="path-status"></output><ol id="path-steps"></ol>
@@ -156,7 +199,7 @@ p { line-height: 1.5; }
 <svg xmlns="http://www.w3.org/2000/svg" width="2340" height="2338" viewBox="0 0 2340 2338" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
 <desc id="description">18 resources (9 spatial cards, 8 logical resources in 7 group cards, 0 embedded route cards, 1 member cards) · 35 relationships Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker><mask id="container-occlusion-0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="2340" height="1294" style="mask-type:luminance"><rect width="2340" height="1294" fill="white"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker><mask id="container-occlusion-0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="2340" height="1294" style="mask-type:luminance"><rect width="2340" height="1294" fill="white"/>
 <rect data-occluder="resource-6177735f6563735f736572766963652e617070-current" x="1618" y="198" width="644" height="780" rx="14" fill="black"/>
 <rect data-occluder="resource-6177735f7375626e65742e61-current" x="458" y="502" width="404" height="156" rx="14" fill="black"/>
 </mask>
@@ -314,9 +357,9 @@ Task role reference: module.root.aws_iam_role.infrastructure [task_role_arn; dir
 <g data-edge-kind="dependency" data-source="resource-6177735f6563735f63617061636974795f70726f76696465722e6d616e61676564-current" data-target="resource-6177735f6563735f736572766963652e617070-current"><title>module.root.aws_ecs_capacity_provider.managed → module.root.aws_ecs_service.app (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f63617061636974795f70726f76696465722e6d616e61676564-current"><title>module.root.aws_ecs_cluster.main → module.root.aws_ecs_capacity_provider.managed (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f636c75737465725f63617061636974795f70726f7669646572732e6d61696e-current"><title>module.root.aws_ecs_cluster.main → module.root.aws_ecs_cluster_capacity_providers.main (dependency)</title></g>
-<path d="M 380 270 L 388 270 Q 396 270 396 278 L 396 886 Q 396 894 388 894 L 387 894 Q 379 894 379 902 L 379 928 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f6461656d6f6e2e6167656e74-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-3)"><title>module.root.aws_ecs_cluster.main → module.root.aws_ecs_daemon.agent (dependency)</title></path>
-<path d="M 219 312 L 219 334 Q 219 342 227 342 L 1042 342 Q 1050 342 1050 350 L 1050 483 Q 1050 491 1058 491 L 1109 491 Q 1117 491 1117 499 L 1117 509 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-1)"><title>module.root.aws_ecs_cluster.main → module.root.aws_ecs_express_gateway_service.web (dependency)</title></path>
-<path d="M 380 241 L 1590 241 Q 1598 241 1598 249 L 1598 579 Q 1598 587 1606 587 L 1620 587 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f736572766963652e617070-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-4)"><title>module.root.aws_ecs_cluster.main → module.root.aws_ecs_service.app (dependency)</title></path>
+<path d="M 380 270 L 388 270 Q 396 270 396 278 L 396 886 Q 396 894 388 894 L 387 894 Q 379 894 379 902 L 379 928 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f6461656d6f6e2e6167656e74-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-3)"><title>module.root.aws_ecs_cluster.main → module.root.aws_ecs_daemon.agent (dependency)</title></path>
+<path d="M 219 312 L 219 334 Q 219 342 227 342 L 1042 342 Q 1050 342 1050 350 L 1050 483 Q 1050 491 1058 491 L 1109 491 Q 1117 491 1117 499 L 1117 509 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-1)"><title>module.root.aws_ecs_cluster.main → module.root.aws_ecs_express_gateway_service.web (dependency)</title></path>
+<path d="M 380 241 L 1590 241 Q 1598 241 1598 249 L 1598 579 Q 1598 587 1606 587 L 1620 587 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f736572766963652e617070-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-4)"><title>module.root.aws_ecs_cluster.main → module.root.aws_ecs_service.app (dependency)</title></path>
 <g data-edge-kind="dependency" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f7461736b5f7365742e63616e617279-current"><title>module.root.aws_ecs_cluster.main → module.root.aws_ecs_task_set.canary (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f6563735f6461656d6f6e5f7461736b5f646566696e6974696f6e2e6167656e74-current" data-target="resource-6177735f6563735f6461656d6f6e2e6167656e74-current"><title>module.root.aws_ecs_daemon_task_definition.agent → module.root.aws_ecs_daemon.agent (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f6563735f736572766963652e617070-current" data-target="resource-6177735f6563735f7461736b5f7365742e63616e617279-current"><title>module.root.aws_ecs_service.app → module.root.aws_ecs_task_set.canary (dependency)</title></g>
@@ -328,15 +371,15 @@ Task role reference: module.root.aws_iam_role.infrastructure [task_role_arn; dir
 <g data-edge-kind="dependency" data-source="resource-6177735f69616d5f726f6c652e696e667261737472756374757265-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current"><title>module.root.aws_iam_role.infrastructure → module.root.aws_ecs_express_gateway_service.web (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f69616d5f726f6c652e696e667261737472756374757265-current" data-target="resource-6177735f6563735f7461736b5f646566696e6974696f6e2e617070-current"><title>module.root.aws_iam_role.infrastructure → module.root.aws_ecs_task_definition.app (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f73656375726974795f67726f75702e6d61696e-current" data-target="resource-6177735f6563735f63617061636974795f70726f76696465722e6d616e61676564-current"><title>module.root.aws_security_group.main → module.root.aws_ecs_capacity_provider.managed (dependency)</title></g>
-<path d="M 1380 412 L 1388 412 Q 1396 412 1396 420 L 1396 471 Q 1396 479 1388 479 L 1330 479 Q 1322 479 1322 487 L 1322 509 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f73656375726974795f67726f75702e6d61696e-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-1)"><title>module.root.aws_security_group.main → module.root.aws_ecs_express_gateway_service.web (dependency)</title></path>
+<path d="M 1380 412 L 1388 412 Q 1396 412 1396 420 L 1396 471 Q 1396 479 1388 479 L 1330 479 Q 1322 479 1322 487 L 1322 509 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f73656375726974795f67726f75702e6d61696e-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-1)"><title>module.root.aws_security_group.main → module.root.aws_ecs_express_gateway_service.web (dependency)</title></path>
 <g data-edge-kind="dependency" data-source="resource-6177735f73656375726974795f67726f75702e6d61696e-current" data-target="resource-6177735f6563735f7461736b5f7365742e63616e617279-current"><title>module.root.aws_security_group.main → module.root.aws_ecs_task_set.canary (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f736572766963655f646973636f766572795f736572766963652e617070-current" data-target="resource-6177735f6563735f736572766963652e617070-current"><title>module.root.aws_service_discovery_service.app → module.root.aws_ecs_service.app (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f736572766963655f646973636f766572795f736572766963652e617070-current" data-target="resource-6177735f6563735f7461736b5f7365742e63616e617279-current"><title>module.root.aws_service_discovery_service.app → module.root.aws_ecs_task_set.canary (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f7375626e65742e61-current" data-target="resource-6177735f6563735f63617061636974795f70726f76696465722e6d616e61676564-current"><title>module.root.aws_subnet.a → module.root.aws_ecs_capacity_provider.managed (dependency)</title></g>
-<path d="M 860 579 L 872 579 Q 880 579 880 587 L 880 616 Q 880 624 888 624 L 900 624 " data-edge-kind="connection" role="img" tabindex="0" data-directionality="undirected" data-source="resource-6177735f7375626e65742e61-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="0 3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#container-occlusion-2)"><title>module.root.aws_subnet.a ↔ module.root.aws_ecs_express_gateway_service.web (connection)</title></path>
+<path d="M 860 579 L 872 579 Q 880 579 880 587 L 880 616 Q 880 624 888 624 L 900 624 " data-edge-kind="connection" role="img" tabindex="0" data-directionality="undirected" data-source="resource-6177735f7375626e65742e61-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="0 3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#container-occlusion-2)"><title>module.root.aws_subnet.a ↔ module.root.aws_ecs_express_gateway_service.web (connection)</title></path>
 <g data-edge-kind="dependency" data-source="resource-6177735f7375626e65742e61-current" data-target="resource-6177735f6563735f7461736b5f7365742e63616e617279-current"><title>module.root.aws_subnet.a → module.root.aws_ecs_task_set.canary (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f7375626e65742e62-current" data-target="resource-6177735f6563735f63617061636974795f70726f76696465722e6d616e61676564-current"><title>module.root.aws_subnet.b → module.root.aws_ecs_capacity_provider.managed (dependency)</title></g>
-<path d="M 860 771 L 872 771 Q 880 771 880 763 L 880 735 Q 880 727 888 727 L 900 727 " data-edge-kind="connection" role="img" tabindex="0" data-directionality="undirected" data-source="resource-6177735f7375626e65742e62-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="0 3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#container-occlusion-0)"><title>module.root.aws_subnet.b ↔ module.root.aws_ecs_express_gateway_service.web (connection)</title></path>
+<path d="M 860 771 L 872 771 Q 880 771 880 763 L 880 735 Q 880 727 888 727 L 900 727 " data-edge-kind="connection" role="img" tabindex="0" data-directionality="undirected" data-source="resource-6177735f7375626e65742e62-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="0 3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#container-occlusion-0)"><title>module.root.aws_subnet.b ↔ module.root.aws_ecs_express_gateway_service.web (connection)</title></path>
 <g data-edge-kind="dependency" data-source="resource-6177735f7375626e65742e62-current" data-target="resource-6177735f6563735f7461736b5f7365742e63616e617279-current"><title>module.root.aws_subnet.b → module.root.aws_ecs_task_set.canary (dependency)</title></g>
 <g data-edge-kind="containment" data-source="resource-6177735f7670632e6d61696e-current" data-target="resource-6177735f73656375726974795f67726f75702e6d61696e-current"><title>module.root.aws_vpc.main → module.root.aws_security_group.main (containment)</title></g>
 <g data-edge-kind="containment" data-source="resource-6177735f7670632e6d61696e-current" data-target="resource-6177735f7375626e65742e61-current"><title>module.root.aws_vpc.main → module.root.aws_subnet.a (containment)</title></g>
@@ -451,17 +494,17 @@ Task set service: module.root.aws_ecs_service.app [service; direct attribute ref
 <text x="432" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f6461656d6f6e2e6167656e74-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="380" cy="270" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="380" cy="270" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="219" cy="312" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="219" cy="312" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f736572766963652e617070-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="380" cy="241" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="380" cy="241" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f73656375726974795f67726f75702e6d61696e-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="1380" cy="412" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="1380" cy="412" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f7375626e65742e61-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="860" cy="579" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/><circle data-endpoint="target" aria-hidden="true" cx="900" cy="624" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="860" cy="579" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle data-endpoint="target" aria-hidden="true" cx="900" cy="624" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f7375626e65742e62-current" data-target="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="860" cy="771" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/><circle data-endpoint="target" aria-hidden="true" cx="900" cy="727" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="860" cy="771" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle data-endpoint="target" aria-hidden="true" cx="900" cy="727" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 </g>
 </g>
 </svg>
@@ -469,8 +512,8 @@ Task set service: module.root.aws_ecs_service.app [service; direct attribute ref
 </section>
 </main>
 <noscript>Enable JavaScript for search and navigation. The diagram is included below.</noscript>
-<script id="viewer-data" type="application/json">[{"action":"create","address":"aws_autoscaling_group.pool","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6175746f7363616c696e675f67726f75702e706f6f6c-current","identity":"terraform:6177735f6175746f7363616c696e675f67726f75702e706f6f6c-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_autoscaling_group.pool","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_autoscaling_group"},{"action":"create","address":"aws_ecs_capacity_provider.asg","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f63617061636974795f70726f76696465722e617367-current","identity":"terraform:6177735f6563735f63617061636974795f70726f76696465722e617367-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_capacity_provider.asg","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_ecs_capacity_provider"},{"action":"create","address":"aws_ecs_capacity_provider.managed","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f63617061636974795f70726f76696465722e6d616e61676564-current","identity":"terraform:6177735f6563735f63617061636974795f70726f76696465722e6d616e61676564-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_capacity_provider.managed","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_ecs_capacity_provider"},{"action":"create","address":"aws_ecs_cluster.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f636c75737465722e6d61696e-current","identity":"terraform:6177735f6563735f636c75737465722e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_cluster.main","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_ecs_cluster"},{"action":"create","address":"aws_ecs_cluster_capacity_providers.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f636c75737465725f63617061636974795f70726f7669646572732e6d61696e-current","identity":"terraform:6177735f6563735f636c75737465725f63617061636974795f70726f7669646572732e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_cluster_capacity_providers.main","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_ecs_cluster_capacity_providers"},{"action":"create","address":"aws_ecs_daemon.agent","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f6461656d6f6e2e6167656e74-current","identity":"terraform:6177735f6563735f6461656d6f6e2e6167656e74-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_daemon.agent","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_ecs_daemon"},{"action":"create","address":"aws_ecs_daemon_task_definition.agent","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f6461656d6f6e5f7461736b5f646566696e6974696f6e2e6167656e74-current","identity":"terraform:6177735f6563735f6461656d6f6e5f7461736b5f646566696e6974696f6e2e6167656e74-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_daemon_task_definition.agent","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_ecs_daemon_task_definition"},{"action":"create","address":"aws_ecs_express_gateway_service.web","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current","identity":"terraform:6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_express_gateway_service.web","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_ecs_express_gateway_service"},{"action":"create","address":"aws_ecs_service.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f736572766963652e617070-current","identity":"terraform:6177735f6563735f736572766963652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_service.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_ecs_service"},{"action":"create","address":"aws_ecs_task_definition.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f7461736b5f646566696e6974696f6e2e617070-current","identity":"terraform:6177735f6563735f7461736b5f646566696e6974696f6e2e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_task_definition.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_ecs_task_definition"},{"action":"create","address":"aws_ecs_task_set.canary","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f6563735f736572766963652e617070-current"],"deposed":null,"id":"resource-6177735f6563735f7461736b5f7365742e63616e617279-current","identity":"terraform:6177735f6563735f7461736b5f7365742e63616e617279-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_task_set.canary","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_ecs_task_set"},{"action":"create","address":"aws_iam_instance_profile.instances","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f69616d5f696e7374616e63655f70726f66696c652e696e7374616e636573-current","identity":"terraform:6177735f69616d5f696e7374616e63655f70726f66696c652e696e7374616e636573-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_iam_instance_profile.instances","scope":{"account":null,"global":true,"provider":"AWS","region":null},"state":"","type":"aws_iam_instance_profile"},{"action":"create","address":"aws_iam_role.infrastructure","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f69616d5f726f6c652e696e667261737472756374757265-current","identity":"terraform:6177735f69616d5f726f6c652e696e667261737472756374757265-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_iam_role.infrastructure","scope":{"account":null,"global":true,"provider":"AWS","region":null},"state":"","type":"aws_iam_role"},{"action":"create","address":"aws_security_group.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f73656375726974795f67726f75702e6d61696e-current","identity":"terraform:6177735f73656375726974795f67726f75702e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_security_group.main","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_security_group"},{"action":"create","address":"aws_service_discovery_service.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f736572766963655f646973636f766572795f736572766963652e617070-current","identity":"terraform:6177735f736572766963655f646973636f766572795f736572766963652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_service_discovery_service.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_service_discovery_service"},{"action":"create","address":"aws_subnet.a","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e61-current","identity":"terraform:6177735f7375626e65742e61-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.a","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_subnet"},{"action":"create","address":"aws_subnet.b","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e62-current","identity":"terraform:6177735f7375626e65742e62-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.b","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_subnet"},{"action":"create","address":"aws_vpc.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f7670632e6d61696e-current","identity":"terraform:6177735f7670632e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_vpc.main","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_vpc"}]</script>
-<script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":"7e82ae8e61d62ff4f65b6e90f74c83efa37e8562-dirty","version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
+<script id="viewer-data" type="application/json">[{"action":"create","address":"aws_autoscaling_group.pool","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6175746f7363616c696e675f67726f75702e706f6f6c-current","identity":"terraform:6177735f6175746f7363616c696e675f67726f75702e706f6f6c-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_autoscaling_group.pool","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon EC2 Auto Scaling","state":"","type":"aws_autoscaling_group"},{"action":"create","address":"aws_ecs_capacity_provider.asg","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f63617061636974795f70726f76696465722e617367-current","identity":"terraform:6177735f6563735f63617061636974795f70726f76696465722e617367-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_capacity_provider.asg","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon ECS","state":"","type":"aws_ecs_capacity_provider"},{"action":"create","address":"aws_ecs_capacity_provider.managed","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f63617061636974795f70726f76696465722e6d616e61676564-current","identity":"terraform:6177735f6563735f63617061636974795f70726f76696465722e6d616e61676564-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_capacity_provider.managed","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon ECS","state":"","type":"aws_ecs_capacity_provider"},{"action":"create","address":"aws_ecs_cluster.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f636c75737465722e6d61696e-current","identity":"terraform:6177735f6563735f636c75737465722e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_cluster.main","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon ECS","state":"","type":"aws_ecs_cluster"},{"action":"create","address":"aws_ecs_cluster_capacity_providers.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f636c75737465725f63617061636974795f70726f7669646572732e6d61696e-current","identity":"terraform:6177735f6563735f636c75737465725f63617061636974795f70726f7669646572732e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_cluster_capacity_providers.main","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon ECS","state":"","type":"aws_ecs_cluster_capacity_providers"},{"action":"create","address":"aws_ecs_daemon.agent","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f6461656d6f6e2e6167656e74-current","identity":"terraform:6177735f6563735f6461656d6f6e2e6167656e74-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_daemon.agent","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon ECS","state":"","type":"aws_ecs_daemon"},{"action":"create","address":"aws_ecs_daemon_task_definition.agent","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f6461656d6f6e5f7461736b5f646566696e6974696f6e2e6167656e74-current","identity":"terraform:6177735f6563735f6461656d6f6e5f7461736b5f646566696e6974696f6e2e6167656e74-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_daemon_task_definition.agent","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon ECS","state":"","type":"aws_ecs_daemon_task_definition"},{"action":"create","address":"aws_ecs_express_gateway_service.web","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current","identity":"terraform:6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_express_gateway_service.web","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon ECS","state":"","type":"aws_ecs_express_gateway_service"},{"action":"create","address":"aws_ecs_service.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f736572766963652e617070-current","identity":"terraform:6177735f6563735f736572766963652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_service.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon ECS","state":"","type":"aws_ecs_service"},{"action":"create","address":"aws_ecs_task_definition.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6563735f7461736b5f646566696e6974696f6e2e617070-current","identity":"terraform:6177735f6563735f7461736b5f646566696e6974696f6e2e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_task_definition.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon ECS","state":"","type":"aws_ecs_task_definition"},{"action":"create","address":"aws_ecs_task_set.canary","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f6563735f736572766963652e617070-current"],"deposed":null,"id":"resource-6177735f6563735f7461736b5f7365742e63616e617279-current","identity":"terraform:6177735f6563735f7461736b5f7365742e63616e617279-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ecs_task_set.canary","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon ECS","state":"","type":"aws_ecs_task_set"},{"action":"create","address":"aws_iam_instance_profile.instances","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f69616d5f696e7374616e63655f70726f66696c652e696e7374616e636573-current","identity":"terraform:6177735f69616d5f696e7374616e63655f70726f66696c652e696e7374616e636573-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_iam_instance_profile.instances","scope":{"account":null,"global":true,"provider":"AWS","region":null},"service":"AWS Identity and Access Management","state":"","type":"aws_iam_instance_profile"},{"action":"create","address":"aws_iam_role.infrastructure","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f69616d5f726f6c652e696e667261737472756374757265-current","identity":"terraform:6177735f69616d5f726f6c652e696e667261737472756374757265-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_iam_role.infrastructure","scope":{"account":null,"global":true,"provider":"AWS","region":null},"service":"AWS Identity and Access Management","state":"","type":"aws_iam_role"},{"action":"create","address":"aws_security_group.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f73656375726974795f67726f75702e6d61696e-current","identity":"terraform:6177735f73656375726974795f67726f75702e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_security_group.main","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_security_group"},{"action":"create","address":"aws_service_discovery_service.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f736572766963655f646973636f766572795f736572766963652e617070-current","identity":"terraform:6177735f736572766963655f646973636f766572795f736572766963652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_service_discovery_service.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"AWS Cloud Map","state":"","type":"aws_service_discovery_service"},{"action":"create","address":"aws_subnet.a","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e61-current","identity":"terraform:6177735f7375626e65742e61-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.a","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_subnet"},{"action":"create","address":"aws_subnet.b","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e62-current","identity":"terraform:6177735f7375626e65742e62-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.b","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_subnet"},{"action":"create","address":"aws_vpc.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f7670632e6d61696e-current","identity":"terraform:6177735f7670632e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_vpc.main","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_vpc"}]</script>
+<script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":null,"version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
 <script id="viewer-provider-data" type="application/json">[]</script>
 
 
@@ -506,8 +549,7 @@ function generationInformation(byId) {
 function metadata(svg, byId) {
   const resources = JSON.parse(byId('viewer-data').textContent).filter(r => byId(r.id));
   const resourceIds = new Set(resources.map(r => r.id));
-  const providers = new Map(JSON.parse(byId('viewer-provider-data').textContent).map(([state, address, deposed, provider]) => [JSON.stringify([state, address, deposed]), provider]));
-  const changedPaths = new Map(JSON.parse(byId('viewer-provider-data').textContent).map(([state, address, deposed, , paths]) => [JSON.stringify([state, address, deposed]), paths]));
+  const providers = new Map(JSON.parse(byId('viewer-provider-data').textContent).map(([state, address, deposed, provider, paths, scope]) => [JSON.stringify([state, address, deposed]), { provider, paths, scope }]));
   const hex = text => Array.from(new TextEncoder().encode(text), byte => byte.toString(16).padStart(2, '0')).join('');
   const addressParts = address => {
     const parts = []; let start = 0, depth = 0, quoted = false, escaped = false;
@@ -543,11 +585,12 @@ function metadata(svg, byId) {
         row.id = id;
         resourceIds.add(id);
         const parts = addressParts(source.address);
-        resources.push({ id, address: source.address, qualified: parts.module === 'root' ? 'module.root.' + source.address : source.address, identity: 'terraform:' + suffix, ...parts, state, deposed: source.deposed_key, action: source.action, provider: providers.get(JSON.stringify([state, source.address, source.deposed_key])) || null, relationship: true });
+        const deployment = providers.get(JSON.stringify([state, source.address, source.deposed_key]));
+        resources.push({ id, address: source.address, qualified: parts.module === 'root' ? 'module.root.' + source.address : source.address, identity: 'terraform:' + suffix, ...parts, state, deposed: source.deposed_key, action: source.action, provider: deployment?.provider || null, scope: deployment?.scope, relationship: true });
       }
     }
   }
-  for (const resource of resources) resource.changed_paths ||= changedPaths.get(JSON.stringify([resource.state, resource.address, resource.deposed]));
+  for (const resource of resources) resource.changed_paths ||= providers.get(JSON.stringify([resource.state, resource.address, resource.deposed]))?.paths;
   const targets = new Map(resources.map(r => [r.id, r]));
   const title = el => el.querySelector(':scope > title')?.textContent || '';
   const label = r => `${r.state ? r.state + ':' : ''}${r.address} · ${r.mode}${r.deposed ? ' · deposed: ' + r.deposed : ''}`;
@@ -652,6 +695,47 @@ function resourceNeighborhood(graph, origins, depth) {
   return { found, relations, missing, truncated };
 }
 
+function outsideRelationshipCounts(graph, retained) {
+  const counts = new Map();
+  for (const id of retained) {
+    const key = graph.domKeys.get(id);
+    const outside = new Set();
+    for (const edge of graph.adjacent.get(key) || []) {
+      const other = graph.nodes.get(edge.from === key ? edge.to : edge.from);
+      if (other && !retained.has(other.id) && edge.semantics !== 'inferred') outside.add(edge.id);
+    }
+    if (outside.size) counts.set(id, outside.size);
+  }
+  return counts;
+}
+
+function annotateOutsideRelationships(svg, index, counts) {
+  if (!counts.size) return;
+  const box = svg.viewBox.baseVal;
+  const {x, y, width, height} = box;
+  const blockHeight = counts.size * 20 + 24;
+  svg.setAttribute('viewBox', [x, y, width, height + blockHeight].join(' '));
+  const make = tag => document.createElementNS(svg.namespaceURI, tag);
+  const background = make('rect');
+  for (const [name, value] of Object.entries({x, y:y + height, width, height:blockHeight, fill:'white'})) background.setAttribute(name, value);
+  svg.append(background);
+  let baseline = y + height + 20;
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = '14px monospace';
+  for (const [id, count] of counts) {
+    const link = make('a'), text = make('text');
+    link.setAttribute('href', '#' + id);
+    text.setAttribute('data-outside-relationships', count);
+    text.setAttribute('x', x + 24); text.setAttribute('y', baseline);
+    text.setAttribute('font-family', 'monospace'); text.setAttribute('font-size', 14);
+    text.textContent = index.label(index.targets.get(id)) + ' — ' + count + (count === 1 ? ' relationship' : ' relationships') + ' outside diagram';
+    if (measure.measureText(text.textContent).width > width - 48) {
+      text.setAttribute('textLength', width - 48); text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    }
+    link.append(text); svg.append(link); baseline += 20;
+  }
+}
+
 function neighborhoodExport(context, index, coordinator, exporter) {
   const { svg, byId } = context;
   byId('export-neighborhood').addEventListener('click', () => {
@@ -680,13 +764,14 @@ function neighborhoodExport(context, index, coordinator, exporter) {
         if (retained.has(graph.nodes.get(edge.from)?.id) && retained.has(graph.nodes.get(edge.to)?.id)) relationships.set(edge.id, edge);
       }
       presentation.annotate(summary, [...relationships.values()]);
+      if (!result.truncated) annotateOutsideRelationships(presentation.svg, index, outsideRelationshipCounts(graph, retained));
       exporter.download(presentation.svg, summary, 'planorama-neighborhood.svg');
     } catch (error) {
       byId('export-status').textContent = 'Export cancelled: ' + error.message;
     }
   });
 }
-function exportPresentation(context, index, requested, provenanceSeeds) {
+function exportPresentation(context, index, requested, provenanceSeeds, tracedPaths) {
   const { svg, byId } = context;
   if (svg.querySelectorAll('*').length > 100000) throw new Error('Diagram exceeds the export presentation limit');
   const ids = new Set(requested), entries = new Set(), paths = new Set();
@@ -709,11 +794,12 @@ function exportPresentation(context, index, requested, provenanceSeeds) {
     }
     for (const path of index.edges) {
       if (!ids.has(path.dataset.source) || !ids.has(path.dataset.target)) continue;
+      if (tracedPaths && !tracedPaths.has(path)) continue;
       paths.add(path);
       for (const entry of (path.dataset.relationshipIds || '').split(' ').filter(Boolean)) entries.add(entry);
     }
     for (const [id, entry] of index.relationshipEntries) {
-      if (entrySources(entry).some(source => ids.has(source))) entries.add(id);
+      if (!tracedPaths && entrySources(entry).some(source => ids.has(source))) entries.add(id);
       if (!entries.has(id)) continue;
       for (const source of entrySources(entry)) add(source);
       for (const link of entry.querySelectorAll('[data-relationship-endpoint][href]')) add(link.getAttribute('href').slice(1));
@@ -730,7 +816,7 @@ function exportPresentation(context, index, requested, provenanceSeeds) {
   for (const el of svg.querySelectorAll('[data-container], [data-route-table], [data-member-cluster]')) {
     if (ids.has(el.dataset.container || el.dataset.routeTable || el.dataset.memberCluster)) keep.add(el);
   }
-  for (const el of svg.querySelectorAll('[data-endpoints]')) {
+  for (const el of svg.querySelectorAll('[data-endpoints], [data-dlq-reference]')) {
     if (pairs.has(JSON.stringify([el.dataset.source, el.dataset.target]))) keep.add(el);
   }
   for (const el of svg.querySelectorAll('[data-junction-edges]')) {
@@ -763,7 +849,7 @@ function exportPresentation(context, index, requested, provenanceSeeds) {
     if (index.targets.has(el.id) && !ids.has(el.id)) return null;
     if (el.hasAttribute('data-relationship-entry') && !entries.has(el.id)) return null;
     if (el.hasAttribute('data-component-member') && !keep.has(el)) return null;
-    if (el.matches('[data-edge-kind], [data-endpoints], [data-junction-edges], [data-relationship-marker]') && !keep.has(el)) return null;
+    if (el.matches('[data-edge-kind], [data-endpoints], [data-dlq-reference], [data-junction-edges], [data-relationship-marker]') && !keep.has(el)) return null;
     const atomic = inside || keep.has(el) || el.localName === 'defs';
     if (!atomic && el !== svg && !ancestors.has(el)) return null;
     const clone = el.cloneNode(false);
@@ -819,14 +905,24 @@ function exportPresentation(context, index, requested, provenanceSeeds) {
   for (const [name, value] of Object.entries({ x: left, y: top - 80, width, height: height + 80, fill: '#ffffff' })) background.setAttribute(name, value);
   output.prepend(background);
   const count = ids.size, contextCount = ids.size - requested.size + provenanceSeeds, pathCount = paths.size;
-  return { svg: output, ids: [...ids], count, contextCount, pathCount, annotate(summary, relationships) {
+  return { svg: output, ids: [...ids], count, contextCount, pathCount, annotate(summary, relationships, pathHeading) {
     const metadata = document.createElementNS(svg.namespaceURI, 'metadata');
-    metadata.textContent = JSON.stringify({ scope: 'resource-neighborhood', resources: [...ids], relationships, renderedPaths: pathCount, contextResources: contextCount, description: summary });
+    metadata.textContent = JSON.stringify({ scope: tracedPaths ? 'relationship-path' : 'resource-neighborhood', resources: [...ids], relationships, renderedPaths: pathCount, contextResources: contextCount, description: summary });
     output.prepend(metadata);
     const heading = document.createElementNS(svg.namespaceURI, 'text');
-    heading.setAttribute('x', left + 24); heading.setAttribute('y', top - 52);
+    const headingHeight = pathHeading ? 20 * pathHeading.length + 20 : 80;
+    if (pathHeading) {
+      const measure = document.createElement('canvas').getContext('2d');
+      measure.font = '13px ui-monospace, Consolas, monospace';
+      const headingWidth = Math.max(width, ...pathHeading.map(line => Math.ceil(measure.measureText(line).width) + 48));
+      output.setAttribute('viewBox', [left, top - headingHeight, headingWidth, height + headingHeight].join(' '));
+      background.setAttribute('y', top - headingHeight);
+      background.setAttribute('width', headingWidth);
+      background.setAttribute('height', height + headingHeight);
+    }
+    heading.setAttribute('x', left + 24); heading.setAttribute('y', top - headingHeight + 28);
     heading.setAttribute('font-family', 'ui-monospace, Consolas, monospace'); heading.setAttribute('font-size', '13'); heading.setAttribute('fill', '#0f172a');
-    const lines = [`Neighborhood extract: ${count} resources; ${pathCount} paths; ${contextCount} context/provenance.`,
+    const lines = pathHeading || [`Neighborhood extract: ${count} resources; ${pathCount} paths; ${contextCount} context/provenance.`,
       'Original layout, no repacking. Relationships are not runtime impact.',
       summary.includes('Traversal truncated') ? 'Traversal truncated; see document description for limits and scope.' : 'See document description for depth, relationship policy and unavailable neighbors.'];
     for (const [i, line] of lines.entries()) {
@@ -908,6 +1004,51 @@ function navigation(svg, viewport, byId) {
     updateView();
   }
   return { fit, zoom, reveal, updateView, keydown, resize, center, bounds: () => original.slice(), subscribe: listener => listeners.add(listener), snapshot: () => box.slice(), restore, wasDragged: () => dragged };
+}
+function endpointGuides(context, index, navigation, select) {
+  const { viewport, byId } = context;
+  const sides = new Map();
+  for (const side of ['left', 'right', 'top', 'bottom']) {
+    const group = document.createElement('div');
+    group.className = 'endpoint-guides ' + side;
+    viewport.append(group);
+    sides.set(side, group);
+  }
+  let guides = [];
+  function reset() {
+    for (const {button} of guides) button.remove();
+    guides = [];
+  }
+  function update() {
+    if (!guides.length) return;
+    const frame = viewport.getBoundingClientRect();
+    for (const {button, target, label} of guides) {
+      const bounds = target.getBoundingClientRect();
+      const x = bounds.right < frame.left ? -1 : bounds.left > frame.right ? 1 : 0;
+      const y = bounds.bottom < frame.top ? -1 : bounds.top > frame.bottom ? 1 : 0;
+      if (!x && !y) { button.remove(); continue; }
+      const group = sides.get(y < 0 ? 'top' : y > 0 ? 'bottom' : x < 0 ? 'left' : 'right');
+      const arrow = [['↖','↑','↗'],['←','','→'],['↙','↓','↘']][y + 1][x + 1];
+      button.textContent = arrow + ' ' + label;
+      if (button.parentNode !== group) group.append(button);
+    }
+  }
+  navigation.subscribe(update);
+  new ResizeObserver(update).observe(viewport);
+  return { reset, show(entry) {
+    reset();
+    const ids = new Set([...entry.querySelectorAll('[data-relationship-endpoint]')].map(link => link.getAttribute('href').slice(1)));
+    for (const id of ids) {
+      const target = byId(id), resource = index.targets.get(id);
+      if (!target || !resource) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.addEventListener('pointerdown', event => event.stopPropagation());
+      button.addEventListener('click', () => { select(id); target.focus({preventScroll:true}); });
+      guides.push({button, target, label:index.label(resource)});
+    }
+    update();
+  }};
 }
 
 function overview({ svg, byId }, view) {
@@ -1079,6 +1220,7 @@ function selection(context, index, navigation, highlights, coordinator) {
     const heading = document.createElement('h2'); heading.textContent = r ? label(r) : title(el);
     details.append(heading);
     if (relationshipEntries.has(id)) {
+      coordinator.showEndpoints(el);
       for (const edge of relationshipEdges(id)) edge.setAttribute('data-viewer-edge', 'relationship');
       for (const link of links.filter(link => link.target === id && link.el.hasAttribute('data-relationship-select'))) link.el.setAttribute('data-viewer-related', 'true');
       section('Relationship endpoints', Array.from(el.querySelectorAll('[data-relationship-endpoint]')).map(link => ({ target: link.getAttribute('href').slice(1), text: link.textContent })));
@@ -1213,6 +1355,59 @@ function selectionHistory(context, index, view, coordinator, select) {
   forward.addEventListener('click', () => move(1));
   update();
   return { before, after, clear, save };
+}
+
+function grouping({ byId }, index, { select, button }) {
+  const dialog = byId('groups'), mode = byId('group-by'), list = byId('group-list');
+  function category(r) {
+    switch (mode.value) {
+      case 'scope': return [r.scope?.account || r.cloudflare_scope?.account || 'Unknown account', r.scope?.global ? 'global' : r.scope?.region || 'Unknown region'];
+      case 'service': return [r.provider, r.service || r.type];
+      case 'type': return [r.provider, r.type];
+      case 'instances': {
+        const base = r.address.replace(/\[(?:\d+|"(?:[^"\\]|\\.)*")\]$/, '');
+        return [r.provider, base];
+      }
+      default: return [r.module || 'root'];
+    }
+  }
+  function render() {
+    const groups = new Map();
+    let visible = 0;
+    for (const r of index.resources) {
+      if (!index.available(r.id)) continue;
+      const fields = [r.state, ...category(r)];
+      const key = JSON.stringify(fields);
+      if (!groups.has(key)) groups.set(key, { label: fields.filter(Boolean).join(' · '), members: [] });
+      groups.get(key).members.push(r);
+      visible++;
+    }
+    byId('group-count').textContent = groups.size + ' groups · ' + visible + ' of ' + index.resources.length + ' resources visible. Search filters apply only to search results.';
+    list.replaceChildren();
+    for (const group of [...groups.values()].sort((a, b) => a.label.localeCompare(b.label))) {
+      const card = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = group.label + ' (' + group.members.length + ')';
+      card.append(summary);
+      card.addEventListener('toggle', () => {
+        if (!card.open || card.childElementCount > 1) return;
+        for (const r of group.members) {
+          card.append(button(index.label(r) + ' · ' + r.action, () => {
+            dialog.close();
+            select(r.id);
+          }));
+        }
+      });
+      list.append(card);
+    }
+  }
+  mode.addEventListener('change', render);
+  byId('open-groups').addEventListener('click', () => {
+    render();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    mode.focus();
+  });
 }
 
 function searching(context, index, selection, coordinator) {
@@ -1780,12 +1975,27 @@ function shortestRelationshipPath(graph, start, end) {
   return {steps, multiple: ways.get(end) > 1, limited};
 }
 
-function relationshipPath(context, index, coordinator) {
+function relationshipPath(context, index, coordinator, exporter) {
   const {byId, svg} = context;
   const status = byId('path-status'), origin = byId('path-origin'), steps = byId('path-steps');
-  let start;
+  const download = byId('export-path');
+  let start, trace;
+  download.addEventListener('click', () => {
+    if (!trace) return;
+    try {
+      const presentation = exportPresentation(context, index, new Set(trace.ids), 0, trace.paths);
+      const first = index.label(index.targets.get(trace.ids[0]));
+      const last = index.label(index.targets.get(trace.ids.at(-1)));
+      const summary = 'Traced path from ' + first + ' to ' + last;
+      presentation.annotate(summary, trace.edges, ['Start: ' + first, ...trace.descriptions, 'End: ' + last]);
+      exporter.download(presentation.svg, summary, 'planorama-path.svg');
+    } catch (error) {
+      byId('export-status').textContent = 'Export cancelled: ' + error.message;
+    }
+  });
   function reset() {
     for (const el of svg.querySelectorAll('[data-path-step]')) el.removeAttribute('data-path-step');
+    trace = null; download.disabled = true;
     steps.replaceChildren(); status.textContent = '';
   }
   byId('path-start').addEventListener('click', () => {
@@ -1829,6 +2039,10 @@ function relationshipPath(context, index, coordinator) {
       }
       steps.append(row);
     }
+    trace = {ids: [start, ...result.steps.map(step => graph.nodes.get(step.next).id)],
+      edges: result.steps.map(step => step.edge), paths: marked,
+      descriptions: [...steps.children].map((row, i) => (i + 1) + ". " + row.textContent)};
+    download.disabled = false;
   });
   return {reset};
 }
@@ -1983,6 +2197,14 @@ function vpcFolding(context, index, coordinator, renderResults) {
   for (const path of index.edges) path.removeAttribute('tabindex');
   const { resources, label, title, components } = index;
   const view = navigation(svg, viewport, byId);
+  if (resources.length >= 40) {
+    const updateLabels = () => {
+      const scale = svg.getScreenCTM()?.a || 1;
+      viewport.dataset.labelDensity = scale < 0.35 ? 'overview' : scale < 0.7 ? 'intermediate' : 'full';
+    };
+    view.subscribe(updateLabels);
+    new ResizeObserver(updateLabels).observe(viewport);
+  }
   overview(context, view);
   const exporter = diagramExport(context);
   const highlights = highlighting(svg, viewport);
@@ -1992,6 +2214,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
     clear() {
       coordinator.saveHistory?.();
       coordinator.selected = null;
+      guides.reset();
       adapters.reset();
       highlights.clear();
       details.replaceChildren();
@@ -1999,6 +2222,9 @@ function vpcFolding(context, index, coordinator, renderResults) {
     }
   };
   const { select, button, clearHistory } = selection(context, index, view, highlights, coordinator);
+  grouping(context, index, { select, button });
+  const guides = endpointGuides(context, index, view, select);
+  coordinator.showEndpoints = guides.show;
   neighborhoodExport(context, index, coordinator, exporter);
   const clear = () => { clearHistory(); coordinator.clear(); };
   const { renderResults } = searching(context, index, { select, button }, coordinator);
@@ -2006,7 +2232,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
   adapters.register(semanticDiagnostics(context, index, { select, button }, coordinator));
   const impactView = impact(context, index, { select, button }, coordinator);
   adapters.register(impactView);
-  adapters.register(relationshipPath(context, index, coordinator));
+  adapters.register(relationshipPath(context, index, coordinator, exporter));
   const redrawVpcs = vpcFolding(context, index, coordinator, renderResults);
   actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); renderResults(); });
   search.addEventListener('input', () => adapters.reset());
@@ -2058,7 +2284,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
     }
     view.keydown(event);
   });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); clear(); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !byId('groups').open) { event.preventDefault(); clear(); } });
   byId('clear').addEventListener('click', clear);
   byId('fit').addEventListener('click', fit);
   byId('zoom-in').addEventListener('click', () => zoom(.8));

@@ -41,6 +41,7 @@ __PLANORAMA_VIEWER_MODULES__
     }
   };
   const { select, button, clearHistory } = selection(context, index, view, highlights, coordinator);
+  grouping(context, index, { select, button });
   const guides = endpointGuides(context, index, view, select);
   coordinator.showEndpoints = guides.show;
   neighborhoodExport(context, index, coordinator, exporter);
@@ -102,7 +103,7 @@ __PLANORAMA_VIEWER_MODULES__
     }
     view.keydown(event);
   });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); clear(); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !byId('groups').open) { event.preventDefault(); clear(); } });
   byId('clear').addEventListener('click', clear);
   byId('fit').addEventListener('click', fit);
   byId('zoom-in').addEventListener('click', () => zoom(.8));
