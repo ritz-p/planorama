@@ -107,6 +107,7 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
 
 - Bash、Node.js、rustup と Cargo が必要です。Action の版に含まれるソースとロックファイルから CLI をビルドします。plan のパスはワークスペースを基準に解決します。
 - `format` は `html`（既定）または `svg` です。`changed-only` の既定は `false` で、図のみに適用します。`before-plan` に比較元の JSON を指定すると、全体の構成差分も Markdown で生成します。出力パスは `steps.diagram.outputs.diagram` と `steps.diagram.outputs.comparison`（比較元なしの場合は空）です。
+- `before-plan` と一緒に `comparison-html: 'true'` を指定すると、Markdown に加えてオフラインで開ける `comparison.html` を同じ artifact に保存します。パスは `steps.diagram.outputs.comparison-html`（既定では空）です。比較には両方の plan 全体を使い、図と同じ仮名化設定を適用します。
 - 既定では plan 全体の操作件数と任意の比較結果をジョブサマリーに追記し、図と比較結果だけを artifact に保存します。`summary: 'false'` と `upload-artifact: 'false'` で個別に停止できます。複数回使う場合は異なる artifact 名を指定してください。
 - 仮名化は既定で有効です。構成や接続関係は残ります。出力の閲覧範囲を確認し、機密情報を扱うジョブで未検証のコードを実行しないでください。
 

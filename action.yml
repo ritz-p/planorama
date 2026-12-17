@@ -7,6 +7,9 @@ inputs:
   before-plan:
     description: Earlier plan JSON for a separate Markdown comparison.
     default: ''
+  comparison-html:
+    description: Also generate an offline HTML comparison. Requires before-plan.
+    default: 'false'
   format:
     description: Diagram format (html or svg).
     default: html
@@ -32,6 +35,9 @@ outputs:
   comparison:
     description: Absolute path to the Markdown comparison, empty without before-plan.
     value: ${{ steps.render.outputs.comparison }}
+  comparison-html:
+    description: Absolute path to the additional HTML comparison, empty when disabled.
+    value: ${{ steps.render.outputs.comparison_html }}
 runs:
   using: composite
   steps:
@@ -40,6 +46,7 @@ runs:
       env:
         PLANORAMA_INPUT: ${{ inputs.plan }}
         PLANORAMA_BEFORE: ${{ inputs.before-plan }}
+        PLANORAMA_COMPARISON_HTML: ${{ inputs.comparison-html }}
         PLANORAMA_FORMAT: ${{ inputs.format }}
         PLANORAMA_CHANGED: ${{ inputs.changed-only }}
         PLANORAMA_ANONYMIZE: ${{ inputs.anonymize }}

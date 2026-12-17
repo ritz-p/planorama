@@ -66,3 +66,23 @@ test('action rejects invalid settings and supports local output only', t => {
   assert.match(fs.readFileSync(env.GITHUB_OUTPUT,'utf8'),/diagram\.svg\ncomparison=\n$/);
   assert.ok(!fs.existsSync(env.GITHUB_STEP_SUMMARY));
 });
+
+test('action adds an optional offline comparison without changing the Markdown summary', t => {
+  const env = {...fixture(t), PLANORAMA_COMPARISON_HTML:'true'};
+  assert.throws(() => run('binary', {...env, PLANORAMA_BEFORE:''}, assert.fail), /before-plan/);
+  assert.throws(() => run('binary', {...env, PLANORAMA_COMPARISON_HTML:'no'}, assert.fail), /Expected/);
+  const calls = [];
+  run('binary', env, (_, args) => {
+    calls.push(args);
+    fs.writeFileSync(args.at(-1), args.includes('markdown') ? '## Changes' : '<html>comparison</html>');
+  });
+  assert.equal(calls.length, 3);
+  const html = calls[2].at(-1);
+  assert.equal(html, path.join(path.dirname(calls[0].at(-1)), 'comparison.html'));
+  assert.deepEqual(calls[2], ['diff', path.resolve(env.GITHUB_WORKSPACE, env.PLANORAMA_BEFORE),
+    path.resolve(env.GITHUB_WORKSPACE, env.PLANORAMA_INPUT), '--format', 'html', '--anonymize', '-o', html]);
+  assert.ok(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8').includes('comparison_html=' + html + '\n'));
+  const summary = fs.readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8');
+  assert.match(summary, /## Changes/);
+  assert.doesNotMatch(summary, /<html>/);
+});
