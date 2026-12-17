@@ -457,3 +457,61 @@ fn inline_route_frames_match_rendered_cards_and_charge_nearby_paths() {
             > 0
     );
 }
+
+#[test]
+fn contact_pages_separate_axes_and_allocate_only_touched_ranges() {
+    let threshold = 2_097_152;
+    let allocated = |grid: &GridContacts| {
+        let GridContacts::Paged { axes, .. } = grid else {
+            panic!("expected paged contacts")
+        };
+        axes.each_ref().map(|pages| pages.iter().flatten().count())
+    };
+    assert!(matches!(
+        GridContacts::new(threshold - 1, 1),
+        GridContacts::Dense { .. }
+    ));
+    assert_eq!(allocated(&GridContacts::new(threshold, 1)), [0, 0]);
+    for (budget, limited) in [(usize::MAX, true), (1, false)] {
+        let mut setup = std::pin::pin!(async { GridContacts::new(threshold, 1) });
+        assert!(matches!(
+            crate::work::step(setup.as_mut(), budget, limited).unwrap(),
+            std::task::Poll::Ready(GridContacts::Dense { .. })
+        ));
+    }
+    let (columns, rows) = (2049, 1027);
+    let mut grid = GridContacts::new(columns, rows);
+    assert_eq!(grid.get(0, 0), GridContact::default());
+    assert_eq!(allocated(&grid), [0, 0]);
+    grid.add(0, 0, CONTACT_PAGE - 1, 3);
+    grid.add(0, 0, CONTACT_PAGE, 5);
+    grid.add(1, CONTACT_PAGE, 0, 7);
+    grid.add(1, columns - 1, rows - 2, 11);
+    assert_eq!(grid.get(CONTACT_PAGE - 1, 0), GridContact(3));
+    assert_eq!(grid.get(CONTACT_PAGE, 0), GridContact(5));
+    assert_eq!(grid.get(CONTACT_PAGE, 1), GridContact(7));
+    assert_eq!(grid.get(columns * (rows - 1) - 1, 1), GridContact(11));
+    grid.add(1, CONTACT_PAGE, 0, 250);
+    assert_eq!(grid.get(CONTACT_PAGE, 1), GridContact::SCAN);
+    assert_eq!(allocated(&grid), [2, 2]);
+}
+
+#[test]
+fn paged_contacts_match_dense_weights_across_rectangular_grid() {
+    let xs: Vec<_> = (0..2049).collect();
+    let ys: Vec<_> = (0..1025).collect();
+    let index = Index::new(vec![frame(12, 2), frame(8, 4)]);
+    let dense = index.grid_contacts(&xs[..512], &ys[..480], geometry::DEPENDENCY_STROKE);
+    let paged = index.grid_contacts(&xs, &ys, geometry::DEPENDENCY_STROKE);
+    for row in 0..479 {
+        for column in 0..511 {
+            for axis in 0..2 {
+                assert_eq!(
+                    paged.get(row * xs.len() + column, axis),
+                    dense.get(row * 512 + column, axis),
+                    "{row} {column} {axis}"
+                );
+            }
+        }
+    }
+}

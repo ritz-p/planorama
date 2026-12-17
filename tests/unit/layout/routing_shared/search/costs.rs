@@ -141,7 +141,7 @@ fn grid_border_filter_preserves_rounded_and_masked_costs() {
         scorer.set_kind(kind);
         let mut grid = Grid::new(&xs, &ys, &scorer);
         assert_eq!(
-            grid.contacts.as_ref().unwrap()[0],
+            std::array::from_fn(|axis| grid.contacts.as_ref().unwrap().get(0, axis)),
             [GridContact::default(); 2]
         );
         let mut future = std::pin::pin!(Grid::new_step(&xs, &ys, &scorer));
@@ -260,9 +260,12 @@ fn straight_grid_weights_accumulate_and_fall_back_on_saturation() {
         scorer.set_borders(&vec![frame; count]);
         let mut grid = Grid::new(&axis, &axis, &scorer);
         let contacts = grid.contacts.as_ref().unwrap();
-        assert_eq!(contacts[0], [GridContact::SCAN; 2]);
-        let weight = contacts[1][0];
-        assert_eq!(weight, contacts[3][1]);
+        assert_eq!(
+            std::array::from_fn(|axis| contacts.get(0, axis)),
+            [GridContact::SCAN; 2]
+        );
+        let weight = contacts.get(1, 0);
+        assert_eq!(weight, contacts.get(3, 1));
         let expected = single * count as u128;
         if count == 2 {
             assert_eq!(weight.cost(30, 70, None, true), Some(expected));
@@ -305,7 +308,7 @@ fn grid_weights_preserve_rounded_large_coordinates() {
         y: 20,
     };
     let mut grid = Grid::new(&[a.x, b.x], &[20], &scorer);
-    assert_eq!(grid.contacts.as_ref().unwrap()[0][0], GridContact::SCAN);
+    assert_eq!(grid.contacts.as_ref().unwrap().get(0, 0), GridContact::SCAN);
     assert_eq!(grid.segment(0, 1, a, b), scorer.segment_cost(a, b));
 }
 

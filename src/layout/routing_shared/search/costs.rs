@@ -1,4 +1,7 @@
-use super::super::{borders::GridContact, scoring::GridLine};
+use super::super::{
+    borders::{GridContact, GridContacts},
+    scoring::GridLine,
+};
 use super::{Point, Scorer, occlusion};
 
 type Intervals = Box<[(usize, usize)]>;
@@ -87,7 +90,7 @@ pub(super) struct Grid<'a> {
     visibility: Visibility,
     horizontal: Vec<GridLine<'a>>,
     vertical: Vec<GridLine<'a>>,
-    contacts: Option<Vec<[GridContact; 2]>>,
+    contacts: Option<GridContacts>,
     segments: Segments,
     junctions: Vec<u16>,
     pub(super) occlusion: occlusion::Grid,
@@ -142,7 +145,7 @@ impl<'a> Grid<'a> {
             let contact = self
                 .contacts
                 .as_ref()
-                .map_or(GridContact::SCAN, |c| c[index][vertical]);
+                .map_or(GridContact::SCAN, |c| c.get(index, vertical));
             let visible = if contact == GridContact::default() {
                 None
             } else if vertical == 1 {
