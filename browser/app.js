@@ -193,6 +193,10 @@ function settingsChanged() {
   settingsRead++;
   stop();
   clearResult();
+  const changes = element('view').value === 'changes';
+  element('changed').disabled = changes;
+  element('context-depth').disabled = !changes && !element('changed').checked;
+  element('context-depth').placeholder = changes ? '1' : '0';
   element('focus-depth').disabled = element('focus').value === '';
   element('settings-error').textContent = '';
   document.querySelectorAll('[aria-invalid]').forEach(input => {
@@ -276,6 +280,7 @@ function applySettings(options) {
   element('cloudflare-accounts').value = options.cloudflare_accounts.join('\n');
   element('cloudflare-zones').value = options.cloudflare_zones.join('\n');
   element('focus').value = options.focus ?? '';
+  element('context-depth').value = options.context_depth ?? '';
   element('focus-depth').value = options.focus_depth ?? '';
   element('modules').replaceChildren(...rows);
   element('module-search').value = '';
@@ -332,6 +337,7 @@ element('settings-file').onchange = async () => {
 };
 
 function settingHelp(input) {
+  if (input.id === 'context-depth' || input.id === 'view') return 'context-help';
   return input.id.startsWith('cloudflare-') ? 'cloudflare-scope-help' : input.id.startsWith('html-') ? 'diagnostics-help' : input.id === 'focus-depth' ? 'depth-help' : 'modules-help';
 }
 
@@ -356,6 +362,18 @@ function snapshotOptions() {
     }
   }
   options.spatial_types = Array.from(element('spatial-types').querySelectorAll('input:checked'), input => input.value);
+  const context = element('context-depth');
+  if (!context.disabled && context.value !== '') {
+    if (!/^[0-9]+$/.test(context.value) || Number(context.value) > 4294967295) {
+      invalidSetting(context, 'Change context depth must be a nonnegative integer from 0 to 4294967295, or empty for the default.');
+      return;
+    }
+    options.context_depth = Number(context.value);
+  }
+  if (options.view === 'overview' && (options.html_diagnostics || options.html_semantic_diagnostics)) {
+    invalidSetting(element('view'), 'Overview does not support diagnostics. Choose another view or turn off both diagnostics.');
+    return;
+  }
   if (options.format !== 'html' && (options.html_diagnostics || options.html_semantic_diagnostics)) {
     invalidSetting(element(options.html_semantic_diagnostics ? 'html-semantic-diagnostics' : 'html-diagnostics'), 'HTML diagnostics require HTML output. Choose HTML or turn off both diagnostic options.');
     return;

@@ -65,7 +65,7 @@ pub(super) fn render<'a>(
     svg.push_str("</svg>");
     if html {
         format!(
-            r#"<!doctype html><html lang="en"><meta charset="utf-8"><title>Architecture overview</title><main>{svg}</main></html>"#
+            r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Architecture overview</title></head><main>{svg}</main></html>"#
         )
     } else {
         svg
