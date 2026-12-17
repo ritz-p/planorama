@@ -52,6 +52,22 @@ if ($LASTEXITCODE -ne 0) { throw 'terraform show failed' }
 
 既存の JSON があれば Terraform の2行は不要です。小規模な [サンプル入力](examples/plan.json) でも同じ生成コマンドを試せます。
 
+## 変更をレビューする
+
+Planorama のリポジトリ直下から、同梱の合成プランで試せます。使う CLI の `planorama --help` に `--view` と `--context-depth` があることを確認してください。
+
+```sh
+planorama examples/plan.json --view overview --format html -o overview.html
+planorama examples/plan.json --view changes --context-depth 1 --format html -o review.html
+planorama diff examples/azurerm/private-dns/before.json examples/azurerm/private-dns/after.json --format html -o comparison.html
+```
+
+1. `overview.html` でサービス別の件数を確認します。接続線は省略されるので、ネットワークの調査には `--view network`、権限関連の候補には `--view security`、依存関係には `--view dependency` を使います。
+2. `review.html` の **Change review → Replace (1)** から `module.app.aws_instance.web[1]` を選びます。`changes` は変更箇所の周囲を既定で1段含めます。`--context-depth 0` にすると追加の近傍を省けます。選択後に **Direction** を **Both** にして **Explore impact** を押すと、依存先と依存元をたどれます。
+3. `comparison.html` の **Snapshot differences** から `apps_blob` を選びます。右側の **After** に追加された Private DNS ゾーンと仮想ネットワークのリンクを確認できます。
+
+単一の plan に記録された作成・削除などの予定と、2つの plan の構成差分は別の情報です。表示された依存関係だけで実際の通信可否や変更の影響は確定できません。[用途別表示の範囲](docs/filtering.md)と[ビューアーの操作](docs/viewer.md)も参照してください。
+
 ## よく使う設定
 
 外部共有用の図は `planorama plan.json --anonymize -o anonymous.svg` で識別子を仮名化できます。HTML は `--format html` を追加します。元の plan JSON は匿名化されず、構成・型・接続関係は残ります。[対象と制限](docs/anonymization.md)を確認してください。
