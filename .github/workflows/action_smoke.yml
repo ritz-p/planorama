@@ -1,0 +1,35 @@
+name: Planorama Action smoke test
+on:
+  pull_request:
+    paths:
+      - action.yml
+      - scripts/action.cjs
+      - tests/ci/action.test.cjs
+      - .github/workflows/action_smoke.yml
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./
+        id: report
+        with:
+          plan: examples/plan.json
+          before-plan: tests/fixtures/rds-subnet-group-plan.json
+          changed-only: 'true'
+          artifact-name: synthetic-planorama
+      - name: Verify synthetic outputs
+        env:
+          DIAGRAM: ${{ steps.report.outputs.diagram }}
+          COMPARISON: ${{ steps.report.outputs.comparison }}
+        run: |
+          test -s "$DIAGRAM"
+          test -s "$COMPARISON"
+          grep -qi '<!doctype html>' "$DIAGRAM"
+          grep -q 'Architecture diff' "$COMPARISON"
+          if grep -Fq 'aws_s3_bucket.legacy' "$DIAGRAM" "$COMPARISON"; then exit 1; fi

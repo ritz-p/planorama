@@ -1,0 +1,68 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {run, planSummary} = require('../../scripts/action.cjs');
+
+test('action summary separates replacements and withholds identifiers', () => {
+  const rows = [['delete','create'],['create','delete'],['no-op'],['forget']];
+  const text = planSummary({resource_changes:rows.map(actions => ({address:'PRIVATE', change:{actions}}))});
+  assert.match(text,/replace \| 2/);
+  assert.match(text,/other \| 1/);
+  assert.doesNotMatch(text,/PRIVATE/);
+  assert.match(planSummary({}),/unavailable/);
+});
+
+function fixture(t) {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(),'planorama-action-'));
+  t.after(() => fs.rmSync(temp,{recursive:true,force:true}));
+  const env = {
+    RUNNER_TEMP:temp, GITHUB_OUTPUT:path.join(temp,'out'), GITHUB_STEP_SUMMARY:path.join(temp,'summary'),
+    GITHUB_WORKSPACE:temp, PLANORAMA_INPUT:'plan $(echo private).json', PLANORAMA_BEFORE:'old.json',
+    PLANORAMA_FORMAT:'html', PLANORAMA_ANONYMIZE:'true', PLANORAMA_CHANGED:'true',
+    PLANORAMA_SUMMARY:'true', PLANORAMA_UPLOAD:'true',
+  };
+  for (const input of [env.PLANORAMA_INPUT, env.PLANORAMA_BEFORE]) {
+    fs.writeFileSync(path.join(temp,input),JSON.stringify({resource_changes:[],secret:'PRIVATE'}));
+  }
+  return env;
+}
+
+test('action isolates generated files and passes plan paths as arguments', t => {
+  const env = fixture(t);
+  const input = path.join(env.GITHUB_WORKSPACE,env.PLANORAMA_INPUT);
+  const calls = [];
+  run('planorama',env,(bin,args,options)=>{
+    assert.equal(bin,'planorama');
+    assert.equal(options.shell,undefined);
+    calls.push(args);
+    fs.writeFileSync(args.at(-1),args[0]==='diff'?'## Difference':'<html>');
+  });
+  assert.equal(calls.length,2);
+  for(const args of calls) {
+    assert.ok(args.includes(input));
+    assert.ok(args.includes('--anonymize'));
+  }
+  assert.ok(calls[0].includes('--changed-only'));
+  assert.ok(!calls[1].includes('--changed-only'));
+  const dir = path.dirname(calls[0].at(-1));
+  assert.deepEqual(fs.readdirSync(dir).sort(),['comparison.md','diagram.html']);
+  const text=fs.readFileSync(env.GITHUB_STEP_SUMMARY,'utf8');
+  assert.match(text,/## Difference/);
+  assert.doesNotMatch(text,/PRIVATE/);
+});
+
+test('action rejects invalid settings and supports local output only', t => {
+  const env=fixture(t);
+  for (const overrides of [{PLANORAMA_FORMAT:'../bad'},{PLANORAMA_SUMMARY:'yes'}]) {
+    assert.throws(()=>run('binary',{...env,...overrides},assert.fail),/Expected/);
+  }
+  Object.assign(env,{PLANORAMA_BEFORE:'', PLANORAMA_FORMAT:'svg', PLANORAMA_ANONYMIZE:'false', PLANORAMA_UPLOAD:'false', PLANORAMA_SUMMARY:'false'});
+  run('binary',env,(_,args)=>{
+    assert.ok(!args.includes('--anonymize'));
+    fs.writeFileSync(args.at(-1),'<svg/>');
+  });
+  assert.match(fs.readFileSync(env.GITHUB_OUTPUT,'utf8'),/diagram\.svg\ncomparison=\n$/);
+  assert.ok(!fs.existsSync(env.GITHUB_STEP_SUMMARY));
+});
