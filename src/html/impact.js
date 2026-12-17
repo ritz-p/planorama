@@ -8,6 +8,7 @@ function impact(context, index, selection, coordinator) {
     for (const el of svg.querySelectorAll('[data-impact-hop], [data-impact-edge]')) {
       el.removeAttribute('data-impact-hop'); el.removeAttribute('data-impact-edge');
     }
+    for (const el of svg.querySelectorAll('[data-impact-direction]')) el.removeAttribute('data-impact-direction');
     results.replaceChildren(); status.textContent = initial;
   }
   const name = key => {
@@ -29,14 +30,34 @@ function impact(context, index, selection, coordinator) {
       return;
     }
     status.textContent = `Potentially related resources from ${name(origin)}: ${result.found.size - 1} within ${depth.value} hops, ${direction.options[direction.selectedIndex].text}. ${selected.action === 'unchanged' ? 'Origin is unchanged context. ' : ''}${result.truncated ? 'Exploration truncated by graph, node, edge or scan limits. ' : ''}Only this effective view is searched; filtered/unavailable resources are not evidence of absence. Dependencies point to dependents. Associations follow their recorded direction (undirected in either direction) and do not establish causality. No apply or runtime effects are predicted.`;
+    const upstream = new Set([origin]), downstream = new Set([origin]);
+    const directions = new Map();
+    const labels = {upstream: 'Upstream', downstream: 'Downstream', both: 'Both directions', related: 'Mixed path or association'};
+    function classify(up, down) {
+      return up ? (down ? 'both' : 'upstream') : (down ? 'downstream' : 'related');
+    }
+    for (let hop = 0; hop < Math.min(3, Number(depth.value)); hop++) {
+      const beforeUp = new Set(upstream), beforeDown = new Set(downstream);
+      for (const edge of result.traversed.values()) {
+        if (edge.semantics !== 'dependency') continue;
+        const up = direction.value !== 'downstream' && beforeUp.has(edge.to) && graph.nodes.has(edge.to);
+        const down = direction.value !== 'upstream' && beforeDown.has(edge.from) && graph.nodes.has(edge.from);
+        if (up) upstream.add(edge.from);
+        if (down) downstream.add(edge.to);
+        directions.set(edge.id, classify(up, down));
+      }
+    }
     const list = document.createElement('ol');
     for (const entry of result.found.values()) {
       if (!entry.depth) continue;
       const row = document.createElement('li');
       const resource = graph.nodes.get(entry.key);
-      const label = `${entry.depth === 1 ? 'Direct' : 'Additional'} · hop ${entry.depth} · ${name(entry.key)}`;
+      const side = classify(upstream.has(entry.key), downstream.has(entry.key));
+      row.dataset.impactDirection = side;
+      const label = `${labels[side]} · ${entry.depth === 1 ? 'Direct' : 'Additional'} · hop ${entry.depth} · ${name(entry.key)}`;
       if (resource && byId(resource.id)) {
         const el = byId(resource.id); el.setAttribute('data-impact-hop', entry.depth);
+        el.dataset.impactDirection = side;
         row.append(selection.button(label, () => selection.select(resource.id)));
       } else row.textContent = label;
       const path = document.createElement('details');
@@ -62,7 +83,11 @@ function impact(context, index, selection, coordinator) {
       const matches = visitedPairs.get(JSON.stringify([from, to, edge.dataset.edgeKind, direction])) || [];
       const sources = new Set((edge.dataset.relationshipIds || '').split(' ').flatMap(id =>
         Array.from(index.relationshipEntries.get(id)?.querySelectorAll('[data-source-identity]') || []).map(row => row.dataset.sourceIdentity)));
-      if (matches.some(match => match.semantics === 'dependency' || match.provenance.some(p => p.kind === 'resource' && sources.has(index.sourceIdentity(p))))) edge.setAttribute('data-impact-edge', 'true');
+      const match = matches.find(item => item.semantics === 'dependency' || item.provenance.some(p => p.kind === 'resource' && sources.has(index.sourceIdentity(p))));
+      if (match) {
+        edge.setAttribute('data-impact-edge', 'true');
+        edge.dataset.impactDirection = directions.get(match.id) || 'related';
+      }
     }
     const details = document.createElement('details');
     const heading = document.createElement('summary');
