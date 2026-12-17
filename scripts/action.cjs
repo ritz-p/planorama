@@ -33,13 +33,17 @@ function run(binary, env, execute = execFileSync) {
   if (!env.PLANORAMA_INPUT) throw Error('Specify plan');
   const input = path.resolve(env.GITHUB_WORKSPACE, env.PLANORAMA_INPUT);
   const before = env.PLANORAMA_BEFORE && path.resolve(env.GITHUB_WORKSPACE, env.PLANORAMA_BEFORE);
+  const includeHtml = flag(env.PLANORAMA_COMPARISON_HTML ?? 'false');
+  if (includeHtml && !before) throw Error('HTML comparison requires before-plan');
   const dir = fs.mkdtempSync(path.join(env.RUNNER_TEMP, 'planorama-report-'));
   const diagram = path.join(dir, 'diagram.' + format);
   const comparison = before ? path.join(dir, 'comparison.md') : '';
+  const html = includeHtml ? path.join(dir, 'comparison.html') : '';
   const privacy = anonymous ? ['--anonymize'] : [];
   const options = {stdio: 'ignore'};
   execute(binary, [input, '--format', format, ...privacy, ...(changed ? ['--changed-only'] : []), '-o', diagram], options);
   if (before) execute(binary, ['diff', before, input, '--format', 'markdown', ...privacy, '-o', comparison], options);
+  if (html) execute(binary, ['diff', before, input, '--format', 'html', ...privacy, '-o', html], options);
   if (summary) {
     const plan = JSON.parse(fs.readFileSync(input, 'utf8').replace(/^\uFEFF/, ''));
     let text = '## Planorama\n\n' + planSummary(plan);
@@ -50,14 +54,14 @@ function run(binary, env, execute = execFileSync) {
     }
     fs.appendFileSync(env.GITHUB_STEP_SUMMARY, text);
   }
-  fs.appendFileSync(env.GITHUB_OUTPUT, 'directory=' + dir + '\ndiagram=' + diagram + '\ncomparison=' + comparison + '\n');
+  fs.appendFileSync(env.GITHUB_OUTPUT, 'comparison_html=' + html + '\ndirectory=' + dir + '\ndiagram=' + diagram + '\ncomparison=' + comparison + '\n');
 }
 
 module.exports = {run, planSummary};
 if (require.main === module) {
   try { run(process.argv[2], process.env); }
   catch {
-    console.error('Planorama failed. Check the plan files, comparison support, boolean options and output format.');
+    console.error('Planorama failed. Check the plan files, before-plan for comparison-html, comparison support, boolean options and output format.');
     process.exitCode = 1;
   }
 }

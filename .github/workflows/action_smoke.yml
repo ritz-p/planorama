@@ -21,15 +21,18 @@ jobs:
         with:
           plan: examples/plan.json
           before-plan: tests/fixtures/rds-subnet-group-plan.json
+          comparison-html: 'true'
           changed-only: 'true'
           artifact-name: synthetic-planorama
       - name: Verify synthetic outputs
         env:
           DIAGRAM: ${{ steps.report.outputs.diagram }}
+          HTML: ${{ steps.report.outputs.comparison-html }}
           COMPARISON: ${{ steps.report.outputs.comparison }}
         run: |
           test -s "$DIAGRAM"
           test -s "$COMPARISON"
+          grep -qi '<!doctype html>' "$HTML"
           grep -qi '<!doctype html>' "$DIAGRAM"
           grep -q 'Architecture diff' "$COMPARISON"
-          if grep -Fq 'aws_s3_bucket.legacy' "$DIAGRAM" "$COMPARISON"; then exit 1; fi
+          if grep -Fq 'aws_s3_bucket.legacy' "$DIAGRAM" "$COMPARISON" "$HTML"; then exit 1; fi
