@@ -74,6 +74,26 @@ planorama plan.json --config planorama.toml --preset review -o review.html
 
 設定の優先順位は「既定値 → ファイル共通設定 → プリセット → 明示的 CLI 指定」です。設定ファイルの自動探索は行いません。
 
+## GitHub Actions
+
+Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用意したジョブに次のステップを追加します。`<COMMIT_SHA>` にはこの Action を含む確認済みのコミット SHA を指定します。リポジトリ自身のチェックアウトでは `uses: ./` でも実行できます。
+
+```yaml
+- uses: ritz-p/planorama@<COMMIT_SHA>
+  id: diagram
+  with:
+    plan: plan.json
+    format: html
+    changed-only: 'true'
+    anonymize: 'true'
+    artifact-name: planorama-review
+```
+
+- Bash、Node.js、rustup と Cargo が必要です。Action の版に含まれるソースとロックファイルから CLI をビルドします。plan のパスはワークスペースを基準に解決します。
+- `format` は `html`（既定）または `svg` です。`changed-only` の既定は `false` で、図のみに適用します。`before-plan` に比較元の JSON を指定すると、全体の構成差分も Markdown で生成します。出力パスは `steps.diagram.outputs.diagram` と `steps.diagram.outputs.comparison`（比較元なしの場合は空）です。
+- 既定では plan 全体の操作件数と任意の比較結果をジョブサマリーに追記し、図と比較結果だけを artifact に保存します。`summary: 'false'` と `upload-artifact: 'false'` で個別に停止できます。複数回使う場合は異なる artifact 名を指定してください。
+- 仮名化は既定で有効です。構成や接続関係は残ります。出力の閲覧範囲を確認し、機密情報を扱うジョブで未検証のコードを実行しないでください。
+
 ## 重要な制限
 
 - 入力は `terraform show -json` の保存済み plan 形式です。`terraform plan -json` のイベントストリームや state JSON は対象外です。

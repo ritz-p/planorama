@@ -1,0 +1,60 @@
+name: Planorama
+description: Render a Terraform plan and optionally compare it with an earlier plan.
+inputs:
+  plan:
+    description: Path to the saved plan JSON relative to the workspace.
+    required: true
+  before-plan:
+    description: Earlier plan JSON for a separate Markdown comparison.
+    default: ''
+  format:
+    description: Diagram format (html or svg).
+    default: html
+  changed-only:
+    description: Limit the diagram to changes and required context.
+    default: 'false'
+  anonymize:
+    description: Pseudonymize identifiers in the diagram and comparison.
+    default: 'true'
+  summary:
+    description: Append action counts and optional comparison to the job summary.
+    default: 'true'
+  upload-artifact:
+    description: Upload the generated files as a workflow artifact.
+    default: 'true'
+  artifact-name:
+    description: Artifact name, unique within the workflow run.
+    default: planorama
+outputs:
+  diagram:
+    description: Absolute path to the generated diagram.
+    value: ${{ steps.render.outputs.diagram }}
+  comparison:
+    description: Absolute path to the Markdown comparison, empty without before-plan.
+    value: ${{ steps.render.outputs.comparison }}
+runs:
+  using: composite
+  steps:
+    - id: render
+      shell: bash
+      env:
+        PLANORAMA_INPUT: ${{ inputs.plan }}
+        PLANORAMA_BEFORE: ${{ inputs.before-plan }}
+        PLANORAMA_FORMAT: ${{ inputs.format }}
+        PLANORAMA_CHANGED: ${{ inputs.changed-only }}
+        PLANORAMA_ANONYMIZE: ${{ inputs.anonymize }}
+        PLANORAMA_SUMMARY: ${{ inputs.summary }}
+        PLANORAMA_UPLOAD: ${{ inputs.upload-artifact }}
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_ACTION_PATH"
+        build="$(mktemp -d "$RUNNER_TEMP/planorama-build.XXXXXXXX")"
+        cargo build --release --locked --bin planorama --target-dir "$build"
+        node scripts/action.cjs "$build/release/planorama"
+    - name: Upload Planorama outputs
+      if: inputs.upload-artifact == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.render.outputs.directory }}
+        if-no-files-found: error
