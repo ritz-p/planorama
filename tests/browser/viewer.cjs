@@ -63,6 +63,17 @@ class ViewerTests {
         wait(() => this.find('#review-findings').text.includes('findings omitted'), 'review findings');
         this.assertIn('Unresolved references (', this.find('#review-categories').text);
     }
+    test_relation_groups_use_verified_deployment_region() {
+        this.load('tests/fixtures/vpc-controls-plan.json');
+        const scope = this.driver.execute_script("return JSON.parse(document.getElementById('viewer-provider-data').textContent).find(r => r[1] === 'aws_vpc_dhcp_options_association.main')[5]");
+        this.assertEqual(scope.region, 'us-east-1');
+        this.load('tests/fixtures/association-plan.json');
+        this.find('#open-groups').send_keys(Keys.ENTER);
+        Select(this.find('#group-by')).select_by_value('scope');
+        const region = this.driver.find_elements(By.CSS_SELECTOR, '#group-list summary').find(el => el.text.includes('us-east-1'));
+        region.send_keys(Keys.ENTER);
+        wait(() => this.find('#group-list').text.includes('aws_route_table_association.private'), 'association scope');
+    }
     test_group_explorer_keeps_instances_and_selects_from_keyboard() {
         this.load('examples/plan.json');
         this.find('#open-groups').send_keys(Keys.ENTER);

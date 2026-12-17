@@ -128,8 +128,6 @@ fn resources(graph: &Graph, state: &str, prefix: &str) -> Vec<Value> {
         "identity": node.entity.id.as_str(),
         "module": node.module,
         "service": node.service_name,
-        "account": node.entity.scope.as_ref().and_then(|s|s.account.as_ref()).map(|a|a.as_str()),
-        "region": node.entity.scope.as_ref().and_then(|s|if s.global {Some("global")} else {s.region.as_ref().map(|r|r.0.as_str())}),
         "state": state,
         "type": node.resource_type,
         "provider": node.provider.source(),
@@ -190,7 +188,15 @@ fn provenance_providers(graph: &Graph, state: &str) -> Vec<Value> {
                 deployment
                     .as_ref()
                     .and_then(|deployment| deployment.provider.source()),
-                change.metadata.changed_paths
+                change.metadata.changed_paths,
+                deployment
+                    .as_ref()
+                    .and_then(|d| d.scope.as_ref())
+                    .map(|scope| json!({
+                        "account":scope.account.as_ref().map(|account|account.as_str()),
+                        "region":scope.region.as_ref().map(|region|&region.0),
+                        "global":scope.global
+                    }))
             ]))
         })
         .collect()
