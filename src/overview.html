@@ -26,11 +26,10 @@ const content = modal.querySelector('section');
 const templates = main.querySelectorAll('template');
 diagram.setAttribute('role','group');
 document.getElementById('hint').hidden = cards.length === 0;
-let opener;
 modal.querySelector('button').onclick = () => modal.close();
 modal.addEventListener('close', () => {
+  if (modal.open) return;
   content.replaceChildren();
-  opener.focus();
 });
 cards.forEach((card, i) => {
   const template = templates[i].content;
@@ -39,7 +38,7 @@ cards.forEach((card, i) => {
   card.setAttribute('aria-haspopup', 'dialog');
   card.setAttribute('aria-label', template.querySelector('h2').textContent + ' · ' + template.querySelector('p').textContent);
   function show() {
-    opener = card;
+    card.focus({preventScroll:true});
     content.replaceChildren(template.cloneNode(true));
     modal.showModal();
     modal.scrollTop = 0;

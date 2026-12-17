@@ -50,7 +50,7 @@ pub(super) fn render<'a>(
         if html {
             write!(
                 details,
-                "<template><h2 id=\"group-title\">{}</h2><p>{} · {} / {} · {count} nodes</p><ul>",
+                "<template><h2 id=\"group-title\">{}</h2><p>{} · {} / {} · Group size {count}</p><ul>",
                 escape(service),
                 escape(state),
                 escape(account),

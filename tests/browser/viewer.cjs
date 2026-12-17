@@ -74,6 +74,19 @@ class ViewerTests {
         this.find('dialog button').click();
         this.assertFalse(this.driver.execute_script('return document.querySelector("dialog").open'));
     }
+    test_overview_keeps_new_members_when_previous_close_is_pending() {
+        this.load_overview('examples/plan.json');
+        this.driver.execute_script(`
+            const groups = document.querySelectorAll('svg [role="button"]');
+            const dialog = document.querySelector('dialog');
+            groups[0].dispatchEvent(new MouseEvent('click'));
+            dialog.addEventListener('close', () => { window.previousClosed = true; }, {once:true});
+            dialog.close();
+            groups[1].dispatchEvent(new MouseEvent('click'));
+        `);
+        wait(() => this.driver.execute_script('return window.previousClosed'), 'queued close dispatched');
+        this.assertIn('aws_s3_bucket.legacy', this.find('dialog[open] section').text);
+    }
     test_overview_reflows_cards_without_shrinking_text() {
         this.load_overview('examples/plan.json');
         const cards = () => this.driver.execute_script("return Array.from(document.querySelectorAll('svg g'), g => g.getBoundingClientRect().toJSON())");
