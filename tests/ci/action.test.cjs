@@ -239,3 +239,58 @@ test('action keeps resource indexes in the risk artifact only', async t=>{
     assert.doesNotMatch(value,/PRIVATE|resource_changes index/);
   }
 });
+
+test('action versioning previews and advances paired tags only on reviewed main', t=>{
+  const {execFileSync} = require('node:child_process');
+  const {versionAction} = require('../../.github/scripts/action-version.cjs');
+  const cwd = fixture(t).RUNNER_TEMP;
+  const git = (...args) => execFileSync('git',args,{cwd,encoding:'utf8',stdio:'pipe'}).trim();
+  git('init','--bare','remote.git');
+  git('init','-b','main');
+  git('remote','add','origin',path.join(cwd,'remote.git'));
+  function advance() {
+    git('-c','user.name=test','-c','user.email=test@example.invalid','-c','commit.gpgsign=false','commit','--allow-empty','-m','change');
+    git('push','origin','HEAD:refs/heads/main');
+    return git('rev-parse','HEAD');
+  }
+  const first = advance();
+  const env = {GITHUB_REPOSITORY:'ritz-p/planorama',GITHUB_EVENT_NAME:'workflow_dispatch',
+    GITHUB_REF:'refs/heads/main',GITHUB_SHA:first,ACTION_TAG:'action-v1.0.0'};
+  const publish = overrides => versionAction({...env,ACTION_PUBLISH:'true',ACTION_EXPECTED_SHA:env.GITHUB_SHA,...overrides},cwd);
+  const remote = ref => git('ls-remote','origin','refs/tags/' + ref).split('\t')[0];
+  versionAction(env,cwd);
+  assert.equal(remote('*'),'');
+  for (const tag of ['v1','v1.0.0','action-v2.0.0','action-v1.00.2','action-v1.0.0-rc1']) {
+    assert.throws(()=>publish({ACTION_TAG:tag}),/Expected action/);
+  }
+  assert.throws(()=>publish({GITHUB_REF:'refs/heads/topic'}),/reviewed/);
+  assert.throws(()=>publish({ACTION_EXPECTED_SHA:''}),/reviewed/);
+  assert.equal(remote('*'),'');
+  publish();
+  assert.equal(remote('v1'),first);
+  assert.throws(()=>publish(),/exists/);
+  env.GITHUB_SHA = advance();
+  publish({ACTION_TAG:'action-v1.10.0'});
+  assert.equal(remote('action-v1.0.0'),first);
+  assert.equal(remote('v1'),env.GITHUB_SHA);
+  assert.equal(remote('action-v1.10.0'),env.GITHUB_SHA);
+  assert.throws(()=>publish({ACTION_TAG:'action-v1.9.1'}),/increase/);
+  git('push','--force','origin',first + ':refs/tags/v1');
+  assert.throws(()=>publish({ACTION_TAG:'action-v1.10.1'}),/inconsistent/);
+  assert.equal(remote('action-v1.10.1'),'');
+  assert.equal(remote('v1'),first);
+});
+
+test('action publication isolates tag writes behind manual verification', () => {
+  const workflow = fs.readFileSync('.github/workflows/action_version.yml','utf8');
+  assert.deepEqual([...workflow.split('\npermissions:')[0].matchAll(/^  (\w+):/gm)].map(match=>match[1]),['workflow_dispatch']);
+  const [verify,publish] = workflow.split('\n  publish:\n');
+  assert.match(verify,/default: false/);
+  assert.doesNotMatch(verify,/contents: write/);
+  assert.match(verify,/requireLayoutQuality\(github, context.repo, context.sha\)/);
+  assert.match(verify,/ACTION_PUBLISH: 'false'/);
+  assert.match(publish,/needs: verify/);
+  assert.match(publish,/inputs.publish && github.ref == 'refs\/heads\/main' && inputs.expected_sha == github.sha/);
+  assert.match(publish,/contents: write/);
+  assert.match(publish,/ACTION_PUBLISH: 'true'/);
+});

@@ -128,3 +128,12 @@ run 全体を手動で再実行します。
 公開制御のテストは `node --test tests/ci/release.test.cjs`、Linux のパッケージ確認は
 Docker 内で `cargo build --release --locked --target x86_64-unknown-linux-gnu` の後、
 `node .github/scripts/release.cjs x86_64-unknown-linux-gnu` を実行します。
+
+## Action v1
+
+GitHub Action のタグはネイティブ CLI と独立しています。初回は `action-v1.0.0`、以後は minor または patch を上げます。版別タグは変更せず、`v1` だけを最新の 1 系に進めます。
+
+1. [Version Planorama Action](../.github/workflows/action_version.yml) を main から手動実行し、`tag` を入力します。`publish` は既定の false にします。プレビューで出力された SHA と、テスト・サンプル描画の結果を確認します。
+2. 公開が承認されたら、同じ SHA で [Layout quality](../.github/workflows/layout_quality.yml) の手動実行が成功していることを確認します。成功結果がなければ先に実行します。
+3. 同じタグを指定し、`expected_sha` に確認済みの 40 桁の SHA を入力して `publish` を有効にします。検証後に版別タグと `v1` をまとめて更新します。main が進んだ場合は新しい SHA で検証し直してください。
+4. [タグ一覧](https://github.com/ritz-p/planorama/tags)で両方の参照先を確認します。既存の `v1` が直近の版別タグと一致しない場合やタグ保護で拒否された場合は、履歴とリポジトリ設定を確認してください。不具合の修正は新しい版で配布します。

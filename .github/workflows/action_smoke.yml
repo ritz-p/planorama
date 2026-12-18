@@ -4,6 +4,8 @@ on:
     paths:
       - action.yml
       - scripts/action*.cjs
+      - .github/scripts/action-version.cjs
+      - .github/workflows/action_version.yml
       - tests/ci/action.test.cjs
       - .github/workflows/action_smoke.yml
 permissions:
