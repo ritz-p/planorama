@@ -34,6 +34,9 @@ inputs:
   anonymize:
     description: Pseudonymize identifiers in the diagram and comparison.
     default: 'true'
+  risk-analysis:
+    description: Review the full input for selected infrastructure risks.
+    default: 'false'
   comment-on-pr:
     description: Post or update aggregate counts on same-repository pull requests.
     default: 'false'
@@ -47,6 +50,9 @@ inputs:
     description: Artifact name, unique within the workflow run.
     default: planorama
 outputs:
+  risk-report:
+    description: Absolute path to the Markdown risk report when enabled.
+    value: ${{ steps.render.outputs.risk_report }}
   diagram:
     description: Absolute path to the generated diagram.
     value: ${{ steps.render.outputs.diagram }}
@@ -73,6 +79,7 @@ runs:
         PLANORAMA_CONTEXT_DEPTH: ${{ inputs.context-depth }}
         PLANORAMA_CHANGED: ${{ inputs.changed-only }}
         PLANORAMA_ANONYMIZE: ${{ inputs.anonymize }}
+        PLANORAMA_RISK: ${{ inputs.risk-analysis }}
         PLANORAMA_COMMENT: ${{ inputs.comment-on-pr }}
         PLANORAMA_SUMMARY: ${{ inputs.summary }}
         PLANORAMA_UPLOAD: ${{ inputs.upload-artifact }}
@@ -104,6 +111,7 @@ runs:
       shell: bash
       env:
         PLANORAMA_TOKEN: ${{ github.token }}
+        PLANORAMA_RISK_COUNTS: ${{ steps.render.outputs.risk_counts }}
         PLANORAMA_COUNTS: ${{ steps.render.outputs.counts }}
         PLANORAMA_ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
         PLANORAMA_ARTIFACT_NAME: ${{ inputs.artifact-name }}

@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const {createHash} = require('node:crypto');
 const {formatCounts} = require('./action.cjs');
 
+const {formatRisks} = require('./action-risk.cjs');
+
 function eligible(env, event) {
   return env.GITHUB_EVENT_NAME === 'pull_request'
     && env.GITHUB_ACTOR !== 'dependabot[bot]'
@@ -22,7 +24,8 @@ async function publish(env, event, request = fetch) {
   const links = '[Workflow run](' + run + ')' +
     (artifact && /^\d+$/.test(artifact) ? ' · [Download reports](' + run + '/artifacts/' + artifact + ')' : '');
   const counts = JSON.parse(env.PLANORAMA_COUNTS);
-  const body = marker + '\n## Planorama\n\n' + formatCounts(counts) + '\n' + links;
+  const risks = env.PLANORAMA_RISK_COUNTS ? formatRisks(JSON.parse(env.PLANORAMA_RISK_COUNTS)) : '';
+  const body = marker + '\n## Planorama\n\n' + formatCounts(counts) + risks + '\n' + links;
 
   async function api(route, method = 'GET') {
     const response = await request(root + route, {

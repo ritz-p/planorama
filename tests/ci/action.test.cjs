@@ -172,3 +172,70 @@ test('action updates only its own comment and skips untrusted or obsolete pull r
   assert.equal(writes.length,2);
   await assert.rejects(publish(env,event,async()=>({ok:false,status:403})),{status:403});
 });
+
+test('action compares infrastructure risk signals against prior values', ()=>{
+  const {analyze} = require('../../scripts/action-risk.cjs');
+  const update = (type,after,before={}) => ({type,change:{actions:['update'],before,after}});
+  const rule = {type:'ingress',cidr_blocks:['0.0.0.0/0'],from_port:22};
+  const policy = (Action,Effect='Allow') => ({policy:JSON.stringify({Statement:{Action,Effect,Resource:'PRIVATE'}})});
+  const review = analyze({resource_changes:[
+    {type:'aws_db_instance',change:{actions:['create','delete']}},
+    {type:'aws_rds_cluster',change:{actions:['delete']}},
+    update('aws_s3_bucket_public_access_block',{block_public_acls:false},{block_public_acls:true}),
+    update('aws_s3_bucket_acl',{acl:'public-read'}),
+    update('aws_s3_bucket',{acl:'public-read'},{acl:'public-read'}),
+    update('aws_security_group_rule',rule,{...rule,from_port:80}),
+    update('aws_security_group_rule',rule,rule),
+    update('aws_security_group_rule',{...rule,type:'egress'}),
+    update('aws_security_group',{ingress:[rule]}),
+    update('aws_vpc_security_group_ingress_rule',{cidr_ipv6:'::/0'}),
+    update('aws_iam_policy',policy(['s3:Get*']),policy('s3:GetObject')),
+    update('aws_iam_role_policy',policy('*','Deny'),policy('*')),
+    update('aws_iam_user_policy',policy('*'),policy('*')),
+  ]});
+  assert.deepEqual(review.counts,{database:2,replacement:1,acl:1,block:1,ingress:3,wildcard:1,unknown:0});
+  assert.match(review.report,/\| 0 \| Database deletion/);
+  assert.doesNotMatch(review.report,/PRIVATE|s3:Get|0\.0\.0\.0/);
+});
+
+test('action distinguishes incomplete risk inputs from an empty plan', ()=>{
+  const {analyze,formatRisks} = require('../../scripts/action-risk.cjs');
+  const policy = change => ({type:'aws_iam_policy',change:{actions:['create'],after:{policy:'PRIVATE'},...change}});
+  const {counts,report} = analyze({resource_changes:[
+    policy({}),policy({after_unknown:{policy:true}}),policy({after_sensitive:{policy:true}}),
+    policy({actions:['forget']}),policy({actions:['no-op']}),
+  ]});
+  assert.equal(counts.unknown,4);
+  assert.equal(counts.wildcard,0);
+  assert.doesNotMatch(report,/PRIVATE/);
+  assert.equal(analyze({}).counts.unknown,1);
+  assert.equal(analyze({resource_changes:[]}).counts.unknown,0);
+  assert.throws(()=>formatRisks({...counts,unknown:'PRIVATE'}));
+});
+
+test('action keeps resource indexes in the risk artifact only', async t=>{
+  const {publish} = require('../../scripts/action-comment.cjs');
+  const env = {...fixture(t),PLANORAMA_RISK:'true',PLANORAMA_BEFORE:'',PLANORAMA_COMMENT:'true',
+    GITHUB_EVENT_NAME:'pull_request', GITHUB_REPOSITORY:'test/repo', GITHUB_API_URL:'https://api.github.com',
+    GITHUB_SERVER_URL:'https://github.com', GITHUB_RUN_ID:'12'};
+  fs.writeFileSync(path.join(env.GITHUB_WORKSPACE,env.PLANORAMA_INPUT),JSON.stringify({
+    resource_changes:[{type:'aws_db_instance',address:'PRIVATE',change:{actions:['delete','create']}}],
+  }));
+  run('cli',env,()=>{});
+  const output = fs.readFileSync(env.GITHUB_OUTPUT,'utf8');
+  const report = fs.readFileSync(output.match(/^risk_report=(.+)$/m)[1],'utf8');
+  assert.match(report,/resource_changes index/);
+  assert.doesNotMatch(report,/PRIVATE/);
+  env.PLANORAMA_COUNTS = output.match(/^counts=(.+)$/m)[1];
+  env.PLANORAMA_RISK_COUNTS = output.match(/^risk_counts=(.+)$/m)[1];
+  const event = {number:7,pull_request:{head:{repo:{full_name:'test/repo'},sha:'abc'}}};
+  let body;
+  await publish(env,event,async (url,options)=>{
+    if (options.method === 'POST') body = JSON.parse(options.body).body;
+    return {ok:true,json:()=>url.endsWith('/pulls/7') ? {head:{sha:'abc'},state:'open'} : []};
+  });
+  for (const value of [body,fs.readFileSync(env.GITHUB_STEP_SUMMARY,'utf8')]) {
+    assert.match(value,/Resource replacement \| 1/);
+    assert.doesNotMatch(value,/PRIVATE|resource_changes index/);
+  }
+});
