@@ -28,6 +28,17 @@ function run(binary, env, execute = execFileSync) {
   if (!['html', 'svg'].includes(format)) throw Error('Expected html or svg');
   const anonymous = flag(env.PLANORAMA_ANONYMIZE);
   const changed = flag(env.PLANORAMA_CHANGED);
+  const view = env.PLANORAMA_VIEW ?? 'full';
+  const depth = env.PLANORAMA_CONTEXT_DEPTH ?? '';
+  if (!['full','overview','network','security','dependency','changes'].includes(view)) throw Error('Invalid view');
+  const selection = ['--view',view];
+  if (changed) selection.push('--changed-only');
+  if (depth !== '') {
+    if ((!changed && view !== 'changes') || !/^\d+$/.test(depth) || Number(depth) > 4294967295) {
+      throw Error('Invalid context-depth');
+    }
+    selection.push('--context-depth',depth);
+  }
   const summary = flag(env.PLANORAMA_SUMMARY);
   flag(env.PLANORAMA_UPLOAD);
   if (!env.PLANORAMA_INPUT) throw Error('Specify plan');
@@ -41,7 +52,7 @@ function run(binary, env, execute = execFileSync) {
   const html = includeHtml ? path.join(dir, 'comparison.html') : '';
   const privacy = anonymous ? ['--anonymize'] : [];
   const options = {stdio: 'ignore'};
-  execute(binary, [input, '--format', format, ...privacy, ...(changed ? ['--changed-only'] : []), '-o', diagram], options);
+  execute(binary, [input, '--format', format, ...privacy, ...selection, '-o', diagram], options);
   if (before) execute(binary, ['diff', before, input, '--format', 'markdown', ...privacy, '-o', comparison], options);
   if (html) execute(binary, ['diff', before, input, '--format', 'html', ...privacy, '-o', html], options);
   if (summary) {
@@ -61,7 +72,7 @@ module.exports = {run, planSummary};
 if (require.main === module) {
   try { run(process.argv[2], process.env); }
   catch {
-    console.error('Planorama failed. Check the plan files, before-plan for comparison-html, comparison support, boolean options and output format.');
+    console.error('Planorama failed. Check the plan files, before-plan for comparison-html, comparison support, view, context-depth, booleans and output format.');
     process.exitCode = 1;
   }
 }

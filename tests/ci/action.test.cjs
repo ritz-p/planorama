@@ -116,3 +116,23 @@ test('action verifies local executables and official archives before use', t => 
   install(binary+'-verified',release,download);
   assert.deepEqual(fs.readFileSync(binary+'-verified'),data);
 });
+
+test('action maps purpose and explicit depth only to the diagram', t => {
+  const env = {...fixture(t), PLANORAMA_SUMMARY:'false', PLANORAMA_CHANGED:'false'};
+  for (const view of ['full','overview','network','security','dependency','changes']) {
+    const calls = [];
+    run('cli', {...env,PLANORAMA_VIEW:view}, (_,args)=>calls.push(args));
+    assert.equal(calls[0][calls[0].indexOf('--view')+1],view);
+    assert.ok(!calls[1].includes('--view'));
+  }
+  for (const [view, changed, depth] of [['changes','false','0'],['network','true','2']]) {
+    const calls = [];
+    run('cli', {...env, PLANORAMA_VIEW:view, PLANORAMA_CHANGED:changed, PLANORAMA_CONTEXT_DEPTH:depth}, (_,args)=>calls.push(args));
+    assert.equal(calls[0][calls[0].indexOf('--context-depth')+1],depth);
+    assert.equal(calls[0].includes('--changed-only'),changed === 'true');
+    assert.ok(!calls[1].includes('--context-depth'));
+  }
+  for (const [view,depth] of [['bad',''],['network','1'],['changes','-1'],['changes','1.5'],['changes','4294967296']]) {
+    assert.throws(()=>run('cli',{...env,PLANORAMA_VIEW:view,PLANORAMA_CONTEXT_DEPTH:depth},assert.fail),/view|context-depth/);
+  }
+});

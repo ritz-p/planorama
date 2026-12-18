@@ -22,6 +22,12 @@ inputs:
   format:
     description: Diagram format (html or svg).
     default: html
+  view:
+    description: Diagram view (full, overview, network, security, dependency or changes).
+    default: full
+  context-depth:
+    description: Neighbor hops for changes or changed-only. Empty uses the CLI default.
+    default: ''
   changed-only:
     description: Limit the diagram to changes and required context.
     default: 'false'
@@ -60,6 +66,8 @@ runs:
         PLANORAMA_BEFORE: ${{ inputs.before-plan }}
         PLANORAMA_COMPARISON_HTML: ${{ inputs.comparison-html }}
         PLANORAMA_FORMAT: ${{ inputs.format }}
+        PLANORAMA_VIEW: ${{ inputs.view }}
+        PLANORAMA_CONTEXT_DEPTH: ${{ inputs.context-depth }}
         PLANORAMA_CHANGED: ${{ inputs.changed-only }}
         PLANORAMA_ANONYMIZE: ${{ inputs.anonymize }}
         PLANORAMA_SUMMARY: ${{ inputs.summary }}
