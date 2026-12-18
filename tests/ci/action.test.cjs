@@ -136,3 +136,39 @@ test('action maps purpose and explicit depth only to the diagram', t => {
     assert.throws(()=>run('cli',{...env,PLANORAMA_VIEW:view,PLANORAMA_CONTEXT_DEPTH:depth},assert.fail),/view|context-depth/);
   }
 });
+
+test('action updates only its own comment and skips untrusted or obsolete pull requests', async t => {
+  const {publish} = require('../../scripts/action-comment.cjs');
+  const env = {...fixture(t), PLANORAMA_COMMENT:'true', PLANORAMA_SUMMARY:'false',
+    GITHUB_EVENT_NAME:'pull_request', GITHUB_REPOSITORY:'test/repo', GITHUB_API_URL:'https://api.github.com',
+    GITHUB_SERVER_URL:'https://github.com', GITHUB_RUN_ID:'12', PLANORAMA_ARTIFACT_ID:'98', PLANORAMA_TOKEN:'PRIVATE'};
+  fs.writeFileSync(path.join(env.GITHUB_WORKSPACE,env.PLANORAMA_INPUT),
+    JSON.stringify({resource_changes:[{address:'PRIVATE',change:{actions:['update']}}]}));
+  run('cli',env,()=>{});
+  env.PLANORAMA_COUNTS = fs.readFileSync(env.GITHUB_OUTPUT,'utf8').match(/^counts=(.+)$/m)[1];
+  const event = {number:7,pull_request:{head:{repo:{full_name:'test/repo'},sha:'abc'}}};
+  let existing = [], writes = [], sha = 'abc';
+  const mock = async (url, options) => {
+    assert.equal(options.redirect,'error');
+    if (options.method !== 'GET') writes.push([url,options.method,JSON.parse(options.body).body]);
+    return {ok:true,json:()=>url.endsWith('/pulls/7') ? {head:{sha},state:'open'} :
+      url.endsWith('page=1') ? Array(100).fill({}) : existing};
+  };
+  assert.equal(await publish(env,event,mock),'created');
+  const [url,method,body] = writes[0];
+  assert.equal(url,'https://api.github.com/repos/test/repo/issues/7/comments');
+  assert.equal(method,'POST');
+  assert.match(body,/update \| 1/);
+  assert.match(body,/runs\/12\/artifacts\/98/);
+  assert.doesNotMatch(body,/PRIVATE/);
+  existing = [{id:3,user:{login:'someone',type:'User'},body},{id:4,user:{login:'github-actions[bot]',type:'Bot'},body}];
+  assert.equal(await publish(env,event,mock),'updated');
+  assert.deepEqual(writes[1].slice(0,2),['https://api.github.com/repos/test/repo/issues/comments/4','PATCH']);
+  sha = 'def';
+  assert.equal(await publish(env,event,mock),'superseded');
+  for (const change of [{GITHUB_EVENT_NAME:'push'},{GITHUB_EVENT_NAME:'pull_request_target'},{GITHUB_REPOSITORY:'fork/repo'},{GITHUB_ACTOR:'dependabot[bot]'}]) {
+    assert.equal(await publish({...env,...change},event,assert.fail),'skipped');
+  }
+  assert.equal(writes.length,2);
+  await assert.rejects(publish(env,event,async()=>({ok:false,status:403})),{status:403});
+});

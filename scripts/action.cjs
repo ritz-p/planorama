@@ -7,9 +7,10 @@ function flag(value) {
   return value === 'true';
 }
 
-function planSummary(plan) {
-  const counts = new Map(['create', 'update', 'delete', 'replace', 'read', 'no-op', 'other'].map(k => [k, 0]));
-  if (!Array.isArray(plan.resource_changes)) return 'Resource changes unavailable in the supplied plan.\n';
+const actions = ['create','update','delete','replace','read','no-op','other'];
+function planCounts(plan) {
+  if (!Array.isArray(plan.resource_changes)) return null;
+  const counts = new Map(actions.map(k => [k, 0]));
   for (const row of plan.resource_changes) {
     const steps = row.change?.actions;
     let kind = 'other';
@@ -19,8 +20,19 @@ function planSummary(plan) {
     }
     counts.set(kind, counts.get(kind) + 1);
   }
+  return Object.fromEntries(counts);
+}
+
+function planSummary(plan) {
+  return formatCounts(planCounts(plan));
+}
+
+function formatCounts(values) {
+  if (values === null) return 'Resource changes unavailable in the supplied plan.\n';
+  if (!actions.every(key => Number.isSafeInteger(values[key]) && values[key] >= 0)) throw Error('Invalid counts');
+  const counts = actions.map(key => [key,values[key]]);
   return 'Resource actions in the full input plan\n\n| Action | Count |\n|---|---:|\n' +
-    [...counts].map(([action, count]) => '| ' + action + ' | ' + count + ' |').join('\n') + '\n';
+    counts.map(([action, count]) => '| ' + action + ' | ' + count + ' |').join('\n') + '\n';
 }
 
 function run(binary, env, execute = execFileSync) {
@@ -39,6 +51,7 @@ function run(binary, env, execute = execFileSync) {
     }
     selection.push('--context-depth',depth);
   }
+  const comment = flag(env.PLANORAMA_COMMENT ?? 'false');
   const summary = flag(env.PLANORAMA_SUMMARY);
   flag(env.PLANORAMA_UPLOAD);
   if (!env.PLANORAMA_INPUT) throw Error('Specify plan');
@@ -55,9 +68,11 @@ function run(binary, env, execute = execFileSync) {
   execute(binary, [input, '--format', format, ...privacy, ...selection, '-o', diagram], options);
   if (before) execute(binary, ['diff', before, input, '--format', 'markdown', ...privacy, '-o', comparison], options);
   if (html) execute(binary, ['diff', before, input, '--format', 'html', ...privacy, '-o', html], options);
+  const plan = summary || comment ? JSON.parse(fs.readFileSync(input,'utf8').replace(/^\uFEFF/,'')) : null;
+  const counts = plan ? planCounts(plan) : null;
+  if (comment) fs.appendFileSync(env.GITHUB_OUTPUT,'counts=' + JSON.stringify(counts) + '\n');
   if (summary) {
-    const plan = JSON.parse(fs.readFileSync(input, 'utf8').replace(/^\uFEFF/, ''));
-    let text = '## Planorama\n\n' + planSummary(plan);
+    let text = '## Planorama\n\n' + formatCounts(counts);
     if (before) {
       text += fs.statSync(comparison).size > 900 * 1024
         ? '\nComparison too large for the job summary. See the comparison output.\n'
@@ -68,7 +83,7 @@ function run(binary, env, execute = execFileSync) {
   fs.appendFileSync(env.GITHUB_OUTPUT, 'comparison_html=' + html + '\ndirectory=' + dir + '\ndiagram=' + diagram + '\ncomparison=' + comparison + '\n');
 }
 
-module.exports = {run, planSummary};
+module.exports = {run, planSummary, formatCounts};
 if (require.main === module) {
   try { run(process.argv[2], process.env); }
   catch {
