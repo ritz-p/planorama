@@ -288,6 +288,46 @@ resource type must both match. Other sources, unlisted types and data sources
 keep their existing fallback behavior. The vSphere entries also accept the
 legacy `hashicorp/vsphere` source.
 
+### Provider-specific reference rows
+
+The [platform catalog](../src/provider/additional/platforms.rs) lists the exact
+managed types and reference rules. Each rule matches a consuming resource type,
+an expression path and a referenced type. For example, a DigitalOcean load
+balancer can show separate VPC and LB target rows. Terraform still supplies
+the dependency edges. A row describes an expression reference and does not
+prove attachment, traffic flow or effective access. Literal names and IDs,
+`depends_on`, incomplete expressions, mixed target types and foreign sources
+do not produce these rows. The same provider source can span multiple aliases.
+
+Only explicitly identified managed consumers receive these rows. Tailscale
+device settings can also point at a `data.tailscale_device` lookup. The lookup
+keeps its data mode and does not gain a managed badge. Provider APIs and
+credentials are unnecessary. The linked versions identify the documentation
+used to select types, not a runtime version requirement.
+
+| Provider and version | Badge | Managed types | Rules | Examples |
+| --- | --- | ---: | ---: | --- |
+| [digitalocean/digitalocean 2.113.0](https://registry.terraform.io/providers/digitalocean/digitalocean/2.113.0/docs) | DigitalOcean | 34 | 11 | Droplets, VPC, firewall, LB targets and databases |
+| [hetznercloud/hcloud 1.72.0](https://registry.terraform.io/providers/hetznercloud/hcloud/1.72.0/docs) | Hetzner Cloud | 24 | 10 | Servers, subnets, firewall and LB attachments |
+| [bpg/proxmox 0.127.0](https://registry.terraform.io/providers/bpg/proxmox/0.127.0/docs) | Proxmox | 33 | 12 | VM bridges, disk images, clones and SDN |
+| [cloudstack/cloudstack 0.7.0](https://registry.terraform.io/providers/cloudstack/cloudstack/0.7.0/docs) | CloudStack | 28 | 9 | Networks, NICs, VPC, NAT and LB members |
+| [vultr/vultr 2.34.1](https://registry.terraform.io/providers/vultr/vultr/2.34.1/docs) | Vultr | 20 | 7 | Firewall, VPC, LB, DNS and Kubernetes |
+| [linode/linode 4.11.0](https://registry.terraform.io/providers/linode/linode/4.11.0/docs) | Linode | 23 | 9 | VPC, firewalls, NodeBalancer and LKE |
+| [tailscale/tailscale 0.30.0](https://registry.terraform.io/providers/tailscale/tailscale/0.30.0/docs) | Tailscale | 20 | 5 | Device tags, route settings, keys and ACL service references |
+| [hashicorp/vault 5.14.0](https://registry.terraform.io/providers/hashicorp/vault/5.14.0/docs) | Vault | 24 | 9 | Auth backends, mounts, AppRole and policies |
+| [gitlabhq/gitlab 19.7.0](https://registry.terraform.io/providers/gitlabhq/gitlab/19.7.0/docs) | GitLab | 23 | 9 | Namespaces, CI variables, schedules and project members |
+| [grafana/grafana 5.3.0](https://registry.terraform.io/providers/grafana/grafana/5.3.0/docs) | Grafana | 18 | 7 | Dashboard folders, alert groups and notification routing |
+| [mongodb/mongodbatlas 2.23.0](https://registry.terraform.io/providers/mongodb/mongodbatlas/2.23.0/docs) | MongoDB Atlas | 16 | 8 | Projects, access lists, peering and backup schedules |
+| [confluentinc/confluent 2.97.0](https://registry.terraform.io/providers/confluentinc/confluent/2.97.0/docs) | Confluent | 17 | 9 | Environments, clusters, topics, ACLs and principals |
+
+The [DigitalOcean network](../examples/digitalocean-network.svg) uses a [synthetic plan](../tests/fixtures/digitalocean-network-plan.json).
+
+Run `cargo test --locked --lib provider::additional::tests` to check catalog
+ordering, source and mode isolation, the registered expression paths and
+their SVG and HTML output, including anonymized output.
+
+### Other service badges
+
 | Source | Service | Managed types |
 | --- | --- | --- |
 | [hashicorp/helm](https://github.com/hashicorp/terraform-provider-helm/tree/0e0a60f31821ab5d2948daecb882a1ac27a98405/docs/resources) | Helm | `helm_release` |

@@ -240,3 +240,4 @@ examples/emr-containers.svg
 examples/emr-serverless.svg
 examples/odb.svg
 examples/sakura-cloud.svg
+examples/digitalocean-network.svg
