@@ -241,3 +241,4 @@ examples/emr-serverless.svg
 examples/odb.svg
 examples/sakura-cloud.svg
 examples/digitalocean-network.svg
+examples/docker-network.svg

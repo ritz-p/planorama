@@ -15,7 +15,7 @@ Azure 3 Provider を組み合わせた[ネットワークと RBAC の合成例](
 
 Kubernetes の公開例と再生成手順は [Kubernetes サンプル案内](docs/resource-support.md#kubernetes)を参照してください。
 
-[追加プロバイダの対応表](docs/resource-support.md#provider-specific-reference-rows)には DigitalOcean、Hetzner Cloud、Proxmox、CloudStack、Vultr、Linode、Tailscale、Vault、GitLab、Grafana、MongoDB Atlas、Confluent の対応型と参照例を掲載しています。例えば DigitalOcean のロードバランサーでは、VPC と配信先の Droplet への参照をカード内で区別できます。
+[追加プロバイダの対応表](docs/resource-support.md#provider-specific-reference-rows)には DigitalOcean、Hetzner Cloud、Proxmox、CloudStack、Vultr、Linode、Tailscale、Vault、GitLab、Grafana、MongoDB Atlas、Confluent のほか、OCI、Docker、OpenStack、vSphere、Alibaba Cloud、GitHub、Datadog、Snowflake の対応型と参照例を掲載しています。例えば DigitalOcean のロードバランサーでは、VPC と配信先の Droplet への参照をカード内で区別できます。
 
 ## 入手・導入
 

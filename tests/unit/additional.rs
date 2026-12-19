@@ -3,7 +3,8 @@ use crate::model::{EdgeKind, Placement, ResourceRole};
 use serde_json::{Value, json};
 
 fn sample(source: &str, ty: &str, path: &str, endpoint: &str) -> Value {
-    let data = endpoint == "tailscale_device";
+    let data = endpoint.starts_with("data.");
+    let endpoint = endpoint.strip_prefix("data.").unwrap_or(endpoint);
     let address = format!(
         "{}{}.private_endpoint",
         if data { "data." } else { "" },
@@ -67,11 +68,15 @@ fn check_catalog(entries: &[Provider], expected: &[(&str, usize, usize)]) {
         for &(ty, path, endpoint, label) in entry.roles {
             assert!(seen.insert((ty, path, endpoint)));
             assert!(entry.types.contains(&ty));
-            assert!(entry.types.contains(&endpoint) || endpoint == "tailscale_device");
+            assert!(entry.types.contains(&endpoint) || endpoint.starts_with("data."));
             let input = sample(key, ty, path, endpoint).to_string();
             let plan = crate::plan::parse(&input).unwrap();
             let graph = crate::semantic::transform(&plan);
-            let node = graph.nodes.iter().find(|n| n.resource_type == ty).unwrap();
+            let node = graph
+                .nodes
+                .iter()
+                .find(|n| n.mode == EntityMode::Managed && n.resource_type == ty)
+                .unwrap();
             assert_eq!(
                 (node.role, node.placement),
                 (ResourceRole::Node, Placement::Spatial)
@@ -194,4 +199,45 @@ fn platforms_catalog_and_references() {
             ("confluentinc/confluent", 17, 9),
         ],
     );
+}
+
+#[test]
+fn infrastructure_catalog_and_references() {
+    check_catalog(
+        infrastructure::PROVIDERS,
+        &[
+            ("oracle/oci", 32, 14),
+            ("kreuzwerker/docker", 12, 9),
+            ("terraform-provider-openstack/openstack", 23, 12),
+            ("vmware/vsphere", 21, 15),
+            ("aliyun/alicloud", 27, 11),
+            ("integrations/github", 25, 10),
+            ("datadog/datadog", 23, 7),
+            ("snowflakedb/snowflake", 23, 16),
+        ],
+    );
+}
+
+#[test]
+fn vsphere_legacy_source_preserves_roles_without_mixing_sources() {
+    let mut input = sample(
+        "hashicorp/vsphere",
+        "vsphere_virtual_machine",
+        "datastore_id",
+        "vsphere_nas_datastore",
+    );
+    let has_datastore = |input: &Value| {
+        let plan = crate::plan::parse(&input.to_string()).unwrap();
+        let graph = crate::semantic::transform(&plan);
+        graph.nodes.iter().any(|n| {
+            n.references
+                .iter()
+                .any(|r| r.show_spatial && r.label == "Datastore")
+        })
+    };
+    assert!(has_datastore(&input));
+    input["resource_changes"][0]["provider_name"] = json!("vmware/vsphere");
+    assert!(!has_datastore(&input));
+    input["resource_changes"][1]["provider_name"] = json!("vmware/vsphere");
+    assert!(has_datastore(&input));
 }
