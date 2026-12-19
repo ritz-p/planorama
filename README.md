@@ -15,6 +15,8 @@ Azure 3 Provider を組み合わせた[ネットワークと RBAC の合成例](
 
 Kubernetes の公開例と再生成手順は [Kubernetes サンプル案内](docs/resource-support.md#kubernetes)を参照してください。
 
+[追加プロバイダの対応表](docs/resource-support.md#provider-specific-reference-rows)には DigitalOcean、Hetzner Cloud、Proxmox、CloudStack、Vultr、Linode、Tailscale、Vault、GitLab、Grafana、MongoDB Atlas、Confluent の対応型と参照例を掲載しています。例えば DigitalOcean のロードバランサーでは、VPC と配信先の Droplet への参照をカード内で区別できます。
+
 ## 入手・導入
 
 **公開済みリリースはまだありません。** 初回公開後は [GitHub Releases](https://github.com/ritz-p/planorama/releases) から、OS に合う archive と同じ release の `SHA256SUMS` を取得してください。現時点で試す場合は [開発者ガイド](CONTRIBUTING.md#開発環境) のソースビルドを使えます。

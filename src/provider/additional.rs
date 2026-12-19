@@ -1,4 +1,53 @@
-use crate::model::{EntityMode, ProviderIdentity};
+use crate::model::{AttributeReference, EntityMode, ProviderIdentity, TerraformPlan};
+
+mod platforms;
+
+struct Provider {
+    source: &'static str,
+    service: &'static str,
+    types: &'static [&'static str],
+    roles: &'static [(&'static str, &'static str, &'static str, &'static str)],
+}
+
+fn registered(source: &str) -> Option<&'static Provider> {
+    platforms::PROVIDERS
+        .iter()
+        .find(|entry| entry.source == source)
+}
+
+pub(crate) fn reference_role(plan: &TerraformPlan, r: &AttributeReference) -> Option<&'static str> {
+    let consumer = &plan.nodes[r.target];
+    if consumer.mode != EntityMode::Managed
+        || !r.complete
+        || !r.issues.is_empty()
+        || r.sources.is_empty()
+    {
+        return None;
+    }
+    let provider = registered(consumer.provider.source()?)?;
+    provider
+        .roles
+        .iter()
+        .find_map(|&(ty, attribute, expected, role)| {
+            if ty != consumer.resource_type || attribute != r.attribute {
+                return None;
+            }
+            let mode = if expected == "tailscale_device" {
+                EntityMode::Data
+            } else {
+                EntityMode::Managed
+            };
+            r.sources
+                .iter()
+                .all(|&index| {
+                    let target = &plan.nodes[index];
+                    target.mode == mode
+                        && target.provider == consumer.provider
+                        && target.resource_type == expected
+                })
+                .then_some(role)
+        })
+}
 
 pub(crate) fn service(
     provider: &ProviderIdentity,
@@ -8,7 +57,15 @@ pub(crate) fn service(
     if mode != EntityMode::Managed {
         return None;
     }
-    match provider.source()? {
+    let source = provider.source()?;
+    if let Some(entry) = registered(source) {
+        return entry
+            .types
+            .binary_search(&ty)
+            .is_ok()
+            .then_some(entry.service);
+    }
+    match source {
         "registry.terraform.io/hashicorp/helm" => match ty {
             "helm_release" => Some("Helm"),
             _ => None,
@@ -89,3 +146,7 @@ pub(crate) fn service(
         _ => None,
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/additional.rs"]
+mod tests;

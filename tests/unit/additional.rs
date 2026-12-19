@@ -1,0 +1,197 @@
+use super::*;
+use crate::model::{EdgeKind, Placement, ResourceRole};
+use serde_json::{Value, json};
+
+fn sample(source: &str, ty: &str, path: &str, endpoint: &str) -> Value {
+    let data = endpoint == "tailscale_device";
+    let address = format!(
+        "{}{}.private_endpoint",
+        if data { "data." } else { "" },
+        endpoint
+    );
+    let consumer = format!("{ty}.private_consumer");
+    let mut expression = json!({"references":[format!("{address}.id"),address]});
+    for part in path.split('.').rev() {
+        expression = if part == path.split('.').next().unwrap() {
+            json!({(part):expression})
+        } else {
+            json!([{(part):expression}])
+        };
+    }
+    json!({
+        "format_version":"1.2",
+        "resource_changes":[
+            {"address":address,"mode":if data {"data"} else {"managed"},"type":endpoint,
+             "name":"private_endpoint","provider_name":source,
+             "change":{"actions":[if data {"read"} else {"create"}],"after":{},"after_unknown":{"id":true}}},
+            {"address":consumer,"mode":"managed","type":ty,"name":"private_consumer","provider_name":source,
+             "change":{"actions":["create"],"after":{"sensitive_field":"NEVER_DISPLAY"},"after_sensitive":{"sensitive_field":true}}}
+        ],
+        "configuration":{"root_module":{"resources":[{"address":consumer,"mode":"managed","type":ty,
+            "name":"private_consumer","expressions":expression}]}}
+    })
+}
+
+fn check_catalog(entries: &[Provider], expected: &[(&str, usize, usize)]) {
+    assert_eq!(entries.len(), expected.len());
+    for (entry, &(key, types, roles)) in entries.iter().zip(expected) {
+        let provider = ProviderIdentity::from_source(key);
+        assert_eq!(provider.source(), Some(entry.source));
+        assert_eq!(entry.types.len(), types);
+        assert_eq!(entry.roles.len(), roles);
+        assert!(entry.types.windows(2).all(|p| p[0] < p[1]));
+        for &ty in entry.types {
+            assert_eq!(
+                service(&provider, EntityMode::Managed, ty),
+                Some(entry.service)
+            );
+            assert_eq!(service(&provider, EntityMode::Data, ty), None);
+            assert_eq!(
+                service(&ProviderIdentity::inferred(ty), EntityMode::Managed, ty),
+                None
+            );
+            assert_eq!(
+                service(
+                    &ProviderIdentity::from_source(&format!("example.test/{key}")),
+                    EntityMode::Managed,
+                    ty
+                ),
+                None
+            );
+            assert_eq!(
+                service(&provider, EntityMode::Managed, &format!("{ty}_future")),
+                None
+            );
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for &(ty, path, endpoint, label) in entry.roles {
+            assert!(seen.insert((ty, path, endpoint)));
+            assert!(entry.types.contains(&ty));
+            assert!(entry.types.contains(&endpoint) || endpoint == "tailscale_device");
+            let input = sample(key, ty, path, endpoint).to_string();
+            let plan = crate::plan::parse(&input).unwrap();
+            let graph = crate::semantic::transform(&plan);
+            let node = graph.nodes.iter().find(|n| n.resource_type == ty).unwrap();
+            assert_eq!(
+                (node.role, node.placement),
+                (ResourceRole::Node, Placement::Spatial)
+            );
+            assert!(
+                node.references.iter().any(|r| r.label == label
+                    && r.attribute == path
+                    && r.show_spatial
+                    && r.targets.len() == 1),
+                "{ty}.{path} -> {endpoint}: {:?}",
+                node.references
+            );
+            assert!(
+                graph
+                    .relationships
+                    .iter()
+                    .any(|r| r.kind == EdgeKind::Dependency && !r.inferred),
+                "{ty}.{path}"
+            );
+            for format in [crate::OutputFormat::Svg, crate::OutputFormat::Html] {
+                let rendered = crate::generate(
+                    &input,
+                    &crate::Options {
+                        format,
+                        ..Default::default()
+                    },
+                )
+                .unwrap()
+                .content;
+                assert!(rendered.contains(entry.service), "{ty}");
+                assert!(
+                    rendered.contains(&format!("{label}:")),
+                    "{ty}.{path} {label}"
+                );
+                assert!(!rendered.contains("NEVER_DISPLAY"));
+                let anonymous = crate::generate(
+                    &input,
+                    &crate::Options {
+                        format,
+                        anonymize: true,
+                        ..Default::default()
+                    },
+                )
+                .unwrap()
+                .content;
+                for hidden in ["private_consumer", "private_endpoint", "NEVER_DISPLAY"] {
+                    assert!(!anonymous.contains(hidden), "{ty}.{path} {hidden}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn reject_unverified_provider_roles() {
+    let mut input = sample(
+        "digitalocean/digitalocean",
+        "digitalocean_loadbalancer",
+        "droplet_ids",
+        "digitalocean_droplet",
+    );
+    let has_role = |v: &Value| {
+        let plan = crate::plan::parse(&v.to_string()).unwrap();
+        crate::semantic::transform(&plan)
+            .nodes
+            .iter()
+            .any(|n| n.references.iter().any(|r| r.label == "LB targets"))
+    };
+    assert!(has_role(&input));
+    for (field, wrong) in [
+        ("provider_name", "example.test/digitalocean/digitalocean"),
+        ("mode", "data"),
+        ("type", "digitalocean_vpc"),
+    ] {
+        let mut changed = input.clone();
+        changed["resource_changes"][0][field] = json!(wrong);
+        assert!(!has_role(&changed));
+    }
+    let mut plan = crate::plan::parse(&input.to_string()).unwrap();
+    let mut reference = plan
+        .attributes
+        .iter()
+        .find(|r| r.attribute == "droplet_ids")
+        .unwrap()
+        .clone();
+    reference.complete = false;
+    assert!(reference_role(&plan, &reference).is_none());
+    reference.complete = true;
+    reference.sources.push(reference.target);
+    assert!(reference_role(&plan, &reference).is_none());
+    plan.nodes[reference.target].mode = EntityMode::Data;
+    reference.sources.pop();
+    assert!(reference_role(&plan, &reference).is_none());
+    input["configuration"]["root_module"]["resources"][0]["expressions"]["droplet_ids"] =
+        json!({"constant_value":["digitalocean_droplet.private_endpoint"]});
+    assert!(!has_role(&input));
+    assert!(
+        crate::semantic::transform(&crate::plan::parse(&input.to_string()).unwrap())
+            .relationships
+            .is_empty()
+    );
+}
+
+#[test]
+fn platforms_catalog_and_references() {
+    check_catalog(
+        platforms::PROVIDERS,
+        &[
+            ("digitalocean/digitalocean", 34, 11),
+            ("hetznercloud/hcloud", 24, 10),
+            ("bpg/proxmox", 33, 12),
+            ("cloudstack/cloudstack", 28, 9),
+            ("vultr/vultr", 20, 7),
+            ("linode/linode", 23, 9),
+            ("tailscale/tailscale", 20, 5),
+            ("hashicorp/vault", 24, 9),
+            ("gitlabhq/gitlab", 23, 9),
+            ("grafana/grafana", 18, 7),
+            ("mongodb/mongodbatlas", 16, 8),
+            ("confluentinc/confluent", 17, 9),
+        ],
+    );
+}
