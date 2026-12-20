@@ -19,7 +19,7 @@ Kubernetes の公開例と再生成手順は [Kubernetes サンプル案内](doc
 
 ## 入手・導入
 
-**公開済みリリースはまだありません。** 初回公開後は [GitHub Releases](https://github.com/ritz-p/planorama/releases) から、OS に合う archive と同じ release の `SHA256SUMS` を取得してください。現時点で試す場合は [開発者ガイド](CONTRIBUTING.md#開発環境) のソースビルドを使えます。
+[CLI v0.1.0](https://github.com/ritz-p/planorama/releases/tag/v0.1.0) から、OS に合う archive と同じ release の `SHA256SUMS` を取得してください。[リリース一覧](https://github.com/ritz-p/planorama/releases)と[ソースビルドの手順](CONTRIBUTING.md#開発環境)も参照できます。
 
 | OS / architecture | 配布ファイル名（`<VERSION>` は公開バージョン） |
 | --- | --- |
@@ -94,12 +94,12 @@ planorama plan.json --config planorama.toml --preset review -o review.html
 
 ## GitHub Actions
 
-Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用意したジョブに次のステップを追加します。`<COMMIT_SHA>` にはこの Action を含む確認済みのコミット SHA を指定します。リポジトリ自身のチェックアウトでは `uses: ./` でも実行できます。
+Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用意したジョブに次のステップを追加します。リポジトリ自身のチェックアウトでは `uses: ./` でも実行できます。
 
-[Action の配布手順](docs/releases.md#action-v1)で初回公開後は、`ritz-p/planorama@v1` で 1 系の最新版、`ritz-p/planorama@action-v1.0.0` のような版別タグで特定版を選べます。利用前に[タグ一覧](https://github.com/ritz-p/planorama/tags)で公開状況を確認してください。
+`ritz-p/planorama@v1` は 1 系の最新版を参照します。初回公開版を指定する場合は `ritz-p/planorama@action-v1.0.0`、コミットを固定する場合は `@` の後に確認済みの 40 桁の SHA を指定してください。[タグ一覧](https://github.com/ritz-p/planorama/tags)と[Action の配布手順](docs/releases.md#action-v1)で参照先と更新方法を確認できます。
 
 ```yaml
-- uses: ritz-p/planorama@<COMMIT_SHA>
+- uses: ritz-p/planorama@v1
   id: diagram
   with:
     plan: plan.json
