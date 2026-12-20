@@ -11,7 +11,12 @@ fn sample(source: &str, ty: &str, path: &str, endpoint: &str) -> Value {
         endpoint
     );
     let consumer = format!("{ty}.private_consumer");
-    let mut expression = json!({"references":[format!("{address}.id"),address]});
+    let key = if endpoint == "proxmox_node_config" {
+        "node_name"
+    } else {
+        "id"
+    };
+    let mut expression = json!({"references":[format!("{address}.{key}"),address]});
     for part in path.split('.').rev() {
         expression = if part == path.split('.').next().unwrap() {
             json!({(part):expression})
@@ -93,7 +98,11 @@ fn check_catalog(entries: &[Provider], expected: &[(&str, usize, usize)]) {
                 graph
                     .relationships
                     .iter()
-                    .any(|r| r.kind == EdgeKind::Dependency && !r.inferred),
+                    .any(|r| if containment::PARENTS.contains(&(ty, path)) {
+                        r.kind == EdgeKind::Containment && r.inferred
+                    } else {
+                        r.kind == EdgeKind::Dependency && !r.inferred
+                    }),
                 "{ty}.{path}"
             );
             for format in [crate::OutputFormat::Svg, crate::OutputFormat::Html] {
@@ -187,7 +196,7 @@ fn platforms_catalog_and_references() {
         &[
             ("digitalocean/digitalocean", 34, 11),
             ("hetznercloud/hcloud", 24, 10),
-            ("bpg/proxmox", 33, 12),
+            ("bpg/proxmox", 34, 15),
             ("cloudstack/cloudstack", 28, 9),
             ("vultr/vultr", 20, 7),
             ("linode/linode", 23, 9),
@@ -240,4 +249,52 @@ fn vsphere_legacy_source_preserves_roles_without_mixing_sources() {
     assert!(!has_datastore(&input));
     input["resource_changes"][1]["provider_name"] = json!("vmware/vsphere");
     assert!(has_datastore(&input));
+}
+
+#[test]
+fn mixed_platform_boundaries_and_provider_links() {
+    let mut input: Value =
+        serde_json::from_str(include_str!("../fixtures/mixed-platforms-plan.json")).unwrap();
+    let graph = crate::semantic::transform(&crate::plan::parse(&input.to_string()).unwrap());
+    assert_eq!(
+        graph
+            .edges
+            .iter()
+            .filter(|e| e.kind == EdgeKind::Containment)
+            .count(),
+        4
+    );
+    assert_eq!(
+        graph
+            .nodes
+            .iter()
+            .flat_map(|n| &n.references)
+            .filter(|r| r.label == "Cross-provider ref")
+            .count(),
+        2
+    );
+    for format in [crate::OutputFormat::Svg, crate::OutputFormat::Html] {
+        let result = crate::generate(
+            &input.to_string(),
+            &crate::Options {
+                format,
+                anonymize: true,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .content;
+        assert!(result.contains("data-provider-mark"));
+        assert!(result.contains("Cross-provider ref"));
+        assert!(!result.contains("digitalocean_droplet.web"));
+    }
+    for wrong in [
+        json!({"constant_value":"private"}),
+        json!({"references":["digitalocean_vpc.private.name","digitalocean_vpc.private"]}),
+    ] {
+        input["configuration"]["root_module"]["resources"][1]["expressions"]["vpc_uuid"] = wrong;
+        let graph = crate::semantic::transform(&crate::plan::parse(&input.to_string()).unwrap());
+        assert!(!graph.edges.iter().any(|e| e.kind == EdgeKind::Containment
+            && graph.nodes[e.to].resource_type == "digitalocean_droplet"));
+    }
 }

@@ -1,5 +1,6 @@
 use crate::model::{AttributeReference, EntityMode, ProviderIdentity, TerraformPlan};
 
+pub(crate) mod containment;
 mod infrastructure;
 mod platforms;
 
@@ -30,7 +31,35 @@ pub(crate) fn reference_role(plan: &TerraformPlan, r: &AttributeReference) -> Op
     {
         return None;
     }
-    let provider = registered(consumer.provider.source()?)?;
+    let source = consumer.provider.source()?;
+    if r.sources.iter().all(|&i| {
+        let target = &plan.nodes[i];
+        let Some(other) = target.provider.source() else {
+            return false;
+        };
+        let added = |node: &crate::model::TerraformEntity| {
+            service(&node.provider, node.mode, &node.resource_type).is_some()
+        };
+        let known = |node: &crate::model::TerraformEntity| {
+            added(node)
+                || node.provider.is_cloudflare()
+                || node.provider.is_aws()
+                || matches!(
+                    node.provider.source(),
+                    Some(
+                        "registry.terraform.io/hashicorp/google"
+                            | "registry.terraform.io/hashicorp/google-beta"
+                            | "registry.terraform.io/hashicorp/azurerm"
+                    )
+                )
+        };
+        source != other
+            && target.mode == EntityMode::Managed
+            && ((added(target) && known(consumer)) || (added(consumer) && known(target)))
+    }) {
+        return Some("Cross-provider ref");
+    }
+    let provider = registered(source)?;
     provider
         .roles
         .iter()

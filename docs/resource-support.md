@@ -290,6 +290,24 @@ legacy `hashicorp/vsphere` source. Both endpoints must use the same source.
 
 ### Provider-specific reference rows
 
+Run `node scripts/provider-catalog.cjs --write` after changing the catalog or
+[pinned samples](../tests/fixtures/provider-plans.json). The table counts
+registered managed types, typed expression rules and boundary rules.
+The weekly **Provider updates** workflow uses Terraform 1.17.3 and real plugin
+schemas with mock providers. It renders a plan per provider in SVG and HTML
+without applying it. After building the release CLI, run
+`node scripts/verify-provider-plans.cjs digitalocean/digitalocean --compare`
+or replace the source with `all`. Schema additions, removals, deprecations
+and missing paths fail the check. Review the JSON Lines artifact before
+updating a pin. No versions are changed automatically.
+
+[Boundary rules](../src/provider/additional/containment.rs) require one
+matching managed parent and a direct identifier reference, such as
+`vpc_uuid = digitalocean_vpc.main.id` or a Proxmox node name reference.
+Cross-provider references identify explicit dependencies between recognized
+providers. Neither representation proves network reachability.
+[Mixed example](../examples/mixed-platforms.svg).
+
 The [platform](../src/provider/additional/platforms.rs) and [infrastructure](../src/provider/additional/infrastructure.rs) catalogs list the exact
 managed types and reference rules. Each rule matches a consuming resource type,
 an expression path and a referenced type. For example, a DigitalOcean load
@@ -306,28 +324,28 @@ lookups. These retain data mode and do not gain managed badges. Provider APIs an
 credentials are unnecessary. The linked versions identify the documentation
 used to select types, not a runtime version requirement.
 
-| Provider and version | Badge | Managed types | Rules | Examples |
-| --- | --- | ---: | ---: | --- |
-| [digitalocean/digitalocean 2.113.0](https://registry.terraform.io/providers/digitalocean/digitalocean/2.113.0/docs) | DigitalOcean | 34 | 11 | Droplets, VPC, firewall, LB targets and databases |
-| [hetznercloud/hcloud 1.72.0](https://registry.terraform.io/providers/hetznercloud/hcloud/1.72.0/docs) | Hetzner Cloud | 24 | 10 | Servers, subnets, firewall and LB attachments |
-| [bpg/proxmox 0.127.0](https://registry.terraform.io/providers/bpg/proxmox/0.127.0/docs) | Proxmox | 33 | 12 | VM bridges, disk images, clones and SDN |
-| [cloudstack/cloudstack 0.7.0](https://registry.terraform.io/providers/cloudstack/cloudstack/0.7.0/docs) | CloudStack | 28 | 9 | Networks, NICs, VPC, NAT and LB members |
-| [vultr/vultr 2.34.1](https://registry.terraform.io/providers/vultr/vultr/2.34.1/docs) | Vultr | 20 | 7 | Firewall, VPC, LB, DNS and Kubernetes |
-| [linode/linode 4.11.0](https://registry.terraform.io/providers/linode/linode/4.11.0/docs) | Linode | 23 | 9 | VPC, firewalls, NodeBalancer and LKE |
-| [tailscale/tailscale 0.30.0](https://registry.terraform.io/providers/tailscale/tailscale/0.30.0/docs) | Tailscale | 20 | 5 | Device tags, route settings, keys and ACL service references |
-| [hashicorp/vault 5.14.0](https://registry.terraform.io/providers/hashicorp/vault/5.14.0/docs) | Vault | 24 | 9 | Auth backends, mounts, AppRole and policies |
-| [gitlabhq/gitlab 19.7.0](https://registry.terraform.io/providers/gitlabhq/gitlab/19.7.0/docs) | GitLab | 23 | 9 | Namespaces, CI variables, schedules and project members |
-| [grafana/grafana 5.3.0](https://registry.terraform.io/providers/grafana/grafana/5.3.0/docs) | Grafana | 18 | 7 | Dashboard folders, alert groups and notification routing |
-| [mongodb/mongodbatlas 2.23.0](https://registry.terraform.io/providers/mongodb/mongodbatlas/2.23.0/docs) | MongoDB Atlas | 16 | 8 | Projects, access lists, peering and backup schedules |
-| [confluentinc/confluent 2.97.0](https://registry.terraform.io/providers/confluentinc/confluent/2.97.0/docs) | Confluent | 17 | 9 | Environments, clusters, topics, ACLs and principals |
-| [oracle/oci 10.0.0](https://registry.terraform.io/providers/oracle/oci/10.0.0/docs) | OCI | 32 | 14 | VCN, security lists, DB subnets, load balancing and IAM |
-| [kreuzwerker/docker 4.7.0](https://registry.terraform.io/providers/kreuzwerker/docker/4.7.0/docs) | Docker | 12 | 9 | Images, networks, volumes, Swarm services and configs |
-| [terraform-provider-openstack/openstack 3.6.0](https://registry.terraform.io/providers/terraform-provider-openstack/openstack/3.6.0/docs) | OpenStack | 23 | 12 | Networks, routers, instance ports and LB pools |
-| [vmware/vsphere 2.18.0](https://registry.terraform.io/providers/vmware/vsphere/2.18.0/docs) | vSphere | 21 | 15 | Hosts, clusters, datastores and port groups |
-| [aliyun/alicloud 2.7.0](https://registry.terraform.io/providers/aliyun/alicloud/2.7.0/docs) | Alibaba Cloud | 27 | 11 | VSwitch, ECS, security groups, SLB and RDS |
-| [integrations/github 6.13.0](https://registry.terraform.io/providers/integrations/github/6.13.0/docs) | GitHub | 25 | 10 | Repositories, teams, Actions permissions and environments |
-| [datadog/datadog 4.34.0](https://registry.terraform.io/providers/datadog/datadog/4.34.0/docs) | Datadog | 23 | 7 | Monitor references, SLOs, dashboards and downtime |
-| [snowflakedb/snowflake 2.25.0](https://registry.terraform.io/providers/snowflakedb/snowflake/2.25.0/docs) | Snowflake | 23 | 16 | Databases, schemas, tables, grants and warehouses |
+| Provider and version | Badge | Managed types | Reference rules | Boundary rules | Display level |
+| --- | --- | ---: | ---: | ---: | --- |
+| [digitalocean/digitalocean 2.113.0](https://registry.terraform.io/providers/digitalocean/digitalocean/2.113.0/docs) | DigitalOcean | 34 | 11 | 5 | Containment |
+| [hetznercloud/hcloud 1.72.0](https://registry.terraform.io/providers/hetznercloud/hcloud/1.72.0/docs) | Hetzner Cloud | 24 | 10 | 1 | Containment |
+| [bpg/proxmox 0.127.0](https://registry.terraform.io/providers/bpg/proxmox/0.127.0/docs) | Proxmox | 34 | 15 | 3 | Containment |
+| [cloudstack/cloudstack 0.7.0](https://registry.terraform.io/providers/cloudstack/cloudstack/0.7.0/docs) | CloudStack | 28 | 9 | 2 | Containment |
+| [vultr/vultr 2.34.1](https://registry.terraform.io/providers/vultr/vultr/2.34.1/docs) | Vultr | 20 | 7 | 1 | Containment |
+| [linode/linode 4.11.0](https://registry.terraform.io/providers/linode/linode/4.11.0/docs) | Linode | 23 | 9 | 1 | Containment |
+| [tailscale/tailscale 0.30.0](https://registry.terraform.io/providers/tailscale/tailscale/0.30.0/docs) | Tailscale | 20 | 5 | 0 | Typed references |
+| [hashicorp/vault 5.14.0](https://registry.terraform.io/providers/hashicorp/vault/5.14.0/docs) | Vault | 24 | 9 | 0 | Typed references |
+| [gitlabhq/gitlab 19.7.0](https://registry.terraform.io/providers/gitlabhq/gitlab/19.7.0/docs) | GitLab | 23 | 9 | 1 | Containment |
+| [grafana/grafana 5.3.0](https://registry.terraform.io/providers/grafana/grafana/5.3.0/docs) | Grafana | 18 | 7 | 0 | Typed references |
+| [mongodb/mongodbatlas 2.23.0](https://registry.terraform.io/providers/mongodb/mongodbatlas/2.23.0/docs) | MongoDB Atlas | 16 | 8 | 4 | Containment |
+| [confluentinc/confluent 2.97.0](https://registry.terraform.io/providers/confluentinc/confluent/2.97.0/docs) | Confluent | 17 | 9 | 2 | Containment |
+| [oracle/oci 10.0.0](https://registry.terraform.io/providers/oracle/oci/10.0.0/docs) | OCI | 32 | 14 | 3 | Containment |
+| [kreuzwerker/docker 4.7.0](https://registry.terraform.io/providers/kreuzwerker/docker/4.7.0/docs) | Docker | 12 | 9 | 0 | Typed references |
+| [terraform-provider-openstack/openstack 3.6.0](https://registry.terraform.io/providers/terraform-provider-openstack/openstack/3.6.0/docs) | OpenStack | 23 | 12 | 1 | Containment |
+| [vmware/vsphere 2.18.0](https://registry.terraform.io/providers/vmware/vsphere/2.18.0/docs) | vSphere | 21 | 15 | 0 | Typed references |
+| [aliyun/alicloud 2.7.0](https://registry.terraform.io/providers/aliyun/alicloud/2.7.0/docs) | Alibaba Cloud | 27 | 11 | 3 | Containment |
+| [integrations/github 6.13.0](https://registry.terraform.io/providers/integrations/github/6.13.0/docs) | GitHub | 25 | 10 | 0 | Typed references |
+| [datadog/datadog 4.34.0](https://registry.terraform.io/providers/datadog/datadog/4.34.0/docs) | Datadog | 23 | 7 | 0 | Typed references |
+| [snowflakedb/snowflake 2.25.0](https://registry.terraform.io/providers/snowflakedb/snowflake/2.25.0/docs) | Snowflake | 23 | 16 | 0 | Typed references |
 
 The [DigitalOcean network](../examples/digitalocean-network.svg) uses a [synthetic plan](../tests/fixtures/digitalocean-network-plan.json).
 
