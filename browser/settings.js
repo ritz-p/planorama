@@ -11,7 +11,7 @@ const PlanoramaSettings = (() => {
     hide_relationship_legend: false, omit_relationship_legend: true,
     html_diagnostics: false, html_semantic_diagnostics: false, modules: [], spatial_types: [],
   });
-  const enums = {view: ['full', 'overview', 'network', 'dependency', 'security', 'changes'], format: ['svg', 'html'], address_format: ['qualified', 'terraform'], icon_mode: ['service-name']};
+  const enums = {view: ['full', 'overview', 'network', 'dependency', 'security', 'changes'], format: ['svg', 'html', 'mermaid'], address_format: ['qualified', 'terraform'], icon_mode: ['service-name']};
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const fail = () => { throw new Error('Unsupported or invalid browser settings.'); };
   function validate(value, spatialTypes) {
@@ -39,6 +39,7 @@ const PlanoramaSettings = (() => {
     if (Object.hasOwn(result, 'focus_depth') && (!Object.hasOwn(result, 'focus') || !Number.isInteger(result.focus_depth) || result.focus_depth < 0 || result.focus_depth > 4294967295)) fail();
     if (result.context_depth === null) delete result.context_depth;
     if (Object.hasOwn(result, 'context_depth') && (!(result.changed_only || result.view === 'changes') || !Number.isInteger(result.context_depth) || result.context_depth < 0 || result.context_depth > 4294967295)) fail();
+    if (result.format==='mermaid' && result.view==='overview') fail();
     if ((result.format !== 'html' || result.view === 'overview') && (result.html_diagnostics || result.html_semantic_diagnostics)) fail();
     if (new TextEncoder().encode(JSON.stringify(result)).length > maxBytes) fail();
     return result;

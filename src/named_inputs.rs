@@ -231,7 +231,9 @@ pub(crate) async fn generate_step(
             diagnostics,
         });
     }
-    crate::generation::progress::report("placement");
+    if !matches!(options.format, OutputFormat::Mermaid) {
+        crate::generation::progress::report("placement");
+    }
     let format = svg::Options {
         address_format: options.address_format,
         hide_relationship_legend: options.hide_relationship_legend,
@@ -239,6 +241,18 @@ pub(crate) async fn generate_step(
         cloudflare_groups: options.cloudflare_groups,
     };
     let content = match options.format {
+        OutputFormat::Mermaid => {
+            crate::generation::progress::report("output");
+            crate::architecture_json::export(
+                architecture
+                    .states
+                    .iter()
+                    .map(|(id, g)| (Some(id.as_str()), &**g)),
+                architecture.relationships(),
+                true,
+            )
+            .map_err(|_| Error::GenerationFailed)?
+        }
         OutputFormat::Svg => {
             svg::render_states_step(&architecture, format, svg::Content::Standard, None).await
         }
