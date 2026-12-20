@@ -25,7 +25,7 @@ jobs:
           plan: examples/plan.json
           before-plan: tests/fixtures/rds-subnet-group-plan.json
           comparison-html: 'true'
-          risk-analysis: 'true'
+          fail-on: 'critical'
           view: changes
           context-depth: '2'
           artifact-name: synthetic-planorama

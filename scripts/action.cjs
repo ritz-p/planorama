@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 
-const {analyze,formatRisks} = require('./action-risk.cjs');
+const {analyze,formatRisks,exceeds,thresholds} = require('./action-risk.cjs');
 
 function flag(value) {
   if (value !== 'true' && value !== 'false') throw Error('Expected true or false');
@@ -53,7 +53,9 @@ function run(binary, env, execute = execFileSync) {
     }
     selection.push('--context-depth',depth);
   }
-  const risk = flag(env.PLANORAMA_RISK ?? 'false');
+  const threshold = env.PLANORAMA_FAIL_ON ?? 'none';
+  if (!thresholds.includes(threshold)) throw Error('Invalid fail-on');
+  const risk = flag(env.PLANORAMA_RISK ?? 'false') || threshold !== 'none';
   const comment = flag(env.PLANORAMA_COMMENT ?? 'false');
   const summary = flag(env.PLANORAMA_SUMMARY);
   flag(env.PLANORAMA_UPLOAD);
@@ -78,6 +80,7 @@ function run(binary, env, execute = execFileSync) {
   if (assessment) {
     const report = path.join(dir,'risk.md');
     fs.writeFileSync(report,assessment.report);
+    fs.appendFileSync(env.GITHUB_OUTPUT,'risk_failed=' + exceeds(assessment.counts,threshold) + '\n');
     fs.appendFileSync(env.GITHUB_OUTPUT,'risk_report=' + report + '\nrisk_counts=' + JSON.stringify(assessment.counts) + '\n');
   }
   if (summary) {
@@ -97,7 +100,7 @@ module.exports = {run, planSummary, formatCounts};
 if (require.main === module) {
   try { run(process.argv[2], process.env); }
   catch {
-    console.error('Planorama failed. Check the plan files, before-plan for comparison-html, comparison support, view, context-depth, booleans and output format.');
+    console.error('Planorama failed. Check the plan files, before-plan for comparison-html, comparison support, view, context-depth, fail-on, booleans and output format.');
     process.exitCode = 1;
   }
 }

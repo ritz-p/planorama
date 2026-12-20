@@ -1,7 +1,7 @@
 const rules = {
   database: ['critical', 'Database deletion, including replacement'],
   replacement: ['medium', 'Resource replacement'],
-  acl: ['high', 'Public S3 ACL requested'],
+  acl: ['high', 'Public object storage access requested'],
   block: ['high', 'S3 public access protection disabled or removed'],
   ingress: ['high', 'New or changed world-wide ingress'],
   wildcard: ['high', 'New or changed IAM Allow with a wildcard action'],
@@ -10,6 +10,50 @@ const rules = {
 
 const databases = new Set(['aws_db_instance','aws_rds_cluster','aws_rds_cluster_instance','aws_docdb_cluster',
   'aws_neptune_cluster','aws_dynamodb_table','google_sql_database_instance','azurerm_mssql_database']);
+const extraDatabases = new Set(['oci_database_autonomous_database','oci_database_database','oci_database_db_system',
+  'digitalocean_database_cluster','digitalocean_database_db','mongodbatlas_cluster','mongodbatlas_advanced_cluster',
+  'alicloud_db_instance','alicloud_db_database','vultr_database','linode_database_mysql_v2','linode_database_postgresql_v2',
+  'snowflake_database']);
+
+const providers = {aws:'hashicorp/aws',google:'hashicorp/google',azurerm:'hashicorp/azurerm',oci:'oracle/oci',
+  digitalocean:'digitalocean/digitalocean',mongodbatlas:'mongodb/mongodbatlas',alicloud:'aliyun/alicloud',
+  vultr:'vultr/vultr',linode:'linode/linode',snowflake:'snowflakedb/snowflake'};
+
+function matchesProvider(row) {
+  if (typeof row.type!=='string' || (row.mode && row.mode!=='managed')) return false;
+  const key=row.type.split('_')[0];
+  const expected=providers[key];
+  const actual=row.provider_name?.replace?.(/^registry\.terraform\.io\//,'');
+  if (!row.provider_name) return ['aws','google','azurerm'].includes(key);
+  return actual===expected || (key==='google' && actual==='hashicorp/google-beta');
+}
+
+const thresholds = ['none','medium','high','critical'];
+function exceeds(counts,threshold) {
+  if (!thresholds.includes(threshold)) throw Error('Invalid fail-on');
+  return threshold!=='none' && Object.entries(rules).some(([key,[severity]])=>
+    counts[key]>0 && thresholds.indexOf(severity)>=thresholds.indexOf(threshold));
+}
+
+function world(cidr) {
+  return cidr==='0.0.0.0/0' || cidr==='::/0';
+}
+
+function inbound(items,oci) {
+  if (!Array.isArray(items)) return items==null ? [] : null;
+  const rows=[];
+  for (const rule of items) {
+    if (!rule || typeof rule!=='object') return null;
+    if (rule.action?.toLowerCase?.()==='deny' || rule.action?.toLowerCase?.()==='drop') continue;
+    const addresses=oci ? [rule.source] : rule.source_addresses;
+    if (!Array.isArray(addresses)) return null;
+    for (const source of addresses.filter(world)) {
+      rows.push(JSON.stringify([source,rule.protocol,rule.port_range,rule.tcp_options,rule.udp_options,rule.icmp_options]));
+    }
+  }
+  return rows;
+}
+
 const blocks = ['block_public_acls','block_public_policy','ignore_public_acls','restrict_public_buckets'];
 
 function marked(value) {
@@ -50,6 +94,11 @@ function acl(bucket) {
 }
 
 const checks = new Map([
+  ['oci_core_security_list',['ingress',['ingress_security_rules'],v=>inbound(v.ingress_security_rules,true)]],
+  ['digitalocean_firewall',['ingress',['inbound_rule'],v=>inbound(v.inbound_rule,false)]],
+  ['mongodbatlas_project_ip_access_list',['ingress',['cidr_block'],v=>world(v.cidr_block)?[v.cidr_block]:[]]],
+  ['oci_objectstorage_bucket',['acl',['access_type'],v=>['ObjectRead','ObjectReadWithoutList'].includes(v.access_type)?[v.access_type]:[]]],
+  ['digitalocean_spaces_bucket',['acl',['acl'],acl]],
   ['aws_s3_bucket', ['acl',['acl'],acl]],
   ['aws_s3_bucket_acl', ['acl',['acl'],acl]],
   ['aws_security_group', ['ingress',['ingress'],inline]],
@@ -70,7 +119,8 @@ function inspect(row, add) {
   if (!replacing && !['create','update','delete'].includes(operation)) return add('unknown');
   if (replacing) add('replacement');
   if (!row.type) return add('unknown');
-  if (actions.includes('delete') && databases.has(row.type)) add('database');
+  if (!matchesProvider(row)) return;
+  if (actions.includes('delete') && (databases.has(row.type) || extraDatabases.has(row.type))) add('database');
   const block = ['aws_s3_bucket_public_access_block','aws_s3_account_public_access_block'].includes(row.type);
   if (!block && (operation === 'delete' || !checks.has(row.type))) return;
   const [rule, fields, extract] = block ? ['block',blocks] : checks.get(row.type);
@@ -115,4 +165,4 @@ function analyze(plan) {
   return {counts,report};
 }
 
-module.exports = {analyze,formatRisks};
+module.exports = {analyze,formatRisks,exceeds,thresholds};
