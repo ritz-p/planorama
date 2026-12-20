@@ -7,7 +7,7 @@ embed their own engine revision in generated HTML using the same build script.
 
 素材を含まない Wasm エンジンの配布は、別の [Wasm engine release](browser-engine.md#standalone-engine-without-artwork) workflow で行います。
 
-現時点で公開済みのリリースはありません。以下は初回公開後の配布仕様です。
+初回公開版は [CLI v0.1.1](https://github.com/ritz-p/planorama/releases/tag/v0.1.1) です。
 [GitHub Releases](https://github.com/ritz-p/planorama/releases) に対象タグの assets が
 あることを確認してください。CI の artifact は検証用で、公開リリースではありません。
 
@@ -31,12 +31,12 @@ Alpine/musl、Linux arm64、Windows arm64、32-bit 向けは提供しません�
 ファイル名は `planorama-v<VERSION>-<TARGET>.tar.gz` です。
 同じ release から archive と `SHA256SUMS` を取得します。
 チェックサムは破損検出用で、署名による真正性保証ではありません。
-以下の `0.1.0` は初回公開予定バージョンの例であり、公開済みという意味ではありません。
+以下では `0.1.1` を使用します。ほかの版を選ぶ場合は、その版のタグから先頭の `v` を除いた値に置き換えてください。
 
 Linux:
 
 ```sh
-version=0.1.0
+version=0.1.1
 target=x86_64-unknown-linux-gnu
 archive="planorama-v${version}-${target}.tar.gz"
 base="https://github.com/ritz-p/planorama/releases/download/v${version}"
@@ -60,7 +60,7 @@ grep "  $archive\$" SHA256SUMS | shasum -a 256 -c -
 Windows PowerShell（OS 付属の `tar.exe` を使用）:
 
 ```powershell
-$version = '0.1.0'
+$version = '0.1.1'
 $stem = "planorama-v$version-x86_64-pc-windows-msvc"
 $archive = "$stem.tar.gz"
 $base = "https://github.com/ritz-p/planorama/releases/download/v$version"
@@ -81,7 +81,10 @@ archive には本体、`LICENSE`・`LICENSE-MIT`・`LICENSE-APACHE`、依存ク�
 `README.txt` が含まれます。実行には Rust・Docker・Node.js は不要です。
 本体は MIT または Apache-2.0 を選択できるデュアルライセンスです。第三者素材には各通知が適用されます。
 `pratt 0.4.0` は crate にライセンスファイルがないため、manifest の MIT 宣言・著者と
-[同梱補足](../third-party/pratt-0.4.0.txt) を使用します。未確認の欠落は packaging を失敗させます。
+[同梱補足](../third-party/pratt-0.4.0.txt) を使用します。
+`wasip2 1.0.1+wasi-0.2.4` は crate に記録された上流リビジョンの
+[MIT ライセンス原文](../third-party/wasip2-1.0.1.txt)を同梱します。
+未確認の欠落は packaging を失敗させます。
 既存の plan JSON からの生成には Terraform も不要です。provider evidence の
 追加要件は [入力と account の検証](provider-evidence.md) を参照してください。
 
@@ -109,13 +112,12 @@ branch からの公開要求や version mismatch は4対象のビルド前に拒
    なければ対象 ref で手動実行して checkout SHA を照合します。
 4. 公開を依頼された場合に限り、そのコミットに version tag を作成・push します。
 5. 作成した tag を ref に選び、`publish: true` で Native release を手動実行します。
-   例えば `gh workflow run release.yml --ref v0.1.0 -f publish=true` です。
+   例えば `gh workflow run release.yml --ref v0.1.1 -f publish=true` です。
    実行画面の ref が対象 tag で、checkout SHA が公開予定の commit と一致することを確認します。
    全 target build と集約検証が成功すると、draft release を作成し、
    archive と `SHA256SUMS` をアップロードします。API の SHA-256 digest・size と
    asset 一覧を確認してから公開します。job ごとの権限は build/verify が read、publish のみ write です。
-6. 公開 assets を取得し、チェックサムと案内を確認します。初回公開後は README と
-   この文書の「未公開」表記を実際の公開状況に合わせて更新します。
+6. 公開 assets を取得し、チェックサムと案内を確認します。README とこの文書のリンク、対応環境、バージョンの例を確認します。
 
 一部 target の失敗は集約・公開を停止します。version mismatch はビルド前に拒否します。
 同一 ref の実行は直列化し、既存 release（draft を含む）がある場合は変更せず失敗します。
@@ -131,7 +133,7 @@ Docker 内で `cargo build --release --locked --target x86_64-unknown-linux-gnu`
 
 ## Action v1
 
-GitHub Action のタグはネイティブ CLI と独立しています。初回は `action-v1.0.0`、以後は minor または patch を上げます。版別タグは変更せず、`v1` だけを最新の 1 系に進めます。
+GitHub Action のタグはネイティブ CLI と独立しています。初回は [`action-v1.0.0`](https://github.com/ritz-p/planorama/tree/action-v1.0.0)、以後は minor または patch を上げます。版別タグは変更せず、`v1` だけを最新の 1 系に進めます。
 
 1. [Version Planorama Action](../.github/workflows/action_version.yml) を main から手動実行し、`tag` を入力します。`publish` は既定の false にします。プレビューで出力された SHA と、テスト・サンプル描画の結果を確認します。
 2. 公開が承認されたら、同じ SHA で [Layout quality](../.github/workflows/layout_quality.yml) の手動実行が成功していることを確認します。成功結果がなければ先に実行します。

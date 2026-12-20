@@ -21,7 +21,7 @@ Kubernetes の公開例と再生成手順は [Kubernetes サンプル案内](doc
 
 ## 入手・導入
 
-**公開済みリリースはまだありません。** 初回公開後は [GitHub Releases](https://github.com/ritz-p/planorama/releases) から、OS に合う archive と同じ release の `SHA256SUMS` を取得してください。現時点で試す場合は [開発者ガイド](CONTRIBUTING.md#開発環境) のソースビルドを使えます。
+[CLI v0.1.1](https://github.com/ritz-p/planorama/releases/tag/v0.1.1) から、OS に合う archive と同じ release の `SHA256SUMS` を取得してください。[リリース一覧](https://github.com/ritz-p/planorama/releases)と[ソースビルドの手順](CONTRIBUTING.md#開発環境)も参照できます。
 
 | OS / architecture | 配布ファイル名（`<VERSION>` は公開バージョン） |
 | --- | --- |
@@ -96,12 +96,12 @@ planorama plan.json --config planorama.toml --preset review -o review.html
 
 ## GitHub Actions
 
-Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用意したジョブに次のステップを追加します。`<COMMIT_SHA>` にはこの Action を含む確認済みのコミット SHA を指定します。リポジトリ自身のチェックアウトでは `uses: ./` でも実行できます。
+Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用意したジョブに次のステップを追加します。リポジトリ自身のチェックアウトでは `uses: ./` でも実行できます。
 
-[Action の配布手順](docs/releases.md#action-v1)で初回公開後は、`ritz-p/planorama@v1` で 1 系の最新版、`ritz-p/planorama@action-v1.0.0` のような版別タグで特定版を選べます。利用前に[タグ一覧](https://github.com/ritz-p/planorama/tags)で公開状況を確認してください。
+`ritz-p/planorama@v1` は 1 系の最新版を参照します。初回公開版を指定する場合は `ritz-p/planorama@action-v1.0.0`、コミットを固定する場合は `@` の後に確認済みの 40 桁の SHA を指定してください。[タグ一覧](https://github.com/ritz-p/planorama/tags)と[Action の配布手順](docs/releases.md#action-v1)で参照先と更新方法を確認できます。
 
 ```yaml
-- uses: ritz-p/planorama@<COMMIT_SHA>
+- uses: ritz-p/planorama@v1
   id: diagram
   with:
     plan: plan.json
@@ -112,7 +112,7 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
 ```
 
 - Ubuntu で Bash と Node.js を使います。既定では rustup と Cargo で Action に含まれる CLI をビルドします。plan のパスはワークスペースを基準に解決します。
-- ビルドを省くには `binary-path` に準備済み CLI の絶対パスまたはワークスペース相対パスを、`binary-sha256` に実行ファイルの SHA-256 を指定します。Linux x64 の[公式配布](docs/releases.md)開始後は、代わりに `binary-version`（例 `v0.1.0`）と配布アーカイブの `binary-sha256` を指定できます。こちらは curl と tar を使います。ハッシュは信頼できる場所で確認して固定し、PR 由来の値を使わないでください。不一致の場合は実行を停止します。
+- ビルドを省くには `binary-path` に準備済み CLI の絶対パスまたはワークスペース相対パスを、`binary-sha256` に実行ファイルの SHA-256 を指定します。Linux x64 の[公式配布](docs/releases.md)を使う場合は、代わりに `binary-version`（例 `v0.1.1`）と配布アーカイブの `binary-sha256` を指定できます。こちらは curl と tar を使います。ハッシュは信頼できる場所で確認して固定し、PR 由来の値を使わないでください。不一致の場合は実行を停止します。
 - `format` は `html`（既定）または `svg` です。`changed-only` の既定は `false` で、図のみに適用します。`before-plan` に比較元の JSON を指定すると、全体の構成差分も Markdown で生成します。出力パスは `steps.diagram.outputs.diagram` と `steps.diagram.outputs.comparison`（比較元なしの場合は空）です。
 - `view` は `full`（既定）、`overview`、`network`、`security`、`dependency`、`changes` から選びます。変更と周囲2段を見るには `view: changes` と `context-depth: '2'` を併記します。深度は `0`〜`4294967295` の整数で、`changes` では既定で1、ほかのビューでは `changed-only: 'true'` が必要で既定で0です。操作件数と比較には入力全体を使います。
 - `before-plan` と一緒に `comparison-html: 'true'` を指定すると、Markdown に加えてオフラインで開ける `comparison.html` を同じ artifact に保存します。パスは `steps.diagram.outputs.comparison-html`（既定では空）です。比較には両方の plan 全体を使い、図と同じ仮名化設定を適用します。
