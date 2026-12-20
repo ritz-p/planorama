@@ -340,3 +340,71 @@ test('action evaluates thresholds only after report generation',t=>{
   assert.ok(action.indexOf('steps.render.outputs.risk_failed')>action.indexOf('scripts/action-comment.cjs'));
   assert.throws(()=>run('cli',{...env,PLANORAMA_FAIL_ON:'warn'},()=>{}));
 });
+
+test('partial risk masks preserve known findings and hide secret siblings',()=>{
+  const {analyze}=require('../../scripts/action-risk.cjs');
+  const row=(type,after,after_unknown,after_sensitive)=>({type,change:{actions:['create'],after,after_unknown,after_sensitive}});
+  const {counts,report}=analyze({resource_changes:[
+    row('aws_security_group',{ingress:[{cidr_blocks:['0.0.0.0/0']},{cidr_blocks:['SECRET']}]},{ingress:[{},true]}),
+    row('aws_s3_bucket_public_access_block',{block_public_acls:false,restrict_public_buckets:false},{restrict_public_buckets:true}),
+    row('aws_security_group_rule',{type:'ingress',cidr_blocks:['0.0.0.0/0','SECRET']},{},{cidr_blocks:[false,true]}),
+    row('aws_security_group',{ingress:[{cidr_blocks:['::/0']}]},{},{ingress:[{cidr_blocks:true}]}),
+    row('aws_security_group',{ingress:[{cidr_blocks:['::/0'],description:'SECRET'}]},{},{ingress:[{description:true}]})
+  ]});
+  assert.equal(counts.ingress,3);
+  assert.equal(counts.block,1);
+  assert.equal(counts.unknown,5);
+  assert.doesNotMatch(report,/SECRET|0\.0\.0\.0/);
+});
+
+test('new risk thresholds compare identities and signals without exposing exclusions',t=>{
+  const env={...fixture(t),PLANORAMA_FAIL_ON:'high',PLANORAMA_FAIL_SCOPE:'new',
+    PLANORAMA_EXCLUSIONS:'risk.toml',PLANORAMA_SARIF:'true',PLANORAMA_SUMMARY:'false'};
+  const policy=path.join(env.GITHUB_WORKSPACE,'risk.toml');
+  fs.writeFileSync(policy,'[[exclude]]\naddress = "SECRET"\nreason = "PRIVATE"\n');
+  const row=port=>({type:'aws_security_group_rule',address:'aws_security_group_rule.private',
+    change:{actions:['create'],after:{type:'ingress',cidr_blocks:['0.0.0.0/0'],from_port:port}}});
+  const db={type:'aws_db_instance',address:'SECRET',change:{actions:['delete']}};
+  fs.writeFileSync(path.join(env.GITHUB_WORKSPACE,env.PLANORAMA_BEFORE),JSON.stringify({resource_changes:[row(80)]}));
+  function check(port,fresh) {
+    fs.writeFileSync(path.join(env.GITHUB_WORKSPACE,env.PLANORAMA_INPUT),JSON.stringify({resource_changes:[db,row(port)]},null,2));
+    fs.writeFileSync(env.GITHUB_OUTPUT,'');
+    run('cli',env,()=>{});
+    const output=fs.readFileSync(env.GITHUB_OUTPUT,'utf8');
+    assert.ok(output.includes('risk_failed='+fresh));
+    const read=name=>fs.readFileSync(output.match(new RegExp('^'+name+'=(.+)$','m'))[1],'utf8');
+    const sarif=JSON.parse(read('sarif')), report=read('risk_report');
+    assert.equal(sarif.version,'2.1.0');
+    const results=sarif.runs[0].results;
+    assert.equal(results.length,1);
+    assert.equal(results[0].ruleId,'planorama/ingress');
+    assert.equal(results[0].locations[0].physicalLocation.region.startLine,12);
+    assert.ok(report.includes(fresh?'New findings: 1':'Existing: 1'));
+    assert.match(report,/Excluded findings: 1/);
+    assert.doesNotMatch(report+read('sarif'),/SECRET|PRIVATE|0\.0\.0\.0|aws_security_group_rule/);
+  }
+  check(80,false);
+  check(443,true);
+  assert.throws(()=>run('cli',{...env,PLANORAMA_BEFORE:''},()=>{}));
+});
+
+test('risk exclusions require selectors and reasons and reject unknown syntax',()=>{
+  const {exclusions,sarif}=require('../../scripts/action-reports.cjs');
+  for (const bad of ['rule="acl"','[[exclude]]\nreason="missing"','[[exclude]]\naddress="x"',
+    '[[exclude]]\nrule="typo"\nreason="r"','[[exclude]]\nrule="acl"\nrule="acl"\nreason="r"']) {
+    assert.throws(()=>exclusions(bad));
+  }
+  assert.deepEqual(exclusions("[[exclude]]\nrule='acl'\nreason='x # 1' # test"),[{rule:'acl',reason:'x # 1'}]);
+  assert.throws(()=>sarif([], '/workspace','/elsewhere/input.json','{}'));
+});
+
+test('bundled binary selector downloads only the pinned Linux archive',()=>{
+  const {install}=require('../../scripts/action-install.cjs');
+  const env={PLANORAMA_BINARY_VERSION:'bundled'};
+  assert.throws(()=>install('unused',{...env,PLANORAMA_BINARY_SHA256:'0'.repeat(64)}));
+  if (process.platform!=='linux' || process.arch!=='x64') return;
+  assert.throws(()=>install('unused',env,url=>{
+    assert.match(url,/\/v0\.1\.1\/planorama-v0\.1\.1-x86_64-unknown-linux-gnu.tar.gz$/);
+    return Buffer.from('unverified');
+  }),/digest mismatch/);
+});

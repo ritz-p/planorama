@@ -9,6 +9,8 @@ function flag(value) {
   return value === 'true';
 }
 
+const {exclusions,sarif}=require('./action-reports.cjs');
+
 const actions = ['create','update','delete','replace','read','no-op','other'];
 function planCounts(plan) {
   if (!Array.isArray(plan.resource_changes)) return null;
@@ -55,7 +57,12 @@ function run(binary, env, execute = execFileSync) {
   }
   const threshold = env.PLANORAMA_FAIL_ON ?? 'none';
   if (!thresholds.includes(threshold)) throw Error('Invalid fail-on');
-  const risk = flag(env.PLANORAMA_RISK ?? 'false') || threshold !== 'none';
+  const scope=env.PLANORAMA_FAIL_SCOPE ?? 'all';
+  if (!['all','new'].includes(scope) || (scope==='new' && !env.PLANORAMA_BEFORE)) throw Error('Invalid fail scope');
+  const outputSarif=flag(env.PLANORAMA_SARIF ?? 'false');
+  const omit=env.PLANORAMA_EXCLUSIONS ?
+    exclusions(fs.readFileSync(path.resolve(env.GITHUB_WORKSPACE,env.PLANORAMA_EXCLUSIONS),'utf8')) : [];
+  const risk = flag(env.PLANORAMA_RISK ?? 'false') || threshold !== 'none' || outputSarif || scope==='new' || !!env.PLANORAMA_EXCLUSIONS;
   const comment = flag(env.PLANORAMA_COMMENT ?? 'false');
   const summary = flag(env.PLANORAMA_SUMMARY);
   flag(env.PLANORAMA_UPLOAD);
@@ -73,19 +80,26 @@ function run(binary, env, execute = execFileSync) {
   execute(binary, [input, '--format', format, ...privacy, ...selection, '-o', diagram], options);
   if (before) execute(binary, ['diff', before, input, '--format', 'markdown', ...privacy, '-o', comparison], options);
   if (html) execute(binary, ['diff', before, input, '--format', 'html', ...privacy, '-o', html], options);
-  const plan = summary || comment || risk ? JSON.parse(fs.readFileSync(input,'utf8').replace(/^\uFEFF/,'')) : null;
+  const source = summary || comment || risk ? fs.readFileSync(input,'utf8').replace(/^\uFEFF/,'') : null;
+  const plan = source===null ? null : JSON.parse(source);
   const counts = plan ? planCounts(plan) : null;
   if (comment) fs.appendFileSync(env.GITHUB_OUTPUT,'counts=' + JSON.stringify(counts) + '\n');
-  const assessment = risk ? analyze(plan) : null;
+  const baseline = risk && before ? JSON.parse(fs.readFileSync(before,'utf8').replace(/^\uFEFF/,'')) : undefined;
+  const assessment = risk ? analyze(plan,{baseline,exclusions:omit}) : null;
   if (assessment) {
+    if (outputSarif) {
+      const location=path.join(dir,'planorama.sarif');
+      fs.writeFileSync(location,JSON.stringify(sarif(assessment.findings,env.GITHUB_WORKSPACE,input,source)));
+      fs.appendFileSync(env.GITHUB_OUTPUT,'sarif='+location+'\n');
+    }
     const report = path.join(dir,'risk.md');
     fs.writeFileSync(report,assessment.report);
-    fs.appendFileSync(env.GITHUB_OUTPUT,'risk_failed=' + exceeds(assessment.counts,threshold) + '\n');
+    fs.appendFileSync(env.GITHUB_OUTPUT,'risk_failed=' + exceeds(scope==='new' ? assessment.introduced : assessment.counts,threshold) + '\n');
     fs.appendFileSync(env.GITHUB_OUTPUT,'risk_report=' + report + '\nrisk_counts=' + JSON.stringify(assessment.counts) + '\n');
   }
   if (summary) {
     let text = '## Planorama\n\n' + formatCounts(counts);
-    if (assessment) text += formatRisks(assessment.counts);
+    if (assessment) text += formatRisks(assessment.counts)+assessment.delta;
     if (before) {
       text += fs.statSync(comparison).size > 900 * 1024
         ? '\nComparison too large for the job summary. See the comparison output.\n'
@@ -100,7 +114,7 @@ module.exports = {run, planSummary, formatCounts};
 if (require.main === module) {
   try { run(process.argv[2], process.env); }
   catch {
-    console.error('Planorama failed. Check the plan files, before-plan for comparison-html, comparison support, view, context-depth, fail-on, booleans and output format.');
+    console.error('Planorama failed. Check the plan files, before-plan for comparison-html, comparison support, view, context-depth, fail-on, fail-scope, risk-exclusions, SARIF workspace path, booleans and output format.');
     process.exitCode = 1;
   }
 }

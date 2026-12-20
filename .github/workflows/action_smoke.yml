@@ -26,17 +26,21 @@ jobs:
           before-plan: tests/fixtures/rds-subnet-group-plan.json
           comparison-html: 'true'
           fail-on: 'critical'
+          sarif: 'true'
+          fail-scope: new
           view: changes
           context-depth: '2'
           artifact-name: synthetic-planorama
       - name: Verify synthetic outputs
         env:
+          SARIF: ${{ steps.report.outputs.sarif }}
           RISK: ${{ steps.report.outputs.risk-report }}
           DIAGRAM: ${{ steps.report.outputs.diagram }}
           HTML: ${{ steps.report.outputs.comparison-html }}
           COMPARISON: ${{ steps.report.outputs.comparison }}
         run: |
           grep -Fq 'Resource replacement | 1' "$RISK"
+          test -s "$SARIF"
           test -s "$DIAGRAM"
           test -s "$COMPARISON"
           grep -qi '<!doctype html>' "$HTML"
