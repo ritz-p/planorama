@@ -1,0 +1,174 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Planorama · 用途別の図の比較</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f5f9;color:#172d41;font:15px system-ui;margin:0;padding:24px}header,nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:24px;margin:0}p{line-height:1.7}select,button,a{font:inherit;border:1px solid #c5d3dd;border-radius:7px;background:white;color:#165580;padding:7px 10px;text-decoration:none}button,a{cursor:pointer}button:hover,a:hover{background:#e3f2ff}main{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}article{min-width:0;background:white;padding:14px;border:1px solid #dbe4ed;border-radius:12px}iframe,img{display:block;width:100%;height:min(52vh,620px);object-fit:contain;border:1px solid #dee5ec;background:#fafcfe}article p{font-size:13px;margin:10px 0;color:#334e68}details{margin:12px 0}code{overflow-wrap:anywhere}summary{cursor:pointer}table{font-size:14px;width:100%;border-collapse:collapse;background:white;text-align:right}th,td{padding:9px 12px;border-bottom:1px solid #dbe4ed}th{background:#204768;color:white}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}footer{max-width:1050px;color:#40596d;font-size:13px} @media(max-width:850px){body{padding:12px}main{grid-template-columns:1fr}iframe,img{height:44vh}}
+</style><header><h1>Planorama　用途別の図の比較</h1><span>7 構成　／　SVG + HTML</span></header>
+<p>左に全体図、右に目的に合わせた図を表示します。両方の表示を切り替えて、同じ場所を追ってみてください。</p>
+<nav>
+  <label>構成　<select id="fixture"></select></label>
+  <label>形式　<select id="format"><option>SVG</option><option>HTML</option></select></label>
+  <button id="swap">左右を入れ替え</button>
+</nav>
+<section style="margin-top:14px">
+  <button id="begin" disabled>A で読取りを計測</button>
+  <button id="second" disabled>B で計測</button>
+  <div id="task"></div>
+  <span id="score" role="status"></span>
+</section>
+<main>読み込み中…</main>
+<details id="results" hidden>
+  <summary>読取りの記録</summary>
+  <p>記録はこのページを閉じるまで保持されます。正答率には「この図では不明」も未特定の回答として含めます。</p>
+  <button id="export">記録を JSON で保存</button>
+  <ol></ol>
+</details>
+<div class="scroll">
+<table>
+  <thead><tr><th>表示</th><th>寸法</th><th>倍率</th><th>最小文字</th><th>表示の指摘</th>
+  <th>交差</th><th>重なり長</th><th>関係数</th><th>省略</th><th>位置変化</th><th>SVG 生成</th><th>HTML 生成</th></tr></thead>
+  <tbody></tbody>
+</table>
+</div>
+<footer>
+<p>倍率は 1280 × 720 に全体を収めるときの上限です。最小文字は SVG の最小フォントサイズにその倍率をかけた参考値です。表示の指摘は Chromium による枠・ラベルなどの配置チェックの件数です。交差と独立した線の重なり長は可視直線部のみを測定しました。「—」は未計測または対象外です。</p>
+<p>関係数は図の関係メタデータと state 間の線の合計 / 全体図の合計です。概要では集約前の件数を上に示し、線を省きます。省略は全体図で座標を持つリソースのうち比較図で座標を持たない件数、位置変化は左上座標が動いた件数 / 共通の件数です。Azure の例では変更前を基準にします。</p>
+<p>生成時間は各形式を1回ずつ実行した参考値です。独立した10件の試作は同じカードを再配置した静的な図です。種類別の行はインフラ、デプロイ、その他の順です。線は Terraform の参照や構成上の関係を示し、通信可否の判定には使えません。</p>
+</footer>
+<script>
+'use strict';
+const q=s=>document.querySelector(s);
+const fixture=q('#fixture'), format=q('#format');
+let data, choices=[0,2], urls=[];
+const trials=[];
+const buttons=[q('#begin'),q('#second')];
+const questions=[
+  ['module.app の web インスタンス数は？','2','1','3'],
+  ['worker VM が参照するサブネットは？','apps','other','main'],
+  ['Cloudflare の DNS レコードが参照するのは？','Load Balancer','Droplet','Atlas'],
+  ['application-b の peer はどの state を参照？','application-a','shared-services','application-b'],
+  ['consumer の remote state 参照先は？','network','consumer','shared'],
+  ['Docker コンテナ名は？','frontend','worker','batch'],
+  ['ストレージアカウントの Terraform 上の名前は？','archive','blob','apps']
+];
+
+function cancelTrial(){
+  q('#task').replaceChildren();
+  for(const item of document.querySelectorAll('article')) item.style.visibility='visible';
+  for(const button of buttons) button.disabled=button.dataset.ready!=='true';
+}
+
+function trial(side){
+  const [title,right,...options]=questions[fixture.selectedIndex];
+  options.splice(Math.floor(Math.random()*3),0,right);
+  options.push('この図では不明');
+  const group=data[fixture.selectedIndex], mode=group.rows[choices[side]].mode;
+  const label=[group.name,mode,format.value].join(' ／ ');
+  q('#task').textContent=title+' ';
+  for(const button of buttons) button.disabled=true;
+  document.querySelectorAll('article')[1-side].style.visibility='hidden';
+  const start=performance.now();
+  for(const option of options){
+    const button=document.createElement('button');
+    button.textContent=option;
+    button.onclick=()=>{
+      const ms=Math.round(performance.now()-start), match=option===right;
+      trials.push({fixture:group.name,mode,format:format.value,side:side?'B':'A',
+        question:title,answer:option,correct:match,ms});
+      const record=document.createElement('li');
+      const result=(ms/1000).toFixed(1)+' 秒　'+(match?'正解':'未特定');
+      record.textContent=label+'　'+result+'　回答 '+option+' ／ 正解 '+right;
+      q('#results').hidden=false;
+      q('#results ol').prepend(record);
+      q('#score').textContent=result+'　正答 '+trials.filter(t=>t.correct).length+' / '+trials.length;
+      cancelTrial();
+    };
+    q('#task').append(button);
+  }
+  const cancel=document.createElement('button');
+  cancel.textContent='中止';
+  cancel.onclick=cancelTrial;
+  q('#task').append(cancel);
+}
+
+function exportTrials(){
+  const file=new Blob([JSON.stringify({version:1,trials},null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(file);
+  a.download='planorama-view-trials.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+function panel(group,side,index,kind){
+  const row=group.rows[index], box=document.createElement('article');
+  box.innerHTML='<section><strong></strong><select></select></section><p></p><div></div><details><summary>実行条件と省略したリソース</summary><code></code><ul></ul></details>';
+  box.querySelector('strong').textContent=side?'B':'A';
+  const pick=box.querySelector('select');
+  pick.setAttribute('aria-label',side?'表示 B':'表示 A');
+  for(const r of group.rows) pick.add(new Option(r.mode));
+  pick.selectedIndex=index;
+  pick.onchange=()=>{choices[side]=pick.selectedIndex;paint()};
+  box.querySelector('code').textContent=row.command+(row.stem?' --format '+kind:'');
+  for(const [state,address,mode,deposed] of row.omitted||[]){
+    const item=document.createElement('li');
+    item.textContent=[state,address,mode,deposed].filter(Boolean).join(' · ');
+    box.querySelector('ul').append(item);
+  }
+  box.querySelector('p').textContent=row.w+' × '+row.h+' px　／　'+row.note;
+  const url=URL.createObjectURL(new Blob([row[kind]],{type:kind==='svg'?'image/svg+xml':'text/html;charset=utf-8'}));
+  urls.push(url);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='planorama-'+fixture.selectedIndex+'-'+index+'.'+kind;
+  link.textContent='保存';
+  box.querySelector('section').append(link);
+  const frame=document.createElement(kind==='svg'?'img':'iframe');
+  frame.title=group.name+' / '+row.mode;
+  if(kind==='html') frame.setAttribute('sandbox','allow-scripts allow-downloads');
+  buttons[side].disabled=true;
+  buttons[side].dataset.ready='false';
+  frame.onload=()=>{
+    if(!frame.isConnected) return;
+    buttons[side].dataset.ready='true';
+    buttons[side].disabled=q('#task').childElementCount!==0;
+  };
+  frame.src=url;
+  box.querySelector('div').append(frame);
+  q('main').append(box);
+}
+
+function paint(){
+  cancelTrial();
+  const group=data[fixture.selectedIndex], kind=format.value.toLowerCase();
+  urls.forEach(url=>URL.revokeObjectURL(url));
+  urls=[];
+  q('main').replaceChildren();
+  q('tbody').replaceChildren();
+  for(const [side,index] of choices.entries()) panel(group,side,index,kind);
+  for(const r of group.rows){
+    const tr=q('tbody').insertRow();
+    const times=['svg','html'].map(k=>r[k+'Ms']!=null?r[k+'Ms']+' ms':'—');
+    const values=[r.mode,r.w+' × '+r.h,r.fit+'%',r.minFont==null?'—':r.minFont+' px',
+      r.findings,r.metrics?.crossings,r.metrics?.independent_overlap_length,
+      r.edges+' / '+group.rows[0].edges,r.hidden,r.shift,...times];
+    for(const v of values) tr.insertCell().textContent=v??'—';
+  }
+}
+
+async function start(){
+  const bin=Uint8Array.from(atob('PAYLOAD'),c=>c.charCodeAt(0));
+  data=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  for(const g of data) fixture.add(new Option(g.name));
+  fixture.selectedIndex=1;
+  fixture.onchange=()=>{
+    const grid=data[fixture.selectedIndex].rows.findIndex(r=>r.mode==='3列・試作');
+    choices=[0,grid<0?Math.min(2,data[fixture.selectedIndex].rows.length-1):grid];
+    paint();
+  };
+  format.onchange=paint;
+  buttons.forEach((button,side)=>button.onclick=()=>trial(side));
+  q('#export').onclick=exportTrials;
+  q('#swap').onclick=()=>{choices.reverse();paint()};
+  paint();
+}
+start().catch(e=>q('main').textContent=e.message);
+</script></html>
