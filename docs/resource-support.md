@@ -295,9 +295,13 @@ Run `node scripts/provider-catalog.cjs --write` after changing the catalog or
 registered managed types, typed expression rules and boundary rules.
 The weekly **Provider updates** workflow uses Terraform 1.17.3 and real plugin
 schemas with mock providers. It renders a plan per provider in SVG and HTML
-without applying it. After building the release CLI, run
+without applying it. For DigitalOcean the verifier restores the fixture’s VPC
+expression because the mock test stream omits configuration. Separate synthetic
+pairs exercise every registered reference in both formats, checking endpoints,
+role, containment and provenance. After building the release CLI, run
 `node scripts/verify-provider-plans.cjs digitalocean/digitalocean --compare`
-or replace the source with `all`. Schema additions, removals, deprecations
+or replace the source with `all`. Schema additions, removals, deprecations,
+type, nesting mode and flag changes (including required and sensitive),
 and missing paths fail the check. Review the JSON Lines artifact before
 updating a pin. No versions are changed automatically.
 

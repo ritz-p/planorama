@@ -21,8 +21,8 @@ function catalog() {
   const result = cases.map(item=>{
     const entry = entries.get(item.source);
     if (!entry?.types.includes(item.type) || !entries.delete(item.source)) throw Error('Missing provider sample: '+item.source);
-    const groups = entry.rules.filter(([ty,attr])=>parents.includes(ty+'.'+attr)).length;
-    return {...entry,...item,groups};
+    const boundariesForEntry = entry.rules.filter(([ty,attr])=>parents.includes(ty+'.'+attr));
+    return {...entry,...item,groups:boundariesForEntry.length,parents:boundariesForEntry};
   });
   if (entries.size || !parents.length || result.reduce((s,p)=>s+p.groups,0)!==parents.length) throw Error('Unmatched provider or boundary');
   return result;

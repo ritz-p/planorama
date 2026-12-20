@@ -5,11 +5,15 @@ const {execFileSync} = require('node:child_process');
 const {catalog} = require('./provider-catalog.cjs');
 const {changes,structural} = require('./provider-schema-diff.cjs');
 
+const {checkLink,sample,verifyRules}=require('./provider-relationships.cjs');
+
 function schemaChanges(previous, current) {
   if (!previous.resource_schemas || !current.resource_schemas) throw Error('Missing managed schemas');
+  const metadata=/\/(type|required|sensitive|optional|computed|nesting_mode)$/;
   return changes(structural(previous),structural(current))
-    .filter(c=>c.kind==='added' || c.kind==='removed' || c.path.endsWith('/deprecated'))
-    .map(({path,kind,after})=>({path,kind:path.endsWith('/deprecated') && after===true?'deprecated':kind}));
+    .filter(c=>c.kind!=='changed' || c.path.endsWith('/deprecated') || metadata.test(c.path))
+    .map(c=>metadata.test(c.path) && !/\/(attributes|block_types)\/[^/]+$/.test(c.path)
+      ? c : {path:c.path,kind:c.path.endsWith('/deprecated') && c.after===true?'deprecated':c.kind});
 }
 
 function objectSchema(type) {
@@ -62,14 +66,22 @@ function verify(entry,binary,compare) {
     const plan=JSON.parse(line).test_plan;
     const input={format_version:plan.plan_format_version,resource_changes:plan.resource_changes};
     if (!input.resource_changes.some(row=>row.type===entry.type && row.change.actions.includes('create'))) throw Error(entry.source);
+    let pair;
+    if (key==='digitalocean') {
+      pair=sample(entry.source,['digitalocean_droplet','vpc_uuid','digitalocean_vpc'],'sample','web');
+      if (!input.resource_changes.some(r=>r.address===pair.to && r.change.after_unknown?.vpc_uuid)) throw Error('Missing mock VPC reference');
+      input.configuration=pair.input.configuration;
+    }
     write(cwd,'plan.json',input);
     for (const format of ['svg','html']) {
       const file='diagram.'+format;
       execFileSync(binary,['plan.json','--format',format,'-o',file],{cwd,env,stdio:'pipe'});
       const content=fs.readFileSync(path.join(cwd,file),'utf8');
+      if (pair) checkLink(content,pair,'containment');
       if (!content.includes(entry.name) || !content.includes(entry.type+'.sample')) throw Error('Missing '+entry.name);
     }
-    const result={source:entry.source,pinned:entry.version};
+    verifyRules(entry,binary);
+    const result={source:entry.source,pinned:entry.version,references:entry.rules.length,boundaries:entry.groups};
     if (compare) {
       const candidate=install();
       result.latest=candidate.installed;

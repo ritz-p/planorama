@@ -1,4 +1,6 @@
 area	behavior	input	expected	source	case	runner
+CI / Providers	Detect nested schema drift	Type and flag changes	Include old and new metadata	tests/ci/provider-plans.test.cjs	nested schema flags and type changes include structural values	node --test
+CI / Providers	Verify provider edges	Missing or incorrect evidence	Reject incorrect diagrams	tests/ci/provider-plans.test.cjs	provider relationship checks require exact endpoints and evidence	node --test
 CI / Views	Generate purpose comparisons	Focused and named-module selectors with a preset	Preserve case-specific arguments and independent full view	tests/ci/compare-views.test.cjs	view study separates module, focus and preset selection	node --test
 CI / Views	Measure movement and omissions	Same address across states and deposed versions	Compare exact identities and count changes among common resources	tests/ci/compare-views.test.cjs	view movement preserves state and deposed identities	node --test
 CI / Views	Measure scoped relationship counts	Per-state relationship metadata and a cross-state edge	Count each scope and inter-state link, distinguish missing metadata	tests/ci/compare-views.test.cjs	view study counts relationships across states	node --test
