@@ -25,3 +25,27 @@ test('provider schema comparison detects drift and checks nested paths', () => {
     {path:'/resource_schemas/vm/block/block_types/config/block/attributes/subnet',kind:'removed'}
   ]);
 });
+
+test('nested schema flags and type changes include structural values', () => {
+  const schema=a=>({resource_schemas:{vm:{block:{attributes:{network:{nested_type:{attributes:{id:a}}}}}}}});
+  const a={type:'string',required:false,sensitive:true,description:'old'};
+  const b={type:['set','number'],required:true,sensitive:false,description:'new'};
+  assert.deepEqual(schemaChanges(schema(a),schema(b)),['required','sensitive','type'].map(key=>({
+    path:'/resource_schemas/vm/block/attributes/network/nested_type/attributes/id/'+key,
+    kind:'changed',before:a[key],after:b[key]
+  })));
+});
+
+test('provider relationship checks require exact endpoints and evidence', () => {
+  const {checkLink}=require('../../scripts/provider-relationships.cjs');
+  const edge={from:'terraform:61-current',to:'terraform:62-current',kind:'containment',
+    provenance:[{kind:'reference',from:'a',to:'b'}]};
+  const check=(...edges)=>checkLink('<metadata id="architecture-relationships">'+JSON.stringify(edges)+'</metadata>',
+    {from:'a',to:'b'},'containment');
+  check(edge);
+  for (const change of [{from:edge.to},{to:edge.from},{kind:'dependency'},{provenance:[]}]) {
+    assert.throws(()=>check({...edge,...change}),/Expected/);
+  }
+  assert.throws(()=>check(edge,edge),/Expected/);
+  assert.throws(()=>check(),/Expected/);
+});
