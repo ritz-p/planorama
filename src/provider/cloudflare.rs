@@ -184,6 +184,9 @@ pub(crate) fn facts(plan: &crate::model::TerraformPlan, graph: &mut crate::model
             .iter_mut()
             .filter(|reference| !reference.dependency && reference.attribute == r.attribute)
         {
+            if reference.label == "Cross-provider ref" {
+                continue;
+            }
             reference.label = label;
             reference.kind = if administration::label(&node.resource_type, &r.attribute).is_some() {
                 crate::model::ReferenceKind::Membership

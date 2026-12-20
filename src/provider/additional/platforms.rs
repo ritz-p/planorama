@@ -210,6 +210,7 @@ pub(super) const PROVIDERS: &[Provider] = &[
             "proxmox_network_linux_bond",
             "proxmox_network_linux_bridge",
             "proxmox_network_linux_vlan",
+            "proxmox_node_config",
             "proxmox_sdn_subnet",
             "proxmox_sdn_vnet",
             "proxmox_sdn_zone_simple",
@@ -240,6 +241,19 @@ pub(super) const PROVIDERS: &[Provider] = &[
             "proxmox_vm",
         ],
         roles: &[
+            (
+                "proxmox_virtual_environment_vm",
+                "node_name",
+                "proxmox_node_config",
+                "Host",
+            ),
+            (
+                "proxmox_virtual_environment_container",
+                "node_name",
+                "proxmox_node_config",
+                "Host",
+            ),
+            ("proxmox_vm", "node_name", "proxmox_node_config", "Host"),
             (
                 "proxmox_cloned_vm",
                 "clone.source_vm_id",
@@ -453,7 +467,7 @@ pub(super) const PROVIDERS: &[Provider] = &[
             ),
             (
                 "vultr_load_balancer",
-                "instances",
+                "attached_instances",
                 "vultr_instance",
                 "LB targets",
             ),

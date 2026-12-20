@@ -31,18 +31,21 @@ overlap and highlight RDS instance or cluster replacements, S3 bucket deletions,
 IAM policy actions and reported drift. These are prompts for inspection.
 Unresolved references count distinct visible resources in the embedded sample
 from `--html-semantic-diagnostics`. Missing diagnostics are shown as unavailable.
-VPC folding and logical action filtering refresh counts. Search terms do not.
+Boundary or module folding and logical action filtering refresh counts. Search terms do not.
 
 **Browse groups** opens a compact card view for visible resources. Choose module,
 account / region, service, resource type or resource instances. State boundaries
 remain separate. Instance grouping removes only a final count or for_each key.
 When a service label is unavailable its type is used. Unknown scopes are labeled.
 Expand a group and select a member to return to the diagram. Escape closes the
-group view. Opening it again reflects VPC folds and logical action filters.
+group view. Opening it again reflects folded groups and logical action filters.
 Search facets only affect the search list. The SVG layout and exports stay intact.
 
-Use the VPC selector and **Collapse VPC** to hide its descendants. Boundary links
-show their relationship kind and count. **Expand VPC** restores the original
+Select a **Boundary or module** and choose **Collapse VPC**, **Collapse group**
+or **Collapse module**. Boundaries include descendants. Module groups use the
+exact module instance in one state. Switching between the two kinds of folding
+restores the previous kind. Links across a folded group show their relationship
+kind and count. Expand a group or use **Expand all** to restore the original
 resources, relationship numbers and routes.
 
 The maintained [combined AWS viewer](../examples/multi-account/diagram.html)

@@ -242,3 +242,4 @@ examples/odb.svg
 examples/sakura-cloud.svg
 examples/digitalocean-network.svg
 examples/docker-network.svg
+examples/mixed-platforms.svg

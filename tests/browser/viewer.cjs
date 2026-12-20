@@ -194,6 +194,56 @@ class ViewerTests {
             this.assertEqual(this.driver.execute_script("return document.querySelector('#viewport > svg').innerHTML"), original);
         }
     }
+    test_provider_boundaries_and_modules_restore_the_diagram() {
+        this.load('tests/fixtures/mixed-platforms-plan.json');
+        const state = () => this.driver.execute_script("return document.querySelector('#viewport > svg').innerHTML");
+        const before = state();
+        this.assertTrue(before.includes('Cross-provider ref'));
+        this.find('#vpc-toggle').click();
+        this.assertTrue(state().includes('data-vpc-hidden'));
+        this.assertTrue(state().includes('data-vpc-aggregate'));
+        this.find('#expand-groups').click();
+        this.assertEqual(state(),before);
+        const plan = JSON.parse(readFileSync(join(ROOT,'tests/fixtures/docker-network-plan.json'),'utf8'));
+        const root = plan.configuration.root_module;
+        plan.configuration.root_module = {module_calls:{app:{module:root}}};
+        for (const row of plan.resource_changes) {
+            row.address='module.app.'+row.address;
+            row.module_address='module.app';
+        }
+        this.load('-', {input_plan:plan});
+        const original = state();
+        this.assertTrue(this.find('#vpc-destination').text.includes('module.app'));
+        this.find('#vpc-toggle').click();
+        this.assertTrue(state().includes('module.app · 4'));
+        this.find('#expand-groups').click();
+        this.assertEqual(state(),original);
+    }
+    test_folded_module_tracks_visible_actions() {
+        const plan = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/logical-actions-plan.json'), 'utf8'));
+        plan.resource_changes = plan.resource_changes.slice(0,3);
+        for (const row of plan.resource_changes) {
+            row.address = 'module.app.' + row.address;
+            row.module_address = 'module.app';
+        }
+        this.load('-', {input_plan:plan});
+        this.find('#logical-filters summary').click();
+        const visible = () => this.driver.execute_script(`
+            return [...document.querySelectorAll('[data-vpc-overlay]')]
+              .filter(el => !el.closest('[data-html-filtered]')).map(el => el.textContent).join('');
+        `);
+        const filter = action => this.find('#logical-filters input[data-action="'+action+'"]').click();
+        this.find('#vpc-toggle').click();
+        this.assertIn('module.app · 3',visible());
+        filter('create');
+        this.assertIn('module.app · 1',visible());
+        filter('update');
+        this.assertEqual(visible(),'');
+        filter('update');
+        this.assertIn('module.app · 1',visible());
+        this.find('#expand-groups').click();
+        this.assertEqual(visible(),'');
+    }
     test_folded_vpc_respects_filtered_connector_endpoints() {
         this.load('tests/fixtures/apprunner-plan.json');
         this.find('#logical-filters summary').click();

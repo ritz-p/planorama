@@ -2,10 +2,20 @@ function vpcFolding(context, index, coordinator, renderResults) {
   const {svg, byId} = context;
   const menu = byId('vpc-destination'), toggle = byId('vpc-toggle');
   const frames = [...svg.querySelectorAll('[data-container], [data-route-table], [data-member-cluster]')];
-  const vpcs = frames.map(el => index.targets.get(el.dataset.container)).filter(r => r?.type === 'aws_vpc');
-  if (!vpcs.length) return;
+  const boundaries = frames.map(el => index.targets.get(el.dataset.container)).filter(Boolean);
+  boundaries.sort((a,b) => Number(b.type === 'aws_vpc') - Number(a.type === 'aws_vpc'));
+  const modules = new Map();
+  for (const r of index.resources) {
+    if (!r.module || r.module === 'root' || r.relationship || !byId(r.id)?.hasAttribute('data-terraform-address')) continue;
+    const key = JSON.stringify([r.state, r.module]);
+    if (!modules.has(key)) modules.set(key, {label: [r.state, r.module].filter(Boolean).join(' · '),members:[]});
+    modules.get(key).members.push(r.id);
+  }
+  if (!boundaries.length && !modules.size) return;
   byId('vpc-controls').hidden = false;
-  for (const r of vpcs) menu.add(new Option(r.state ? r.state + ': ' + r.address : r.address, r.id));
+  for (const r of boundaries) menu.add(new Option(r.state ? r.state + ': ' + r.address : r.address, r.id));
+  for (const [key,group] of modules) menu.add(new Option(group.label+' ('+group.members.length+')',key));
+  const restore = byId('expand-groups');
   const closed = new Set();
   const native = new Map(index.resources.map(r => [JSON.stringify([r.state, r.identity]), r.id]));
   for (const el of index.components) native.set(JSON.stringify([el.closest('[data-state-id]')?.dataset.stateId || '', el.dataset.architectureId]), el.id);
@@ -28,32 +38,44 @@ function vpcFolding(context, index, coordinator, renderResults) {
     return el;
   }
   function refreshButton() {
-    toggle.textContent = closed.has(menu.value) ? 'Expand VPC' : 'Collapse VPC';
+    const kind = modules.has(menu.value) ? 'module' : index.targets.get(menu.value)?.type === 'aws_vpc' ? 'VPC' : 'group';
+    toggle.textContent = (closed.has(menu.value) ? 'Expand ' : 'Collapse ') + kind;
+    restore.disabled = !closed.size;
     toggle.setAttribute('aria-expanded', String(!closed.has(menu.value)));
   }
   function redraw() {
     for (const el of svg.querySelectorAll('[data-vpc-hidden]')) el.removeAttribute('data-vpc-hidden');
     for (const el of svg.querySelectorAll('[data-vpc-overlay]')) el.remove();
     if (!closed.size) return;
-    const representative = new Map();
-    for (const r of index.resources) {
+    const representative = new Map(), labels = new Map();
+    for (const key of closed) {
+      const group = modules.get(key);
+      if (!group) continue;
+      const visible = group.members.filter(id => byId(id));
+      const owner = visible[0];
+      if (!owner) continue;
+      for (const id of visible) representative.set(id,owner);
+      labels.set(owner,group.label+' · '+visible.length);
+    }
+    if (!labels.size) for (const r of index.resources) {
       let id = r.id;
       const seen = new Set();
-      while (!closed.has(id) && !seen.has(id)) {
+      while (id && !seen.has(id)) {
         seen.add(id);
+        if (closed.has(id)) representative.set(r.id,id);
         id = index.targets.get(id)?.context?.[0];
-        if (!id) break;
       }
-      if (closed.has(id)) representative.set(r.id,id);
     }
     const hide = el => el?.setAttribute('data-vpc-hidden','');
     for (const [id,owner] of representative) {
       const el = document.getElementById(id);
       if (id !== owner) { hide(el); continue; }
-      const [x,y] = el.dataset.presentationHeader.split(' ').map(Number);
+      if (!el) continue;
+      const box = el.getBBox();
+      const [x,y] = el.dataset.presentationHeader?.split(' ').map(Number) ?? [box.x,box.y];
       for (const child of el.children) if (child.localName !== 'title') hide(child);
       const card = element(el,'g',{'data-vpc-overlay':''});
-      const name = index.targets.get(id).address;
+      const name = labels.get(id) || index.targets.get(id).address;
       const label = element(card,'text',{x:x+12,y:y+28,'font-size':15,fill:'#134e4a'},name);
       const width = Math.max(140,label.getComputedTextLength()+24);
       const rect = element(card,'rect',{x,y,width,height:44,rx:8,fill:'#ecfdf5',stroke:'#047857','stroke-width':2});
@@ -118,7 +140,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
         const marker=byId(a).closest('svg').querySelector('marker[id$="arrow"]');
         if (marker) path.setAttribute('marker-end','url(#'+marker.id+')');
       }
-      const name = id => index.targets.get(id)?.address || index.title(byId(id));
+      const name = id => labels.get(id) || index.targets.get(id)?.address || index.title(byId(id));
       element(line,'title',{},name(a)+(direction === 'undirected' ? ' ↔ ' : ' → ')+name(b)+' · '+kind+' × '+count);
       element(line,'text',{x:mid.x,y:mid.y-4,'text-anchor':'middle','font-size':14,fill:'#0f172a',stroke:'white','stroke-width':4,'paint-order':'stroke'},kind+' × '+count);
     }
@@ -126,8 +148,12 @@ function vpcFolding(context, index, coordinator, renderResults) {
   menu.addEventListener('change',refreshButton);
   toggle.addEventListener('click',() => {
     coordinator.clear();
+    if (closed.size && modules.has(closed.values().next().value) !== modules.has(menu.value)) closed.clear();
     if (closed.has(menu.value)) closed.delete(menu.value); else closed.add(menu.value);
     redraw(); refreshButton(); renderResults();
+  });
+  restore.addEventListener('click',() => {
+    coordinator.clear(); closed.clear(); redraw(); refreshButton(); renderResults();
   });
   refreshButton();
   return redraw;
