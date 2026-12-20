@@ -298,3 +298,56 @@ fn mixed_platform_boundaries_and_provider_links() {
             && graph.nodes[e.to].resource_type == "digitalocean_droplet"));
     }
 }
+
+#[test]
+fn boundary_identifiers_use_the_applicable_snapshot() {
+    for (source, child, path, parent, key) in [
+        (
+            "digitalocean/digitalocean",
+            "digitalocean_droplet",
+            "vpc_uuid",
+            "digitalocean_vpc",
+            "id",
+        ),
+        (
+            "oracle/oci",
+            "oci_core_instance",
+            "create_vnic_details.subnet_id",
+            "oci_core_subnet",
+            "id",
+        ),
+        (
+            "bpg/proxmox",
+            "proxmox_virtual_environment_vm",
+            "node_name",
+            "proxmox_node_config",
+            "node_name",
+        ),
+    ] {
+        for (action, snapshot) in [("update", "after"), ("delete", "before")] {
+            let mut input = sample(source, child, path, parent);
+            for change in input["resource_changes"].as_array_mut().unwrap() {
+                change["change"] = json!({"actions":[action]});
+            }
+            input["resource_changes"][0]["change"][snapshot] = json!({(key):"main"});
+            for (actual, matches) in [("another", false), ("main", true)] {
+                let value = if path.contains('.') {
+                    json!({"create_vnic_details":[{"subnet_id":actual}]})
+                } else {
+                    json!({(path):actual})
+                };
+                input["resource_changes"][1]["change"][snapshot] = value;
+                let graph =
+                    crate::semantic::transform(&crate::plan::parse(&input.to_string()).unwrap());
+                assert_eq!(
+                    graph.edges.iter().any(|e| e.kind == EdgeKind::Containment),
+                    matches,
+                    "{child} {action} {actual}"
+                );
+                if !matches {
+                    assert!(graph.edges.iter().any(|e| e.kind == EdgeKind::Dependency));
+                }
+            }
+        }
+    }
+}

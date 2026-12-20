@@ -302,7 +302,8 @@ and missing paths fail the check. Review the JSON Lines artifact before
 updating a pin. No versions are changed automatically.
 
 [Boundary rules](../src/provider/additional/containment.rs) require one
-matching managed parent and a direct identifier reference, such as
+matching managed parent and an identifier reference without contradictory
+known values, such as
 `vpc_uuid = digitalocean_vpc.main.id` or a Proxmox node name reference.
 Cross-provider references identify explicit dependencies between recognized
 providers. Neither representation proves network reachability.

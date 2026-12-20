@@ -1,4 +1,5 @@
 use crate::model::{Action, EdgeKind, EntityMode, Graph, ResourceRole, TerraformPlan};
+use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) const PARENTS: &[(&str, &str)] = &[
@@ -50,6 +51,7 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
     for r in &plan.attributes {
         let child = &plan.nodes[r.target];
         if !PARENTS.contains(&(child.resource_type.as_str(), r.attribute.as_str()))
+            || r.boundary_identifier_conflict
             || r.sources.len() != 1
             || r.source_attributes.len() != 1
             || super::reference_role(plan, r).is_none()
@@ -57,11 +59,7 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
             continue;
         }
         let parent = &plan.nodes[r.sources[0]];
-        let key = if parent.resource_type == "proxmox_node_config" {
-            "node_name"
-        } else {
-            "id"
-        };
+        let key = identifier(&parent.resource_type);
         if !r.source_attributes.contains(key)
             || parent.mode != EntityMode::Managed
             || parent.provider != child.provider
@@ -89,4 +87,56 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
             edge.kind = EdgeKind::Containment;
         }
     }
+}
+
+fn identifier(resource_type: &str) -> &'static str {
+    if resource_type == "proxmox_node_config" {
+        "node_name"
+    } else {
+        "id"
+    }
+}
+
+pub(crate) fn conflicting_identifier(
+    nodes: &[crate::model::TerraformEntity],
+    r: &crate::model::AttributeReference,
+    evidence: &[(&Value, &Value)],
+) -> bool {
+    let [source] = r.sources.as_slice() else {
+        return false;
+    };
+    if !PARENTS.contains(&(nodes[r.target].resource_type.as_str(), r.attribute.as_str())) {
+        return false;
+    }
+    let key = identifier(&nodes[*source].resource_type);
+    let (parent, mask) = evidence[*source];
+    let expected = &parent[key];
+    if mask == true || mask[key] == true || !(expected.is_string() || expected.is_number()) {
+        return false;
+    }
+    let (child, mask) = evidence[r.target];
+    mismatched(child, mask, &r.attribute, expected)
+}
+
+fn mismatched(value: &Value, mask: &Value, path: &str, expected: &Value) -> bool {
+    if mask == true {
+        return false;
+    }
+    if let Some(items) = value.as_array() {
+        return items
+            .iter()
+            .enumerate()
+            .any(|(i, item)| mismatched(item, &mask[i], path, expected));
+    }
+    if let Some((head, tail)) = path.split_once('.') {
+        return mismatched(&value[head], &mask[head], tail, expected);
+    }
+    mask[path] != true
+        && value
+            .get(path)
+            .is_some_and(|actual| match (actual, expected) {
+                (Value::String(id), Value::Number(number))
+                | (Value::Number(number), Value::String(id)) => id != &number.to_string(),
+                _ => actual != expected,
+            })
 }
