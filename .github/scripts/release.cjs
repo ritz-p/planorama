@@ -52,8 +52,17 @@ function notices(packages, destination) {
     if (pkg.license_file && !files.includes(pkg.license_file)) files.push(pkg.license_file);
     index.push(`\n${pkg.name} ${pkg.version}\n${pkg.source}\nLicense: ${pkg.license || 'see license file'}`);
     if (!files.length) {
-      if (pkg.name !== 'pratt' || pkg.version !== '0.4.0' || pkg.license !== 'MIT') throw new Error(`Missing license text: ${pkg.name}`);
-      index.push(fs.readFileSync('third-party/pratt-0.4.0.txt', 'utf8'));
+      let supplement;
+      if (pkg.name === 'pratt' && pkg.version === '0.4.0' && pkg.license === 'MIT') {
+        supplement = 'third-party/pratt-0.4.0.txt';
+      } else if (pkg.name === 'wasip2' && pkg.version === '1.0.1+wasi-0.2.4'
+          && pkg.source === 'registry+https://github.com/rust-lang/crates.io-index'
+          && pkg.license === 'Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT') {
+        supplement = 'third-party/wasip2-1.0.1.txt';
+      } else {
+        throw new Error(`Missing license text: ${pkg.name}`);
+      }
+      index.push(fs.readFileSync(supplement, 'utf8'));
     }
     for (const file of files.sort()) index.push(`--- ${file} ---\n${fs.readFileSync(path.join(root, file), 'utf8')}`);
   }
