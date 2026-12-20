@@ -10,7 +10,7 @@ main{{display:flex;height:calc(100dvh - 5rem);gap:.65rem;padding:.65rem}}section
 <select aria-label="Display"><option value="both">Side by side</option><option value="before">Before</option><option value="after">After</option></select>
 <button id="out" aria-label="Zoom out">−</button><button id="reset">100%</button><button id="in" aria-label="Zoom in">+</button>
 </nav></header>
-<main><section aria-label="Before" tabindex="0">{left}</section><section aria-label="After" tabindex="0">{right}</section><aside><strong>Snapshot differences</strong><p>Green adds · red removes · amber changes · dashed marks uncertain matches.</p><div id="changes"></div></aside></main>
+<main><section aria-label="Before" tabindex="0">{left}</section><section aria-label="After" tabindex="0">{right}</section><aside><strong>Snapshot differences</strong>{limitations}<p>Green adds · red removes · amber changes · dashed marks uncertain matches.</p><div id="changes"></div></aside></main>
 <script>
 'use strict';
 const rows = {rows};

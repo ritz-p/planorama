@@ -67,6 +67,7 @@ pub(super) fn run(
     for (id, raw) in &plans.states {
         if diagnostics {
             let mut stderr = io::stderr().lock();
+            super::state_warnings(&mut stderr, raw, Some(id.as_str()))?;
             for relevant in &raw.relevant_attributes {
                 writeln!(
                     stderr,

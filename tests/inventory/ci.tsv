@@ -1,4 +1,5 @@
 area	behavior	input	expected	source	case	runner
+CI / Terraform	Exercise local state across versions	Module, move and replacement with the built-in provider	Match raw and shown state, preserve identities and dependencies	tests/ci/local-state.test.cjs	local Terraform state preserves module moves and replacements	node --test
 CI / Providers	Detect nested schema drift	Type and flag changes	Include old and new metadata	tests/ci/provider-plans.test.cjs	nested schema flags and type changes include structural values	node --test
 CI / Providers	Verify provider edges	Missing or incorrect evidence	Reject incorrect diagrams	tests/ci/provider-plans.test.cjs	provider relationship checks require exact endpoints and evidence	node --test
 CI / Views	Generate purpose comparisons	Focused and named-module selectors with a preset	Preserve case-specific arguments and independent full view	tests/ci/compare-views.test.cjs	view study separates module, focus and preset selection	node --test
