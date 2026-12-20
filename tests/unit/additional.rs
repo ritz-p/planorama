@@ -266,6 +266,18 @@ fn mixed_platform_boundaries_and_provider_links() {
     );
     assert_eq!(
         graph
+            .relationships
+            .iter()
+            .filter(|r| r.kind == EdgeKind::Containment
+                && matches!(
+                    r.provenance.as_slice(),
+                    [crate::model::RelationshipProvenance::Reference { .. }]
+                ))
+            .count(),
+        4
+    );
+    assert_eq!(
+        graph
             .nodes
             .iter()
             .flat_map(|n| &n.references)
@@ -349,5 +361,38 @@ fn boundary_identifiers_use_the_applicable_snapshot() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn proxmox_boundary_requires_compatible_configuration() {
+    let mut input = sample(
+        "bpg/proxmox",
+        "proxmox_virtual_environment_vm",
+        "node_name",
+        "proxmox_node_config",
+    );
+    input["configuration"]["provider_config"] = json!({
+        "proxmox.a":{"full_name":"registry.terraform.io/bpg/proxmox","alias":"a"},
+        "proxmox.b":{"full_name":"registry.terraform.io/bpg/proxmox","alias":"b"}
+    });
+    for row in input["resource_changes"].as_array_mut().unwrap() {
+        row["change"]["after"]["node_name"] = json!("node1");
+    }
+    let resources = &mut input["configuration"]["root_module"]["resources"];
+    resources[0]["provider_config_key"] = json!("proxmox.a");
+    resources.as_array_mut().unwrap().push(json!({"address":"proxmox_node_config.private_endpoint","type":"proxmox_node_config","mode":"managed"}));
+    for (config, matched) in [("proxmox.a", true), ("proxmox.b", false)] {
+        input["configuration"]["root_module"]["resources"][1]["provider_config_key"] =
+            json!(config);
+        let graph = crate::semantic::transform(&crate::plan::parse(&input.to_string()).unwrap());
+        assert_eq!(
+            graph.edges.iter().any(|e| e.kind == EdgeKind::Containment),
+            matched
+        );
+        assert_eq!(
+            graph.edges.iter().any(|e| e.kind == EdgeKind::Dependency),
+            !matched
+        );
     }
 }

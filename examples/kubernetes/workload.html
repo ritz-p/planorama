@@ -2003,10 +2003,11 @@ function vpcFolding(context, index, coordinator, renderResults) {
     for (const key of closed) {
       const group = modules.get(key);
       if (!group) continue;
-      const owner = group.members.find(id => byId(id));
+      const visible = group.members.filter(id => byId(id));
+      const owner = visible[0];
       if (!owner) continue;
-      for (const id of group.members) representative.set(id,owner);
-      labels.set(owner,group.label+' · '+group.members.filter(id => byId(id)).length);
+      for (const id of visible) representative.set(id,owner);
+      labels.set(owner,group.label+' · '+visible.length);
     }
     if (!labels.size) for (const r of index.resources) {
       let id = r.id;

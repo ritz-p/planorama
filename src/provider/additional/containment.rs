@@ -63,6 +63,8 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
         if !r.source_attributes.contains(key)
             || parent.mode != EntityMode::Managed
             || parent.provider != child.provider
+            || (parent.resource_type == "proxmox_node_config"
+                && parent.provider_configuration != child.provider_configuration)
             || parent.deposed_key.is_some()
             || child.deposed_key.is_some()
             || (parent.action == Action::Delete) != (child.action == Action::Delete)
@@ -76,6 +78,7 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
             candidates.entry(to).or_default().insert(from);
         }
     }
+    let mut promoted = BTreeSet::new();
     for edge in &mut graph.edges {
         if edge.kind == EdgeKind::Dependency
             && edge.change.is_none()
@@ -85,7 +88,11 @@ pub(crate) fn apply(plan: &TerraformPlan, graph: &mut Graph) {
         {
             graph.nodes[edge.from].role = ResourceRole::Container;
             edge.kind = EdgeKind::Containment;
+            promoted.insert((edge.from, edge.to));
         }
+    }
+    for (from, to) in promoted {
+        crate::semantic::relationships::record_reference(graph, from, to, EdgeKind::Containment);
     }
 }
 

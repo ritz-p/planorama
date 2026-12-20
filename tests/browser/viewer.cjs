@@ -219,6 +219,31 @@ class ViewerTests {
         this.find('#expand-groups').click();
         this.assertEqual(state(),original);
     }
+    test_folded_module_tracks_visible_actions() {
+        const plan = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/logical-actions-plan.json'), 'utf8'));
+        plan.resource_changes = plan.resource_changes.slice(0,3);
+        for (const row of plan.resource_changes) {
+            row.address = 'module.app.' + row.address;
+            row.module_address = 'module.app';
+        }
+        this.load('-', {input_plan:plan});
+        this.find('#logical-filters summary').click();
+        const visible = () => this.driver.execute_script(`
+            return [...document.querySelectorAll('[data-vpc-overlay]')]
+              .filter(el => !el.closest('[data-html-filtered]')).map(el => el.textContent).join('');
+        `);
+        const filter = action => this.find('#logical-filters input[data-action="'+action+'"]').click();
+        this.find('#vpc-toggle').click();
+        this.assertIn('module.app · 3',visible());
+        filter('create');
+        this.assertIn('module.app · 1',visible());
+        filter('update');
+        this.assertEqual(visible(),'');
+        filter('update');
+        this.assertIn('module.app · 1',visible());
+        this.find('#expand-groups').click();
+        this.assertEqual(visible(),'');
+    }
     test_folded_vpc_respects_filtered_connector_endpoints() {
         this.load('tests/fixtures/apprunner-plan.json');
         this.find('#logical-filters summary').click();
