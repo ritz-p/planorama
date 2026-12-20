@@ -226,6 +226,17 @@ async function main() {
       assert.equal(result.error?.code, code);
       assert.ok(!JSON.stringify(result).includes('secret'));
     }
+    const resource={mode:'managed',type:'terraform_data',name:'example'};
+    for (const state of [
+      {format_version:'1.0',values:{root_module:{resources:[{...resource,address:'terraform_data.example',values:{input:'PRIVATE'}}]}}},
+      {version:4,resources:[{...resource,instances:[{attributes:{input:'PRIVATE'}}]}]}
+    ]) {
+      const json=JSON.stringify(state);
+      const result=run(json,{format:'svg'});
+      assert.equal(result.ok,true);
+      assert.equal(result.content,nativeReference(json,['--format','svg']));
+      assert.ok(result.content.includes('terraform_data.example') && !result.content.includes('PRIVATE'));
+    }
     checkpoint('errors');
     for (const fixture of ['iam', 'identity-providers', 'ssm']) {
       const json = readFileSync(join(root, `tests/fixtures/${fixture}-plan.json`), 'utf8');

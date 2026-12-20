@@ -103,13 +103,16 @@ pub(super) fn run(
         &[("states", architecture.states.len())],
     );
     let image = match output_format {
-        super::OutputFormat::Json => super::architecture_json::export(
-            architecture
-                .states
-                .iter()
-                .map(|(id, graph)| (Some(id.as_str()), &**graph)),
-            architecture.relationships(),
-        )?,
+        super::OutputFormat::Json | super::OutputFormat::Mermaid => {
+            super::architecture_json::export(
+                architecture
+                    .states
+                    .iter()
+                    .map(|(id, graph)| (Some(id.as_str()), &**graph)),
+                architecture.relationships(),
+                output_format,
+            )?
+        }
         output if filter.view == crate::view::Purpose::Overview => crate::overview::render(
             architecture
                 .states

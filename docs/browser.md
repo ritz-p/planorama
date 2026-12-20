@@ -1,6 +1,6 @@
 # Browser generation
 
-The browser API accepts a `terraform show -json <saved-plan>` JSON string or explicit named inputs and
+The browser API accepts [plan or state JSON](configuration.md#terraform-state) as a string or explicit named inputs and
 returns SVG or self-contained HTML in memory. It uses the native CLI's parser,
 semantic rules, selection, layout and rendering. JSON-only AWS accounts remain
 unknown; no verified saved-plan provider evidence or account inference is added.
@@ -95,7 +95,7 @@ Reset restores defaults and clears selectors while keeping files and completed
 inventories. Replacing inputs clears inventories/selectors; other settings remain.
 Settings edits cancel pending work; search/pagination do not. Retry reloads both
 inventories, and stale results cannot replace newer ones. Unsupported input forms
-include state JSON, event streams, binary plans and provider evidence; use the CLI
+include event streams, binary plans and provider evidence; use the CLI
 for Terraform execution and configuration/preset files.
 
 ### Export and import settings
@@ -354,7 +354,7 @@ memory capacity, not browser RSS or JavaScript heap.
 
 ## Architecture comparison
 
-In the sample UI, choose one Plan JSON as Before and open **Compare two plans**
+In the sample UI, choose one plan or state as Before and open **Compare two plans**
 to choose After. The comparison starts anonymized and ignores diagram settings.
 **Compare plans** previews and downloads an offline HTML comparison with
 synchronized scrolling and zoom. The Worker calls `compare_html` with the same
