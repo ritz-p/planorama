@@ -21,6 +21,8 @@ Kubernetes の公開例と再生成手順は [Kubernetes サンプル案内](doc
 
 ## 入手・導入
 
+state・Mermaid・環境比較を含む v0.2.0 の機能は、対応するリリースが公開されるまで [ソースからビルド](CONTRIBUTING.md) して利用してください。v0.1.1 では利用できません。
+
 [CLI v0.1.1](https://github.com/ritz-p/planorama/releases/tag/v0.1.1) から、OS に合う archive と同じ release の `SHA256SUMS` を取得してください。[リリース一覧](https://github.com/ritz-p/planorama/releases)と[ソースビルドの手順](CONTRIBUTING.md#開発環境)も参照できます。
 
 | OS / architecture | 配布ファイル名（`<VERSION>` は公開バージョン） |

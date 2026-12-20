@@ -91,6 +91,10 @@ function browserCases(source, text) {
 function matrixCases() {
   const cases = [];
   const add = (kind, source, id, behavior, input, expected) => cases.push({kind, source, id, behavior, input, expected});
+  const release = '.github/scripts/release.cjs';
+  for (const target of require(path.resolve(release)).targets) {
+    cases.push({kind:'ci',source:release,id:'smoke/'+target});
+  }
   const quality = 'tests/layout-quality/manifest.json';
   for (const f of JSON.parse(fs.readFileSync(quality)).fixtures) {
     add('layout',quality,f.id,'Layout quality regression',f.args.join(' '),

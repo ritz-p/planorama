@@ -7,13 +7,21 @@ terraform plan -out=tfplan
 terraform show -json tfplan > plan.json
 ./planorama plan.json -o diagram.svg
 ./planorama plan.json --format html -o diagram.html
+./planorama terraform.tfstate --format mermaid --anonymize -o diagram.md
+./planorama diff before.json after.json --format mermaid -o changes.md
+./planorama diff --environment dev=dev.tfstate --environment prod=prod.tfstate --format markdown
+
+State inputs include raw Terraform v4 and terraform show -json state files.
+Use --diagnostics on individual inputs to inspect ambiguous dependencies.
+An incomplete comparison returns 1 with --detailed-exitcode. Confirmed changes
+return 2 and a complete match returns 0.
 
 Windows: use .\planorama.exe. Save JSON as UTF-8; Windows PowerShell 5.1
 redirection writes UTF-16. Terraform/provider plugins are needed to create
 a plan, but not to render an existing JSON plan. No Rust or Docker is required.
 Provider evidence (--provider-plan) separately requires matching Terraform 1.9.8 or 1.16.6 and
 initialized hashicorp/aws 5.100.0 schemas. JSON-only AWS accounts stay unknown.
-Plan JSON can contain secrets. Do not commit real plans or state files.
+Plan and state JSON can contain secrets. Do not commit real plans or state files.
 
 Supported: Linux x86_64 (glibc 2.35+, Ubuntu 22.04), Windows x86_64
 (Windows 10/Server 2022 or later), macOS 15+ (arm64 and x86_64).

@@ -7,6 +7,18 @@ embed their own engine revision in generated HTML using the same build script.
 
 素材を含まない Wasm エンジンの配布は、別の [Wasm engine release](browser-engine.md#standalone-engine-without-artwork) workflow で行います。
 
+## v0.2.0 の変更点と互換性
+
+- Terraform の生の state v4 と `terraform show -json` の state に対応しました。解決できない依存先は `--diagnostics` で確認できます。
+- `--format mermaid` で構成や差分を Markdown に出力できます。環境ごとの比較には `diff --environment` を使えます。
+- 比較結果に根拠の不足がある場合、JSON の `limitations` と `--detailed-exitcode` の終了値 1 を確認してください。
+- HTML の表示状態をブラウザ内に任意で保存できます。公開 Rust API の `OutputFormat` には `Mermaid` が加わるため、全列挙値を扱うコードは分岐を追加してください。
+
+CLI の公開と Action のタグ更新は別の手順です。公開するまでダウンロード先は現行版を維持します。
+公開後はアーカイブとダイジェストを確認してから、Action の `bundled` の版と SHA-256 を同時に更新してください。
+
+## 公開版の入手
+
 初回公開版は [CLI v0.1.1](https://github.com/ritz-p/planorama/releases/tag/v0.1.1) です。
 [GitHub Releases](https://github.com/ritz-p/planorama/releases) に対象タグの assets が
 あることを確認してください。CI の artifact は検証用で、公開リリースではありません。
@@ -94,7 +106,7 @@ archive には本体、`LICENSE`・`LICENSE-MIT`・`LICENSE-APACHE`、依存ク�
 固定 toolchain/target を使った再ビルド手順を提供しますが、runner image、system linker、
 archive の時刻まで固定した byte-for-byte reproducible build は保証しません。
 各 native runner で archive を展開し、元ファイルとの一致、`--version` / `--help`、
-小規模 fixture の SVG/HTML の構造を検証します。その後全4対象の archive/checksum を照合します。
+小規模 fixture の SVG/HTML、state の JSON と匿名 Mermaid、差分・環境比較を検証します。その後全4対象の archive/checksum を照合します。
 起動方法は `workflow_dispatch` のみです。PR 更新・通常 push・version tag の push では
 ビルドも公開も行いません。通常の手動実行は `publish: false`（既定値）で、
 選択した branch/tag のビルド・パッケージ・検証だけを行います。
