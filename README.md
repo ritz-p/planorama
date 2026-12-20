@@ -1,6 +1,6 @@
 # planorama
 
-Terraform plan JSON を、構成の参照関係・AWS の包含・接続が分かる SVG または自己完結型 HTML に変換する CLI です。HTML は検索・選択・ズームに対応し、生成後はオフラインで開けます。
+Terraform の plan や state から構成図を作る CLI です。SVG・自己完結型 HTML・構成 JSON・Mermaid Markdown を出力できます。HTML は検索・選択・ズームに対応し、生成後はオフラインで開けます。
 
 単一 JSON または明示的な state 名を付けた複数 JSON から、アップロードせずに生成する [ブラウザ UI と Wasm API](docs/browser.md) も利用できます。CLI と同じ解析・選択・描画処理を Web Worker 内で実行します。
 
@@ -55,6 +55,19 @@ if ($LASTEXITCODE -ne 0) { throw 'terraform show failed' }
 ```
 
 既存の JSON があれば Terraform の2行は不要です。小規模な [サンプル入力](examples/plan.json) でも同じ生成コマンドを試せます。
+
+## state から構成図を作る
+
+```sh
+planorama terraform.tfstate --format html -o state.html
+terraform show -json terraform.tfstate | planorama - --format mermaid -o architecture.md
+planorama plan.json --format mermaid --anonymize -o review.md
+```
+
+`--format mermaid` は GitHub の Markdown に貼り付けられるコードブロックを生成します。
+state は [Terraform の JSON 出力](https://developer.hashicorp.com/terraform/internals/json-format) と生の state v4 に対応します。
+各リソースは変更なしとして扱い、記録された依存先を一意に特定できた場合に線を描きます。
+属性値や output 値は図に使いません。リソース名やインスタンスキーが機密の場合は `--anonymize` を指定してください。
 
 ## 変更をレビューする
 
@@ -157,7 +170,7 @@ reason = "公開サイト用の承認済みバケット"
 
 ## 重要な制限
 
-- 入力は `terraform show -json` の保存済み plan 形式です。`terraform plan -json` のイベントストリームや state JSON は対象外です。
+- 入力は `terraform show -json` の plan・state、または生の state v4 です。`terraform plan -json` のイベントストリーム、バイナリ plan は対象外です。
 - plan・JSON には機密値が含まれ得ます。実環境の plan/state をコミットしないでください。通常の図にはリソース識別子と許可リストにある Organizations policy type の分類ラベルが残り、SVG の Route には検証済みの宛先定数を表示する場合があります。HTML では宛先定数を省略します。[入力と機密情報](docs/provider-evidence.md#privacy-and-validation)、[Route の表示範囲](docs/routes.md)を確認してください。
 - JSON 単独では AWS account は unknown です。任意の `--provider-plan` は、同じ保存済み plan、作成時と同じ Terraform と、検証済みの組合せに一致する初期化済み hashicorp/aws スキーマを必要とします。動的・未解決の構成は unknown のままです。[provider evidence の条件](docs/provider-evidence.md)を参照してください。
 - JSON 読み込み、resource region override、provider evidence は検証済み範囲が異なります。[Terraform / AWS Provider 互換性 matrix](docs/terraform-compatibility.md)で実 plan の比較対象と制限を確認できます。

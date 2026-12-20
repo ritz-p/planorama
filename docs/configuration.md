@@ -2,8 +2,8 @@
 
 ## CLI output and addresses
 
-`-o PATH` chooses the destination; `--format svg|html|json` chooses the format.
-The default is SVG with `diagram.svg`; HTML defaults to `diagram.html` and JSON to `architecture.json`.
+`-o PATH` chooses the destination; `--format svg|html|json|mermaid` chooses the format.
+The default is SVG with `diagram.svg`; HTML defaults to `diagram.html`, JSON to `architecture.json` and Mermaid Markdown to `diagram.md`.
 `--address-format qualified` (default) displays Planorama-qualified labels;
 `--address-format terraform` uses native Terraform addresses. Both preserve full
 identities and wrap long addresses rather than truncating them.
@@ -55,7 +55,7 @@ Both tables accept exactly these keys, using the same spelling as CLI options:
 | `cloudflare-accounts`, `cloudflare-zones` | Arrays of Cloudflare IDs or `unknown` | `[]` |
 | `cloudflare-groups` | Boolean | `false` |
 | `anonymize` | boolean; [full identifier anonymization](anonymization.md), incompatible with reports/diagnostics | `false` |
-| `format` | `"svg"`, `"html"` or `"json"` | `"svg"` |
+| `format` | `"svg"`, `"html"`, `"json"` or `"mermaid"` | `"svg"` |
 | `icon-mode` | `"service-name"` (`"icon"` is rejected) | `"service-name"` |
 | `address-format` | `"qualified"` or `"terraform"` | `"qualified"` |
 | `hide-relationship-legend` | boolean | `false` |
@@ -110,8 +110,8 @@ Inputs, named states, provider evidence, remote-state mappings, output paths,
 coverage report options and layout JSON report paths remain explicit CLI arguments.
 Configuration cannot invoke external commands. `--list-modules` rejects
 `--config`/`--preset`, as it lists the original input rather than generating a view.
-The resolved output format determines the usual default `diagram.svg`, `architecture.json` or
-`diagram.html`; output and report destinations cannot overwrite the config file.
+The resolved output format determines the usual default `diagram.svg`, `architecture.json`,
+`diagram.md` or `diagram.html`; output and report destinations cannot overwrite the config file.
 
 Unknown keys (including in unused presets), invalid types or enum values, malformed
 TOML, missing files and missing preset names are errors. Config parsing errors
@@ -153,6 +153,40 @@ Service and ordinary configuration references retain their meaning and details,
 including unresolved and unavailable endpoints. This adds no Embedded owner,
 effective-permission, trust or monitoring-success claim and exposes no attribute
 values. See the [comparison](purpose-placement.md) for the five scenarios.
+
+## Terraform state
+
+Single files, stdin, named inputs and diff snapshots accept saved plan JSON,
+[Terraform show state JSON](https://developer.hashicorp.com/terraform/internals/json-format)
+(format 1.x with a root module or outputs), and raw Terraform state v4.
+The standalone `{"format_version":"1.0"}` emitted for an empty state is also accepted.
+The parser does not run Terraform or contact a backend.
+
+```sh
+planorama terraform.tfstate -o current.svg
+terraform state pull | planorama - --format mermaid -o current.md
+planorama diff dev.tfstate prod.tfstate --format markdown
+```
+
+State instances are unchanged. The reader keeps addresses, module and instance
+keys, deposed identities, provider sources and explicit dependencies. It discards
+attribute values, outputs and provider-private payloads. Dependencies from
+`depends_on` or raw `dependencies` point from prerequisite to consumer. Missing
+or ambiguous targets are skipped. A snapshot lacks the configuration expressions
+needed to infer many provider-specific roles or remote-state output references.
+Use a saved plan for change review. Keep original state files private.
+
+## Mermaid Markdown
+
+`planorama plan.json --format mermaid -o diagram.md` writes one
+[Mermaid code block for GitHub](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams).
+The left-to-right flowchart uses the same selected graph as architecture JSON,
+including isolated resources, components and named states. Relationships have
+kind labels and preserve direction. Containment is a labeled edge. Node IDs
+are generated locally. Labels use Terraform addresses, with Mermaid entities
+or visible Unicode code points for special characters. Use `--anonymize`
+before sharing sensitive identifiers. Layout diagnostics and the overview
+view require SVG or HTML.
 
 ## Architecture JSON
 

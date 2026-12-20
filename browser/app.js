@@ -49,7 +49,7 @@ class InputReadError extends Error {}
 function inputsChanged() {
   Array.from(element('named-inputs').children).forEach((row, index) => {
     row.children[0].firstChild.textContent = `State name for input ${index + 1} `;
-    row.children[1].firstChild.textContent = `Plan JSON for input ${index + 1} `;
+    row.children[1].firstChild.textContent = `Plan or state JSON for input ${index + 1} `;
     row.children[2].textContent = `Remove input ${index + 1}`;
   });
   inventory = [];
@@ -84,7 +84,7 @@ element('add-input').onclick = () => {
   const fileLabel = document.createElement('label');
   const file = document.createElement('input');
   file.type = 'file';
-  file.accept = '.json,application/json';
+  file.accept = '.json,.tfstate,application/json';
   fileLabel.append(`Plan JSON for input ${id} `, file);
   const remove = document.createElement('button');
   remove.type = 'button';

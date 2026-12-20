@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) fn export<'a>(
     states: impl IntoIterator<Item = (Option<&'a str>, &'a Graph)>,
     cross: &[CrossStateEdge],
+    format: super::OutputFormat,
 ) -> Result<String, String> {
     let mut resources = BTreeMap::new();
     let mut current = BTreeMap::new();
@@ -65,5 +66,8 @@ pub(super) fn export<'a>(
     }
     relationships.sort_by_cached_key(Value::to_string);
     relationships.dedup();
+    if matches!(format, super::OutputFormat::Mermaid) {
+        return super::mermaid::render(resources.values(), &relationships);
+    }
     serde_json::to_string_pretty(&json!({"schema_version":1,"resources":resources.into_values().collect::<Vec<_>>(),"relationships":relationships})).map_err(|e| e.to_string())
 }

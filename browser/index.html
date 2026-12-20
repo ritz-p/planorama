@@ -20,9 +20,9 @@ input[type="text"] { width: min(95%, 40rem) }
 :focus-visible { outline: 3px solid #1769aa; outline-offset: 3px }
 </style>
 <h1>Planorama</h1>
-<p>Select saved plan JSON from <code>terraform show -json</code> (up to 32 MiB total). Use one file or explicitly named states. Generation stays in this browser. Files and results are not uploaded or automatically saved.</p>
+<p>Select plan or state JSON from <code>terraform show -json</code> or raw Terraform state v4 (up to 32 MiB total). Use one file or explicitly named states. Generation stays in this browser. Files and results are not uploaded or automatically saved.</p>
 <form id="generate-form">
-  <label>Plan JSON <input id="file" type="file" accept=".json,application/json" required></label>
+  <label>Plan or state JSON <input id="file" type="file" accept=".json,.tfstate,application/json" required></label>
   <fieldset>
     <legend>Named state inputs (optional)</legend>
     <label><input id="named-mode" type="checkbox"> Use named states</label>
@@ -97,8 +97,8 @@ input[type="text"] { width: min(95%, 40rem) }
   <button id="import-settings" type="button" aria-describedby="settings-file-help">Import settings</button>
   <button id="generate" disabled>Generate</button>
   <details><summary>Compare two plans</summary>
-    <p>Use the single Plan JSON above as Before. Comparison ignores diagram settings. Maximum 2 MiB per file.</p>
-    <label>After <input id="after-plan" type="file" accept=".json,application/json"></label>
+    <p>Use the single plan or state above as Before. Comparison ignores diagram settings. Maximum 2 MiB per file.</p>
+    <label>After <input id="after-plan" type="file" accept=".json,.tfstate,application/json"></label>
     <label><input id="compare-anonymous" type="checkbox" checked> Anonymize comparison</label>
     <button id="compare" disabled>Compare plans</button>
   </details>
