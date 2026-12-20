@@ -331,6 +331,13 @@ struct Comparison {
 
 type Names<'a> = Option<BTreeMap<&'a Key, usize>>;
 
+fn report_identity(key: &Key, names: &Names<'_>) -> serde_json::Value {
+    match names {
+        Some(ids) => serde_json::json!(ids[key]),
+        None => serde_json::json!(key),
+    }
+}
+
 impl Comparison {
     #[cfg(not(target_arch = "wasm32"))]
     fn exit_code(&self) -> u8 {
@@ -378,10 +385,7 @@ impl Comparison {
 
     fn json(&self, names: &Names<'_>) -> serde_json::Value {
         use serde_json::json;
-        let show = |k: &Key| match names {
-            Some(ids) => json!(ids[k]),
-            None => json!(k),
-        };
+        let show = |k: &Key| report_identity(k, names);
         let link = |e: &Link| json!({"from":show(&e.from),"to":show(&e.to),"kind":e.kind,"direction":e.direction});
         let mut report = json!({"schema_version":1,"resources":{
             "added": self.added.iter().map(show).collect::<Vec<_>>(),

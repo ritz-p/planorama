@@ -200,7 +200,7 @@ fn ambiguous_dependencies_are_not_added_or_removed() {
         let data: Value = serde_json::from_slice(&out.stdout).unwrap();
         assert_eq!(data["relationships"], json!({"added":[],"removed":[]}));
         assert!(data["limitations"].is_array());
-        for format in ["markdown", "html"] {
+        for format in ["markdown", "html", "mermaid"] {
             let text = String::from_utf8(comparison(a, b, format).stdout).unwrap();
             assert!(text.contains("Some state dependencies are unresolved"));
         }
@@ -314,4 +314,22 @@ fn mermaid_groups_and_changes_are_readable_and_private() {
     let md = String::from_utf8(removed.stdout).unwrap();
     assert!(md.contains("Removed: Resource") && md.contains("removed containment"));
     assert!(!md.contains("legacy") && !md.contains("aws_vpc"));
+    let named = cli()
+        .current_dir(dir.path())
+        .args([
+            "diff",
+            "--before-state",
+            "private_tenant=a",
+            "--after-state",
+            "private_tenant=b",
+            "--format",
+            "mermaid",
+            "--anonymize",
+        ])
+        .output()
+        .unwrap();
+    assert!(named.status.success());
+    let named_md = String::from_utf8(named.stdout).unwrap();
+    assert!(!named_md.contains("private_tenant"));
+    assert_eq!(named_md, md);
 }

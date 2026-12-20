@@ -22,6 +22,7 @@ fn name(k: &Key, names: &Names<'_>) -> String {
 }
 
 pub(super) fn render(diff: &Comparison, names: &Names<'_>) -> Result<String, String> {
+    let identity = |key: &Key| super::report_identity(key, names);
     let mut nodes = BTreeMap::new();
     let mut links = Vec::new();
     for (change, edges) in [
@@ -32,7 +33,7 @@ pub(super) fn render(diff: &Comparison, names: &Names<'_>) -> Result<String, Str
             for key in [&edge.from, &edge.to] {
                 nodes.entry(key).or_insert(("unchanged", name(key, names)));
             }
-            links.push(json!({"from":edge.from,"to":edge.to,"kind":format!("{change} {}",edge.kind),"direction":edge.direction,"change":change}));
+            links.push(json!({"from":identity(&edge.from),"to":identity(&edge.to),"kind":format!("{change} {}",edge.kind),"direction":edge.direction,"change":change}));
         }
     }
     for k in &diff.added {
@@ -56,7 +57,7 @@ pub(super) fn render(diff: &Comparison, names: &Names<'_>) -> Result<String, Str
     }
     let mut rows = nodes
         .into_iter()
-        .map(|(key, (action, address))| json!({"identity":key,"action":action,"address":address}))
+        .map(|(key, (action, address))| json!({"identity":identity(key),"action":action,"address":address}))
         .collect::<Vec<_>>();
     for reason in &diff.limitations {
         rows.push(json!({"identity":reason,"address":reason,"action":"unknown"}));
