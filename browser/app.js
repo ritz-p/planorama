@@ -85,7 +85,7 @@ element('add-input').onclick = () => {
   const file = document.createElement('input');
   file.type = 'file';
   file.accept = '.json,.tfstate,application/json';
-  fileLabel.append(`Plan JSON for input ${id} `, file);
+  fileLabel.append(`Plan or state JSON for input ${id} `, file);
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.textContent = `Remove input ${id}`;

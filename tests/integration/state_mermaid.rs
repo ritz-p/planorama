@@ -87,6 +87,29 @@ fn state_preserves_deposed_objects_and_skips_ambiguous_sources() {
 }
 
 #[test]
+fn state_dependency_uses_only_recorded_module_keys() {
+    let mut value = raw();
+    value["resources"][0]["module"] = json!("module.app[1]");
+    value["resources"][1]["instances"][0]["dependencies"] =
+        json!(["module.app.terraform_data.source"]);
+    let count = |v: &Value| {
+        let doc: Value = serde_json::from_str(&export(v, "json")).unwrap();
+        doc["relationships"].as_array().unwrap().len()
+    };
+    assert_eq!(count(&value), 1);
+    let mut other = value["resources"][0].clone();
+    other["module"] = json!("module.app[0]");
+    value["resources"].as_array_mut().unwrap().push(other);
+    assert_eq!(count(&value), 0);
+    value["resources"][1]["instances"][0]["dependencies"] =
+        json!(["module.app[1].terraform_data.source"]);
+    assert_eq!(count(&value), 1);
+    value["resources"][1]["instances"][0]["dependencies"] =
+        json!(["module.app[2].terraform_data.source"]);
+    assert_eq!(count(&value), 0);
+}
+
+#[test]
 fn fenced_mermaid_preserves_topology_and_escapes_labels() {
     let mut value = raw();
     value["resources"][1]["instances"][0]["index_key"] = json!("x\"]\n```\nclick n0 <script>%%");

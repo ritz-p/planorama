@@ -1,4 +1,4 @@
-use super::address::{contextualize, static_address};
+use super::address::{parts, static_address};
 use crate::model::{TerraformEntity, TerraformReference};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -174,20 +174,10 @@ impl State {
             .enumerate()
             .filter(|(_, n)| n.deposed_key.is_none())
         {
-            for key in [
-                node.address.clone(),
-                static_address(&node.address),
-                contextualize(&static_address(&node.address), &node.address),
-            ] {
-                by_address
-                    .entry(key)
-                    .and_modify(|existing| {
-                        if *existing != Some(i) {
-                            *existing = None;
-                        }
-                    })
-                    .or_insert(Some(i));
-            }
+            by_address
+                .entry(static_address(&node.address))
+                .or_insert_with(Vec::new)
+                .push(i);
         }
         let mut links = BTreeSet::new();
         for (target, node) in nodes
@@ -196,8 +186,20 @@ impl State {
             .filter(|(_, n)| n.deposed_key.is_none())
         {
             for dep in self.dependencies.get(&node.address).into_iter().flatten() {
-                if let Some(&Some(source)) = by_address.get(&contextualize(dep, &node.address)) {
-                    if target != source {
+                let Some(candidates) = by_address.get(&static_address(dep)) else {
+                    continue;
+                };
+                let wanted = parts(dep);
+                let mut matching = candidates.iter().copied().filter(|&i| {
+                    let actual = parts(&nodes[i].address);
+                    wanted.len() == actual.len()
+                        && wanted
+                            .iter()
+                            .zip(actual)
+                            .all(|(&part, found)| !part.contains('[') || part == found)
+                });
+                if let (Some(source), None) = (matching.next(), matching.next()) {
+                    if source != target {
                         links.insert((source, target));
                     }
                 }
