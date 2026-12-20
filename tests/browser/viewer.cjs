@@ -219,6 +219,20 @@ class ViewerTests {
         this.find('#expand-groups').click();
         this.assertEqual(state(),original);
     }
+    test_save_revealed_section_on_wide_screen() {
+        this.load('examples/plan.json');
+        const width=Number(this.view_box().split(' ')[2]);
+        this.driver.execute_script("document.querySelector('#viewport').style.cssText='width:1200px;height:32px;min-height:0'");
+        this.find('#section-go').click();
+        const box=this.view_box();
+        this.assertGreater(Number(box.split(' ')[2]),4*width);
+        this.find('#view-save').click();
+        wait(()=>this.find('#view-status').text.includes('View saved'),'save wide section');
+        this.find('#fit').click();
+        this.find('#view-restore').click();
+        wait(()=>this.view_box()===box,'restore wide section');
+        this.find('#view-reset').click();
+    }
     test_saved_view_is_scoped_and_resettable() {
         const plan=JSON.parse(readFileSync(join(ROOT,'tests/fixtures/logical-actions-plan.json'),'utf8'));
         plan.resource_changes=plan.resource_changes.slice(0,3);

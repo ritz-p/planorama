@@ -2075,10 +2075,8 @@ function savedView({byId,search},view,folds,applyFilters,key,clear) {
   const initial=snapshot();
   function valid(data) {
     const {box,actions,closed,facets:indices}=data || {};
-    const [, ,width,height]=initial.box;
-    return Array.isArray(box) && box.length===4 && box.every(Number.isFinite) &&
-      box[2]>=40 && box[2]<=4*width && box[3]>0 && box[3]<=4*height+1 &&
-      Math.abs(box[0])<100*width && Math.abs(box[1])<100*height &&
+    return Array.isArray(box) && box.length===4 && box.every(n=>Number.isFinite(n) && Number.isFinite(Math.fround(n))) &&
+      box[2]>=40 && Math.fround(box[3])>0 &&
       Array.isArray(indices) && indices.length===facets.length &&
       indices.every((n,i)=>Number.isInteger(n) && n>=0 && n<facets[i].options.length) &&
       Array.isArray(actions) && actions.length===inputs.length && actions.every(b=>typeof b==='boolean') &&
