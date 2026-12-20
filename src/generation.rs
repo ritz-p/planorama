@@ -10,6 +10,7 @@ pub enum OutputFormat {
     #[default]
     Svg,
     Html,
+    Mermaid,
 }
 
 #[derive(serde::Deserialize)]
@@ -178,6 +179,9 @@ pub(crate) fn generate_detailed(json: &str, options: &Options) -> Result<Generat
 }
 
 pub(crate) fn selection(options: &Options) -> Result<view::Options, Error> {
+    if matches!(options.format, OutputFormat::Mermaid) && options.view == view::Purpose::Overview {
+        return Err(Error::InvalidOptions);
+    }
     if (options.html_diagnostics || options.html_semantic_diagnostics)
         && (!matches!(options.format, OutputFormat::Html)
             || options.view == view::Purpose::Overview)
@@ -241,6 +245,18 @@ async fn generate_step(json: &str, options: &Options) -> Result<Generated, Failu
     Limit::Edges
         .check(graph.edges.len(), MAX_BROWSER_EDGES)
         .await;
+    if matches!(options.format, OutputFormat::Mermaid) {
+        progress::report("output");
+        let content = crate::architecture_json::export([(None, &*graph)], &[], true)
+            .map_err(|_| Error::GenerationFailed)?;
+        Limit::Output
+            .check(content.len(), MAX_BROWSER_OUTPUT_BYTES)
+            .await;
+        return Ok(Generated {
+            content,
+            diagnostics,
+        });
+    }
     if filter.view == view::Purpose::Overview {
         progress::report("output");
         let content = crate::overview::render(
@@ -264,7 +280,7 @@ async fn generate_step(json: &str, options: &Options) -> Result<Generated, Failu
     let content = render(
         &graph,
         &layout,
-        options.format,
+        matches!(options.format, OutputFormat::Html),
         svg::Options {
             address_format: options.address_format,
             hide_relationship_legend: options.hide_relationship_legend,
@@ -479,21 +495,21 @@ pub(crate) fn project(
 pub(crate) fn render(
     graph: &view::ViewGraph,
     layout: &Layout<'_>,
-    format: OutputFormat,
+    html_output: bool,
     options: svg::Options,
     report: Option<&mut serde_json::Value>,
     html_diagnostics: bool,
 ) -> String {
     let _timing = crate::timing::span("composition_serialization", &[]);
-    match (format, report) {
-        (OutputFormat::Html, Some(report)) => {
+    match (html_output, report) {
+        (true, Some(report)) => {
             html::render_report(graph, layout, options, report, html_diagnostics)
         }
-        (OutputFormat::Svg, Some(report)) => {
+        (false, Some(report)) => {
             svg::render_report(graph, layout, options, svg::Content::Standard, Some(report))
         }
-        (OutputFormat::Html, None) => html::render(graph, layout, options),
-        (OutputFormat::Svg, None) => svg::render_with_format(graph, layout, options),
+        (true, None) => html::render(graph, layout, options),
+        (false, None) => svg::render_with_format(graph, layout, options),
     }
 }
 

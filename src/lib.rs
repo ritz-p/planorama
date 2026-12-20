@@ -1,5 +1,7 @@
 #![cfg_attr(target_arch = "wasm32", allow(dead_code, unused_imports))]
 
+#[path = "cli/architecture_json.rs"]
+mod architecture_json;
 #[cfg(test)]
 #[path = "../tests/support/association_evidence.rs"]
 mod association_evidence;
@@ -16,6 +18,8 @@ mod coverage;
 mod html;
 mod icons;
 mod layout;
+#[path = "cli/mermaid.rs"]
+mod mermaid;
 mod model;
 mod plan;
 mod provider;

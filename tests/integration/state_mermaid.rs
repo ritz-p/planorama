@@ -116,7 +116,8 @@ fn fenced_mermaid_preserves_topology_and_escapes_labels() {
     let md = export(&value, "mermaid");
     assert!(md.starts_with("```mermaid\nflowchart LR\n"));
     assert_eq!(md.matches("```").count(), 2);
-    assert_eq!(md.lines().count(), 6);
+    assert_eq!(md.lines().count(), 8);
+    assert!(md.contains("subgraph g0"));
     assert!(md.contains("-->|dependency|") && !md.contains('<') && !md.contains("%%"));
     assert_eq!(md, export(&value, "mermaid"));
     let plan: Value = serde_json::from_str(include_str!("../../examples/plan.json")).unwrap();
@@ -268,4 +269,49 @@ fn indexed_state_dependencies_select_exact_instances_at_scale() {
     state["resources"][1]["instances"]=Value::Array((0..1000).map(|i|json!({"index_key":i.to_string(),"dependencies":[format!("terraform_data.source[{i}]")]})).collect());
     let doc: Value = serde_json::from_str(&export(&state, "json")).unwrap();
     assert_eq!(doc["relationships"].as_array().unwrap().len(), 1000);
+}
+
+#[test]
+fn mermaid_groups_and_changes_are_readable_and_private() {
+    let plan: Value = serde_json::from_str(include_str!("../../examples/plan.json")).unwrap();
+    let graph = export(&plan, "mermaid");
+    for token in [
+        "Module app",
+        "Subnet module.app",
+        ":::create",
+        ":::delete",
+        ":::update",
+        ":::replace",
+        "classDef replace",
+    ] {
+        assert!(graph.contains(token), "{token} {graph}");
+    }
+    assert_eq!(graph.matches("VPC aws_vpc.main").count(), 1);
+    let before = json!({"format_version":"1.2","resource_changes":[]});
+    let result = comparison(&before, &plan, "mermaid");
+    let text = String::from_utf8(result.stdout).unwrap();
+    assert_eq!(result.status.code(), Some(2), "{text}");
+    assert!(
+        text.contains("Added: ")
+            && text.contains("added containment")
+            && text.contains("linkStyle")
+    );
+    let same = comparison(&plan, &plan, "mermaid");
+    assert!(
+        String::from_utf8(same.stdout)
+            .unwrap()
+            .contains("No architecture changes")
+    );
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("a"), plan.to_string()).unwrap();
+    fs::write(dir.path().join("b"), before.to_string()).unwrap();
+    let removed = cli()
+        .current_dir(dir.path())
+        .args(["diff", "a", "b", "--format", "mermaid", "--anonymize"])
+        .output()
+        .unwrap();
+    assert!(removed.status.success());
+    let md = String::from_utf8(removed.stdout).unwrap();
+    assert!(md.contains("Removed: Resource") && md.contains("removed containment"));
+    assert!(!md.contains("legacy") && !md.contains("aws_vpc"));
 }

@@ -111,7 +111,7 @@ pub(super) fn run(
                     .iter()
                     .map(|(id, graph)| (Some(id.as_str()), &**graph)),
                 architecture.relationships(),
-                output_format,
+                matches!(output_format, super::OutputFormat::Mermaid),
             )?
         }
         output if filter.view == crate::view::Purpose::Overview => crate::overview::render(

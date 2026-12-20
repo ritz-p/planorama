@@ -370,6 +370,10 @@ function snapshotOptions() {
     }
     options.context_depth = Number(context.value);
   }
+  if (options.view==='overview' && options.format==='mermaid'){
+    invalidSetting(element('view'),'Choose a diagram view other than Overview for Mermaid.');
+    return;
+  }
   if (options.view === 'overview' && (options.html_diagnostics || options.html_semantic_diagnostics)) {
     invalidSetting(element('view'), 'Overview does not support diagnostics. Choose another view or turn off both diagnostics.');
     return;
@@ -402,7 +406,35 @@ function snapshotOptions() {
   }
 }
 
+function mermaidPreview(markdown,policy) {
+  const source=markdown.trim().split('\n').slice(1,-1).join('\n');
+  const code=JSON.stringify(source).replaceAll('<','\\u003c');
+  return `<!doctype html><head>${policy}</head><body>
+    <main>Rendering Mermaid…</main><script>${mermaidBundle}
+    </script><script>
+    const pane=document.querySelector('main');
+    mermaid.initialize({startOnLoad:false,securityLevel:'strict',maxTextSize:1000000,maxEdges:2000});
+    mermaid.render('architecture',${code}).then(result=>{pane.innerHTML=result.svg;})
+      .catch(()=>{pane.textContent='Preview unavailable. Download the Markdown or reduce the selected resources.';});
+    </script></body>`;
+}
+
+element('copy-mermaid').addEventListener('click',async()=>{
+  const source=element('mermaid-source');
+  const request=serial;
+  try {
+    await navigator.clipboard.writeText(source.value);
+    if (serial===request) element('status').textContent='Markdown copied.';
+  } catch {
+    if (serial!==request) return;
+    source.focus(); source.select();
+    element('status').textContent='Markdown selected. Use your browser’s copy command.';
+  }
+});
+
 function clearResult() {
+  element('mermaid-tools').hidden=true;
+  element('mermaid-source').value='';
   element('download').hidden = true;
   element('download').removeAttribute('href');
   element('preview').removeAttribute('src');
@@ -543,14 +575,17 @@ element('generate-form').onsubmit = async event => {
         element('status').textContent = generationMessage(data.error);
         return;
       }
-      const type = format === 'svg' ? 'image/svg+xml' : 'text/html';
+      const mermaid=format==='mermaid';
+      const type = mermaid ? 'text/markdown' : format === 'svg' ? 'image/svg+xml' : 'text/html';
+      element('mermaid-tools').hidden=!mermaid;
+      element('mermaid-source').value=mermaid?data.content:'';
       resultUrl = URL.createObjectURL(new Blob([data.content], {type}));
       const policy = '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; script-src &apos;unsafe-inline&apos;; style-src &apos;unsafe-inline&apos;; img-src data:; connect-src &apos;none&apos;; frame-src &apos;none&apos;; form-action &apos;none&apos;; base-uri &apos;none&apos;">';
-      const preview = format === 'html' ? data.content.replace('<head>', '<head>' + policy) : '<!doctype html><head>' + policy + '</head><body>' + data.content;
+      const preview = mermaid ? mermaidPreview(data.content,policy) : format === 'html' ? data.content.replace('<head>', '<head>' + policy) : '<!doctype html><head>' + policy + '</head><body>' + data.content;
       previewUrl = URL.createObjectURL(new Blob([preview], {type: 'text/html'}));
       element('preview').src = previewUrl;
       element('download').href = resultUrl;
-      element('download').download = (comparing ? 'comparison.' : 'diagram.') + format;
+      element('download').download = (comparing ? 'comparison.' : 'diagram.') + (mermaid?'md':format);
       element('download').textContent = 'Download ' + format.toUpperCase();
       element('download').hidden = false;
       element('status').textContent = `Generated in ${Math.round(data.elapsed_ms)} ms. ${data.diagnostics.join(' ')}`;

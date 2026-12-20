@@ -184,7 +184,9 @@ Use a saved plan for change review. Keep original state files private.
 [Mermaid code block for GitHub](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams).
 The left-to-right flowchart uses the same selected graph as architecture JSON,
 including isolated resources, components and named states. Relationships have
-kind labels and preserve direction. Containment is a labeled edge. Node IDs
+kind labels and preserve direction. Subgraphs group named states, modules and recognized network and subnet
+boundaries. Containment also remains a labeled edge. Green, amber, red and
+purple indicate create, update, delete and replacement respectively. Node IDs
 are generated locally. Labels use Terraform addresses, with Mermaid entities
 or visible Unicode code points for special characters. Use `--anonymize`
 before sharing sensitive identifiers. Layout diagnostics and the overview
@@ -202,6 +204,12 @@ same projection as the diagram. The default output path for JSON is
 - `relationships` contains endpoint identities (`from`, `to`), kind (including parent-to-child `containment`), direction and sorted evidence categories. An empty evidence list indicates missing provenance. The opt-in `configured-value` category identifies a typed value match. Cross-state dependencies carry `remote-state` evidence.
 
 Anonymized IDs are local to one export. The document contains no layout coordinates or raw change values.
+
+Use `planorama diff before.json after.json --format mermaid -o changes.md`
+for a change-only flowchart. Resource labels describe added, removed, changed
+and uncertain identities. Added links are green and removed links are red.
+`--anonymize`, named snapshots and `--detailed-exitcode` work as in JSON.
+The multi-environment table supports JSON or Markdown only.
 
 ## Comparing architecture snapshots
 

@@ -6,6 +6,9 @@ mod environments;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "cli/diff/markdown.rs"]
 mod markdown;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "cli/diff/mermaid.rs"]
+mod mermaid;
 
 use crate::model::{
     EntityMode, PlanInput, StateId,
@@ -578,6 +581,7 @@ fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
 enum ReportFormat {
     Json,
     Markdown,
+    Mermaid,
     Html,
 }
 
@@ -615,8 +619,11 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
                 format = Some(match args.next().as_deref() {
                     Some("json") => ReportFormat::Json,
                     Some("markdown") => ReportFormat::Markdown,
+                    Some("mermaid") => ReportFormat::Mermaid,
                     Some("html") => ReportFormat::Html,
-                    _ => return Err("diff --format requires json, markdown or html".into()),
+                    _ => {
+                        return Err("diff --format requires json, markdown, mermaid or html".into());
+                    }
                 });
             }
             "--svg-dir" => {
@@ -637,7 +644,7 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
             || !after.is_empty()
             || !mappings.is_empty()
             || svg_dir.is_some()
-            || format == Some(ReportFormat::Html)
+            || matches!(format, Some(ReportFormat::Html | ReportFormat::Mermaid))
         {
             return Err(
                 "--environment accepts only single-file environments and JSON or Markdown output"
@@ -693,6 +700,8 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
             let names = anonymous.then(|| diff.pseudonyms(&before, &after));
             if html {
                 diagrams::page(&before, &after, &diff, anonymous).into_bytes()
+            } else if format == Some(ReportFormat::Mermaid) {
+                mermaid::render(&diff, &names)?.into_bytes()
             } else if markdown {
                 markdown::render(&diff, &names, &before, &after).into_bytes()
             } else {

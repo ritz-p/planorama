@@ -1,7 +1,7 @@
 # Browser generation
 
 The browser API accepts [plan or state JSON](configuration.md#terraform-state) as a string or explicit named inputs and
-returns SVG or self-contained HTML in memory. It uses the native CLI's parser,
+returns SVG, self-contained HTML or Mermaid Markdown in memory. It uses the native CLI's parser,
 semantic rules, selection, layout and rendering. JSON-only AWS accounts remain
 unknown; no verified saved-plan provider evidence or account inference is added.
 
@@ -58,7 +58,7 @@ group by state/address and return `STATE:ADDRESS`. Pass selectors unchanged.
 
 | Option | Values / default |
 | --- | --- |
-| `format` | `svg` (default), `html` |
+| `format` | `svg` (default), `html`, `mermaid` (except overview) |
 | `address_format` | `qualified` (default), `terraform` |
 | `icon_mode` | `service-name` (default and only supported mode; renders resource/service labels) |
 | `hide_relationship_legend` | Boolean, false |
@@ -82,9 +82,19 @@ Unknown keys, invalid enum values and invalid combinations fail explicitly.
 In a Rust `Options` struct, set `omit_relationship_legend: false` to show the card.
 Also set `hide_relationship_legend: true` for action colors only.
 
+### Mermaid preview
+
+Choose **Mermaid Markdown** to render the diagram in an isolated preview,
+copy the fenced source or download `diagram.md`. When clipboard access is
+blocked, the copy button selects the text for manual copying. The preview
+is local and generation does not send input to an external renderer.
+The browser build verifies the pinned Mermaid 11.12.0 npm archive and
+includes its license. For offline builds, set `PLANORAMA_MERMAID_TGZ`
+to the same verified archive. The standalone engine only generates text.
+
 ### Sample UI settings
 
-Choose SVG/HTML and configure the API options above. Remote-state mappings are API-only.
+Choose SVG, HTML or Mermaid Markdown and configure the API options above. Remote-state mappings are API-only.
 Diagnostic panels require HTML; see [viewer diagnostics](viewer.md#semantic-diagnostics).
 Module/focus pickers inspect the original inputs, not filtered output. Pass selectors
 verbatim; selection never bypasses generation validation. Clearing focus disables

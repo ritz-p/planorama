@@ -30,7 +30,7 @@ input[type="text"] { width: min(95%, 40rem) }
     <div id="named-inputs"></div>
     <button id="add-input" type="button" disabled>Add state input</button>
   </fieldset>
-  <label>Output <select id="format"><option value="svg">SVG</option><option value="html">HTML</option></select></label>
+  <label>Output <select id="format"><option value="svg">SVG</option><option value="html">HTML</option><option value="mermaid">Mermaid Markdown</option></select></label>
   <fieldset aria-describedby="cloudflare-scope-help"><legend>Cloudflare administration</legend>
     <p id="cloudflare-scope-help">Enter one 32-character Account or Zone ID per line, or unknown. Empty means all. Values within a field are OR; Account and Zone are AND, combined with other selection settings. Required context may remain.</p>
     <label>Account IDs<textarea id="cloudflare-accounts" rows="2"></textarea></label>
@@ -110,6 +110,8 @@ input[type="text"] { width: min(95%, 40rem) }
 <p id="status" role="status">Loading local generator…</p>
 <p id="elapsed" aria-live="off" hidden></p>
 <a id="download" hidden>Download</a>
+<section id="mermaid-tools" hidden><button type="button" id="copy-mermaid">Copy Markdown</button>
+<label>Mermaid Markdown<textarea id="mermaid-source" rows="6" readonly style="width:100%;display:block"></textarea></label></section>
 <iframe id="preview" title="Generated diagram" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
 <script src="settings.js" defer></script>
 <script src="app.js" defer></script>
