@@ -201,6 +201,19 @@ unavailable-reference descriptions can still identify a target outside the view.
 The viewer provides no editing or saved viewer-state persistence. Neighborhood
 export filters a copy; the live diagram remains unchanged.
 
+## Saved views
+
+**Save view** stores the current viewport, folded groups, search selectors and
+logical action filters in this browser. **Restore view** applies them explicitly.
+**Reset view** expands the diagram, fits it, clears filters and removes that
+diagram’s saved settings. Search text and selections are cleared on restore.
+Storage is keyed by a SHA-256 fingerprint of the diagram and resource metadata.
+Only coordinates, option indices and flags are saved. Browser privacy settings
+or the origin of a local file can prevent persistence. Viewing works without it.
+
+Independent resource bands use multiple columns from eight standard cards,
+accounting for card height and column width. Connected diagrams retain their ranks.
+
 ## Changed attribute paths
 
 Each selected resource's keyboard-operable **Changed attribute paths** disclosure

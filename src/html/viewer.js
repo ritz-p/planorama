@@ -8,6 +8,9 @@ __PLANORAMA_VIEWER_MODULES__
   generationInformation(byId);
   const viewport = byId('viewport');
   const svg = viewport.querySelector('svg');
+  const key = globalThis.crypto?.subtle?.digest('SHA-256',new TextEncoder().encode(svg.outerHTML + byId('viewer-data').textContent))
+    .then(hash=>'planorama.view.1.'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join(''))
+    .catch(()=>null);
   const search = byId('search');
   const results = byId('results');
   const details = byId('selection');
@@ -54,8 +57,9 @@ __PLANORAMA_VIEWER_MODULES__
   adapters.register(relationshipPath(context, index, coordinator, exporter));
   const review = changeReview(context, index, { select, button });
   const visibleChanged = () => { renderResults(); review(); };
-  const redrawVpcs = vpcFolding(context, index, coordinator, visibleChanged);
-  actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); visibleChanged(); });
+  const folds = vpcFolding(context, index, coordinator, visibleChanged);
+  const applyFilters = actionFiltering(context, index, view, coordinator, () => { folds?.redraw(); visibleChanged(); });
+  savedView(context,view,folds,applyFilters,key,clear);
   search.addEventListener('input', () => adapters.reset());
   const { fit, zoom, updateView } = view;
   const destinations = [...svg.querySelectorAll('[data-architecture], [data-annotation-section]')].filter(el => {

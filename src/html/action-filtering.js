@@ -157,4 +157,10 @@ function actionFiltering(context, index, view, coordinator, renderResults) {
     for (const input of controls.querySelectorAll('input')) input.checked = true;
     update();
   });
+  return () => {
+    for (const [i,field] of [...controls.querySelectorAll('fieldset')].entries()) {
+      groups[i].enabled=new Set([...field.querySelectorAll('input:checked')].map(input=>input.dataset.action));
+    }
+    if (groups.length) update();
+  };
 }

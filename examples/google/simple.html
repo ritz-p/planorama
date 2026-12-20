@@ -150,6 +150,7 @@ p { line-height: 1.5; }
 </details>
 <nav aria-label="Diagram sections"><label for="section-destination">Diagram section</label><select id="section-destination"></select><button id="section-go" type="button">Go to section</button><p id="section-status" role="status"></p></nav>
 <section id="vpc-controls" hidden><label for="vpc-destination">Boundary or module</label><select id="vpc-destination"></select><button id="vpc-toggle" type="button" aria-controls="viewport">Collapse VPC</button><button id="expand-groups" type="button" aria-controls="viewport">Expand all</button></section>
+<section aria-label="Saved view"><button id="view-save" type="button">Save view</button><button id="view-restore" type="button">Restore view</button><button id="view-reset" type="button">Reset view</button><p id="view-status" role="status">Optional browser storage for zoom, folds and filters. Search text is excluded.</p></section>
 <section aria-label="Export diagram"><button id="export-viewport" type="button">Export viewport SVG</button><p id="export-status" role="status"></p></section>
 <section aria-label="Export resource neighborhood">
 <label for="export-depth">Neighborhood depth</label><select id="export-depth"><option value="0">0</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select>
@@ -1440,6 +1441,12 @@ function actionFiltering(context, index, view, coordinator, renderResults) {
     for (const input of controls.querySelectorAll('input')) input.checked = true;
     update();
   });
+  return () => {
+    for (const [i,field] of [...controls.querySelectorAll('fieldset')].entries()) {
+      groups[i].enabled=new Set([...field.querySelectorAll('input:checked')].map(input=>input.dataset.action));
+    }
+    if (groups.length) update();
+  };
 }
 
 function lifecycle() {
@@ -2041,7 +2048,79 @@ function vpcFolding(context, index, coordinator, renderResults) {
     coordinator.clear(); closed.clear(); redraw(); refreshButton(); renderResults();
   });
   refreshButton();
-  return redraw;
+  const choices=[...menu.options].map(option=>option.value);
+  return {
+    redraw,
+    snapshot:()=>choices.flatMap((id,i)=>closed.has(id)?[i]:[]),
+    valid:indices=>indices.length<=choices.length && new Set(indices).size===indices.length &&
+      indices.every(i=>Number.isInteger(i) && i>=0 && i<choices.length &&
+        modules.has(choices[i])===modules.has(choices[indices[0]])),
+    restore(indices) {
+      closed.clear();
+      for (const i of indices) closed.add(choices[i]);
+      menu.selectedIndex=indices[0] ?? 0;
+      redraw(); refreshButton(); renderResults();
+    }
+  };
+}
+
+function savedView({byId,search},view,folds,applyFilters,key,clear) {
+  const status=byId('view-status');
+  const facets=[...byId('search-filters').querySelectorAll('select')];
+  const inputs=[...byId('logical-filter-controls').querySelectorAll('input:not(:disabled)')];
+  const snapshot=()=>({
+    box:view.snapshot(), facets:facets.map(el=>el.selectedIndex),
+    actions:inputs.map(el=>el.checked), closed:folds?.snapshot() || []
+  });
+  const initial=snapshot();
+  function valid(data) {
+    const {box,actions,closed,facets:indices}=data || {};
+    const [, ,width,height]=initial.box;
+    return Array.isArray(box) && box.length===4 && box.every(Number.isFinite) &&
+      box[2]>=40 && box[2]<=4*width && box[3]>0 && box[3]<=4*height+1 &&
+      Math.abs(box[0])<100*width && Math.abs(box[1])<100*height &&
+      Array.isArray(indices) && indices.length===facets.length &&
+      indices.every((n,i)=>Number.isInteger(n) && n>=0 && n<facets[i].options.length) &&
+      Array.isArray(actions) && actions.length===inputs.length && actions.every(b=>typeof b==='boolean') &&
+      Array.isArray(closed) && (!closed.length || folds?.valid(closed));
+  }
+  function apply(data) {
+    clear();
+    search.value='';
+    facets.forEach((el,i)=>{ el.selectedIndex=data.facets[i]; });
+    inputs.forEach((el,i)=>{ el.checked=data.actions[i]; });
+    applyFilters();
+    folds?.restore(data.closed);
+    search.dispatchEvent(new Event('input'));
+    view.restore(data.box);
+  }
+  for (const op of ['save','restore','reset']) {
+    byId('view-'+op).addEventListener('click',async()=>{
+      if (op==='reset') apply(initial);
+      try {
+        const name=await key;
+        if (!name) throw Error();
+        if (op==='reset') {
+          localStorage.removeItem(name);
+          status.textContent='View reset and saved settings cleared.';
+        } else if (op==='save') {
+          const data=snapshot();
+          if (!valid(data)) throw Error();
+          localStorage.setItem(name,JSON.stringify(data));
+          status.textContent='View saved in this browser.';
+        } else {
+          const value=localStorage.getItem(name);
+          if (!value) { status.textContent='No saved view for this diagram.'; return; }
+          const data=JSON.parse(value);
+          if (!valid(data)) throw Error();
+          apply(data);
+          status.textContent='View restored.';
+        }
+      } catch {
+        status.textContent=op==='reset'?'View reset. Storage unavailable.':'Storage unavailable or saved view invalid.';
+      }
+    });
+  }
 }
 
   const byId = id => {
@@ -2051,6 +2130,9 @@ function vpcFolding(context, index, coordinator, renderResults) {
   generationInformation(byId);
   const viewport = byId('viewport');
   const svg = viewport.querySelector('svg');
+  const key = globalThis.crypto?.subtle?.digest('SHA-256',new TextEncoder().encode(svg.outerHTML + byId('viewer-data').textContent))
+    .then(hash=>'planorama.view.1.'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join(''))
+    .catch(()=>null);
   const search = byId('search');
   const results = byId('results');
   const details = byId('selection');
@@ -2097,8 +2179,9 @@ function vpcFolding(context, index, coordinator, renderResults) {
   adapters.register(relationshipPath(context, index, coordinator, exporter));
   const review = changeReview(context, index, { select, button });
   const visibleChanged = () => { renderResults(); review(); };
-  const redrawVpcs = vpcFolding(context, index, coordinator, visibleChanged);
-  actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); visibleChanged(); });
+  const folds = vpcFolding(context, index, coordinator, visibleChanged);
+  const applyFilters = actionFiltering(context, index, view, coordinator, () => { folds?.redraw(); visibleChanged(); });
+  savedView(context,view,folds,applyFilters,key,clear);
   search.addEventListener('input', () => adapters.reset());
   const { fit, zoom, updateView } = view;
   const destinations = [...svg.querySelectorAll('[data-architecture], [data-annotation-section]')].filter(el => {
