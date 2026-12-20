@@ -167,44 +167,99 @@ impl State {
         Ok(())
     }
 
-    pub(super) fn edges(self, nodes: &[TerraformEntity]) -> Vec<TerraformReference> {
-        let mut by_address = BTreeMap::new();
+    pub(super) fn resolve(
+        self,
+        nodes: &[TerraformEntity],
+    ) -> (Vec<TerraformReference>, Vec<DependencyIssue>) {
+        let mut index = Index::default();
         for (i, node) in nodes
             .iter()
             .enumerate()
             .filter(|(_, n)| n.deposed_key.is_none())
         {
-            by_address
+            index.exact.insert(&node.address, i);
+            index
+                .groups
                 .entry(static_address(&node.address))
-                .or_insert_with(Vec::new)
+                .or_default()
                 .push(i);
         }
         let mut links = BTreeSet::new();
-        for (target, node) in nodes
-            .iter()
-            .enumerate()
-            .filter(|(_, n)| n.deposed_key.is_none())
-        {
-            for dep in self.dependencies.get(&node.address).into_iter().flatten() {
-                let Some(candidates) = by_address.get(&static_address(dep)) else {
-                    continue;
-                };
-                let wanted = parts(dep);
-                let mut matching = candidates.iter().copied().filter(|&i| {
-                    let actual = parts(&nodes[i].address);
-                    wanted.len() == actual.len()
-                        && wanted
-                            .iter()
-                            .zip(actual)
-                            .all(|(&part, found)| !part.contains('[') || part == found)
-                });
-                if let (Some(source), None) = (matching.next(), matching.next()) {
-                    if source != target {
+        let mut issues = Vec::new();
+        let mut cache = BTreeMap::new();
+        for (consumer, deps) in &self.dependencies {
+            let Some(&target) = index.exact.get(consumer.as_str()) else {
+                continue;
+            };
+            for dep in deps {
+                let matched = *cache.entry(dep).or_insert_with(|| index.lookup(nodes, dep));
+                let reason = match matched {
+                    Ok(source) if source != target => {
                         links.insert((source, target));
+                        continue;
                     }
-                }
+                    Ok(_) => "self reference",
+                    Err(reason) => reason,
+                };
+                issues.push(DependencyIssue {
+                    target,
+                    dependency: dep.clone(),
+                    reason,
+                });
             }
         }
-        links.into_iter().map(TerraformReference::from).collect()
+        (
+            links.into_iter().map(TerraformReference::from).collect(),
+            issues,
+        )
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct DependencyIssue {
+    pub target: usize,
+    pub dependency: String,
+    pub reason: &'static str,
+}
+
+#[derive(Default)]
+struct Index<'a> {
+    exact: BTreeMap<&'a str, usize>,
+    groups: BTreeMap<String, Vec<usize>>,
+}
+
+pub(crate) fn matches(dep: &str, addr: &str) -> bool {
+    let wanted = parts(dep);
+    let actual = parts(addr);
+    wanted.len() == actual.len()
+        && wanted.iter().zip(actual).all(|(&a, b)| {
+            a == b || (!a.contains('[') && b.split_once('[').is_some_and(|(name, _)| a == name))
+        })
+}
+
+impl Index<'_> {
+    fn lookup(&self, nodes: &[TerraformEntity], dep: &str) -> Result<usize, &'static str> {
+        if let Some(&id) = self.exact.get(dep) {
+            return Ok(id);
+        }
+        let candidates = self
+            .groups
+            .get(&static_address(dep))
+            .ok_or("missing target")?;
+        if !dep.contains('[') {
+            return match candidates.as_slice() {
+                [i] => Ok(*i),
+                _ => Err("ambiguous target"),
+            };
+        }
+        let mut possible = candidates
+            .iter()
+            .copied()
+            .filter(|&i| matches(dep, &nodes[i].address));
+        match (possible.next(), possible.next()) {
+            (Some(i), None) => Ok(i),
+            (None, _) => Err("unresolved instance"),
+            _ => Err("ambiguous target"),
+        }
     }
 }

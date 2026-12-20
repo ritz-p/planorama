@@ -172,7 +172,9 @@ State instances are unchanged. The reader keeps addresses, module and instance
 keys, deposed identities, provider sources and explicit dependencies. It discards
 attribute values, outputs and provider-private payloads. Dependencies from
 `depends_on` or raw `dependencies` point from prerequisite to consumer. Missing
-or ambiguous targets are skipped. A snapshot lacks the configuration expressions
+or ambiguous targets are skipped. Use `--diagnostics` on each input to distinguish
+missing targets, unresolved instance keys, ambiguous targets and self references.
+Diagnostics contain resource addresses. A snapshot lacks the configuration expressions
 needed to infer many provider-specific roles or remote-state output references.
 Use a saved plan for change review. Keep original state files private.
 
@@ -203,7 +205,13 @@ Anonymized IDs are local to one export. The document contains no layout coordina
 
 ## Comparing architecture snapshots
 
-Run `planorama diff before.json after.json` on two local Terraform plan files.
+Run `planorama diff before.json after.json` on two plans, two states or one of each.
+Unresolved state references are excluded from confirmed link changes. A mixed
+comparison uses the plan's surviving resources, omits synthetic components and
+compares common identities and types. It does not infer link, scope, import or
+role changes from evidence available only to the plan. Incomplete results
+include a `limitations` array in JSON, a notice in Markdown and HTML, and
+exit 1 with `--detailed-exitcode`. Confirmed additions and removals remain visible.
 The version 1 JSON diff goes to stdout or the path given by `-o`. For named
 states, repeat `--before-state ID=PATH` and `--after-state ID=PATH`; optional
 `--remote-state CONSUMER:ADDRESS=PRODUCER` mappings apply to both snapshots.

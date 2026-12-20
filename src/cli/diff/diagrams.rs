@@ -447,6 +447,12 @@ pub(super) fn page(
         include_str!("comparison.html"),
         left = svg(&left, "Before", "before"),
         right = svg(&right, "After", "after"),
+        limitations = diff
+            .limitations
+            .iter()
+            .copied()
+            .collect::<Vec<_>>()
+            .join(" "),
         rows = crate::html::safe_json(&rows)
     )
 }

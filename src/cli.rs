@@ -543,6 +543,7 @@ fn generate(mut args: std::iter::Peekable<impl Iterator<Item = String>>) -> Resu
         })?;
     if diagnostics {
         let mut stderr = io::stderr().lock();
+        state_warnings(&mut stderr, &raw, None)?;
         for relevant in &raw.relevant_attributes {
             writeln!(
                 stderr,
@@ -623,4 +624,21 @@ fn generate(mut args: std::iter::Peekable<impl Iterator<Item = String>>) -> Resu
     }
     drop(output_timing);
     timing.finish()
+}
+
+fn state_warnings(
+    out: &mut impl Write,
+    plan: &crate::model::TerraformPlan,
+    state: Option<&str>,
+) -> Result<(), String> {
+    let prefix = state.map(|s| format!("state={s:?}: ")).unwrap_or_default();
+    for issue in plan.state_issues.iter().flatten() {
+        writeln!(
+            out,
+            "{prefix}state dependency: {}: resource={:?}, dependency={:?}",
+            issue.reason, plan.nodes[issue.target].address, issue.dependency
+        )
+        .map_err(|e| format!("cannot write diagnostics: {e}"))?;
+    }
+    Ok(())
 }

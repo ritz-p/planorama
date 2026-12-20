@@ -175,3 +175,76 @@ fn named_mermaid_is_anonymous_and_supports_config_output() {
     assert!(!run(&["--layout-diagnostics"]).status.success());
     assert!(!run(&["-o", "state.json"]).status.success());
 }
+
+fn comparison(a: &Value, b: &Value, format: &str) -> std::process::Output {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("a"), a.to_string()).unwrap();
+    fs::write(dir.path().join("b"), b.to_string()).unwrap();
+    cli()
+        .current_dir(dir.path())
+        .args(["diff", "a", "b", "--format", format, "--detailed-exitcode"])
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn ambiguous_dependencies_are_not_added_or_removed() {
+    let mut one = raw();
+    one["resources"][0]["instances"] = json!([{"index_key":0}]);
+    let mut many = one.clone();
+    many["resources"][0]["instances"] = json!([{"index_key":0},{"index_key":1}]);
+    for (a, b) in [(&one, &many), (&many, &one)] {
+        let out = comparison(a, b, "json");
+        assert_eq!(out.status.code(), Some(1));
+        let data: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(data["relationships"], json!({"added":[],"removed":[]}));
+        assert!(data["limitations"].is_array());
+        for format in ["markdown", "html"] {
+            let text = String::from_utf8(comparison(a, b, format).stdout).unwrap();
+            assert!(text.contains("Some state dependencies are unresolved"));
+        }
+    }
+    many["resources"][1]["instances"][0]["dependencies"] = json!([
+        "terraform_data.source",
+        "terraform_data.source[9]",
+        "terraform_data.missing"
+    ]);
+    let out = run_with_args(many.to_string().as_bytes(), &["--diagnostics"]);
+    let log = String::from_utf8(out.stderr).unwrap();
+    for reason in ["missing target", "unresolved instance", "ambiguous target"] {
+        assert!(log.contains(reason), "{log}");
+    }
+    assert!(!log.contains("PRIVATE"));
+}
+
+#[test]
+fn mixed_comparison_preserves_real_resource_changes() {
+    let state = json!({"version":4,"resources":(["a","b","gone"].map(|name|json!({"type":"terraform_data","mode":"managed","name":name,"instances":[{}]})))});
+    let plan = json!({"format_version":"1.2","resource_changes":(["a","b","gone","new"].map(|name|json!({
+        "type":"terraform_data","mode":"managed","address":format!("terraform_data.{name}"),
+        "change":{"actions":[match name {"gone"=>"delete","new"=>"create",_=>"no-op"}]}}))),
+        "configuration":{"root_module":{"resources":[{"address":"terraform_data.b","expressions":{"input":{"references":["terraform_data.a.output"]}}}]}}});
+    let out = comparison(&state, &plan, "json");
+    let data: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        data["resources"]["removed"][0]["address"], "terraform_data.gone",
+        "{data}"
+    );
+    assert_eq!(
+        data["resources"]["added"][0]["address"],
+        "terraform_data.new"
+    );
+    assert_eq!(data["relationships"]["added"], json!([]));
+    assert!(data["limitations"].is_array());
+    assert_eq!(out.status.code(), Some(1));
+}
+
+#[test]
+fn indexed_state_dependencies_select_exact_instances_at_scale() {
+    let mut state = raw();
+    state["resources"][0]["instances"] =
+        Value::Array((0..1000).map(|i| json!({"index_key":i})).collect());
+    state["resources"][1]["instances"]=Value::Array((0..1000).map(|i|json!({"index_key":i.to_string(),"dependencies":[format!("terraform_data.source[{i}]")]})).collect());
+    let doc: Value = serde_json::from_str(&export(&state, "json")).unwrap();
+    assert_eq!(doc["relationships"].as_array().unwrap().len(), 1000);
+}

@@ -26,6 +26,10 @@ struct Key {
 
 #[derive(Default)]
 struct Snapshot {
+    state_inputs: BTreeSet<String>,
+    unresolved: BTreeMap<(String, String), Vec<String>>,
+    deleted: BTreeSet<Key>,
+    inputs: BTreeSet<String>,
     nodes: BTreeMap<Key, Record>,
     edges: BTreeSet<Link>,
     parents: BTreeMap<Key, Key>,
@@ -160,6 +164,22 @@ fn snapshot_plans(
     };
     let view = crate::view::apply(&arch, &Default::default())?;
     let mut snapshot = Snapshot::default();
+    for (state, plan) in &plans.states {
+        snapshot.inputs.insert(state.as_str().to_owned());
+        if let Some(issues) = &plan.state_issues {
+            snapshot.state_inputs.insert(state.as_str().to_owned());
+            for issue in issues {
+                snapshot
+                    .unresolved
+                    .entry((
+                        state.as_str().to_owned(),
+                        plan.nodes[issue.target].address.clone(),
+                    ))
+                    .or_default()
+                    .push(issue.dependency.clone());
+            }
+        }
+    }
     for (state, graph) in &view.states {
         let mut ids = BTreeMap::new();
         for node in &graph.nodes {
@@ -169,6 +189,9 @@ fn snapshot_plans(
                 deposed: node.deposed_key.clone(),
                 component: false,
             };
+            if node.action == crate::model::Action::Delete {
+                snapshot.deleted.insert(key.clone());
+            }
             ids.insert(&node.entity.id, key.clone());
             let fields = Fields {
                 resource_type: node.resource_type.clone(),
@@ -293,6 +316,7 @@ struct Change {
 }
 
 struct Comparison {
+    limitations: BTreeSet<&'static str>,
     mapping: BTreeMap<Key, Key>,
     added: Vec<Key>,
     removed: Vec<Key>,
@@ -307,7 +331,7 @@ type Names<'a> = Option<BTreeMap<&'a Key, usize>>;
 impl Comparison {
     #[cfg(not(target_arch = "wasm32"))]
     fn exit_code(&self) -> u8 {
-        if !self.unknown.is_empty() {
+        if !self.unknown.is_empty() || !self.limitations.is_empty() {
             return 1;
         }
         if self.added.is_empty()
@@ -356,20 +380,48 @@ impl Comparison {
             None => json!(k),
         };
         let link = |e: &Link| json!({"from":show(&e.from),"to":show(&e.to),"kind":e.kind,"direction":e.direction});
-        json!({"schema_version":1,"resources":{
+        let mut report = json!({"schema_version":1,"resources":{
             "added": self.added.iter().map(show).collect::<Vec<_>>(),
             "removed": self.removed.iter().map(show).collect::<Vec<_>>(),
             "changed": self.changed.iter().map(|c| json!({"before":show(&c.before),"after":show(&c.after),"fields":c.fields})).collect::<Vec<_>>(),
             "unknown": self.unknown.iter().map(show).collect::<Vec<_>>()},
             "relationships":{"added":self.added_links.iter().map(link).collect::<Vec<_>>(),
-                             "removed":self.removed_links.iter().map(link).collect::<Vec<_>>()}})
+                             "removed":self.removed_links.iter().map(link).collect::<Vec<_>>()}});
+        if !self.limitations.is_empty() {
+            report["limitations"] = json!(self.limitations);
+        }
+        report
     }
 }
 
 fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
+    let mut limitations = BTreeSet::new();
+    let mixed = |k: &Key| {
+        before.state_inputs.contains(&k.state) != after.state_inputs.contains(&k.state)
+            && before.inputs.contains(&k.state)
+            && after.inputs.contains(&k.state)
+    };
+    let present = |s: &Snapshot, k: &Key| !mixed(k) || (!k.component && !s.deleted.contains(k));
+    const MIXED: &str =
+        "Plan-only metadata, components or relationships cannot be verified from state.";
+    if !before.unresolved.is_empty() || !after.unresolved.is_empty() {
+        limitations
+            .insert("Some state dependencies are unresolved. Use --diagnostics on the inputs.");
+    }
+    if before
+        .nodes
+        .keys()
+        .chain(after.nodes.keys())
+        .any(|k| k.component && mixed(k))
+    {
+        limitations.insert(MIXED);
+    }
     let mut claims = BTreeMap::<Key, Vec<&Key>>::new();
     let mut added = Vec::new();
     for (key, record) in &after.nodes {
+        if !present(after, key) {
+            continue;
+        }
         let predecessor = record
             .previous
             .as_ref()
@@ -379,10 +431,12 @@ fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
                 ..key.clone()
             });
         let mut candidates = Vec::new();
-        if before.nodes.contains_key(key) {
+        if present(before, key) && before.nodes.contains_key(key) {
             candidates.push(key.clone());
         }
-        if let Some(old) = predecessor.filter(|k| before.nodes.contains_key(k)) {
+        if let Some(old) =
+            predecessor.filter(|k| present(before, k) && before.nodes.contains_key(k))
+        {
             candidates.push(old);
         }
         if candidates.is_empty() {
@@ -416,7 +470,11 @@ fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
                 }
             {
                 mapping.insert(old.clone(), (*new).clone());
-                let fields = a.fields.changes(&b.fields, &mapping);
+                let mut fields = a.fields.changes(&b.fields, &mapping);
+                if mixed(old) && fields.iter().any(|&f| f != "type") {
+                    limitations.insert(MIXED);
+                    fields.retain(|&f| f == "type");
+                }
                 if (!old.component && old != *new) || !fields.is_empty() {
                     changed.push(Change {
                         before: old.clone(),
@@ -433,7 +491,7 @@ fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
     let removed: Vec<_> = before
         .nodes
         .keys()
-        .filter(|k| !claims.contains_key(*k))
+        .filter(|k| present(before, k) && !claims.contains_key(*k))
         .cloned()
         .collect();
     let links = |edges: &BTreeSet<Link>, remap: bool| {
@@ -459,14 +517,37 @@ fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
     };
     let old = links(&before.edges, true);
     let new = links(&after.edges, false);
+    let unresolved = |s: &Snapshot, e: &Link| {
+        e.from.state == e.to.state
+            && s.unresolved
+                .get(&(e.to.state.clone(), e.to.address.clone()))
+                .is_some_and(|deps| {
+                    deps.iter()
+                        .any(|dep| crate::plan::state::matches(dep, &e.from.address))
+                })
+    };
+    let mut confirmed = |e: &&Link| {
+        if mixed(&e.from) || mixed(&e.to) {
+            limitations.insert(MIXED);
+            return false;
+        }
+        !unresolved(before, e) && !unresolved(after, e)
+    };
+    let added_links = new
+        .difference(&old)
+        .filter(&mut confirmed)
+        .cloned()
+        .collect();
+    let removed_links = old.difference(&new).filter(confirmed).cloned().collect();
     Comparison {
+        limitations,
         mapping,
         added,
         removed,
         changed,
         unknown: uncertain,
-        added_links: new.difference(&old).cloned().collect(),
-        removed_links: old.difference(&new).cloned().collect(),
+        added_links,
+        removed_links,
     }
 }
 

@@ -14,7 +14,7 @@ mod references;
 mod relevance;
 mod remote;
 mod routes;
-mod state;
+pub(crate) mod state;
 mod states;
 #[cfg(test)]
 pub use states::parse_inputs;
@@ -118,9 +118,12 @@ pub(crate) fn parse_with_provider_bindings(
     routes::enrich(&plan, &mut nodes);
     let mut drift = drift::collect(&plan, &mut nodes)?;
     let relevant_attributes = relevance::collect(&plan, &mut nodes, &mut drift);
-    let edges = match state {
-        Some(state) => state.edges(&nodes),
-        None => resolve(&nodes, &symbols),
+    let (edges, state_issues) = match state {
+        Some(state) => {
+            let (edges, issues) = state.resolve(&nodes);
+            (edges, Some(issues))
+        }
+        None => (resolve(&nodes, &symbols), None),
     };
     let mut attributes = attributes::collect(
         &plan["configuration"]["root_module"],
@@ -144,6 +147,7 @@ pub(crate) fn parse_with_provider_bindings(
     );
     let kubernetes = crate::provider::kubernetes::collect(&plan, &nodes);
     Ok(TerraformPlan {
+        state_issues,
         google,
         azurerm: crate::provider::azurerm::collect(&plan, &nodes, &attributes, &kubernetes),
         kubernetes,
