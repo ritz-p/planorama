@@ -34,6 +34,9 @@ inputs:
   anonymize:
     description: Pseudonymize identifiers in the diagram and comparison.
     default: 'true'
+  fail-on:
+    description: Fail after publishing reports for findings at or above medium, high or critical. Enables risk analysis.
+    default: none
   risk-analysis:
     description: Review the full input for selected infrastructure risks.
     default: 'false'
@@ -79,6 +82,7 @@ runs:
         PLANORAMA_CONTEXT_DEPTH: ${{ inputs.context-depth }}
         PLANORAMA_CHANGED: ${{ inputs.changed-only }}
         PLANORAMA_ANONYMIZE: ${{ inputs.anonymize }}
+        PLANORAMA_FAIL_ON: ${{ inputs.fail-on }}
         PLANORAMA_RISK: ${{ inputs.risk-analysis }}
         PLANORAMA_COMMENT: ${{ inputs.comment-on-pr }}
         PLANORAMA_SUMMARY: ${{ inputs.summary }}
@@ -116,3 +120,9 @@ runs:
         PLANORAMA_ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
         PLANORAMA_ARTIFACT_NAME: ${{ inputs.artifact-name }}
       run: node "$GITHUB_ACTION_PATH/scripts/action-comment.cjs"
+    - name: Enforce risk threshold
+      if: steps.render.outputs.risk_failed == 'true'
+      shell: bash
+      run: |
+        echo '::error::Planorama risk threshold reached. Check the risk report.'
+        exit 1

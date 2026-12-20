@@ -294,3 +294,49 @@ test('action publication isolates tag writes behind manual verification', () => 
   assert.match(publish,/contents: write/);
   assert.match(publish,/ACTION_PUBLISH: 'true'/);
 });
+
+test('multicloud risk rules verify identity and withhold unknowns',()=>{
+  const {analyze,exceeds}=require('../../scripts/action-risk.cjs');
+  const changes=[];
+  for (const [provider,type,fields] of [
+    ['oracle/oci','oci_core_security_list',{ingress_security_rules:[{source:'::/0',protocol:'6'}]}],
+    ['digitalocean/digitalocean','digitalocean_firewall',{inbound_rule:[{source_addresses:['0.0.0.0/0'],protocol:'tcp',port_range:'22'}]}],
+    ['mongodb/mongodbatlas','mongodbatlas_project_ip_access_list',{cidr_block:'0.0.0.0/0'}],
+    ['oracle/oci','oci_objectstorage_bucket',{access_type:'ObjectRead'}],
+    ['digitalocean/digitalocean','digitalocean_spaces_bucket',{acl:'public-read'}],
+  ]) {
+    const row={provider_name:'registry.terraform.io/'+provider,type,change:{actions:['create'],after:fields}};
+    changes.push(row,{...row,provider_name:'other/'+provider},{...row,mode:'data'},
+      {...row,change:{actions:['update'],before:fields,after:fields}},
+      {...row,change:{...row.change,after_sensitive:true}},{...row,change:{...row.change,after_unknown:true}});
+  }
+  const {counts,report}=analyze({resource_changes:changes});
+  assert.equal(counts.ingress,3);
+  assert.equal(counts.acl,2);
+  assert.equal(counts.unknown,10);
+  assert.doesNotMatch(report,/0\.0\.0\.0|ObjectRead|public-read/);
+  assert.equal(exceeds(counts,'high'),true);
+  assert.equal(exceeds(counts,'critical'),false);
+  assert.equal(exceeds(counts,'none'),false);
+  assert.throws(()=>exceeds(counts,'typo'));
+  for (const [provider_name,type] of [['oracle/oci','oci_database_db_system'],['mongodb/mongodbatlas','mongodbatlas_advanced_cluster'],['digitalocean/digitalocean','digitalocean_database_cluster']]) {
+    const row={provider_name,type,change:{actions:['delete','create']}};
+    const result=analyze({resource_changes:[row,{...row,provider_name:'other/cloud'}]});
+    assert.equal(result.counts.database,1);
+    assert.equal(exceeds(result.counts,'critical'),true);
+  }
+});
+
+test('action evaluates thresholds only after report generation',t=>{
+  const env={...fixture(t),PLANORAMA_FAIL_ON:'medium',PLANORAMA_BEFORE:'',PLANORAMA_SUMMARY:'false'};
+  const write=actions=>fs.writeFileSync(path.join(env.GITHUB_WORKSPACE,env.PLANORAMA_INPUT),JSON.stringify({
+    resource_changes:[{type:'docker_container',change:{actions}}]}));
+  write(['delete','create']);
+  run('cli',env,()=>{});
+  const output=fs.readFileSync(env.GITHUB_OUTPUT,'utf8');
+  assert.match(output,/risk_failed=true/);
+  assert.match(fs.readFileSync(output.match(/^risk_report=(.+)$/m)[1],'utf8'),/Resource replacement \| 1/);
+  const action=fs.readFileSync('action.yml','utf8');
+  assert.ok(action.indexOf('steps.render.outputs.risk_failed')>action.indexOf('scripts/action-comment.cjs'));
+  assert.throws(()=>run('cli',{...env,PLANORAMA_FAIL_ON:'warn'},()=>{}));
+});
