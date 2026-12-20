@@ -219,6 +219,65 @@ class ViewerTests {
         this.find('#expand-groups').click();
         this.assertEqual(state(),original);
     }
+    test_save_revealed_section_on_wide_screen() {
+        this.load('examples/plan.json');
+        const width=Number(this.view_box().split(' ')[2]);
+        this.driver.execute_script("document.querySelector('#viewport').style.cssText='width:1200px;height:32px;min-height:0'");
+        this.find('#section-go').click();
+        const box=this.view_box();
+        this.assertGreater(Number(box.split(' ')[2]),4*width);
+        this.find('#view-save').click();
+        wait(()=>this.find('#view-status').text.includes('View saved'),'save wide section');
+        this.find('#fit').click();
+        this.find('#view-restore').click();
+        wait(()=>this.view_box()===box,'restore wide section');
+        this.find('#view-reset').click();
+    }
+    test_saved_view_is_scoped_and_resettable() {
+        const plan=JSON.parse(readFileSync(join(ROOT,'tests/fixtures/logical-actions-plan.json'),'utf8'));
+        plan.resource_changes=plan.resource_changes.slice(0,3);
+        for (const row of plan.resource_changes) {
+            row.address='module.private.'+row.address;
+            row.module_address='module.private';
+        }
+        const load=()=>this.load('-',{input_plan:plan});
+        load();
+        const original=this.view_box();
+        const click=id=>this.find('#'+id).click();
+        this.find('#logical-filters summary').click();
+        this.find('#logical-filters input[data-action="create"]').click();
+        click('vpc-toggle');
+        this.driver.execute_script("document.querySelector('#search-action').selectedIndex=1; document.querySelector('#search').value='secret'");
+        click('zoom-in');
+        const box=this.view_box();
+        click('view-save');
+        wait(()=>this.find('#view-status').text.includes('View saved'),'save view');
+        this.assertFalse(this.driver.execute_script('return /private|secret/.test(JSON.stringify(localStorage))'));
+        this.load('examples/plan.json');
+        click('view-restore');
+        wait(()=>this.find('#view-status').text.includes('No saved view'),'different diagram');
+        load();
+        click('view-restore');
+        wait(()=>this.view_box()===box,'restore viewport');
+        this.assertTrue(this.driver.execute_script("return !!document.querySelector('[data-vpc-overlay]') && !!document.querySelector('[data-html-filtered]') && document.querySelector('#search-action').selectedIndex===1"));
+        this.driver.execute_script("localStorage.setItem(Object.keys(localStorage).find(k=>k.startsWith('planorama.view.')), '{}')");
+        click('view-restore');
+        wait(()=>this.find('#view-status').text.includes('invalid'),'invalid storage');
+        this.assertEqual(this.view_box(),box);
+        click('view-reset');
+        wait(()=>this.view_box()===original,'reset');
+        this.assertFalse(this.driver.execute_script("return !!document.querySelector('[data-vpc-overlay],[data-html-filtered]')"));
+    }
+    test_medium_card_grid_in_both_formats() {
+        const plan={format_version:'1.2',resource_changes:Array.from({length:10},(_,i)=>({
+            address:'aws_s3_bucket.n'+i,type:'aws_s3_bucket',name:'n'+i,mode:'managed',change:{actions:['create'],after:{}}
+        }))};
+        this.load('-',{input_plan:plan});
+        const xs=this.driver.execute_script("return [...document.querySelectorAll('#viewport [data-terraform-address] > rect:first-of-type')].map(el=>el.getAttribute('x'))");
+        const svg=execFileSync(BINARY,['-','-o','-'],{input:JSON.stringify(plan),encoding:'utf8'});
+        this.assertEqual(xs,[...svg.matchAll(/data-terraform-address=[^\n]*\n<rect x="(\d+)"/g)].map(m=>m[1]));
+        this.assertEqual(new Set(xs).size,2);
+    }
     test_folded_module_tracks_visible_actions() {
         const plan = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/logical-actions-plan.json'), 'utf8'));
         plan.resource_changes = plan.resource_changes.slice(0,3);

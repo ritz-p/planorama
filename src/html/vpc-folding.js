@@ -156,5 +156,18 @@ function vpcFolding(context, index, coordinator, renderResults) {
     coordinator.clear(); closed.clear(); redraw(); refreshButton(); renderResults();
   });
   refreshButton();
-  return redraw;
+  const choices=[...menu.options].map(option=>option.value);
+  return {
+    redraw,
+    snapshot:()=>choices.flatMap((id,i)=>closed.has(id)?[i]:[]),
+    valid:indices=>indices.length<=choices.length && new Set(indices).size===indices.length &&
+      indices.every(i=>Number.isInteger(i) && i>=0 && i<choices.length &&
+        modules.has(choices[i])===modules.has(choices[indices[0]])),
+    restore(indices) {
+      closed.clear();
+      for (const i of indices) closed.add(choices[i]);
+      menu.selectedIndex=indices[0] ?? 0;
+      redraw(); refreshButton(); renderResults();
+    }
+  };
 }

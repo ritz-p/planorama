@@ -315,6 +315,8 @@ fn viewer_script() -> &'static str {
                     include_str!("html/relationship-path.js"),
                     "\n",
                     include_str!("html/vpc-folding.js"),
+                    "\n",
+                    include_str!("html/saved-view.js"),
                 ),
             )],
         )
