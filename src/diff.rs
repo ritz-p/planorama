@@ -1,6 +1,9 @@
 #[path = "cli/diff/diagrams.rs"]
 mod diagrams;
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "cli/diff/environments.rs"]
+mod environments;
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "cli/diff/markdown.rs"]
 mod markdown;
 
@@ -477,6 +480,7 @@ enum ReportFormat {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> {
+    let mut environments = Vec::new();
     let mut files = Vec::new();
     let (mut before, mut after) = (Vec::new(), Vec::new());
     let mut mappings = Vec::new();
@@ -487,10 +491,12 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
     let mut detailed = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "--before-state" | "--after-state" => {
+            "--environment" | "--before-state" | "--after-state" => {
                 let field = args.next().ok_or("missing ID=PATH")?;
                 let (id, path) = field.split_once('=').ok_or("expected ID=PATH")?;
-                let side = if arg == "--before-state" {
+                let side = if arg == "--environment" {
+                    &mut environments
+                } else if arg == "--before-state" {
                     &mut before
                 } else {
                     &mut after
@@ -521,6 +527,28 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
             }
             _ => files.push(arg),
         }
+    }
+    if !environments.is_empty() {
+        if !files.is_empty()
+            || !before.is_empty()
+            || !after.is_empty()
+            || !mappings.is_empty()
+            || svg_dir.is_some()
+            || format == Some(ReportFormat::Html)
+        {
+            return Err(
+                "--environment accepts only single-file environments and JSON or Markdown output"
+                    .into(),
+            );
+        }
+        let output = output.unwrap_or_else(|| PathBuf::from("-"));
+        let (bytes, status) = environments::report(
+            &environments,
+            &output,
+            anonymous,
+            format == Some(ReportFormat::Markdown),
+        )?;
+        return write_output(&output, bytes, if detailed { status } else { 0 });
     }
     if !files.is_empty() {
         if files.len() != 2 || !before.is_empty() || !after.is_empty() || !mappings.is_empty() {
@@ -580,6 +608,11 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
         }
         (Err(error), _) | (_, Err(error)) => return Err(error.message()),
     };
+    write_output(&output, bytes, code)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn write_output(output: &Path, bytes: Vec<u8>, code: u8) -> Result<u8, String> {
     if output == Path::new("-") {
         std::io::stdout().lock().write_all(&bytes)
     } else {
