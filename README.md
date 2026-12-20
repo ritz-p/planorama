@@ -124,6 +124,37 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
 - 既定では plan 全体の操作件数と任意の比較結果をジョブサマリーに追記し、図と比較結果だけを artifact に保存します。`summary: 'false'` と `upload-artifact: 'false'` で個別に停止できます。複数回使う場合は異なる artifact 名を指定してください。
 - 仮名化は既定で有効です。構成や接続関係は残ります。出力の閲覧範囲を確認し、機密情報を扱うジョブで未検証のコードを実行しないでください。
 
+### リスク判定の詳細設定
+
+- Linux x64 では `binary-version: bundled` で同梱の SHA-256 に固定した公式 CLI v0.1.1 をダウンロードし、ビルドを省けます。ハッシュの上書きはできません。省略時は従来のソースビルドです。
+- `before-plan` とリスク分析を併用すると、同じアドレス・deposed・型・プロバイダ・ルールの既存の検出と、新しい検出を区別します。公開ポートの追加など検出の内容が変わる場合も新規として扱います。`fail-scope: new` と `fail-on` の併用で新規だけを判定します。既定は `all` です。
+- `risk-exclusions: risk.toml` で理由付き除外を設定できます。`[[exclude]]` ごとに `reason` と、`address`（完全一致）、`rule` の片方または両方を指定します。両方なら AND 条件です。ルールは `database`, `replacement`, `acl`, `block`, `ingress`, `wildcard`, `unknown`。各行に単一の引用符付き文字列を置く TOML のサブセットです。レビュー済みの設定を使用してください。除外した検出は判定・SARIF から外し、件数だけを報告します。
+
+```toml
+[[exclude]]
+address = "aws_s3_bucket.website"
+rule = "acl"
+reason = "公開サイト用の承認済みバケット"
+```
+
+`sarif: 'true'` で SARIF 2.1.0 を出力します。workspace 内の plan ファイルの相対パスと変更位置を含みます。属性値やアドレスは含みません。生成された plan の行を参照するため HCL の行とは一致しません。アップロードする場合は [Code Scanning の要件](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support) を確認し、ジョブに `security-events: write` を許可してください。
+
+```yaml
+- uses: ritz-p/planorama@<COMMIT_SHA>
+  id: review
+  with:
+    plan: plan.json
+    before-plan: before.json
+    fail-on: high
+    fail-scope: new
+    sarif: 'true'
+    binary-version: bundled
+- uses: github/codeql-action/upload-sarif@v4
+  if: ${{ !cancelled() && steps.review.outputs.sarif != '' }}
+  with:
+    sarif_file: ${{ steps.review.outputs.sarif }}
+```
+
 ## 重要な制限
 
 - 入力は `terraform show -json` の保存済み plan 形式です。`terraform plan -json` のイベントストリームや state JSON は対象外です。

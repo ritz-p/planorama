@@ -126,19 +126,41 @@ function inspect(row, add) {
   const [rule, fields, extract] = block ? ['block',blocks] : checks.get(row.type);
   const {before,after} = change;
   const compare = operation === 'update' || operation === 'delete';
-  const hidden = mask => mask === true || fields.some(field => marked(mask?.[field]));
-  if ((compare && (!before || hidden(change.before_sensitive))) ||
-      (operation !== 'delete' && (!after || hidden(change.after_sensitive) || hidden(change.after_unknown)))) return add('unknown');
+  const isHidden = (mask,key) => mask === true || marked(mask?.[key]);
+  const oldMasks = [change.before_sensitive], newMasks = [change.after_sensitive,change.after_unknown];
+  if ((compare && !before) || (operation !== 'delete' && !after)) return add('unknown');
   if (block) {
-    if (fields.some(field => operation === 'delete' ? before[field] === true :
-      after[field] === false && (!compare || before[field] !== false))) add(rule);
+    for (const field of fields) {
+      if ((compare && isHidden(change.before_sensitive,field)) ||
+          (operation !== 'delete' && newMasks.some(mask => isHidden(mask,field)))) {
+        add('unknown');
+      } else if (operation === 'delete' ? before[field] === true :
+          after[field] === false && (!compare || before[field] !== false)) add(rule,field);
+    }
     return;
   }
-  const next = extract(after);
+  function visible(value,masks) {
+    function redact(item,flags) {
+      if (flags.includes(true)) {
+        add('unknown');
+        return undefined;
+      }
+      if (!flags.some(marked)) return item;
+      add('unknown');
+      if (Array.isArray(item)) return item.map((v,i)=>redact(v,flags.map(m=>m?.[i]))).filter(v=>v!==undefined);
+      if (!item || typeof item!=='object') return undefined;
+      return Object.fromEntries(Object.entries(item).map(([k,v])=>[k,redact(v,flags.map(m=>m?.[k]))]));
+    }
+    const record={};
+    if (masks.includes(true)) { add('unknown'); return []; }
+    for (const key of fields) record[key]=redact(value[key],masks.map(m=>m?.[key]));
+    return extract(record);
+  }
+  const next = visible(after,newMasks);
   if (next?.length === 0) return;
-  const old = compare ? extract(before) : [];
+  const old = compare ? visible(before,oldMasks) : [];
   if (!old || !next) return add('unknown');
-  if (next.some(item => !old.includes(item))) add(rule);
+  for (const item of next) if (!old.includes(item)) add(rule,item);
 }
 
 function formatRisks(counts) {
@@ -151,18 +173,55 @@ function formatRisks(counts) {
     '| Severity | Review reason | Count |\n|---|---|---:|\n' + rows.join('\n') + '\n';
 }
 
-function analyze(plan) {
-  const counts = Object.fromEntries(Object.keys(rules).map(key => [key,0]));
-  const entries = [];
+function collect(plan) {
   const rows = plan?.resource_changes;
-  if (!Array.isArray(rows)) counts.unknown++;
-  else rows.forEach((row,index) => inspect(row, key => {
-    counts[key]++;
-    entries.push('| ' + index + ' | ' + rules[key][1] + ' |');
-  }));
-  const report = formatRisks(counts) + (entries.length
-    ? '\n| resource_changes index (zero-based) | Review reason |\n|---:|---|\n' + entries.join('\n') + '\n' : '');
-  return {counts,report};
+  if (!Array.isArray(rows)) return [{index:null,rule:'unknown',signals:new Set()}];
+  return rows.flatMap((row,index) => {
+    const found = new Map();
+    inspect(row,(rule,signal=rule) => {
+      if (!found.has(rule)) found.set(rule,new Set());
+      found.get(rule).add(signal);
+    });
+    return [...found].map(([rule,signals]) => ({index,rule,signals,address:row?.address,
+      identity:row?.address && JSON.stringify([row.address,row.deposed??null,row.type,row.provider_name??null,rule])}));
+  });
 }
 
-module.exports = {analyze,formatRisks,exceeds,thresholds};
+function analyze(plan,{baseline,exclusions=[]}={}) {
+  const previous = new Map();
+  if (baseline !== undefined) {
+    const planned=baseline?.planned_values;
+    const validSnapshot=(planned && typeof planned==='object' && !Array.isArray(planned)) || Array.isArray(baseline?.resource_drift);
+    if (!Array.isArray(baseline?.resource_changes) && !(baseline?.resource_changes==null && validSnapshot)) {
+      throw Error('Missing baseline resource changes');
+    }
+    for (const f of collect(baseline)) if (f.identity) previous.set(f.identity,f.signals);
+  }
+  const counts = Object.fromEntries(Object.keys(rules).map(key => [key,0]));
+  const introduced = {...counts};
+  const entries = [], findings=[];
+  let excluded=0;
+  for (const f of collect(plan)) {
+    const {rule,index}=f;
+    if (exclusions.some(x=>(!x.rule || x.rule===rule) && (!x.address || x.address===f.address))) {
+      excluded++;
+      continue;
+    }
+    const old = previous.get(f.identity);
+    const fresh = !old || [...f.signals].some(item=>!old.has(item));
+    if (fresh) introduced[rule]++;
+    counts[rule]++;
+    const status=baseline===undefined?'current':fresh?'new':'existing';
+    const [severity,reason]=rules[rule];
+    findings.push({index,rule,severity,reason,status});
+    entries.push('| '+(index??'—')+' | '+reason+' | '+status+' |');
+  }
+  const delta = (baseline===undefined ? '' : '\nNew findings: '+findings.filter(f=>f.status==='new').length+
+    ' · Existing: '+findings.filter(f=>f.status==='existing').length+'\n')+
+    (exclusions.length ? '\nExcluded findings: '+excluded+'\n' : '');
+  const report = formatRisks(counts) + delta + (entries.length
+    ? '\n| resource_changes index (zero-based) | Review reason | Status |\n|---:|---|---|\n'+entries.join('\n')+'\n' : '');
+  return {counts,introduced,report,findings,delta,excluded};
+}
+
+module.exports = {analyze,formatRisks,exceeds,thresholds,rules};
