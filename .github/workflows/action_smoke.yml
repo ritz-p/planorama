@@ -47,3 +47,22 @@ jobs:
           grep -qi '<!doctype html>' "$DIAGRAM"
           grep -q 'Architecture diff' "$COMPARISON"
           if grep -Fq 'aws_s3_bucket.legacy' "$DIAGRAM" "$COMPARISON" "$HTML" "$RISK"; then exit 1; fi
+      - name: Write local state fixtures
+        run: |
+          echo '{"version":4,"resources":[{"type":"terraform_data","name":"private_marker","mode":"managed","instances":[{"attributes":{"value":"PRIVATE"}}]}]}' > "$RUNNER_TEMP/current.tfstate"
+          echo '{"format_version":"1.0","values":{"root_module":{}}}' > "$RUNNER_TEMP/older.json"
+      - uses: ./
+        id: state
+        with:
+          state: ${{ runner.temp }}/current.tfstate
+          before-state: ${{ runner.temp }}/older.json
+          format: mermaid
+          artifact-name: synthetic-state
+      - name: Check state reports
+        env:
+          DIAGRAM: ${{ steps.state.outputs.diagram }}
+          COMPARISON: ${{ steps.state.outputs.comparison }}
+        run: |
+          grep -Fq 'flowchart LR' "$DIAGRAM"
+          grep -Fq 'Resources added' "$COMPARISON"
+          if grep -Eq 'PRIVATE|private_marker' "$DIAGRAM" "$COMPARISON"; then exit 1; fi

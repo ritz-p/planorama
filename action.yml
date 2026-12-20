@@ -1,9 +1,15 @@
 name: Planorama
-description: Render a Terraform plan and optionally compare it with an earlier plan.
+description: Render or compare Terraform plan or state snapshots.
 inputs:
   plan:
     description: Path to the saved plan JSON relative to the workspace.
-    required: true
+    default: ''
+  state:
+    description: Local raw Terraform v4 or show JSON snapshot, mutually exclusive with plan.
+    default: ''
+  before-state:
+    description: Earlier state snapshot, mutually exclusive with before-plan.
+    default: ''
   binary-version:
     description: Use bundled for the pinned Linux x64 release or supply vX.Y.Z with binary-sha256.
     default: ''
@@ -17,10 +23,10 @@ inputs:
     description: Earlier plan JSON for a separate Markdown comparison.
     default: ''
   comparison-html:
-    description: Also generate an offline HTML comparison. Requires before-plan.
+    description: Also generate an offline HTML comparison. Requires before-plan or before-state.
     default: 'false'
   format:
-    description: Diagram format (html or svg).
+    description: Diagram format (html, svg or mermaid).
     default: html
   view:
     description: Diagram view (full, overview, network, security, dependency or changes).
@@ -50,7 +56,7 @@ inputs:
     description: Review the full input for selected infrastructure risks.
     default: 'false'
   comment-on-pr:
-    description: Post or update aggregate counts on same-repository pull requests.
+    description: Post counts and optional anonymized Mermaid diagrams on same-repository pull requests.
     default: 'false'
   summary:
     description: Append action counts and optional comparison to the job summary.
@@ -86,6 +92,8 @@ runs:
         PLANORAMA_BINARY_VERSION: ${{ inputs.binary-version }}
         PLANORAMA_BINARY_PATH: ${{ inputs.binary-path }}
         PLANORAMA_BINARY_SHA256: ${{ inputs.binary-sha256 }}
+        PLANORAMA_STATE: ${{ inputs.state }}
+        PLANORAMA_BEFORE_STATE: ${{ inputs.before-state }}
         PLANORAMA_INPUT: ${{ inputs.plan }}
         PLANORAMA_BEFORE: ${{ inputs.before-plan }}
         PLANORAMA_COMPARISON_HTML: ${{ inputs.comparison-html }}
@@ -131,6 +139,7 @@ runs:
       env:
         PLANORAMA_TOKEN: ${{ github.token }}
         PLANORAMA_RISK_COUNTS: ${{ steps.render.outputs.risk_counts }}
+        PLANORAMA_COMMENT_DIAGRAM: ${{ steps.render.outputs.comment_diagram }}
         PLANORAMA_COUNTS: ${{ steps.render.outputs.counts }}
         PLANORAMA_ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
         PLANORAMA_ARTIFACT_NAME: ${{ inputs.artifact-name }}

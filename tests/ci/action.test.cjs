@@ -412,3 +412,54 @@ test('bundled binary selector downloads only the pinned Linux archive',()=>{
     return Buffer.from('unverified');
   }),/digest mismatch/);
 });
+
+test('action compares two state formats and embeds only anonymous Mermaid',async t=>{
+  const env={...fixture(t),PLANORAMA_CHANGED:'false',PLANORAMA_FORMAT:'mermaid',PLANORAMA_COMMENT:'true',
+    GITHUB_EVENT_NAME:'pull_request',GITHUB_REPOSITORY:'test/repo',GITHUB_API_URL:'https://api.github.com',
+    GITHUB_SERVER_URL:'https://github.com',GITHUB_RUN_ID:'12'};
+  env.PLANORAMA_STATE=env.PLANORAMA_INPUT;
+  env.PLANORAMA_BEFORE_STATE=env.PLANORAMA_BEFORE;
+  delete env.PLANORAMA_INPUT;
+  delete env.PLANORAMA_BEFORE;
+  const write=(file,obj)=>fs.writeFileSync(path.join(env.GITHUB_WORKSPACE,file),JSON.stringify(obj));
+  write(env.PLANORAMA_STATE,{version:4,resources:[{mode:'managed',instances:[{attributes:{value:'PRIVATE'}},{deposed:'old'}]}]});
+  write(env.PLANORAMA_BEFORE_STATE,{format_version:'1.0',values:{root_module:{}}});
+  assert.match(planSummary({format_version:'1.0',values:{root_module:{child_modules:[{resources:[{mode:'data'}]}]}}}),/data \| 1/);
+  const mock=(_,args)=>fs.writeFileSync(args.at(-1),args[0]==='diff'?'## Difference':'```mermaid\nflowchart LR\n  n0["safe"]\n```\n');
+  run('cli',env,mock);
+  const summary=fs.readFileSync(env.GITHUB_STEP_SUMMARY,'utf8');
+  assert.match(summary,/managed \| 1/);
+  assert.match(summary,/deposed \| 1/);
+  assert.match(summary,/flowchart LR/);
+  assert.match(summary,/Difference/);
+  assert.doesNotMatch(summary,/PRIVATE/);
+  const outputs=fs.readFileSync(env.GITHUB_OUTPUT,'utf8');
+  env.PLANORAMA_COUNTS=outputs.match(/^counts=(.+)$/m)[1];
+  env.PLANORAMA_COMMENT_DIAGRAM=outputs.match(/^comment_diagram=(.+)$/m)[1];
+  assert.equal(path.basename(env.PLANORAMA_COMMENT_DIAGRAM),'diagram.md');
+  let body;
+  const event={number:7,pull_request:{head:{repo:{full_name:'test/repo'},sha:'abc'}}};
+  await require('../../scripts/action-comment.cjs').publish(env,event,async(url,options)=>{
+    if(options.method==='POST') body=JSON.parse(options.body).body;
+    return {ok:true,json:()=>url.endsWith('/pulls/7')?{head:{sha:'abc'},state:'open'}:[]};
+  });
+  assert.match(body,/flowchart LR/);
+  assert.doesNotMatch(body,/PRIVATE/);
+  fs.writeFileSync(env.GITHUB_OUTPUT,'');
+  fs.writeFileSync(env.GITHUB_STEP_SUMMARY,'');
+  run('cli',{...env,PLANORAMA_ANONYMIZE:'false'},mock);
+  assert.doesNotMatch(fs.readFileSync(env.GITHUB_OUTPUT,'utf8'),/comment_diagram/);
+  assert.doesNotMatch(fs.readFileSync(env.GITHUB_STEP_SUMMARY,'utf8'),/flowchart/);
+  for(const invalid of [{PLANORAMA_INPUT:'extra'},{PLANORAMA_BEFORE:'extra'},{PLANORAMA_CHANGED:'true'},
+    {PLANORAMA_RISK:'true'},{PLANORAMA_BINARY_VERSION:'bundled'},{PLANORAMA_VIEW:'overview'}]){
+    assert.throws(()=>run('cli',{...env,...invalid},assert.fail),/Specify|Conflicting|require|support|compatible/);
+  }
+});
+
+test('action bounds Mermaid and rejects additional Markdown outside the diagram',t=>{
+  const env=fixture(t),file=path.join(env.RUNNER_TEMP,'diagram.md');
+  const {inlineDiagram}=require('../../scripts/action.cjs');
+  fs.writeFileSync(file,'```mermaid\nflowchart LR\n```\nextra');
+  assert.throws(()=>inlineDiagram(file,100),/Invalid Mermaid/);
+  assert.match(inlineDiagram(file,10),/too large/);
+});
