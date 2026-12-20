@@ -144,3 +144,55 @@ fn markdown_distinguishes_unavailable_snapshots_from_no_changes() {
     );
     assert!(!md.contains("aws_") && !md.contains("No architecture changes."));
 }
+
+#[test]
+fn environment_matrix_compares_against_first_and_protects_inputs() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().join("before.json");
+    let other = dir.path().join("after.json");
+    fs::write(&base, r#"{"format_version":"1.2","resource_changes":[]}"#).unwrap();
+    fs::write(&other,r#"{"format_version":"1.2","resource_changes":[{"type":"aws_vpc","address":"aws_vpc.secret"}]}"#).unwrap();
+    let run = |args: &[&str]| {
+        cli()
+            .current_dir(dir.path())
+            .args([
+                "diff",
+                "--environment",
+                "dev=before.json",
+                "--environment",
+                "staging=before.json",
+                "--environment",
+                "prod=after.json",
+                "--detailed-exitcode",
+            ])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let result = run(&[]);
+    assert_eq!(result.status.code(), Some(2));
+    let data: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(data["baseline"], "dev");
+    assert_eq!(
+        data["comparisons"][0]["diff"]["resources"]["added"],
+        json!([])
+    );
+    assert_eq!(
+        data["comparisons"][1]["diff"]["resources"]["added"][0]["address"],
+        "aws_vpc.secret"
+    );
+    let md = String::from_utf8(run(&["--format", "markdown", "--anonymize"]).stdout).unwrap();
+    assert!(
+        md.contains("No architecture changes.") && md.contains("| `environment-3` | 1 |"),
+        "{md}"
+    );
+    assert!(!md.contains("prod") && !md.contains("secret") && !md.contains("staging"));
+    for args in [
+        ["--environment", "dev=before.json"],
+        ["-o", "after.json"],
+        ["--format", "html"],
+    ] {
+        assert_eq!(run(&args).status.code(), Some(1));
+    }
+    assert!(fs::read_to_string(other).unwrap().contains("secret"));
+}

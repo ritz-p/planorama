@@ -202,6 +202,20 @@ same kind and direction have a uniquely matched endpoint in common. Ambiguous
 resource matches and unavailable remote-state comparisons have separate
 messages. Use `--anonymize` to replace identifiers throughout the report.
 
+Compare any number of single-file environments against the first one.
+
+```sh
+planorama diff --environment dev=dev.json --environment staging=staging.json \
+  --environment prod=prod.json --format markdown -o environments.md
+```
+
+Use distinct state-style IDs. Markdown includes a count table and each
+pair's full diff. JSON (default) contains `baseline` and ordered
+`comparisons` with an `environment` and a standard `diff` per entry.
+`--anonymize` numbers environments by input order. Resource pseudonyms
+are local to each pair. A failed read aborts the report. The detailed
+exit code covers all pairs, with incomplete matches taking precedence.
+
 With `--detailed-exitcode`, exit 0 means the snapshots match, 2 means there is
 a confirmed change, and 1 means the comparison is incomplete or execution
 failed. Unknown identities take precedence over confirmed changes. Unresolved
