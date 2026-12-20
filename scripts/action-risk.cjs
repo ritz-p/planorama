@@ -190,7 +190,11 @@ function collect(plan) {
 function analyze(plan,{baseline,exclusions=[]}={}) {
   const previous = new Map();
   if (baseline !== undefined) {
-    if (!Array.isArray(baseline?.resource_changes)) throw Error('Missing baseline resource changes');
+    const planned=baseline?.planned_values;
+    const validSnapshot=(planned && typeof planned==='object' && !Array.isArray(planned)) || Array.isArray(baseline?.resource_drift);
+    if (!Array.isArray(baseline?.resource_changes) && !(baseline?.resource_changes==null && validSnapshot)) {
+      throw Error('Missing baseline resource changes');
+    }
     for (const f of collect(baseline)) if (f.identity) previous.set(f.identity,f.signals);
   }
   const counts = Object.fromEntries(Object.keys(rules).map(key => [key,0]));

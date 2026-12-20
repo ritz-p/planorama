@@ -385,6 +385,10 @@ test('new risk thresholds compare identities and signals without exposing exclus
   }
   check(80,false);
   check(443,true);
+  for (const snapshot of [{planned_values:{}},{resource_drift:[]}]) {
+    fs.writeFileSync(path.join(env.GITHUB_WORKSPACE,env.PLANORAMA_BEFORE),JSON.stringify({format_version:'1.2',...snapshot}));
+    check(80,true);
+  }
   assert.throws(()=>run('cli',{...env,PLANORAMA_BEFORE:''},()=>{}));
 });
 
