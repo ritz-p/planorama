@@ -394,13 +394,35 @@ impl Comparison {
     }
 }
 
+impl Snapshot {
+    fn mixed(&self, other: &Self, state: &str) -> bool {
+        self.inputs.contains(state)
+            && other.inputs.contains(state)
+            && self.state_inputs.contains(state) != other.state_inputs.contains(state)
+    }
+    fn retain_survivors(&mut self, other: &Self) {
+        let mixed: BTreeSet<_> = self
+            .inputs
+            .iter()
+            .filter(|state| self.mixed(other, state))
+            .cloned()
+            .collect();
+        if mixed.is_empty() {
+            return;
+        }
+        self.nodes.retain(|k, _| {
+            !mixed.contains(&k.state) || (!k.component && !self.deleted.contains(k))
+        });
+        self.edges
+            .retain(|e| self.nodes.contains_key(&e.from) && self.nodes.contains_key(&e.to));
+        self.parents
+            .retain(|a, b| self.nodes.contains_key(a) && self.nodes.contains_key(b));
+    }
+}
+
 fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
     let mut limitations = BTreeSet::new();
-    let mixed = |k: &Key| {
-        before.state_inputs.contains(&k.state) != after.state_inputs.contains(&k.state)
-            && before.inputs.contains(&k.state)
-            && after.inputs.contains(&k.state)
-    };
+    let mixed = |k: &Key| before.mixed(after, &k.state);
     let present = |s: &Snapshot, k: &Key| !mixed(k) || (!k.component && !s.deleted.contains(k));
     const MIXED: &str =
         "Plan-only metadata, components or relationships cannot be verified from state.";
@@ -654,8 +676,12 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
     let markdown = format == Some(ReportFormat::Markdown);
     let mut code = 0;
     let bytes = match (before, after) {
-        (Ok(before), Ok(after)) => {
+        (Ok(mut before), Ok(mut after)) => {
             let diff = compare(&before, &after);
+            if html || svg_dir.is_some() {
+                before.retain_survivors(&after);
+                after.retain_survivors(&before);
+            }
             if detailed {
                 code = diff.exit_code();
             }
@@ -743,8 +769,11 @@ pub(crate) fn browser_html(
     after: &str,
     anonymous: bool,
 ) -> Result<String, crate::Error> {
-    let (before, after) = browser_pair(before, after, true)?;
-    let page = diagrams::page(&before, &after, &compare(&before, &after), anonymous);
+    let (mut before, mut after) = browser_pair(before, after, true)?;
+    let diff = compare(&before, &after);
+    before.retain_survivors(&after);
+    after.retain_survivors(&before);
+    let page = diagrams::page(&before, &after, &diff, anonymous);
     if page.len() > crate::generation::MAX_BROWSER_OUTPUT_BYTES {
         return Err(crate::Error::ResourceLimit);
     }

@@ -224,6 +224,27 @@ fn mixed_comparison_preserves_real_resource_changes() {
         "type":"terraform_data","mode":"managed","address":format!("terraform_data.{name}"),
         "change":{"actions":[match name {"gone"=>"delete","new"=>"create",_=>"no-op"}]}}))),
         "configuration":{"root_module":{"resources":[{"address":"terraform_data.b","expressions":{"input":{"references":["terraform_data.a.output"]}}}]}}});
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("before"), state.to_string()).unwrap();
+    fs::write(dir.path().join("after"), plan.to_string()).unwrap();
+    let result = cli()
+        .current_dir(dir.path())
+        .args(["diff", "before", "after", "--svg-dir", "result"])
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let read = |file: &str| fs::read_to_string(dir.path().join("result").join(file)).unwrap();
+    assert!(read("before.svg").contains("terraform_data.gone"));
+    assert!(!read("after.svg").contains("terraform_data.gone"));
+    let page = String::from_utf8(comparison(&state, &plan, "html").stdout).unwrap();
+    let right = page
+        .split_once("aria-label=\"After\"")
+        .unwrap()
+        .1
+        .split_once("</section>")
+        .unwrap()
+        .0;
+    assert!(right.contains("terraform_data.new") && !right.contains("terraform_data.gone"));
     let out = comparison(&state, &plan, "json");
     let data: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(
