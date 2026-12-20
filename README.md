@@ -126,7 +126,7 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
 
 - Ubuntu で Bash と Node.js を使います。既定では rustup と Cargo で Action に含まれる CLI をビルドします。plan のパスはワークスペースを基準に解決します。
 - ビルドを省くには `binary-path` に準備済み CLI の絶対パスまたはワークスペース相対パスを、`binary-sha256` に実行ファイルの SHA-256 を指定します。Linux x64 の[公式配布](docs/releases.md)を使う場合は、代わりに `binary-version`（例 `v0.1.1`）と配布アーカイブの `binary-sha256` を指定できます。こちらは curl と tar を使います。ハッシュは信頼できる場所で確認して固定し、PR 由来の値を使わないでください。不一致の場合は実行を停止します。
-- `format` は `html`（既定）または `svg` です。`changed-only` の既定は `false` で、図のみに適用します。`before-plan` に比較元の JSON を指定すると、全体の構成差分も Markdown で生成します。出力パスは `steps.diagram.outputs.diagram` と `steps.diagram.outputs.comparison`（比較元なしの場合は空）です。
+- `format` は `html`（既定）、`svg`、`mermaid` から選べます。`changed-only` の既定は `false` で、図のみに適用します。`before-plan` に比較元の JSON を指定すると、全体の構成差分も Markdown で生成します。出力パスは `steps.diagram.outputs.diagram` と `steps.diagram.outputs.comparison`（比較元なしの場合は空）です。
 - `view` は `full`（既定）、`overview`、`network`、`security`、`dependency`、`changes` から選びます。変更と周囲2段を見るには `view: changes` と `context-depth: '2'` を併記します。深度は `0`〜`4294967295` の整数で、`changes` では既定で1、ほかのビューでは `changed-only: 'true'` が必要で既定で0です。操作件数と比較には入力全体を使います。
 - `before-plan` と一緒に `comparison-html: 'true'` を指定すると、Markdown に加えてオフラインで開ける `comparison.html` を同じ artifact に保存します。パスは `steps.diagram.outputs.comparison-html`（既定では空）です。比較には両方の plan 全体を使い、図と同じ仮名化設定を適用します。
 - `risk-analysis: 'true'` で、入力全体から DB 削除、置換、S3 の公開 ACL と Block Public Access の緩和、全世界向けの Security Group 受信ルール、IAM ポリシーのワイルドカード付き Allow を確認します。既定は無効です。`risk-report` 出力と artifact 内の `risk.md` には理由と `resource_changes` の添字（0 始まり）を記載し、サマリーと PR コメントには理由別件数だけを載せます。
@@ -136,6 +136,26 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
 - 再実行ではワークフロー、ジョブ、artifact 名が同じ bot コメントを更新します。複数のレポートには別の名前を付け、同じ PR の同じレポートを並行実行しないようにしてください。コメントには plan の識別子・属性値や差分本文を含めません。
 - 既定では plan 全体の操作件数と任意の比較結果をジョブサマリーに追記し、図と比較結果だけを artifact に保存します。`summary: 'false'` と `upload-artifact: 'false'` で個別に停止できます。複数回使う場合は異なる artifact 名を指定してください。
 - 仮名化は既定で有効です。構成や接続関係は残ります。出力の閲覧範囲を確認し、機密情報を扱うジョブで未検証のコードを実行しないでください。
+
+### state と Mermaid を使う
+
+```yaml
+- uses: ritz-p/planorama@<COMMIT_SHA>
+  with:
+    state: current.tfstate
+    before-state: previous.tfstate
+    format: mermaid
+    anonymize: 'true'
+```
+
+`plan` または `state` の片方を指定します。比較元も `before-plan` または `before-state` を指定できます。
+state の集計では管理対象、データソース、置換前のインスタンスを分けます。
+state と Mermaid には対応版の CLI が必要です。`binary-version: bundled` の v0.1.1 では使えないため、既定のソースビルドを利用してください。
+リスク判定には前後とも plan が必要です。state の図では変更限定表示を使えません。
+
+Mermaid の出力は `diagram.md` です。匿名化が有効な場合に限り、48,000 バイト以内の図を
+Job Summary と、有効にした PR コメントに掲載します。匿名化しても構成とリソース種別は見えます。
+共有範囲を確認し、必要なら `summary`、`comment-on-pr`、`upload-artifact` を無効にしてください。
 
 ### リスク判定の詳細設定
 

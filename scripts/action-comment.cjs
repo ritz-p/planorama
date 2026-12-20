@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const {createHash} = require('node:crypto');
-const {formatCounts} = require('./action.cjs');
+const {formatCounts,inlineDiagram} = require('./action.cjs');
 
 const {formatRisks} = require('./action-risk.cjs');
 
@@ -25,7 +25,8 @@ async function publish(env, event, request = fetch) {
     (artifact && /^\d+$/.test(artifact) ? ' · [Download reports](' + run + '/artifacts/' + artifact + ')' : '');
   const counts = JSON.parse(env.PLANORAMA_COUNTS);
   const risks = env.PLANORAMA_RISK_COUNTS ? formatRisks(JSON.parse(env.PLANORAMA_RISK_COUNTS)) : '';
-  const body = marker + '\n## Planorama\n\n' + formatCounts(counts) + risks + '\n' + links;
+  const diagram=env.PLANORAMA_COMMENT_DIAGRAM ? inlineDiagram(env.PLANORAMA_COMMENT_DIAGRAM,48000) : '';
+  const body = marker + '\n## Planorama\n\n' + formatCounts(counts) + risks + diagram + '\n' + links;
 
   async function api(route, method = 'GET') {
     const response = await request(root + route, {
