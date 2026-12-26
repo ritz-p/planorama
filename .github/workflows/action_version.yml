@@ -46,13 +46,32 @@ jobs:
           view: changes
           context-depth: '2'
           upload-artifact: 'false'
-      - name: Verify rendered report
+      - uses: ./
+        id: bundled
+        with:
+          plan: examples/plan.json
+          binary-version: bundled
+          risk-analysis: 'true'
+          view: changes
+          context-depth: '2'
+          summary: 'false'
+          upload-artifact: 'false'
+      - name: Verify source and bundled reports
         env:
-          DIAGRAM: ${{ steps.report.outputs.diagram }}
-          RISK: ${{ steps.report.outputs.risk-report }}
+          SOURCE_HTML: ${{ steps.report.outputs.diagram }}
+          SOURCE_RISK: ${{ steps.report.outputs.risk-report }}
+          BUNDLED_HTML: ${{ steps.bundled.outputs.diagram }}
+          BUNDLED_RISK: ${{ steps.bundled.outputs.risk-report }}
+        shell: bash
         run: |
-          grep -qi '<!doctype html>' "$DIAGRAM"
-          grep -Fq 'Resource replacement | 1' "$RISK"
+          for diagram in "$SOURCE_HTML" "$BUNDLED_HTML"; do
+            grep -qi '<!doctype html>' "$diagram"
+            grep -Fq 'id="review-actions"' "$diagram"
+            grep -Fq 'id="theme"' "$diagram"
+          done
+          grep -Fq '| Resource replacement | 1 |' "$SOURCE_RISK"
+          cmp "$SOURCE_RISK" "$BUNDLED_RISK"
+          printf 'Verified **%s** at **%s** with source and bundled CLIs.\n' "$ACTION_TAG" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - name: Check layout quality for the release commit
         if: inputs.publish
         uses: actions/github-script@v9.0.0
