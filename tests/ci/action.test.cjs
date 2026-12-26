@@ -253,6 +253,11 @@ test('action versioning previews and advances paired tags only on reviewed main'
     git('push','origin','HEAD:refs/heads/main');
     return git('rev-parse','HEAD');
   }
+  const metadata = fs.readFileSync('action.yml','utf8');
+  fs.writeFileSync(path.join(cwd,'action.yml'),metadata);
+  fs.mkdirSync(path.join(cwd,'examples'));
+  fs.writeFileSync(path.join(cwd,'examples/plan.json'),'{}');
+  git('add','action.yml','examples/plan.json');
   const first = advance();
   const env = {GITHUB_REPOSITORY:'ritz-p/planorama',GITHUB_EVENT_NAME:'workflow_dispatch',
     GITHUB_REF:'refs/heads/main',GITHUB_SHA:first,ACTION_TAG:'action-v1.0.0'};
@@ -269,16 +274,70 @@ test('action versioning previews and advances paired tags only on reviewed main'
   publish();
   assert.equal(remote('v1'),first);
   assert.throws(()=>publish(),/exists/);
+  const readme = fs.readFileSync('README.md','utf8')
+    .replaceAll(/action-v1\.\d+\.\d+/g,'action-v1.0.0')
+    .replace(/ref: [a-f0-9]{40}/,'ref: ' + first);
+  fs.writeFileSync(path.join(cwd,'README.md'),readme);
+  git('add','README.md');
   env.GITHUB_SHA = advance();
   publish({ACTION_TAG:'action-v1.10.0'});
   assert.equal(remote('action-v1.0.0'),first);
   assert.equal(remote('v1'),env.GITHUB_SHA);
   assert.equal(remote('action-v1.10.0'),env.GITHUB_SHA);
   assert.throws(()=>publish({ACTION_TAG:'action-v1.9.1'}),/increase/);
+  const stable = env.GITHUB_SHA;
+  env.GITHUB_SHA = advance();
+  const next = {ACTION_TAG:'action-v1.10.1'};
+  assert.throws(()=>versionAction({...env,...next},cwd),/README/);
+  assert.throws(()=>publish(next),/README/);
+  assert.equal(remote('action-v1.10.1'),'');
+  assert.equal(remote('v1'),stable);
   git('push','--force','origin',first + ':refs/tags/v1');
   assert.throws(()=>publish({ACTION_TAG:'action-v1.10.1'}),/inconsistent/);
   assert.equal(remote('action-v1.10.1'),'');
   assert.equal(remote('v1'),first);
+});
+
+function readmeFixture() {
+  const {checkActionReadme} = require('../../.github/scripts/action-readme.cjs');
+  const md = fs.readFileSync('README.md','utf8');
+  const meta = fs.readFileSync('action.yml','utf8');
+  const tag = md.match(/- uses: ritz-p\/planorama@(action-v1\.\d+\.\d+)/)[1];
+  const sha = md.match(/ref: ([a-f0-9]{40})/)[1];
+  return {checkActionReadme,md,meta,tag,sha};
+}
+
+test('action README pins the released examples and the matching synthetic snapshot', () => {
+  const {checkActionReadme,md,meta,tag,sha} = readmeFixture();
+  const check = text => checkActionReadme(text,tag,sha,meta,meta);
+  check(md);
+  for (const stale of ['action-v1.0.0','action-v1.999.0','v1','main','a'.repeat(40)]) {
+    assert.throws(()=>check(md.replace('planorama@' + tag,'planorama@' + stale)),/quickstart example/);
+  }
+  assert.throws(()=>check(md.replace('ref: ' + sha,'ref: ' + '0'.repeat(40))),/examples\/plan.json/);
+  assert.throws(()=>check(md.replace('plan: examples/plan.json','plan: private.json')),/examples\/plan.json/);
+  assert.throws(()=>check(md.replace('planorama@v1\n','planorama@' + tag + '\n')),/plan example/);
+  assert.throws(()=>check(md.replace('persist-credentials: false','persist-credentials: true')),/without persisting/);
+  assert.throws(()=>check(md.replace('/blob/' + tag + '/action.yml','/blob/main/action.yml')),/link to/);
+  assert.throws(()=>check('現在の公開版は ' + tag + '\n' + md),/pinned example/);
+});
+
+test('action README checks required examples and inputs on their respective revisions', () => {
+  const {checkActionReadme,md,meta,tag,sha} = readmeFixture();
+  const check = (text,pinned=meta,moving=meta) => checkActionReadme(text,tag,sha,pinned,moving);
+  const examples = [...md.matchAll(/^```yaml\n[\s\S]*?^```$/gm)].map(m=>m[0]).filter(b=>b.includes('ritz-p/planorama@'));
+  assert.equal(examples.length,4);
+  for (const example of examples) assert.throws(()=>check(md.replace(example,'')),/missing Action/);
+  assert.throws(()=>check(md + '\n' + examples[0]),/duplicate quickstart/);
+  assert.throws(()=>check(md.replace('    state: current.tfstate','    plan: plan.json\n    state: current.tfstate')),/exactly one/);
+  assert.throws(()=>check(md.replace('    format: mermaid','    unknown: mermaid')),/unknown/);
+  assert.throws(()=>check(md.replace('    fail-scope: new','    fail-scope: all')),/SARIF/);
+  assert.throws(()=>check(md.replace('    binary-version: bundled','    binary-version: v0.1.1')),/bundled/);
+  const pinned=meta.replace('  changed-only:','  other:');
+  const moving=meta.replace('  before-state:','  other:');
+  check(md,pinned,moving);
+  assert.throws(()=>check(md,moving,meta),/before-state/);
+  assert.throws(()=>check(md,meta,pinned),/changed-only/);
 });
 
 test('action publication isolates tag writes behind manual verification', () => {

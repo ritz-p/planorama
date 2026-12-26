@@ -1,5 +1,7 @@
 const {execFileSync} = require('node:child_process');
 
+const {checkActionReadme} = require('./action-readme.cjs');
+
 function parseVersion(tag) {
   const match = /^action-v1\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(tag);
   if (!match) throw Error('Expected action-v1.MINOR.PATCH');
@@ -31,15 +33,20 @@ function versionAction(env, cwd) {
   let latest;
   for (const [ref,target] of refs) {
     if (!ref.startsWith('refs/tags/action-v1.')) continue;
-    const previous = parseVersion(ref.slice('refs/tags/'.length));
+    const previousTag = ref.slice('refs/tags/'.length);
+    const previous = parseVersion(previousTag);
     if (!newer(version,previous)) throw Error('Version must increase');
-    if (!latest || newer(previous,latest.version)) latest = {target,version:previous};
+    if (!latest || newer(previous,latest.version)) latest = {target,tag:previousTag,version:previous};
   }
   const current = refs.get(stable);
   if (current !== latest?.target) throw Error('v1 is inconsistent with previous Action releases');
   if (current) {
     if (git('cat-file','-t',current) !== 'commit') throw Error('Expected lightweight Action tags');
     git('merge-base','--is-ancestor',current,sha);
+    git('cat-file','-e',current + ':examples/plan.json');
+    checkActionReadme(git('show',sha + ':README.md'),latest.tag,current,
+      git('show',current + ':action.yml'),git('show',sha + ':action.yml'));
+    console.log('README examples verified against ' + latest.tag + ' at ' + current);
   }
   console.log((publish ? 'Publish ' : 'Preview ') + tag + ' and v1 at ' + sha);
   if (publish) git('push','--atomic','--force-with-lease=' + stable + ':' + (current ?? ''),
