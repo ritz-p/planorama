@@ -5,6 +5,14 @@ __PLANORAMA_VIEWER_MODULES__
     const el = document.getElementById(id);
     return el?.closest('[data-html-filtered], [data-vpc-hidden]') ? null : el;
   };
+  const theme = byId('theme');
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() {
+    document.documentElement.dataset.theme = theme.value === 'auto' ? (system.matches ? 'dark' : 'light') : theme.value;
+  }
+  applyTheme();
+  theme.addEventListener('change', applyTheme);
+  system.addEventListener('change', applyTheme);
   generationInformation(byId);
   const viewport = byId('viewport');
   const svg = viewport.querySelector('svg');
@@ -39,6 +47,7 @@ __PLANORAMA_VIEWER_MODULES__
       guides.reset();
       adapters.reset();
       highlights.clear();
+      coordinator.clearReview?.();
       details.replaceChildren();
       for (const b of results.querySelectorAll('button')) b.setAttribute('aria-pressed', 'false');
     }
@@ -55,7 +64,8 @@ __PLANORAMA_VIEWER_MODULES__
   const impactView = impact(context, index, { select, button }, coordinator);
   adapters.register(impactView);
   adapters.register(relationshipPath(context, index, coordinator, exporter));
-  const review = changeReview(context, index, { select, button });
+  const review = changeReview(context, index, { select, button }, coordinator);
+  review();
   const visibleChanged = () => { renderResults(); review(); };
   const folds = vpcFolding(context, index, coordinator, visibleChanged);
   const applyFilters = actionFiltering(context, index, view, coordinator, () => { folds?.redraw(); visibleChanged(); });

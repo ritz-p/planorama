@@ -31,12 +31,15 @@ pub(super) struct Area {
     pub height: usize,
 }
 
+const CARD_GAP: usize = 16;
+const SECTION_HEADER: usize = 40;
+
 fn flow_positions(width: usize, origin: Point, right: usize) -> impl FnMut(&Card) -> Bounds {
     let (mut x, mut y, mut row_height) = (origin.x, origin.y, 0);
     move |card| {
         if x > origin.x && x + card.width > width - right {
             x = origin.x;
-            y += row_height + 20;
+            y += row_height + CARD_GAP;
             row_height = 0;
         }
         let bounds = Bounds {
@@ -44,7 +47,7 @@ fn flow_positions(width: usize, origin: Point, right: usize) -> impl FnMut(&Card
             width: card.width,
             height: card.height,
         };
-        x += card.width + 20;
+        x += card.width + CARD_GAP;
         row_height = row_height.max(card.height);
         bounds
     }
@@ -130,7 +133,7 @@ impl Area {
         let pair_width = sections
             .iter()
             .flat_map(|(_, _, cards)| cards.windows(2))
-            .map(|pair| 112 + pair[0].width + 20 + pair[1].width)
+            .map(|pair| 112 + pair[0].width + CARD_GAP + pair[1].width)
             .max()
             .unwrap_or(0);
         if pair_width <= width {
@@ -144,7 +147,14 @@ impl Area {
                     .map(|(_, _, cards)| {
                         cards
                             .iter()
-                            .map(flow_positions(width - 80, Point { x: 16, y: 48 }, 16))
+                            .map(flow_positions(
+                                width - 80,
+                                Point {
+                                    x: 16,
+                                    y: SECTION_HEADER,
+                                },
+                                16,
+                            ))
                             .map(|bounds| bounds.origin.y + bounds.height)
                             .max()
                             .unwrap_or(0)
@@ -176,7 +186,16 @@ impl Area {
             if children.is_empty() {
                 continue;
             }
-            let children = Self::flow(children, width - 80, Point { x: 16, y: 48 }, 16, 16);
+            let children = Self::flow(
+                children,
+                width - 80,
+                Point {
+                    x: 16,
+                    y: SECTION_HEADER,
+                },
+                16,
+                16,
+            );
             let content_width = children
                 .cards
                 .iter()
@@ -184,7 +203,7 @@ impl Area {
                 .max()
                 .unwrap_or(0)
                 .max(crate::view::text::width(heading) * 9 + 32);
-            let height = children.height + 48;
+            let height = children.height + SECTION_HEADER;
             let bounds = Bounds {
                 origin: Point { x: 40, y },
                 width: content_width,
@@ -217,7 +236,7 @@ impl MeasuredAnnotationSection {
         let content_width = self.bounds.width;
         let height = self.bounds.height;
         format!(
-            r#"<g data-annotation-section="{heading}" data-packing-width="{}"><rect width="{content_width}" height="{height}" rx="12" fill="{}" stroke="{}"/><text x="16" y="28" font-size="15" font-weight="700" fill="{}">{heading}</text>{}</g>"#,
+            r#"<g data-annotation-section="{heading}" data-packing-width="{}"><rect width="{content_width}" height="{height}" rx="12" fill="{}" stroke="{}"/><text x="16" y="25" font-size="15" font-weight="700" fill="{}">{heading}</text>{}</g>"#,
             self.children.packing_width,
             self.palette.background,
             self.palette.border,

@@ -7,13 +7,13 @@
 <title>Planorama viewer</title>
 <style>:root { font: 14px system-ui, sans-serif; color: #172033; background: #f8fafc; }
 * { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
 header { min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid #cbd5e1; }
 header strong { margin-right: auto; font-size: 18px; }
 button, input { font: inherit; padding: 8px 10px; border: 1px solid #94a3b8; border-radius: 5px; background: white; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-main { display: grid; grid-template-columns: 340px minmax(0, 1fr); height: calc(100dvh - 60px); }
+main { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 0; }
 aside { overflow: auto; padding: 16px; border-right: 1px solid #cbd5e1; }
 label { display: block; font-weight: 650; margin-bottom: 8px; }
 input { width: 100%; }
@@ -65,7 +65,6 @@ p { line-height: 1.5; }
 #viewport [data-viewer-target] { cursor: pointer; }
 #viewport [data-viewer-selected] { outline: 3px solid #1d4ed8; outline-offset: 4px; }
 #viewport [data-viewer-related] { outline: 2px dashed #7c3aed; outline-offset: 2px; }
-#viewport[data-selection] path[data-edge-kind]:not([data-viewer-edge]) { opacity: .25; }
 #viewport path[data-viewer-edge] { filter: drop-shadow(0 0 2px #64748b); }
 [data-impact-direction="upstream"] { --impact-color: #6d28d9; }
 [data-impact-direction="downstream"] { --impact-color: #047568; }
@@ -81,9 +80,9 @@ p { line-height: 1.5; }
 [data-vpc-hidden] { display: none !important; }
 
 #viewport:is([data-label-density="overview"], [data-label-density="intermediate"])
-  [data-terraform-address]:not([data-viewer-selected], :focus-within) > :is([data-resource-type-heading], text[font-size="10"]),
+  [data-terraform-address]:not([data-viewer-selected], [data-viewer-related], [data-viewer-match], :focus-within) > :is([data-resource-type-heading], text[font-size="10"]),
 #viewport[data-label-density="overview"]
-  [data-terraform-address]:not([data-presentation-header], [data-viewer-selected], :focus-within) text,
+  [data-terraform-address]:not([data-presentation-header], [data-viewer-selected], [data-viewer-related], [data-viewer-match], :focus-within) text,
 #viewport[data-label-density="overview"] [data-relationship-marker] a:not([data-viewer-related], :focus) text {
   opacity: 0;
 }
@@ -116,15 +115,51 @@ p { line-height: 1.5; }
 #review-targets { max-height: 30vh; overflow: auto; }
 #review button { width: 100%; text-align: left; overflow-wrap: anywhere; }
 #review [aria-pressed="true"] { color: #fff; background: #155e75; }
+
+#theme { font: inherit; color: inherit; border: 1px solid #94a3b8; padding: 8px; border-radius: 6px; }
+#review-actions { margin-bottom: 14px; }
+#review-actions button { border-left: 4px solid var(--action); text-align: left; font-weight: 600; padding: 8px; }
+:where(#review-actions [data-action], [data-viewer-match]) { --action: #854d0e; }
+:is([data-action="delete"], [data-viewer-match="delete"]) { --action: #b91c1c; }
+:is([data-action="replace"], [data-viewer-match="replace"]) { --action: #c2410c; }
+:is([data-action="update"], [data-viewer-match="update"]) { --action: #1d4ed8; }
+:is([data-action="create"], [data-viewer-match="create"]) { --action: #047857; }
+:is([data-action="unchanged"], [data-viewer-match="unchanged"]) { --action: #475569; }
+:is([data-action="read"], [data-viewer-match="read"]) { --action: #7e22ce; }
+#review-actions button[data-action="delete"]::before { content: "− "; }
+#review-actions button[data-action="replace"]::before { content: "⇄ "; }
+#review-actions button[aria-pressed="true"] { color: white; background: var(--action); border-color: var(--action); }
+#viewport [data-viewer-match] { outline: 4px solid var(--action); outline-offset: 3px; }
+#viewport [data-viewer-match] > [data-resource-name] { fill: var(--action); }
+#viewport[data-selection] [data-viewer-related] > [data-resource-name] { fill: #6d28d9; text-decoration: underline; }
+#viewport[data-selection] path[data-viewer-edge]:not([data-path-step], [data-impact-edge]) {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #1e293b);
+}
+#viewport[data-selection] path[data-edge-kind]:not([data-viewer-edge], [data-path-step], [data-impact-edge]) { opacity: .14; }
+#viewport[data-label-density="intermediate"] [data-terraform-address]:not([data-viewer-selected], [data-viewer-related], [data-viewer-match], :focus-within)
+  > :is([data-resource-references], [data-deployment-target], [data-move-annotation], [data-resource-name] ~ [data-resource-address]),
+#viewport[data-label-density="overview"] [data-presentation-header]:not([data-viewer-selected], [data-viewer-related], [data-viewer-match], :focus-within)
+  > :is([data-resource-references], [data-deployment-target], [data-move-annotation], [data-resource-name] ~ [data-resource-address]) { opacity: 0; }
+#viewport[data-label-density="overview"] [data-presentation-header] > [data-resource-name] { font-weight: 800; }
+:root[data-theme="dark"] { color-scheme: dark; background: #101826; color: #e5edf6; }
+:root[data-theme="dark"] :is(header,aside) { border-color: #35445a; }
+:root[data-theme="dark"] :where(button, input, select, textarea, #group-list details, #groups) { color: #eef2ff; background-color: #202d42; border-color: #586d88; }
+:root[data-theme="dark"] :is(#search-help, #review p, #overview p, #group-list summary) { color: #becde1; }
+:root[data-theme="dark"] #group-list details, :root[data-theme="dark"] #groups { background: #202d42; }
+:root[data-theme="dark"] #review-actions button[aria-pressed="true"] { background: var(--action); border-color: white; }
+:root[data-theme="dark"] :focus-visible { outline-color: #93c5fd; }
+:root[data-theme="dark"] #viewport { background: #0f0f0f; }
+:root[data-theme="dark"] :is(#viewport > svg, #overview-map) { filter: invert(.94) hue-rotate(180deg); }
 </style>
 </head>
 <body>
-<header><strong>Planorama</strong><button id="selection-back" type="button" aria-label="Back to previous selection" disabled>Back</button><button id="selection-forward" type="button" aria-label="Forward to next selection" disabled>Forward</button><button id="clear" type="button">Clear selection</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="fit" type="button">Fit to view</button><output id="zoom-level" aria-live="polite"></output></header>
+<header><strong>Planorama</strong><select id="theme" aria-label="Diagram theme"><option value="auto">System theme</option><option value="light">Light</option><option value="dark">Dark</option></select><button id="selection-back" type="button" aria-label="Back to previous selection" disabled>Back</button><button id="selection-forward" type="button" aria-label="Forward to next selection" disabled>Forward</button><button id="clear" type="button">Clear selection</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="fit" type="button">Fit to view</button><output id="zoom-level" aria-live="polite"></output></header>
 <main>
 <aside aria-label="Resources and relationships">
+<div id="review-actions" role="group" aria-label="Highlight visible resources by action"></div>
 <details id="generation-info"><summary>Generation information</summary><div id="generation-details"></div></details>
 <details id="review"><summary>Change review</summary>
-<p id="review-count"></p><div id="review-actions"></div>
+<p id="review-count"></p>
 <h3>Review by resource</h3><div id="review-categories"></div>
 <p id="review-findings"></p><ol id="review-targets"></ol>
 </details>
@@ -220,7 +255,7 @@ p { line-height: 1.5; }
 <section id="viewport" tabindex="0" aria-label="Diagram. Arrow keys pan; plus and minus zoom; F fits the view; Escape clears selection.">
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="856" viewBox="0 0 1100 856" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
-<desc id="description">3 resources (2 spatial cards, 0 logical resources in 0 group cards, 0 embedded route cards, 1 member cards) · 2 relationships Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
+<desc id="description">3 resources (2 spatial cards, 0 logical resources in 0 group cards, 0 embedded route cards, 1 member cards) · 2 relationships Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Neutral badges identify services. Solid legend keys emphasize deletions and replacements.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker></defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
@@ -244,8 +279,9 @@ p { line-height: 1.5; }
 <g data-edge-kind="containment" data-source="resource-6b756265726e657465735f6e616d6573706163655f76312e61707073-current" data-target="resource-6b756265726e657465735f6d616e69666573742e617069-current"><title>module.root.kubernetes_namespace_v1.apps → module.root.kubernetes_manifest.api (containment)</title></g>
 <g id="resource-6b756265726e657465735f6d616e69666573742e617069-current" data-architecture-id="terraform:6b756265726e657465735f6d616e69666573742e617069-current" data-qualified-address="module.root.kubernetes_manifest.api" data-terraform-address="kubernetes_manifest.api" role="group" tabindex="0" data-presentation-header="100 296 320 440"><title>module.root.kubernetes_manifest.api — create</title>
 <text data-resource-type-heading="true" x="112" y="316" font-size="11" fill="#047857" xml:space="preserve">kubernetes_manifest · create</text>
-<text x="112" y="341" font-size="13" fill="#0f172a" xml:space="preserve">module.root.kubernetes_manifest.api</text>
-<g data-resource-references="true"><title>API version: apps/v1
+<text data-resource-name="true" x="112" y="341" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">api</text>
+<g data-resource-address="true"><text x="112" y="360" font-size="12" fill="#334155" xml:space="preserve">module.root.kubernetes_manifest.api</text>
+</g><g data-resource-references="true"><title>API version: apps/v1
 Kind: Deployment
 Name: api
 Namespace: apps</title><text x="112" y="382" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>API version: apps/v1</title><text x="112" y="400" font-size="11" fill="#334155" xml:space="preserve">API version: apps/v1</text>
@@ -267,9 +303,10 @@ Namespace: apps</title><text x="112" y="382" font-size="11" font-weight="700" fi
 </g>
 <g id="resource-6b756265726e657465735f6e616d6573706163655f76312e61707073-current" data-architecture-id="terraform:6b756265726e657465735f6e616d6573706163655f76312e61707073-current" data-qualified-address="module.root.kubernetes_namespace_v1.apps" data-terraform-address="kubernetes_namespace_v1.apps" role="group" tabindex="0" data-presentation-header="60 160 400 96"><title>module.root.kubernetes_namespace_v1.apps — create</title>
 <text data-resource-type-heading="true" x="72" y="180" font-size="11" fill="#047857" xml:space="preserve">kubernetes_namespace_v1 · create</text>
-<text x="72" y="205" font-size="13" fill="#0f172a" xml:space="preserve">module.root.kubernetes_namespace_v1.</text>
-<text x="72" y="225" font-size="13" fill="#0f172a" xml:space="preserve">apps</text>
-<text x="72" y="244" font-size="10" fill="#64748b"><title>root</title>root</text>
+<text data-resource-name="true" x="72" y="205" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">apps</text>
+<g data-resource-address="true"><text x="72" y="219" font-size="11" fill="#334155" xml:space="preserve">module.root.kubernetes_namespace_v1.</text>
+<text x="72" y="232" font-size="11" fill="#334155" xml:space="preserve">apps</text>
+</g><text x="72" y="244" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 </g>
 </g>
@@ -1126,40 +1163,54 @@ function selectionHistory(context, index, view, coordinator, select) {
   return { before, after, clear, save };
 }
 
-function changeReview({ byId }, index, { select, button }) {
+function changeReview({ byId, svg }, index, { select, button }, coordinator) {
   const panel = byId('review'), list = byId('review-targets');
   const source = byId('viewer-semantic-diagnostics');
   const data = source && JSON.parse(source.textContent);
   const available = data?.schema_version === 1 && data.available;
   const key = r => JSON.stringify([r.state, r.address, r.mode, r.deposed]);
   const unresolved = new Set(available ? data.records.filter(r => r.category === 'unresolved').map(key) : []);
+  const actions = byId('review-actions');
+  const categories = byId('review-categories');
+  function clear() {
+    for (const el of svg.querySelectorAll('[data-viewer-match]')) el.removeAttribute('data-viewer-match');
+    for (const el of document.querySelectorAll('#review [aria-pressed="true"], #review-actions [aria-pressed="true"]')) el.setAttribute('aria-pressed', 'false');
+    list.replaceChildren();
+  }
+  coordinator.clearReview = clear;
   function render() {
-    if (!panel.open) return;
+    clear();
     const visible = index.resources.filter(r => index.available(r.id));
-    const actions = byId('review-actions'), categories = byId('review-categories');
     actions.replaceChildren();
     categories.replaceChildren();
-    list.replaceChildren();
     byId('review-count').textContent = visible.length + ' of ' + index.resources.length + ' generated resources visible. Review categories can overlap.';
-    function add(container, title, predicate) {
+    function add(container, title, predicate, action) {
       const matches = visible.filter(predicate);
       const control = button(title + ' (' + matches.length + ')', () => {
-        for (const el of panel.querySelectorAll('[aria-pressed]')) el.setAttribute('aria-pressed', String(el === control));
-        list.replaceChildren();
+        const active = control.getAttribute('aria-pressed') === 'true';
+        coordinator.clear();
+        if (active) return;
+        control.setAttribute('aria-pressed', 'true');
+        if (!panel.open) panel.open = true;
         for (const r of matches) {
+          byId(r.id)?.setAttribute('data-viewer-match', r.action.toLowerCase());
           const item = document.createElement('li');
           item.append(button(index.label(r), () => select(r.id)));
           list.append(item);
         }
         list.scrollTop = 0;
-        list.firstElementChild?.firstElementChild.focus();
+        if (!action) list.firstElementChild?.firstElementChild.focus();
       });
       control.setAttribute('aria-pressed', 'false');
+      if (action) control.dataset.action = action;
       control.disabled = !matches.length;
       container.append(control);
     }
-    for (const action of ['Create', 'Update', 'Delete', 'Replace', 'Read', 'Unchanged', 'Other']) {
-      add(actions, action, r => r.action.toLowerCase() === action.toLowerCase());
+    for (const title of ['Delete', 'Replace', 'Update', 'Create', 'Read', 'Unchanged', 'Other']) {
+      const action = title.toLowerCase();
+      if (visible.some(r => r.action.toLowerCase() === action)) {
+        add(actions, title, r => r.action.toLowerCase() === action, action);
+      }
     }
     add(categories, 'RDS replacements', r => r.action.toLowerCase() === 'replace' && /^aws_(db_instance|rds_cluster|rds_cluster_instance)$/.test(r.type));
     add(categories, 'S3 bucket deletions', r => r.action.toLowerCase() === 'delete' && r.type === 'aws_s3_bucket');
@@ -1170,7 +1221,7 @@ function changeReview({ byId }, index, { select, button }) {
       ? 'Unresolved references count resources with embedded findings. ' + data.omitted + ' findings omitted. Input completeness: ' + (data.input_complete === null ? 'unknown' : data.input_complete ? 'complete' : 'incomplete') + '.'
       : 'Unresolved references unavailable. Generate HTML with semantic diagnostics to include findings.';
   }
-  panel.addEventListener('toggle', render);
+  panel.addEventListener('toggle', () => { if (!panel.open) clear(); });
   return render;
 }
 
@@ -1384,12 +1435,12 @@ function actionFiltering(context, index, view, coordinator, renderResults) {
     for (const area of areas) {
       let y = 160;
       for (const { frame, section, cards } of area.sections) {
-        let x = 16, top = 48, rowHeight = 0;
+        let x = 16, top = 40, rowHeight = 0;
         const width = Number(section.dataset.packingWidth);
         for (const card of cards) {
-          if (x > 16 && x + card.width > width - 16) { x = 16; top += rowHeight + 20; rowHeight = 0; }
+          if (x > 16 && x + card.width > width - 16) { x = 16; top += rowHeight + 16; rowHeight = 0; }
           move(card.el, x, top); card.el.firstElementChild.setAttribute('height', card.height);
-          x += card.width + 20; rowHeight = Math.max(rowHeight, card.height);
+          x += card.width + 16; rowHeight = Math.max(rowHeight, card.height);
         }
         const height = top + rowHeight + 16;
         move(frame, 40, y);
@@ -2130,6 +2181,14 @@ function savedView({byId,search},view,folds,applyFilters,key,clear) {
     const el = document.getElementById(id);
     return el?.closest('[data-html-filtered], [data-vpc-hidden]') ? null : el;
   };
+  const theme = byId('theme');
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() {
+    document.documentElement.dataset.theme = theme.value === 'auto' ? (system.matches ? 'dark' : 'light') : theme.value;
+  }
+  applyTheme();
+  theme.addEventListener('change', applyTheme);
+  system.addEventListener('change', applyTheme);
   generationInformation(byId);
   const viewport = byId('viewport');
   const svg = viewport.querySelector('svg');
@@ -2164,6 +2223,7 @@ function savedView({byId,search},view,folds,applyFilters,key,clear) {
       guides.reset();
       adapters.reset();
       highlights.clear();
+      coordinator.clearReview?.();
       details.replaceChildren();
       for (const b of results.querySelectorAll('button')) b.setAttribute('aria-pressed', 'false');
     }
@@ -2180,7 +2240,8 @@ function savedView({byId,search},view,folds,applyFilters,key,clear) {
   const impactView = impact(context, index, { select, button }, coordinator);
   adapters.register(impactView);
   adapters.register(relationshipPath(context, index, coordinator, exporter));
-  const review = changeReview(context, index, { select, button });
+  const review = changeReview(context, index, { select, button }, coordinator);
+  review();
   const visibleChanged = () => { renderResults(); review(); };
   const folds = vpcFolding(context, index, coordinator, visibleChanged);
   const applyFilters = actionFiltering(context, index, view, coordinator, () => { folds?.redraw(); visibleChanged(); });

@@ -131,10 +131,10 @@ pub(crate) enum Category {
 impl Category {
     pub(crate) fn palette(self) -> (&'static str, &'static str, &'static str) {
         match self {
-            Self::Compute => ("compute", "#ffedd5", "#7c2d12"),
-            Self::Storage => ("storage", "#dcfce7", "#14532d"),
-            Self::Network => ("network", "#dbeafe", "#1e3a8a"),
-            Self::Iam => ("iam", "#fee2e2", "#7f1d1d"),
+            Self::Compute => ("compute", "#e2e8f0", "#0f172a"),
+            Self::Storage => ("storage", "#e2e8f0", "#0f172a"),
+            Self::Network => ("network", "#e2e8f0", "#0f172a"),
+            Self::Iam => ("iam", "#e2e8f0", "#0f172a"),
             Self::Neutral => ("neutral", "#e2e8f0", "#0f172a"),
         }
     }

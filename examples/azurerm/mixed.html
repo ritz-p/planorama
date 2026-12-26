@@ -7,13 +7,13 @@
 <title>Planorama viewer</title>
 <style>:root { font: 14px system-ui, sans-serif; color: #172033; background: #f8fafc; }
 * { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
 header { min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid #cbd5e1; }
 header strong { margin-right: auto; font-size: 18px; }
 button, input { font: inherit; padding: 8px 10px; border: 1px solid #94a3b8; border-radius: 5px; background: white; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-main { display: grid; grid-template-columns: 340px minmax(0, 1fr); height: calc(100dvh - 60px); }
+main { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 0; }
 aside { overflow: auto; padding: 16px; border-right: 1px solid #cbd5e1; }
 label { display: block; font-weight: 650; margin-bottom: 8px; }
 input { width: 100%; }
@@ -65,7 +65,6 @@ p { line-height: 1.5; }
 #viewport [data-viewer-target] { cursor: pointer; }
 #viewport [data-viewer-selected] { outline: 3px solid #1d4ed8; outline-offset: 4px; }
 #viewport [data-viewer-related] { outline: 2px dashed #7c3aed; outline-offset: 2px; }
-#viewport[data-selection] path[data-edge-kind]:not([data-viewer-edge]) { opacity: .25; }
 #viewport path[data-viewer-edge] { filter: drop-shadow(0 0 2px #64748b); }
 [data-impact-direction="upstream"] { --impact-color: #6d28d9; }
 [data-impact-direction="downstream"] { --impact-color: #047568; }
@@ -81,9 +80,9 @@ p { line-height: 1.5; }
 [data-vpc-hidden] { display: none !important; }
 
 #viewport:is([data-label-density="overview"], [data-label-density="intermediate"])
-  [data-terraform-address]:not([data-viewer-selected], :focus-within) > :is([data-resource-type-heading], text[font-size="10"]),
+  [data-terraform-address]:not([data-viewer-selected], [data-viewer-related], [data-viewer-match], :focus-within) > :is([data-resource-type-heading], text[font-size="10"]),
 #viewport[data-label-density="overview"]
-  [data-terraform-address]:not([data-presentation-header], [data-viewer-selected], :focus-within) text,
+  [data-terraform-address]:not([data-presentation-header], [data-viewer-selected], [data-viewer-related], [data-viewer-match], :focus-within) text,
 #viewport[data-label-density="overview"] [data-relationship-marker] a:not([data-viewer-related], :focus) text {
   opacity: 0;
 }
@@ -116,15 +115,51 @@ p { line-height: 1.5; }
 #review-targets { max-height: 30vh; overflow: auto; }
 #review button { width: 100%; text-align: left; overflow-wrap: anywhere; }
 #review [aria-pressed="true"] { color: #fff; background: #155e75; }
+
+#theme { font: inherit; color: inherit; border: 1px solid #94a3b8; padding: 8px; border-radius: 6px; }
+#review-actions { margin-bottom: 14px; }
+#review-actions button { border-left: 4px solid var(--action); text-align: left; font-weight: 600; padding: 8px; }
+:where(#review-actions [data-action], [data-viewer-match]) { --action: #854d0e; }
+:is([data-action="delete"], [data-viewer-match="delete"]) { --action: #b91c1c; }
+:is([data-action="replace"], [data-viewer-match="replace"]) { --action: #c2410c; }
+:is([data-action="update"], [data-viewer-match="update"]) { --action: #1d4ed8; }
+:is([data-action="create"], [data-viewer-match="create"]) { --action: #047857; }
+:is([data-action="unchanged"], [data-viewer-match="unchanged"]) { --action: #475569; }
+:is([data-action="read"], [data-viewer-match="read"]) { --action: #7e22ce; }
+#review-actions button[data-action="delete"]::before { content: "− "; }
+#review-actions button[data-action="replace"]::before { content: "⇄ "; }
+#review-actions button[aria-pressed="true"] { color: white; background: var(--action); border-color: var(--action); }
+#viewport [data-viewer-match] { outline: 4px solid var(--action); outline-offset: 3px; }
+#viewport [data-viewer-match] > [data-resource-name] { fill: var(--action); }
+#viewport[data-selection] [data-viewer-related] > [data-resource-name] { fill: #6d28d9; text-decoration: underline; }
+#viewport[data-selection] path[data-viewer-edge]:not([data-path-step], [data-impact-edge]) {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #1e293b);
+}
+#viewport[data-selection] path[data-edge-kind]:not([data-viewer-edge], [data-path-step], [data-impact-edge]) { opacity: .14; }
+#viewport[data-label-density="intermediate"] [data-terraform-address]:not([data-viewer-selected], [data-viewer-related], [data-viewer-match], :focus-within)
+  > :is([data-resource-references], [data-deployment-target], [data-move-annotation], [data-resource-name] ~ [data-resource-address]),
+#viewport[data-label-density="overview"] [data-presentation-header]:not([data-viewer-selected], [data-viewer-related], [data-viewer-match], :focus-within)
+  > :is([data-resource-references], [data-deployment-target], [data-move-annotation], [data-resource-name] ~ [data-resource-address]) { opacity: 0; }
+#viewport[data-label-density="overview"] [data-presentation-header] > [data-resource-name] { font-weight: 800; }
+:root[data-theme="dark"] { color-scheme: dark; background: #101826; color: #e5edf6; }
+:root[data-theme="dark"] :is(header,aside) { border-color: #35445a; }
+:root[data-theme="dark"] :where(button, input, select, textarea, #group-list details, #groups) { color: #eef2ff; background-color: #202d42; border-color: #586d88; }
+:root[data-theme="dark"] :is(#search-help, #review p, #overview p, #group-list summary) { color: #becde1; }
+:root[data-theme="dark"] #group-list details, :root[data-theme="dark"] #groups { background: #202d42; }
+:root[data-theme="dark"] #review-actions button[aria-pressed="true"] { background: var(--action); border-color: white; }
+:root[data-theme="dark"] :focus-visible { outline-color: #93c5fd; }
+:root[data-theme="dark"] #viewport { background: #0f0f0f; }
+:root[data-theme="dark"] :is(#viewport > svg, #overview-map) { filter: invert(.94) hue-rotate(180deg); }
 </style>
 </head>
 <body>
-<header><strong>Planorama</strong><button id="selection-back" type="button" aria-label="Back to previous selection" disabled>Back</button><button id="selection-forward" type="button" aria-label="Forward to next selection" disabled>Forward</button><button id="clear" type="button">Clear selection</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="fit" type="button">Fit to view</button><output id="zoom-level" aria-live="polite"></output></header>
+<header><strong>Planorama</strong><select id="theme" aria-label="Diagram theme"><option value="auto">System theme</option><option value="light">Light</option><option value="dark">Dark</option></select><button id="selection-back" type="button" aria-label="Back to previous selection" disabled>Back</button><button id="selection-forward" type="button" aria-label="Forward to next selection" disabled>Forward</button><button id="clear" type="button">Clear selection</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="fit" type="button">Fit to view</button><output id="zoom-level" aria-live="polite"></output></header>
 <main>
 <aside aria-label="Resources and relationships">
+<div id="review-actions" role="group" aria-label="Highlight visible resources by action"></div>
 <details id="generation-info"><summary>Generation information</summary><div id="generation-details"></div></details>
 <details id="review"><summary>Change review</summary>
-<p id="review-count"></p><div id="review-actions"></div>
+<p id="review-count"></p>
 <h3>Review by resource</h3><div id="review-categories"></div>
 <p id="review-findings"></p><ol id="review-targets"></ol>
 </details>
@@ -218,9 +253,9 @@ p { line-height: 1.5; }
 </section>
 </aside>
 <section id="viewport" tabindex="0" aria-label="Diagram. Arrow keys pan; plus and minus zoom; F fits the view; Escape clears selection.">
-<svg xmlns="http://www.w3.org/2000/svg" width="1891" height="1408" viewBox="0 0 1891 1408" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
+<svg xmlns="http://www.w3.org/2000/svg" width="1891" height="1400" viewBox="0 0 1891 1400" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
-<desc id="description">7 resources (7 cards), 5 relationships. Lines show architectural relationships. Edge titles identify the relationship kind and Terraform change. Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
+<desc id="description">7 resources (7 cards), 5 relationships. Lines show architectural relationships. Edge titles identify the relationship kind and Terraform change. Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Neutral badges identify services. Solid legend keys emphasize deletions and replacements.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker><marker id="arrow-create" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#047857"/></marker><mask id="container-occlusion-0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1891" height="968" style="mask-type:luminance"><rect width="1891" height="968" fill="white"/>
 <rect data-occluder="resource-617a757265726d5f7669727475616c5f6e6574776f726b2e70656572-current" x="58" y="158" width="612" height="494" rx="14" fill="black"/>
 </mask>
@@ -243,8 +278,8 @@ p { line-height: 1.5; }
 <rect x="600" y="100" width="12" height="12" fill="#faf5ff" stroke="#7e22ce"/><text x="619" y="111" font-size="12" fill="#7e22ce">read (1)</text>
 <rect x="740" y="100" width="12" height="12" fill="#f8fafc" stroke="#64748b"/><text x="759" y="111" font-size="12" fill="#64748b">unchanged (0)</text>
 <rect x="880" y="100" width="12" height="12" fill="#fefce8" stroke="#854d0e"/><text x="899" y="111" font-size="12" fill="#854d0e">other (0)</text>
-<g data-annotation-area="true" data-packing-width="1891" data-measured-height="440">
-<g data-annotation-card="true" transform="translate(40 160)"><rect width="672" height="416" rx="12" fill="#f8fafc" stroke="#cbd5e1"/><g data-annotation-section="Relationship Resources" data-packing-width="1811"><rect width="672" height="416" rx="12" fill="#f8fafc" stroke="#cbd5e1"/><text x="16" y="28" font-size="15" font-weight="700" fill="#475569">Relationship Resources</text><g data-annotation-card="true" transform="translate(16 48)"><rect width="640" height="352" rx="12" fill="#f8fafc" stroke="#cbd5e1"/><g data-relationship-index="true">
+<g data-annotation-area="true" data-packing-width="1891" data-measured-height="432">
+<g data-annotation-card="true" transform="translate(40 160)"><rect width="672" height="408" rx="12" fill="#f8fafc" stroke="#cbd5e1"/><g data-annotation-section="Relationship Resources" data-packing-width="1811"><rect width="672" height="408" rx="12" fill="#f8fafc" stroke="#cbd5e1"/><text x="16" y="25" font-size="15" font-weight="700" fill="#475569">Relationship Resources</text><g data-annotation-card="true" transform="translate(16 40)"><rect width="640" height="352" rx="12" fill="#f8fafc" stroke="#cbd5e1"/><g data-relationship-index="true">
 <g data-relationship-entry="1" id="relationship-5b5b5b22617a757265726d5f726f6c655f61737369676e6d656e742e7375626e65745f726561646572222c6e756c6c5d5d2c5b5b227465727261666f726d3a36313761373537323635373236643566373236663663363535663631373337333639363736653664363536653734326537333735363236653635373435663732363536313634363537322d63757272656e74222c227465727261666f726d3a36313761363137303639356637323635373336663735373236333635326536313730373037332d63757272656e74222c226173736f63696174696f6e222c226469726563746564225d5d5d"><title>Relationship [1]: From → To (association, directed): module.root.azurerm_role_assignment.subnet_reader / module.root.azapi_resource.apps</title><a href="#relationship-5b5b5b22617a757265726d5f726f6c655f61737369676e6d656e742e7375626e65745f726561646572222c6e756c6c5d5d2c5b5b227465727261666f726d3a36313761373537323635373236643566373236663663363535663631373337333639363736653664363536653734326537333735363236653635373435663732363536313634363537322d63757272656e74222c227465727261666f726d3a36313761363137303639356637323635373336663735373236333635326536313730373037332d63757272656e74222c226173736f63696174696f6e222c226469726563746564225d5d5d" data-relationship-select="true" aria-label="Relationship [1]: From → To (association, directed): module.root.azurerm_role_assignment.subnet_reader / module.root.azapi_resource.apps">
 <rect x="16" y="15" width="24" height="18" rx="4" fill="#ffffff" stroke="#047857" stroke-width="2" stroke-dasharray="7 4"/><text x="28" y="28" text-anchor="middle" font-size="11" fill="#334155">[1]</text>
 </a>
@@ -277,7 +312,7 @@ p { line-height: 1.5; }
 </g>
 </g></g>
 </g>
-<g data-architecture="true" transform="translate(0 440)">
+<g data-architecture="true" transform="translate(0 432)">
 <g data-container="resource-617a757265726d5f7669727475616c5f6e6574776f726b2e70656572-current"><title>module.root.azurerm_virtual_network.peer</title><rect x="60" y="160" width="608" height="490" rx="12" fill="#ecfdf5" stroke="#047857" stroke-width="2" data-mode="managed"/></g>
 <g data-container="resource-617a757265726d5f7669727475616c5f6e6574776f726b2e776f726b6c6f6164-current"><title>module.root.azurerm_virtual_network.workload</title><rect x="752" y="168" width="608" height="490" rx="12" fill="#ecfdf5" stroke="#047857" stroke-width="2" data-mode="managed"/></g>
 <path d="M 1276 433 L 1412 433 Q 1420 433 1420 441 L 1420 461 Q 1420 469 1428 469 L 1444 469 " data-edge-kind="connection" role="img" tabindex="0" data-directionality="undirected" data-source="resource-617a6170695f7265736f757263652e61707073-current" data-target="resource-617a757265726d5f6e6574776f726b5f696e746572666163652e776562-current" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="0 3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#container-occlusion-0)"><title>module.root.azapi_resource.apps ↔ module.root.azurerm_network_interface.web (connection)</title></path>
@@ -288,8 +323,9 @@ p { line-height: 1.5; }
 <g id="resource-617a6170695f7265736f757263652e61707073-current" data-architecture-id="terraform:617a6170695f7265736f757263652e61707073-current" data-qualified-address="module.root.azapi_resource.apps" data-terraform-address="azapi_resource.apps" role="group" tabindex="0"><title>module.root.azapi_resource.apps — create</title>
 <rect x="836" y="364" width="440" height="210" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="848" y="384" font-size="11" fill="#047857" xml:space="preserve">azapi_resource · create</text>
-<text x="848" y="409" font-size="13" fill="#0f172a" xml:space="preserve">module.root.azapi_resource.apps</text>
-<g data-resource-references="true"><title>API version: 2024-05-01
+<text data-resource-name="true" x="848" y="409" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">apps</text>
+<g data-resource-address="true"><text x="848" y="428" font-size="12" fill="#334155" xml:space="preserve">module.root.azapi_resource.apps</text>
+</g><g data-resource-references="true"><title>API version: 2024-05-01
 ARM type: Microsoft.Network/virtualNetworks/subnets
 Azure name: apps
 Azure resource: ARM resource
@@ -304,8 +340,9 @@ Azure service: Network</title><text x="848" y="450" font-size="11" font-weight="
 <g id="resource-617a6170695f7265736f757263652e706565725f61707073-current" data-architecture-id="terraform:617a6170695f7265736f757263652e706565725f61707073-current" data-qualified-address="module.root.azapi_resource.peer_apps" data-terraform-address="azapi_resource.peer_apps" role="group" tabindex="0"><title>module.root.azapi_resource.peer_apps — create</title>
 <rect x="144" y="356" width="440" height="210" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="156" y="376" font-size="11" fill="#047857" xml:space="preserve">azapi_resource · create</text>
-<text x="156" y="401" font-size="13" fill="#0f172a" xml:space="preserve">module.root.azapi_resource.peer_apps</text>
-<g data-resource-references="true"><title>API version: 2024-05-01
+<text data-resource-name="true" x="156" y="401" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">peer_apps</text>
+<g data-resource-address="true"><text x="156" y="420" font-size="12" fill="#334155" xml:space="preserve">module.root.azapi_resource.peer_apps</text>
+</g><g data-resource-references="true"><title>API version: 2024-05-01
 ARM type: Microsoft.Network/virtualNetworks/subnets
 Azure name: apps
 Azure resource: ARM resource
@@ -320,34 +357,39 @@ Azure service: Network</title><text x="156" y="442" font-size="11" font-weight="
 <g id="resource-617a757265726d5f6e6574776f726b5f696e746572666163652e776562-current" data-architecture-id="terraform:617a757265726d5f6e6574776f726b5f696e746572666163652e776562-current" data-qualified-address="module.root.azurerm_network_interface.web" data-terraform-address="azurerm_network_interface.web" role="group" tabindex="0"><title>module.root.azurerm_network_interface.web — create</title>
 <rect x="1444" y="413" width="367" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1456" y="441" font-size="11" fill="#047857" xml:space="preserve">azurerm_network_interface · create</text>
-<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Network" data-display-name="Network" x="1706" y="421" width="97" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1716" y="443" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Network</text><text x="1456" y="474" font-size="13" fill="#0f172a" xml:space="preserve">module.root.azurerm_network_interface.web</text>
-<text x="1456" y="513" font-size="10" fill="#64748b"><title>root</title>root</text>
+<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Network" data-display-name="Network" x="1706" y="421" width="97" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1716" y="443" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Network</text><text data-resource-name="true" x="1456" y="474" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">web</text>
+<g data-resource-address="true"><text x="1456" y="493" font-size="12" fill="#334155" xml:space="preserve">module.root.azurerm_network_interface.web</text>
+</g><text x="1456" y="513" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-617a757265726d5f726f6c655f61737369676e6d656e742e7375626e65745f726561646572-current" data-architecture-id="terraform:617a757265726d5f726f6c655f61737369676e6d656e742e7375626e65745f726561646572-current" data-qualified-address="module.root.azurerm_role_assignment.subnet_reader" data-terraform-address="azurerm_role_assignment.subnet_reader" role="group" tabindex="0"><title>module.root.azurerm_role_assignment.subnet_reader — create</title>
 <rect x="60" y="734" width="419" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="762" font-size="11" fill="#047857" xml:space="preserve">azurerm_role_assignment · create</text>
-<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Authorization" data-display-name="Authorization" x="308" y="742" width="163" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="318" y="764" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Authorization</text><text x="72" y="795" font-size="13" fill="#0f172a" xml:space="preserve">module.root.azurerm_role_assignment.subnet_reader</text>
-<g data-resource-references="true"><title>Azure role: Reader</title><text x="72" y="836" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>Azure role: Reader</title><text x="72" y="854" font-size="11" fill="#334155" xml:space="preserve">Azure role: Reader</text>
+<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Authorization" data-display-name="Authorization" x="308" y="742" width="163" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="318" y="764" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Authorization</text><text data-resource-name="true" x="72" y="795" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">subnet_reader</text>
+<g data-resource-address="true"><text x="72" y="814" font-size="12" fill="#334155" xml:space="preserve">module.root.azurerm_role_assignment.subnet_reader</text>
+</g><g data-resource-references="true"><title>Azure role: Reader</title><text x="72" y="836" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>Azure role: Reader</title><text x="72" y="854" font-size="11" fill="#334155" xml:space="preserve">Azure role: Reader</text>
 </g></g>
 <text x="72" y="876" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-617a757265726d5f7669727475616c5f6e6574776f726b2e70656572-current" data-architecture-id="terraform:617a757265726d5f7669727475616c5f6e6574776f726b2e70656572-current" data-qualified-address="module.root.azurerm_virtual_network.peer" data-terraform-address="azurerm_virtual_network.peer" role="group" tabindex="0" data-presentation-header="60 160 608 112"><title>module.root.azurerm_virtual_network.peer — create</title>
 <text data-resource-type-heading="true" x="72" y="188" font-size="11" fill="#047857" xml:space="preserve">azurerm_virtual_network · create</text>
-<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Network" data-display-name="Network" x="563" y="168" width="97" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="573" y="190" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Network</text><text x="72" y="221" font-size="13" fill="#0f172a" xml:space="preserve">module.root.azurerm_virtual_network.peer</text>
-<text x="72" y="260" font-size="10" fill="#64748b"><title>root</title>root</text>
+<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Network" data-display-name="Network" x="563" y="168" width="97" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="573" y="190" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Network</text><text data-resource-name="true" x="72" y="221" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">peer</text>
+<g data-resource-address="true"><text x="72" y="240" font-size="12" fill="#334155" xml:space="preserve">module.root.azurerm_virtual_network.peer</text>
+</g><text x="72" y="260" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-617a757265726d5f7669727475616c5f6e6574776f726b2e776f726b6c6f6164-current" data-architecture-id="terraform:617a757265726d5f7669727475616c5f6e6574776f726b2e776f726b6c6f6164-current" data-qualified-address="module.root.azurerm_virtual_network.workload" data-terraform-address="azurerm_virtual_network.workload" role="group" tabindex="0" data-presentation-header="752 168 608 112"><title>module.root.azurerm_virtual_network.workload — create</title>
 <text data-resource-type-heading="true" x="764" y="196" font-size="11" fill="#047857" xml:space="preserve">azurerm_virtual_network · create</text>
-<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Network" data-display-name="Network" x="1255" y="176" width="97" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1265" y="198" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Network</text><text x="764" y="229" font-size="13" fill="#0f172a" xml:space="preserve">module.root.azurerm_virtual_network.</text>
-<text x="764" y="249" font-size="13" fill="#0f172a" xml:space="preserve">workload</text>
-<text x="764" y="268" font-size="10" fill="#64748b"><title>root</title>root</text>
+<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Network" data-display-name="Network" x="1255" y="176" width="97" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1265" y="198" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Network</text><text data-resource-name="true" x="764" y="229" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">workload</text>
+<g data-resource-address="true"><text x="764" y="243" font-size="11" fill="#334155" xml:space="preserve">module.root.azurerm_virtual_network.</text>
+<text x="764" y="256" font-size="11" fill="#334155" xml:space="preserve">workload</text>
+</g><text x="764" y="268" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-646174612e617a75726561645f67726f75702e6f70657261746f7273-current" data-architecture-id="terraform:646174612e617a75726561645f67726f75702e6f70657261746f7273-current" data-qualified-address="module.root.data.azuread_group.operators" data-terraform-address="data.azuread_group.operators" role="group" tabindex="0"><title>module.root.data.azuread_group.operators — read</title>
 <rect x="563" y="742" width="320" height="138" rx="8" fill="#faf5ff" stroke="#7e22ce" stroke-width="1.5" data-mode="data" stroke-dasharray="6 4"/>
 <g data-external="true"><title>External resource: read by Terraform, not managed by this configuration</title><rect x="805" y="749" width="68" height="18" rx="4" fill="#e2e8f0"/><text x="811" y="762" font-size="10" fill="#334155">external</text></g><text data-resource-type-heading="true" x="575" y="762" font-size="11" fill="#7e22ce" xml:space="preserve">azuread_group · read</text>
-<text x="575" y="787" font-size="13" fill="#0f172a" xml:space="preserve">module.root.data.azuread_group.</text>
-<text x="575" y="807" font-size="13" fill="#0f172a" xml:space="preserve">operators</text>
-<g data-resource-references="true"><title>Azure resource: Read</title><text x="575" y="828" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>Azure resource: Read</title><text x="575" y="846" font-size="11" fill="#334155" xml:space="preserve">Azure resource: Read</text>
+<text data-resource-name="true" x="575" y="787" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">operators</text>
+<g data-resource-address="true"><text x="575" y="801" font-size="11" fill="#334155" xml:space="preserve">module.root.data.azuread_group.</text>
+<text x="575" y="814" font-size="11" fill="#334155" xml:space="preserve">operators</text>
+</g><g data-resource-references="true"><title>Azure resource: Read</title><text x="575" y="828" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>Azure resource: Read</title><text x="575" y="846" font-size="11" fill="#334155" xml:space="preserve">Azure resource: Read</text>
 </g></g>
 <text x="575" y="868" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
@@ -1226,40 +1268,54 @@ function selectionHistory(context, index, view, coordinator, select) {
   return { before, after, clear, save };
 }
 
-function changeReview({ byId }, index, { select, button }) {
+function changeReview({ byId, svg }, index, { select, button }, coordinator) {
   const panel = byId('review'), list = byId('review-targets');
   const source = byId('viewer-semantic-diagnostics');
   const data = source && JSON.parse(source.textContent);
   const available = data?.schema_version === 1 && data.available;
   const key = r => JSON.stringify([r.state, r.address, r.mode, r.deposed]);
   const unresolved = new Set(available ? data.records.filter(r => r.category === 'unresolved').map(key) : []);
+  const actions = byId('review-actions');
+  const categories = byId('review-categories');
+  function clear() {
+    for (const el of svg.querySelectorAll('[data-viewer-match]')) el.removeAttribute('data-viewer-match');
+    for (const el of document.querySelectorAll('#review [aria-pressed="true"], #review-actions [aria-pressed="true"]')) el.setAttribute('aria-pressed', 'false');
+    list.replaceChildren();
+  }
+  coordinator.clearReview = clear;
   function render() {
-    if (!panel.open) return;
+    clear();
     const visible = index.resources.filter(r => index.available(r.id));
-    const actions = byId('review-actions'), categories = byId('review-categories');
     actions.replaceChildren();
     categories.replaceChildren();
-    list.replaceChildren();
     byId('review-count').textContent = visible.length + ' of ' + index.resources.length + ' generated resources visible. Review categories can overlap.';
-    function add(container, title, predicate) {
+    function add(container, title, predicate, action) {
       const matches = visible.filter(predicate);
       const control = button(title + ' (' + matches.length + ')', () => {
-        for (const el of panel.querySelectorAll('[aria-pressed]')) el.setAttribute('aria-pressed', String(el === control));
-        list.replaceChildren();
+        const active = control.getAttribute('aria-pressed') === 'true';
+        coordinator.clear();
+        if (active) return;
+        control.setAttribute('aria-pressed', 'true');
+        if (!panel.open) panel.open = true;
         for (const r of matches) {
+          byId(r.id)?.setAttribute('data-viewer-match', r.action.toLowerCase());
           const item = document.createElement('li');
           item.append(button(index.label(r), () => select(r.id)));
           list.append(item);
         }
         list.scrollTop = 0;
-        list.firstElementChild?.firstElementChild.focus();
+        if (!action) list.firstElementChild?.firstElementChild.focus();
       });
       control.setAttribute('aria-pressed', 'false');
+      if (action) control.dataset.action = action;
       control.disabled = !matches.length;
       container.append(control);
     }
-    for (const action of ['Create', 'Update', 'Delete', 'Replace', 'Read', 'Unchanged', 'Other']) {
-      add(actions, action, r => r.action.toLowerCase() === action.toLowerCase());
+    for (const title of ['Delete', 'Replace', 'Update', 'Create', 'Read', 'Unchanged', 'Other']) {
+      const action = title.toLowerCase();
+      if (visible.some(r => r.action.toLowerCase() === action)) {
+        add(actions, title, r => r.action.toLowerCase() === action, action);
+      }
     }
     add(categories, 'RDS replacements', r => r.action.toLowerCase() === 'replace' && /^aws_(db_instance|rds_cluster|rds_cluster_instance)$/.test(r.type));
     add(categories, 'S3 bucket deletions', r => r.action.toLowerCase() === 'delete' && r.type === 'aws_s3_bucket');
@@ -1270,7 +1326,7 @@ function changeReview({ byId }, index, { select, button }) {
       ? 'Unresolved references count resources with embedded findings. ' + data.omitted + ' findings omitted. Input completeness: ' + (data.input_complete === null ? 'unknown' : data.input_complete ? 'complete' : 'incomplete') + '.'
       : 'Unresolved references unavailable. Generate HTML with semantic diagnostics to include findings.';
   }
-  panel.addEventListener('toggle', render);
+  panel.addEventListener('toggle', () => { if (!panel.open) clear(); });
   return render;
 }
 
@@ -1484,12 +1540,12 @@ function actionFiltering(context, index, view, coordinator, renderResults) {
     for (const area of areas) {
       let y = 160;
       for (const { frame, section, cards } of area.sections) {
-        let x = 16, top = 48, rowHeight = 0;
+        let x = 16, top = 40, rowHeight = 0;
         const width = Number(section.dataset.packingWidth);
         for (const card of cards) {
-          if (x > 16 && x + card.width > width - 16) { x = 16; top += rowHeight + 20; rowHeight = 0; }
+          if (x > 16 && x + card.width > width - 16) { x = 16; top += rowHeight + 16; rowHeight = 0; }
           move(card.el, x, top); card.el.firstElementChild.setAttribute('height', card.height);
-          x += card.width + 20; rowHeight = Math.max(rowHeight, card.height);
+          x += card.width + 16; rowHeight = Math.max(rowHeight, card.height);
         }
         const height = top + rowHeight + 16;
         move(frame, 40, y);
@@ -2230,6 +2286,14 @@ function savedView({byId,search},view,folds,applyFilters,key,clear) {
     const el = document.getElementById(id);
     return el?.closest('[data-html-filtered], [data-vpc-hidden]') ? null : el;
   };
+  const theme = byId('theme');
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() {
+    document.documentElement.dataset.theme = theme.value === 'auto' ? (system.matches ? 'dark' : 'light') : theme.value;
+  }
+  applyTheme();
+  theme.addEventListener('change', applyTheme);
+  system.addEventListener('change', applyTheme);
   generationInformation(byId);
   const viewport = byId('viewport');
   const svg = viewport.querySelector('svg');
@@ -2264,6 +2328,7 @@ function savedView({byId,search},view,folds,applyFilters,key,clear) {
       guides.reset();
       adapters.reset();
       highlights.clear();
+      coordinator.clearReview?.();
       details.replaceChildren();
       for (const b of results.querySelectorAll('button')) b.setAttribute('aria-pressed', 'false');
     }
@@ -2280,7 +2345,8 @@ function savedView({byId,search},view,folds,applyFilters,key,clear) {
   const impactView = impact(context, index, { select, button }, coordinator);
   adapters.register(impactView);
   adapters.register(relationshipPath(context, index, coordinator, exporter));
-  const review = changeReview(context, index, { select, button });
+  const review = changeReview(context, index, { select, button }, coordinator);
+  review();
   const visibleChanged = () => { renderResults(); review(); };
   const folds = vpcFolding(context, index, coordinator, visibleChanged);
   const applyFilters = actionFiltering(context, index, view, coordinator, () => { folds?.redraw(); visibleChanged(); });

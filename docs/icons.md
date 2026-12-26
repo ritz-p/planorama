@@ -74,8 +74,7 @@ Long headings wrap and reserve their height in the parent layout. Import and sta
 operations retain their composed labels. Inline route entries have no independent
 Terraform identity and do not receive a resource-type heading.
 
-Formal service names remain in SVG metadata and determine category color separately
-from display names: Subnet and VPC share Network blue. The
+Formal service names remain in SVG metadata. Subnet and VPC share the Network category. The
 [label example](../examples/service-labels.svg) includes VPC/Subnet containment,
 IAM actions, long addresses, data resources and foreign/unknown types.
 
@@ -104,23 +103,11 @@ IAM actions, long addresses, data resources and foreign/unknown types.
 
 ## Service category colors (#635)
 
-The shared service metadata assigns colors only after AWS provider-aware service
-classification. The same badge renderer covers spatial cards, container headings,
-embedded members and Logical Resources in SVG and HTML.
-
-| Category | Services | Background / text |
-| --- | --- | --- |
-| Compute (orange) | Amazon EC2, AWS Lambda, Amazon ECS, Amazon EKS, Amazon EC2 Auto Scaling | `#ffedd5` / `#7c2d12` |
-| Storage (green) | Amazon S3, Amazon EBS, Amazon EFS | `#dcfce7` / `#14532d` |
-| Network (blue) | Amazon VPC, Elastic Load Balancing, Amazon Route 53, Amazon CloudFront, Amazon API Gateway | `#dbeafe` / `#1e3a8a` |
-| IAM (red) | Verified AWS Identity and Access Management service classification, including User, Role, Group, Policy and their attachments | `#fee2e2` / `#7f1d1d` |
-| Neutral (gray) | Every other service, unknown classification and other providers | `#e2e8f0` / `#0f172a` |
-
-Unknown provider/types retain their neutral presentation without inventing a
-service label. Category colors apply only to service-label backgrounds, never the
-whole card or operation indicators. Data/import, action, focus and selection
-indicators retain their own presentation. Bold service text remains readable in
-grayscale; every palette pair exceeds a 4.5:1 contrast ratio. Long names wrap using
-the same measurements as neutral badges. SVG descriptions explain the colors
-without adding duplicate category labels. Classification does not change graph
-roles, relationships, containment, or layout.
+Service badges use a slate background (`#e2e8f0`) and dark text (`#0f172a`) in the light diagram.
+Compute, storage, network, IAM and neutral classifications remain available in
+`data-service-category`. A provider symbol can retain its own accent.
+The card border, operation text and legend use the action palette. A filled key
+marks a nonzero deletion or replacement count. Read the operation label to
+distinguish the two. Resource names include instance keys. The complete address
+remains below the name, including when the name is abbreviated. Cards with
+inferred placement reserve the extra line for that annotation.

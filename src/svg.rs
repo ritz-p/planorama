@@ -404,7 +404,7 @@ fn render_with_index(
     let mut svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="{legend_mode}">
 <title id="title">Terraform plan</title>
-<desc id="description">{description} Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
+<desc id="description">{description} Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Neutral badges identify services. Solid legend keys emphasize deletions and replacements.</desc>
 <defs>{markers}{icon_definitions}{occlusion_definitions}</defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
@@ -441,6 +441,11 @@ fn render_with_index(
                     })
                 })
                 .count();
+        let background = if count > 0 && matches!(action, Action::Delete | Action::Replace) {
+            border
+        } else {
+            background
+        };
         writeln!(svg, r#"<rect x="{x}" y="100" width="12" height="12" fill="{background}" stroke="{border}"/><text x="{}" y="111" font-size="12" fill="{border}">{} ({count})</text>"#, x + 19, label(*action)).unwrap();
     }
     if graph.status != Default::default() {
@@ -675,6 +680,11 @@ fn render_with_index(
             x + 12,
             y + 28 + metrics.service_height,
         ));
+        let emphasis = if matches!(node.action, Action::Delete | Action::Replace) {
+            r#" font-weight="700""#
+        } else {
+            ""
+        };
         let type_heading = crate::view::heading::text(node, false, true);
         for (line, text) in crate::view::heading::lines(&type_heading, metrics.type_line_limit)
             .iter()
@@ -682,7 +692,7 @@ fn render_with_index(
         {
             writeln!(
                 svg,
-                r#"<text data-resource-type-heading="true" x="{}" y="{}" font-size="11" fill="{border}" xml:space="preserve">{}</text>"#,
+                r#"<text data-resource-type-heading="true"{emphasis} x="{}" y="{}" font-size="11" fill="{border}" xml:space="preserve">{}</text>"#,
                 x + 12,
                 y + 20 + heading_offset + line * crate::view::heading::LINE_HEIGHT,
                 escape(text)
@@ -702,16 +712,34 @@ fn render_with_index(
             y + 8,
             metrics.service_width,
         ));
-        for (line, text) in lines.iter().enumerate() {
-            writeln!(
-                svg,
-                r##"<text x="{}" y="{}" font-size="13" fill="#0f172a" xml:space="preserve">{}</text>"##,
-                x + metrics.inset,
-                y + 45 + metrics.import_height + metrics.service_height + line * 20,
-                escape(text)
-            )
-            .unwrap();
+        let left = x + metrics.inset;
+        let baseline = y + 45 + metrics.import_height + metrics.service_height;
+        let name = crate::model::address_parts(resource_address.local())
+            .last()
+            .unwrap_or_default();
+        let show_name = !inferred && !name.is_empty() && name != selected;
+        if show_name {
+            let limit = metrics.line_limit * 8 / 10;
+            let title = if crate::view::text::width(name) > limit {
+                format!(
+                    "{}…",
+                    crate::view::text::wrap(name, limit.saturating_sub(2).max(1))[0]
+                )
+            } else {
+                name.to_owned()
+            };
+            writeln!(svg, r##"<text data-resource-name="true" x="{left}" y="{baseline}" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">{}</text>"##, escape(&title)).unwrap();
         }
+        let (size, offset, step) = match (show_name, lines.len()) {
+            (false, _) => (13, 0, 20),
+            (true, 1) => (12, 19, 0),
+            (true, _) => (11, 14, 13),
+        };
+        svg.push_str(r#"<g data-resource-address="true">"#);
+        for (line, text) in lines.iter().enumerate() {
+            writeln!(svg, r##"<text x="{left}" y="{}" font-size="{size}" fill="#334155" xml:space="preserve">{}</text>"##, baseline + offset + line * step, escape(text)).unwrap();
+        }
+        svg.push_str("</g>");
         if let Some(previous) = &node.previous_address {
             let (annotation, _) = operations::moved_from(
                 previous,

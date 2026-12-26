@@ -25,7 +25,20 @@ Use `--coverage-report PATH` for a separate Markdown report of input/selected/
 excluded resources and unknown scope counts. SVG and HTML share the same
 [coverage accounting](coverage.md); the diagram reserves no summary space.
 
-**Change review** counts the currently visible resources by action. Select an
+The action buttons above **Change review** count visible resources. Select a
+count to outline matches on the diagram and open their list. Press it again
+or use **Clear selection** to remove the outlines. Empty actions are omitted.
+The counts respect collapsed groups and logical filters. The search facets
+only narrow the search results.
+
+The theme menu follows the system appearance by default. Choose **Light**
+or **Dark** to override it for this page. The theme does not change exported
+SVG files. In diagrams with at least 40 resources, the overview emphasizes
+boundaries. Intermediate zoom shows service and instance labels, with full
+addresses, references and placement details restored at higher zoom.
+Selection, keyboard focus and action highlights reveal additional detail.
+
+Select an
 action or review category and choose a resource to reveal it. Review categories
 overlap and highlight RDS instance or cluster replacements, S3 bucket deletions,
 IAM policy actions and reported drift. These are prompts for inspection.
@@ -454,8 +467,8 @@ through selection and navigation, preserving the shared overlay reset lifecycle.
 annotation area's measured height and each section's packing width. Existing card
 rectangles and action-section rectangles supply measured widths, heights and
 origins, including wrapped text and nested references. The viewer retains these
-original measurements and uses the renderer's 16px card inset, 48px section heading,
-20px packing gap, 12px action gap and 24px area bottom margin. It translates whole
+original measurements and uses the renderer's 16px card inset, 40px section heading,
+16px card gap, 20px section gap, 12px action gap and 24px area bottom margin. It translates whole
 action sections without remeasuring or modifying their rows. Empty cards retain
 the measured heading and 16px bottom padding. All updates derive from the original
 measurements, so repeated toggles do not accumulate offsets.

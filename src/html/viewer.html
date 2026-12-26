@@ -8,12 +8,13 @@
 <style>__PLANORAMA_VIEWER_CSS__</style>
 </head>
 <body>
-<header><strong>Planorama</strong><button id="selection-back" type="button" aria-label="Back to previous selection" disabled>Back</button><button id="selection-forward" type="button" aria-label="Forward to next selection" disabled>Forward</button><button id="clear" type="button">Clear selection</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="fit" type="button">Fit to view</button><output id="zoom-level" aria-live="polite"></output></header>
+<header><strong>Planorama</strong><select id="theme" aria-label="Diagram theme"><option value="auto">System theme</option><option value="light">Light</option><option value="dark">Dark</option></select><button id="selection-back" type="button" aria-label="Back to previous selection" disabled>Back</button><button id="selection-forward" type="button" aria-label="Forward to next selection" disabled>Forward</button><button id="clear" type="button">Clear selection</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="fit" type="button">Fit to view</button><output id="zoom-level" aria-live="polite"></output></header>
 <main>
 <aside aria-label="Resources and relationships">
+<div id="review-actions" role="group" aria-label="Highlight visible resources by action"></div>
 <details id="generation-info"><summary>Generation information</summary><div id="generation-details"></div></details>
 <details id="review"><summary>Change review</summary>
-<p id="review-count"></p><div id="review-actions"></div>
+<p id="review-count"></p>
 <h3>Review by resource</h3><div id="review-categories"></div>
 <p id="review-findings"></p><ol id="review-targets"></ol>
 </details>
