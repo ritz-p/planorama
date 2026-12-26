@@ -139,25 +139,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: ritz-p/planorama
-          ref: 7120fa8782db0f5931bcdbaa73ac5ea7d3d4ec29
+          ref: 74f63685e12f74b6c1b1ea20870f2499d561b40e
           persist-credentials: false
-      - uses: ritz-p/planorama@action-v1.0.0
+      - uses: ritz-p/planorama@action-v1.1.0
         with:
           plan: examples/plan.json
 ```
 
 Open the run summary to check the resource counts, including one replacement.
-Download the **planorama** artifact and open `diagram.html` offline.
+Download and extract the **planorama** artifact, open `diagram.html` offline,
+and select **Replace (1)** to highlight the affected resource.
 For your own project, check out your repository instead, convert a saved plan to JSON
 with `terraform show -json tfplan > plan.json`, and set
 `plan: plan.json`. Paths are relative to the workspace.
 
-The [released Action](https://github.com/ritz-p/planorama/blob/action-v1.0.0/action.yml)
-builds the CLI with Cargo by default. On Linux x64, you can skip the build with
-`binary-version: v0.2.1` and `binary-sha256` pinned to the archive digest from the
-[CLI release](https://github.com/ritz-p/planorama/releases/tag/v0.2.1).
-The [development examples](#開発版で利用できる機能) use a different Action revision
-for `bundled`, state inputs, Mermaid and SARIF.
+The [released Action](https://github.com/ritz-p/planorama/blob/action-v1.1.0/action.yml)
+builds the CLI with Cargo by default. On Linux x64, set `binary-version: bundled`
+to skip the build. The Action verifies the archive from [CLI v0.2.1](https://github.com/ritz-p/planorama/releases/tag/v0.2.1)
+against its pinned SHA-256. See the [examples](#state-と-mermaid-を使う) for state and Mermaid.
 
 Keep real plans and states private. Pseudonyms still reveal architecture.
 Set `summary: 'false'` and `upload-artifact: 'false'` to disable those outputs.
@@ -169,7 +168,7 @@ Uploading it to GitHub code scanning requires `security-events: write`.
 
 Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用意したジョブに次のステップを追加します。リポジトリ自身のチェックアウトでは `uses: ./` でも実行できます。
 
-`ritz-p/planorama@v1` は 1 系の最新版を参照します。現在の公開版は [`action-v1.0.0`](https://github.com/ritz-p/planorama/blob/action-v1.0.0/action.yml) です。版を固定するには `@action-v1.0.0`、コミットを固定するには確認済みの 40 桁の SHA を使います。[タグ一覧](https://github.com/ritz-p/planorama/tags)と[配布手順](docs/releases.md#action-v1)で参照先を確認できます。
+`ritz-p/planorama@v1` は 1 系の最新版を参照します。現在の公開版は [`action-v1.1.0`](https://github.com/ritz-p/planorama/blob/action-v1.1.0/action.yml) です。版を固定するには `@action-v1.1.0`、コミットを固定するには確認済みの 40 桁の SHA を使います。[タグ一覧](https://github.com/ritz-p/planorama/tags)と[配布手順](docs/releases.md#action-v1)で参照先を確認できます。
 
 ```yaml
 - uses: ritz-p/planorama@v1
@@ -183,8 +182,9 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
 ```
 
 - Ubuntu で Bash と Node.js を使います。既定では rustup と Cargo で Action に含まれる CLI をビルドします。plan のパスはワークスペースを基準に解決します。
-- ビルドを省くには `binary-path` に準備済み CLI の絶対パスまたはワークスペース相対パスを、`binary-sha256` に実行ファイルの SHA-256 を指定します。Linux x64 の[公式配布](docs/releases.md)を使う場合は、代わりに `binary-version`（例 `v0.2.1`）と配布アーカイブの `binary-sha256` を指定できます。こちらは curl と tar を使います。ハッシュは信頼できる場所で確認して固定し、PR 由来の値を使わないでください。不一致の場合は実行を停止します。
-- 公開版の `format` は `html`（既定）または `svg` です。`changed-only` の既定は `false` で、図のみに適用します。`before-plan` に比較元の JSON を指定すると、全体の構成差分も Markdown で生成します。出力パスは `steps.diagram.outputs.diagram` と `steps.diagram.outputs.comparison`（比較元なしの場合は空）です。
+- Linux x64 では `binary-version: bundled` でビルドを省略できます。`action-v1.1.0` は [CLI v0.2.1](https://github.com/ritz-p/planorama/releases/tag/v0.2.1) を取得し、Action に固定した SHA-256 でアーカイブを検証します。この値は上書きできません。既定のソースビルドと同じく、HTML ビューアーで操作別の強調表示やダークモードを使えます。
+- 手元の CLI を使うには `binary-path` に準備済み CLI の絶対パスまたはワークスペース相対パスを、`binary-sha256` に実行ファイルの SHA-256 を指定します。Linux x64 の[公式配布](docs/releases.md)を使う場合は、代わりに `binary-version`（例 `v0.2.1`）と配布アーカイブの `binary-sha256` を指定できます。こちらは curl と tar を使います。ハッシュは信頼できる場所で確認して固定し、PR 由来の値を使わないでください。不一致の場合は実行を停止します。
+- `format` は `html`（既定）、`svg`、`mermaid` から選びます。`changed-only` の既定は `false` で、図のみに適用します。`before-plan` に比較元の JSON を指定すると、全体の構成差分も Markdown で生成します。出力パスは `steps.diagram.outputs.diagram` と `steps.diagram.outputs.comparison`（比較元なしの場合は空）です。
 - `view` は `full`（既定）、`overview`、`network`、`security`、`dependency`、`changes` から選びます。変更と周囲2段を見るには `view: changes` と `context-depth: '2'` を併記します。深度は `0`〜`4294967295` の整数で、`changes` では既定で1、ほかのビューでは `changed-only: 'true'` が必要で既定で0です。操作件数と比較には入力全体を使います。
 - `before-plan` と一緒に `comparison-html: 'true'` を指定すると、Markdown に加えてオフラインで開ける `comparison.html` を同じ artifact に保存します。パスは `steps.diagram.outputs.comparison-html`（既定では空）です。比較には両方の plan 全体を使い、図と同じ仮名化設定を適用します。
 - `risk-analysis: 'true'` で、入力全体から DB 削除、置換、S3 の公開 ACL と Block Public Access の緩和、全世界向けの Security Group 受信ルール、IAM ポリシーのワイルドカード付き Allow を確認します。既定は無効です。`risk-report` 出力と artifact 内の `risk.md` には理由と `resource_changes` の添字（0 始まり）を記載し、サマリーと PR コメントには理由別件数だけを載せます。
@@ -192,29 +192,28 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
 - `fail-on` は既定で `none` です。`critical`（DB 削除を伴う変更）、`high`（公開設定や権限緩和など）、`medium`（置換）のいずれかを指定するとリスク分析も有効になり、指定した重大度以上の検出時はレポートを保存した後にジョブを失敗させます。`unknown` 単独では失敗しません。
 - `comment-on-pr: 'true'` で、同一リポジトリの `pull_request` から操作件数と実行結果へのリンクを投稿します。アップロード時は artifact へのリンクも載せます。既定は無効です。ジョブの `permissions` に `contents: read` と `pull-requests: write` を設定してください。フォーク・Dependabot・古いコミットは対象外で、API が 403 を返した場合は警告して投稿を省略します。
 - 再実行ではワークフロー、ジョブ、artifact 名が同じ bot コメントを更新します。複数のレポートには別の名前を付け、同じ PR の同じレポートを並行実行しないようにしてください。コメントには plan の識別子・属性値や差分本文を含めません。
-- 既定では plan 全体の操作件数と任意の比較結果をジョブサマリーに追記し、図と比較結果だけを artifact に保存します。`summary: 'false'` と `upload-artifact: 'false'` で個別に停止できます。複数回使う場合は異なる artifact 名を指定してください。
+- 既定では plan 全体の操作件数と任意の比較結果をジョブサマリーに追記し、図と比較結果を artifact に保存します。リスク分析や SARIF を有効にした場合はそのレポートも含みます。`summary: 'false'` と `upload-artifact: 'false'` で個別に停止できます。複数回使う場合は異なる artifact 名を指定してください。
 - 仮名化は既定で有効です。構成や接続関係は残ります。出力の閲覧範囲を確認し、機密情報を扱うジョブで未検証のコードを実行しないでください。
 
-### 開発版で利用できる機能
+### Action v1.1.0 で追加された機能
 
-`state`、`before-state`、Mermaid、`binary-version: bundled`、`fail-scope`、`risk-exclusions`、SARIF は `action-v1.0.0` では使えません。以下の例はこれらに対応する [開発版の Action](https://github.com/ritz-p/planorama/blob/c5911ae5aaf4d628807e714c732cedf3e43ebbb5/action.yml) に固定しています。
-
-Action の参照先は `uses` で選びます。既定ではそのコミットのソースから CLI をビルドします。Linux x64 で `binary-version: bundled` を指定すると、その Action に固定された版と SHA-256 で公式 CLI を取得・検証します。ハッシュは上書きできません。
+`state`、`before-state`、Mermaid、`binary-version: bundled`、`fail-scope`、`risk-exclusions`、SARIF は `action-v1.1.0` から利用できます。以下の例はこの版に固定しています。
 
 #### state と Mermaid を使う
 
 ```yaml
-- uses: ritz-p/planorama@c5911ae5aaf4d628807e714c732cedf3e43ebbb5
+- uses: ritz-p/planorama@action-v1.1.0
   with:
     state: current.tfstate
     before-state: previous.tfstate
+    binary-version: bundled
     format: mermaid
     anonymize: 'true'
 ```
 
 `plan` または `state` の片方を指定します。比較元も `before-plan` または `before-state` を指定できます。
 state の集計では管理対象、データソース、置換前のインスタンスを分けます。
-state と Mermaid には CLI v0.2.0 以降が必要です。このリポジトリの現行版では Linux x64 で `binary-version: bundled` を指定すると CLI v0.2.1 を使えます。新しい HTML ビューアーを使うには `format: html` を指定します。上の例の固定 SHA では `bundled` が v0.1.1 を選ぶため、既定のソースビルドを使うか、`binary-version: v0.2.1` と配布アーカイブの `binary-sha256` を指定してください。
+state と Mermaid には CLI v0.2.0 以降が必要です。上の例は Linux x64 向けです。ソースからビルドする場合は `binary-version` を省略します。
 `before-state` でも差分の Markdown（`comparison`）を生成し、`comparison-html: 'true'` で HTML（`comparison-html`）も追加できます。
 state の図では `changed-only: 'true'` と `view: changes` を使えません。`format: mermaid` と `view: overview` は併用できません。
 
@@ -239,7 +238,7 @@ reason = "公開サイト用の承認済みバケット"
 `sarif: 'true'` で SARIF 2.1.0 を出力します。workspace 内の plan ファイルの相対パスと変更位置を含みます。属性値やアドレスは含みません。生成された plan の行を参照するため HCL の行とは一致しません。アップロードする場合は [Code Scanning の要件](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support) を確認し、ジョブに `security-events: write` を許可してください。
 
 ```yaml
-- uses: ritz-p/planorama@c5911ae5aaf4d628807e714c732cedf3e43ebbb5
+- uses: ritz-p/planorama@action-v1.1.0
   id: review
   with:
     plan: plan.json
