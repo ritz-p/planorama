@@ -1,5 +1,7 @@
 # planorama
 
+[GitHub Actions quickstart (English)](#github-actions-quickstart)
+
 Terraform の plan や state から構成図を作る CLI です。SVG・自己完結型 HTML・構成 JSON・Mermaid Markdown を出力できます。HTML は検索・選択・ズームに対応し、生成後はオフラインで開けます。
 
 単一 JSON または明示的な state 名を付けた複数 JSON から、アップロードせずに生成する [ブラウザ UI と Wasm API](docs/browser.md) も利用できます。CLI と同じ解析・選択・描画処理を Web Worker 内で実行します。
@@ -111,9 +113,54 @@ planorama plan.json --config planorama.toml --preset review -o review.html
 
 ## GitHub Actions
 
-Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用意したジョブに次のステップを追加します。リポジトリ自身のチェックアウトでは `uses: ./` でも実行できます。
+### GitHub Actions quickstart
+
+Save this workflow as `.github/workflows/planorama.yml` on your default branch.
+In **Actions**, select **Planorama example** and **Run workflow**. This example
+checks out Planorama's synthetic plan, so it needs no Terraform or cloud credentials.
+
+```yaml
+name: Planorama example
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  diagram:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ritz-p/planorama
+          ref: 7120fa8782db0f5931bcdbaa73ac5ea7d3d4ec29
+          persist-credentials: false
+      - uses: ritz-p/planorama@action-v1.0.0
+        with:
+          plan: examples/plan.json
+```
+
+Open the run summary to check the resource counts, including one replacement.
+Download the **planorama** artifact and open `diagram.html` offline.
+For your own project, check out your repository instead, convert a saved plan to JSON
+with `terraform show -json tfplan > plan.json`, and set
+`plan: plan.json`. Paths are relative to the workspace.
+
+The [released Action](https://github.com/ritz-p/planorama/blob/action-v1.0.0/action.yml)
+builds the CLI with Cargo by default. On Linux x64, you can skip the build with
+`binary-version: v0.1.1` and `binary-sha256` pinned to the archive digest from the
+[CLI release](https://github.com/ritz-p/planorama/releases/tag/v0.1.1).
+The [development examples](#開発版で利用できる機能) use a different Action revision
+for `bundled`, state inputs, Mermaid and SARIF.
+
+Keep real plans and states private. Pseudonyms still reveal architecture.
+Set `summary: 'false'` and `upload-artifact: 'false'` to disable those outputs.
+Leave `comment-on-pr` off unless you want same-repository PR comments
+(`pull-requests: write`). Generating SARIF locally needs no write access.
+Uploading it to GitHub code scanning requires `security-events: write`.
 
 ### 公開版で plan を描画する
+
+Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用意したジョブに次のステップを追加します。リポジトリ自身のチェックアウトでは `uses: ./` でも実行できます。
 
 `ritz-p/planorama@v1` は 1 系の最新版を参照します。現在の公開版は [`action-v1.0.0`](https://github.com/ritz-p/planorama/blob/action-v1.0.0/action.yml) です。版を固定するには `@action-v1.0.0`、コミットを固定するには確認済みの 40 桁の SHA を使います。[タグ一覧](https://github.com/ritz-p/planorama/tags)と[配布手順](docs/releases.md#action-v1)で参照先を確認できます。
 
