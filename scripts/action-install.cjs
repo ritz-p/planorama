@@ -11,10 +11,10 @@ function download(url) {
 
 function install(destination, env, fetchArchive = download) {
   const pinned = env.PLANORAMA_BINARY_VERSION==='bundled';
-  const version = pinned ? 'v0.2.0' : env.PLANORAMA_BINARY_VERSION;
+  const version = pinned ? 'v0.2.1' : env.PLANORAMA_BINARY_VERSION;
   const file = env.PLANORAMA_BINARY_PATH;
   if (pinned && env.PLANORAMA_BINARY_SHA256) throw Error('The bundled version already pins a digest');
-  const expected = pinned ? 'f2c0ac6764496e29e3b061fa8a4c7bc86b06c06617eba187bdb8d34f9492072b' : env.PLANORAMA_BINARY_SHA256;
+  const expected = pinned ? 'b611a20e0a9b57c2f8a290b3b4a19d62def4a9c3e619c2395485a185ca6c907d' : env.PLANORAMA_BINARY_SHA256;
   if (Boolean(version) === Boolean(file) || !/^[a-fA-F0-9]{64}$/.test(expected || '')) {
     throw Error('Choose binary-path or binary-version and pin binary-sha256');
   }
