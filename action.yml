@@ -26,7 +26,7 @@ inputs:
     description: Also generate an offline HTML comparison. Requires before-plan or before-state.
     default: 'false'
   format:
-    description: Diagram format (html, svg or mermaid).
+    description: Diagram format (html, svg or mermaid). Mermaid does not support the overview view.
     default: html
   view:
     description: Diagram view (full, overview, network, security, dependency or changes).
@@ -44,7 +44,7 @@ inputs:
     description: Fail after publishing reports for findings at or above medium, high or critical. Enables risk analysis.
     default: none
   fail-scope:
-    description: Evaluate all findings or only new findings compared with before-plan.
+    description: Evaluate all findings or only new findings. The new scope requires before-plan.
     default: all
   risk-exclusions:
     description: Optional workspace path to a TOML file of reasoned exclusions.
@@ -53,7 +53,7 @@ inputs:
     description: Write a SARIF report for the plan file in the workspace.
     default: 'false'
   risk-analysis:
-    description: Review the full input for selected infrastructure risks.
+    description: Review a plan for infrastructure risks. State inputs on either side are unsupported.
     default: 'false'
   comment-on-pr:
     description: Post counts and optional anonymized Mermaid diagrams on same-repository pull requests.
@@ -78,10 +78,10 @@ outputs:
     description: Absolute path to the generated diagram.
     value: ${{ steps.render.outputs.diagram }}
   comparison:
-    description: Absolute path to the Markdown comparison, empty without before-plan.
+    description: Absolute path to the Markdown comparison, empty if neither before-plan nor before-state is set.
     value: ${{ steps.render.outputs.comparison }}
   comparison-html:
-    description: Absolute path to the additional HTML comparison, empty when disabled.
+    description: Absolute path to the optional HTML comparison. Requires before-plan or before-state. Empty when disabled.
     value: ${{ steps.render.outputs.comparison_html }}
 runs:
   using: composite

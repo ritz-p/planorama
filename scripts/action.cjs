@@ -122,7 +122,7 @@ function run(binary, env, execute = execFileSync) {
     throw Error('Use a source build or compatible binary for state and Mermaid');
   }
   const includeHtml = flag(env.PLANORAMA_COMPARISON_HTML ?? 'false');
-  if (includeHtml && !before) throw Error('HTML comparison requires before-plan');
+  if (includeHtml && !before) throw Error('HTML comparison requires before-plan or before-state');
   const dir = fs.mkdtempSync(path.join(env.RUNNER_TEMP, 'planorama-report-'));
   const diagram = path.join(dir, 'diagram.' + (format==='mermaid'?'md':format));
   const comparison = before ? path.join(dir, 'comparison.md') : '';
