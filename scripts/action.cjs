@@ -118,7 +118,7 @@ function run(binary, env, execute = execFileSync) {
   if (risk && (state || fromState)) throw Error('Risk analysis requires plan inputs');
   if (state && (changed || view==='changes')) throw Error('Change views require a plan');
   if (format==='mermaid' && view==='overview') throw Error('Mermaid does not support overview');
-  if ((state || fromState || format==='mermaid') && ['bundled','v0.1.1'].includes(env.PLANORAMA_BINARY_VERSION)) {
+  if ((state || fromState || format==='mermaid') && env.PLANORAMA_BINARY_VERSION==='v0.1.1') {
     throw Error('Use a source build or compatible binary for state and Mermaid');
   }
   const includeHtml = flag(env.PLANORAMA_COMPARISON_HTML ?? 'false');
@@ -167,7 +167,7 @@ module.exports = {run, planSummary, formatCounts, inlineDiagram};
 if (require.main === module) {
   try { run(process.argv[2], process.env); }
   catch {
-    console.error('Planorama failed. Specify plan or state, before-plan or before-state for comparison-html. State and Mermaid require a compatible CLI (omit bundled). Risk checks require plans. Check comparison support, view, context-depth, fail-on, fail-scope, risk-exclusions, SARIF workspace path, booleans and output format.');
+    console.error('Planorama failed. Specify plan or state, before-plan or before-state for comparison-html. State and Mermaid require a compatible CLI (v0.2.0 or later). Risk checks require plans. Check comparison support, view, context-depth, fail-on, fail-scope, risk-exclusions, SARIF workspace path, booleans and output format.');
     process.exitCode = 1;
   }
 }

@@ -26,10 +26,11 @@ out of the job.
    and `comparison-html: 'true'`. Check the Mermaid diagram, Markdown and HTML
    comparisons, and summary. Use distinct artifact names and inspect the
    downloaded reports for the synthetic private markers.
-4. Repeat the plan render with `binary-version: bundled` on Linux x64. Check
-   the [pinned CLI](../scripts/action-install.cjs) before testing state and
-   Mermaid. For v0.1.1, confirm that installation succeeds and the Action
-   rejects those inputs. A download failure does not verify this restriction.
+4. On Linux x64, repeat the plan and state checks with `binary-version: bundled`
+   using the [pinned CLI](../scripts/action-install.cjs). Check that state
+   comparisons and Mermaid work. Then explicitly select `v0.1.1` with its
+   archive SHA-256. Confirm that installation succeeds and the Action rejects
+   state and Mermaid. A download failure does not verify this restriction.
 
 Record the candidate SHA, run link, artifacts and any unverified cases in the
 PR. Repeat affected checks when the candidate changes.
