@@ -149,7 +149,7 @@ CLI の `vX.Y.Z` と Action の `action-v1.MINOR.PATCH` は別に管理します
 
 ### タグの検証と更新
 
-1. main から上記 workflow を手動実行します。既存版より新しい `tag` を入力し、`publish: false` のままプレビューの SHA、テスト、サンプル描画を確認します。
+1. main から上記 workflow を手動実行します。既存版より新しい `tag` を入力し、`publish: false` のままプレビューの SHA、テスト、サンプル描画を確認します。利用側のパス解決や配布物の互換性を確認するには、[別リポジトリでの検証](ci.md#action-consumer-check)を参照してください。
 2. 同じ SHA の通常テストと、[Layout quality](../.github/workflows/layout_quality.yml) の手動実行で `Compare final layouts` が成功したことを確認します。成功結果がなければ手動実行し、checkout SHA を照合します。**Action のタグ更新が承認されるまではここで止めます。**
 3. 承認後、同じ `tag` と検証済みの 40 桁の `expected_sha` を指定し、main から `publish: true` で実行します。main が進んだ場合はプレビューからやり直します。
 4. [タグ一覧](https://github.com/ritz-p/planorama/tags)で版別タグと `v1` が検証済み SHA を指すことを確認します。更新を拒否された場合は、直前の版別タグと `v1` の一致、タグ保護、実行ログを確認します。既存の版別タグは動かしません。
