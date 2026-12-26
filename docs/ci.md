@@ -4,6 +4,36 @@ Local setup and ordinary checks: [CONTRIBUTING](../CONTRIBUTING.md).
 Native publication is manual-only with an existing version tag and explicit
 publish input; use [release recovery](releases.md).
 
+## Action consumer check
+
+The [smoke job](../.github/workflows/action_smoke.yml) runs `uses: ./`.
+To check how another repository resolves files, run the candidate in an
+approved sandbox on Ubuntu with only `contents: read`. Use a branch-specific
+push trigger and synthetic inputs. Keep credentials, real plans and states
+out of the job.
+
+1. Start from the [quickstart](../README.md#github-actions-quickstart).
+   Check out the caller with `persist-credentials: false` and put the synthetic
+   [plan](../examples/plan.json) under `synthetic/plan.json` in that workspace.
+   Pin each Planorama step to the same full candidate SHA. Do not use a local
+   Action path or move a tag for this check.
+2. Run the source build with `plan: synthetic/plan.json`, `sarif: 'true'` and
+   `fail-on: high`. Check the HTML diagram, the replacement count in the
+   summary and risk report, and the workspace-relative URI in the SARIF result.
+   No code scanning upload or PR write permission is needed.
+3. In a separate job, create the two synthetic snapshots from the smoke job
+   in the caller workspace. Set `state`, `before-state`, `format: mermaid`
+   and `comparison-html: 'true'`. Check the Mermaid diagram, Markdown and HTML
+   comparisons, and summary. Use distinct artifact names and inspect the
+   downloaded reports for the synthetic private markers.
+4. Repeat the plan render with `binary-version: bundled` on Linux x64. Check
+   the [pinned CLI](../scripts/action-install.cjs) before testing state and
+   Mermaid. For v0.1.1, confirm that installation succeeds and the Action
+   rejects those inputs. A download failure does not verify this restriction.
+
+Record the candidate SHA, run link, artifacts and any unverified cases in the
+PR. Repeat affected checks when the candidate changes.
+
 ## Resource support catalog
 
 **Resource support** checks Rust type discovery and managed basic capabilities,
