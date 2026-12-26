@@ -405,12 +405,32 @@ test('risk exclusions require selectors and reasons and reject unknown syntax',(
 test('bundled binary selector downloads only the pinned Linux archive',()=>{
   const {install}=require('../../scripts/action-install.cjs');
   const env={PLANORAMA_BINARY_VERSION:'bundled'};
-  assert.throws(()=>install('unused',{...env,PLANORAMA_BINARY_SHA256:'0'.repeat(64)}));
-  if (process.platform!=='linux' || process.arch!=='x64') return;
+  assert.throws(()=>install('unused',{...env,PLANORAMA_BINARY_SHA256:'0'.repeat(64)},assert.fail),/already pins a digest/);
+  if (process.platform!=='linux' || process.arch!=='x64') {
+    assert.throws(()=>install('unused',env,assert.fail), /Linux x64/);
+    return;
+  }
   assert.throws(()=>install('unused',env,url=>{
-    assert.match(url,/\/v0\.1\.1\/planorama-v0\.1\.1-x86_64-unknown-linux-gnu.tar.gz$/);
+    assert.match(url,/\/v0\.2\.0\/planorama-v0\.2\.0-x86_64-unknown-linux-gnu\.tar\.gz$/);
     return Buffer.from('unverified');
   }),/digest mismatch/);
+});
+
+test('action supports state and Mermaid with bundled but not explicit v0.1.1', t => {
+  const env = {...fixture(t), PLANORAMA_CHANGED:'false', PLANORAMA_SUMMARY:'false'};
+  const state = 'snapshot.tfstate';
+  fs.writeFileSync(path.join(env.GITHUB_WORKSPACE,state), JSON.stringify({version:4,resources:[]}));
+  for (const inputs of [
+    {PLANORAMA_INPUT:'', PLANORAMA_STATE:state},
+    {PLANORAMA_BEFORE:'', PLANORAMA_BEFORE_STATE:state},
+    {PLANORAMA_FORMAT:'mermaid'},
+  ]) {
+    const options = {...env, ...inputs};
+    const calls = [];
+    run('cli', {...options, PLANORAMA_BINARY_VERSION:'bundled'}, (_,args)=>calls.push(args));
+    assert.equal(calls.length, 2);
+    assert.throws(()=>run('cli', {...options, PLANORAMA_BINARY_VERSION:'v0.1.1'}, assert.fail), /compatible binary/);
+  }
 });
 
 test('action compares two state formats and embeds only anonymous Mermaid',async t=>{
@@ -451,7 +471,7 @@ test('action compares two state formats and embeds only anonymous Mermaid',async
   assert.doesNotMatch(fs.readFileSync(env.GITHUB_OUTPUT,'utf8'),/comment_diagram/);
   assert.doesNotMatch(fs.readFileSync(env.GITHUB_STEP_SUMMARY,'utf8'),/flowchart/);
   for(const invalid of [{PLANORAMA_INPUT:'extra'},{PLANORAMA_BEFORE:'extra'},{PLANORAMA_CHANGED:'true'},
-    {PLANORAMA_RISK:'true'},{PLANORAMA_BINARY_VERSION:'bundled'},{PLANORAMA_VIEW:'overview'}]){
+    {PLANORAMA_RISK:'true'},{PLANORAMA_VIEW:'overview'}]){
     assert.throws(()=>run('cli',{...env,...invalid},assert.fail),/Specify|Conflicting|require|support|compatible/);
   }
 });

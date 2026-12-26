@@ -14,12 +14,12 @@ embed their own engine revision in generated HTML using the same build script.
 - 比較結果に根拠の不足がある場合、JSON の `limitations` と `--detailed-exitcode` の終了値 1 を確認してください。
 - HTML の表示状態をブラウザ内に任意で保存できます。公開 Rust API の `OutputFormat` には `Mermaid` が加わるため、全列挙値を扱うコードは分岐を追加してください。
 
-CLI の公開と Action のタグ更新は別の手順です。公開するまでダウンロード先は現行版を維持します。
-公開後はアーカイブとダイジェストを確認してから、Action の `bundled` の版と SHA-256 を同時に更新してください。
+CLI の公開と Action のタグ更新は別の手順です。CLI の公開だけでは、既存の Action タグが使う CLI は変わりません。
+公開後は Linux x64 アーカイブの SHA-256 を `SHA256SUMS` と GitHub の asset digest に照合してから、Action の `bundled` の版と SHA-256 を同時に更新してください。
 
 ## 公開版の入手
 
-初回公開版は [CLI v0.1.1](https://github.com/ritz-p/planorama/releases/tag/v0.1.1) です。
+state と Mermaid に対応する [CLI v0.2.0](https://github.com/ritz-p/planorama/releases/tag/v0.2.0) を使用します。
 [GitHub Releases](https://github.com/ritz-p/planorama/releases) に対象タグの assets が
 あることを確認してください。CI の artifact は検証用で、公開リリースではありません。
 
@@ -43,12 +43,12 @@ Alpine/musl、Linux arm64、Windows arm64、32-bit 向けは提供しません�
 ファイル名は `planorama-v<VERSION>-<TARGET>.tar.gz` です。
 同じ release から archive と `SHA256SUMS` を取得します。
 チェックサムは破損検出用で、署名による真正性保証ではありません。
-以下では `0.1.1` を使用します。ほかの版を選ぶ場合は、その版のタグから先頭の `v` を除いた値に置き換えてください。
+以下では `0.2.0` を使用します。ほかの版を選ぶ場合は、その版のタグから先頭の `v` を除いた値に置き換えてください。
 
 Linux:
 
 ```sh
-version=0.1.1
+version=0.2.0
 target=x86_64-unknown-linux-gnu
 archive="planorama-v${version}-${target}.tar.gz"
 base="https://github.com/ritz-p/planorama/releases/download/v${version}"
@@ -72,7 +72,7 @@ grep "  $archive\$" SHA256SUMS | shasum -a 256 -c -
 Windows PowerShell（OS 付属の `tar.exe` を使用）:
 
 ```powershell
-$version = '0.1.1'
+$version = '0.2.0'
 $stem = "planorama-v$version-x86_64-pc-windows-msvc"
 $archive = "$stem.tar.gz"
 $base = "https://github.com/ritz-p/planorama/releases/download/v$version"
@@ -124,7 +124,7 @@ branch からの公開要求や version mismatch は4対象のビルド前に拒
    なければ対象 ref で手動実行して checkout SHA を照合します。
 4. 公開を依頼された場合に限り、そのコミットに version tag を作成・push します。
 5. 作成した tag を ref に選び、`publish: true` で Native release を手動実行します。
-   例えば `gh workflow run release.yml --ref v0.1.1 -f publish=true` です。
+   例えば `gh workflow run release.yml --ref v0.2.0 -f publish=true` です。
    実行画面の ref が対象 tag で、checkout SHA が公開予定の commit と一致することを確認します。
    全 target build と集約検証が成功すると、draft release を作成し、
    archive と `SHA256SUMS` をアップロードします。API の SHA-256 digest・size と

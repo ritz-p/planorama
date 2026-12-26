@@ -23,9 +23,9 @@ Kubernetes の公開例と再生成手順は [Kubernetes サンプル案内](doc
 
 ## 入手・導入
 
-state・Mermaid・環境比較を含む v0.2.0 の機能は、対応するリリースが公開されるまで [ソースからビルド](CONTRIBUTING.md) して利用してください。v0.1.1 では利用できません。
+state・Mermaid・環境比較は CLI v0.2.0 から利用できます。
 
-[CLI v0.1.1](https://github.com/ritz-p/planorama/releases/tag/v0.1.1) から、OS に合う archive と同じ release の `SHA256SUMS` を取得してください。[リリース一覧](https://github.com/ritz-p/planorama/releases)と[ソースビルドの手順](CONTRIBUTING.md#開発環境)も参照できます。
+[CLI v0.2.0](https://github.com/ritz-p/planorama/releases/tag/v0.2.0) から、OS に合う archive と同じ release の `SHA256SUMS` を取得してください。[リリース一覧](https://github.com/ritz-p/planorama/releases)と[ソースビルドの手順](CONTRIBUTING.md#開発環境)も参照できます。
 
 | OS / architecture | 配布ファイル名（`<VERSION>` は公開バージョン） |
 | --- | --- |
@@ -147,8 +147,8 @@ with `terraform show -json tfplan > plan.json`, and set
 
 The [released Action](https://github.com/ritz-p/planorama/blob/action-v1.0.0/action.yml)
 builds the CLI with Cargo by default. On Linux x64, you can skip the build with
-`binary-version: v0.1.1` and `binary-sha256` pinned to the archive digest from the
-[CLI release](https://github.com/ritz-p/planorama/releases/tag/v0.1.1).
+`binary-version: v0.2.0` and `binary-sha256` pinned to the archive digest from the
+[CLI release](https://github.com/ritz-p/planorama/releases/tag/v0.2.0).
 The [development examples](#開発版で利用できる機能) use a different Action revision
 for `bundled`, state inputs, Mermaid and SARIF.
 
@@ -176,7 +176,7 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
 ```
 
 - Ubuntu で Bash と Node.js を使います。既定では rustup と Cargo で Action に含まれる CLI をビルドします。plan のパスはワークスペースを基準に解決します。
-- ビルドを省くには `binary-path` に準備済み CLI の絶対パスまたはワークスペース相対パスを、`binary-sha256` に実行ファイルの SHA-256 を指定します。Linux x64 の[公式配布](docs/releases.md)を使う場合は、代わりに `binary-version`（例 `v0.1.1`）と配布アーカイブの `binary-sha256` を指定できます。こちらは curl と tar を使います。ハッシュは信頼できる場所で確認して固定し、PR 由来の値を使わないでください。不一致の場合は実行を停止します。
+- ビルドを省くには `binary-path` に準備済み CLI の絶対パスまたはワークスペース相対パスを、`binary-sha256` に実行ファイルの SHA-256 を指定します。Linux x64 の[公式配布](docs/releases.md)を使う場合は、代わりに `binary-version`（例 `v0.2.0`）と配布アーカイブの `binary-sha256` を指定できます。こちらは curl と tar を使います。ハッシュは信頼できる場所で確認して固定し、PR 由来の値を使わないでください。不一致の場合は実行を停止します。
 - 公開版の `format` は `html`（既定）または `svg` です。`changed-only` の既定は `false` で、図のみに適用します。`before-plan` に比較元の JSON を指定すると、全体の構成差分も Markdown で生成します。出力パスは `steps.diagram.outputs.diagram` と `steps.diagram.outputs.comparison`（比較元なしの場合は空）です。
 - `view` は `full`（既定）、`overview`、`network`、`security`、`dependency`、`changes` から選びます。変更と周囲2段を見るには `view: changes` と `context-depth: '2'` を併記します。深度は `0`〜`4294967295` の整数で、`changes` では既定で1、ほかのビューでは `changed-only: 'true'` が必要で既定で0です。操作件数と比較には入力全体を使います。
 - `before-plan` と一緒に `comparison-html: 'true'` を指定すると、Markdown に加えてオフラインで開ける `comparison.html` を同じ artifact に保存します。パスは `steps.diagram.outputs.comparison-html`（既定では空）です。比較には両方の plan 全体を使い、図と同じ仮名化設定を適用します。
@@ -192,7 +192,7 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
 
 `state`、`before-state`、Mermaid、`binary-version: bundled`、`fail-scope`、`risk-exclusions`、SARIF は `action-v1.0.0` では使えません。以下の例はこれらに対応する [開発版の Action](https://github.com/ritz-p/planorama/blob/c5911ae5aaf4d628807e714c732cedf3e43ebbb5/action.yml) に固定しています。
 
-Action の参照先は `uses` で選びます。実行する CLI は既定でそのコミットのソースからビルドします。Linux x64 で `binary-version: bundled` を指定すると、Action に記録された SHA-256 で公式 CLI v0.1.1 を検証して使います。ハッシュは上書きできません。
+Action の参照先は `uses` で選びます。既定ではそのコミットのソースから CLI をビルドします。Linux x64 で `binary-version: bundled` を指定すると、その Action に固定された版と SHA-256 で公式 CLI を取得・検証します。ハッシュは上書きできません。
 
 #### state と Mermaid を使う
 
@@ -207,7 +207,7 @@ Action の参照先は `uses` で選びます。実行する CLI は既定でそ
 
 `plan` または `state` の片方を指定します。比較元も `before-plan` または `before-state` を指定できます。
 state の集計では管理対象、データソース、置換前のインスタンスを分けます。
-state と Mermaid には対応版の CLI が必要です。`binary-version: bundled` の v0.1.1 では使えないため、既定のソースビルドを利用してください。
+state と Mermaid には CLI v0.2.0 以降が必要です。このリポジトリの現行版では Linux x64 で `binary-version: bundled` を指定すると v0.2.0 を使えます。上の例の固定 SHA では `bundled` が v0.1.1 を選ぶため、既定のソースビルドを使うか、`binary-version: v0.2.0` と配布アーカイブの `binary-sha256` を指定してください。
 `before-state` でも差分の Markdown（`comparison`）を生成し、`comparison-html: 'true'` で HTML（`comparison-html`）も追加できます。
 state の図では `changed-only: 'true'` と `view: changes` を使えません。`format: mermaid` と `view: overview` は併用できません。
 
