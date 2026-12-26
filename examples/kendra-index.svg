@@ -140,8 +140,8 @@ Source bucket: module.root.aws_s3_bucket.sample6 [source_s3_path.bucket; direct 
 <rect x="599" y="200" width="640" height="208" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="611" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_kendra_index · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Kendra" data-display-name="Amazon Kendra" x="1068" y="208" width="163" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1078" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Kendra</text><text data-resource-name="true" x="611" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">sample1</text>
-<text data-resource-address="true" x="611" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kendra_index.sample1</text>
-<g data-resource-references="true"><title>Index encryption key: module.root.aws_kms_key.sample0 [server_side_encryption_configuration.kms_key_id; direct attribute reference]
+<g data-resource-address="true"><text x="611" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kendra_index.sample1</text>
+</g><g data-resource-references="true"><title>Index encryption key: module.root.aws_kms_key.sample0 [server_side_encryption_configuration.kms_key_id; direct attribute reference]
 JWT signing key secret: module.root.aws_secretsmanager_secret.sample8 [user_token_configurations.jwt_token_type_configuration.secrets_manager_arn; direct attribute reference]
 Kendra execution role: module.root.aws_iam_role.sample2 [role_arn; direct attribute reference]</title><text x="611" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f6b6d735f6b65792e73616d706c6530-current" data-reference-attribute="server_side_encryption_configuration.kms_key_id"><title>Index encryption key: module.root.aws_kms_key.sample0 [server_side_encryption_configuration.kms_key_id; direct attribute reference]</title><text x="611" y="320" font-size="11" fill="#334155" xml:space="preserve">Index encryption key: module.root.aws_kms_key.sample0</text>
 </a><a href="#resource-6177735f736563726574736d616e616765725f7365637265742e73616d706c6538-current" data-reference-attribute="user_token_configurations.jwt_token_type_configuration.secrets_manager_arn"><title>JWT signing key secret: module.root.aws_secretsmanager_secret.sample8 [user_token_configurations.jwt_token_type_configuration.secrets_manager_arn; direct attribute reference]</title><text x="611" y="338" font-size="11" fill="#334155" xml:space="preserve">JWT signing key secret: module.root.aws_secretsmanager_secret.sample8</text>
@@ -152,29 +152,29 @@ Kendra execution role: module.root.aws_iam_role.sample2 [role_arn; direct attrib
 <rect x="759" y="448" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="771" y="476" font-size="11" fill="#047857" xml:space="preserve">aws_kms_key · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Key Management Service" data-display-name="KMS" x="1018" y="456" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1028" y="478" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">KMS</text><text data-resource-name="true" x="771" y="509" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">sample0</text>
-<text data-resource-address="true" x="771" y="528" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.sample0</text>
-</g>
+<g data-resource-address="true"><text x="771" y="528" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.sample0</text>
+</g></g>
 <g id="resource-6177735f6c616d6264615f66756e6374696f6e2e73616d706c6537-current" data-architecture-id="terraform:6177735f6c616d6264615f66756e6374696f6e2e73616d706c6537-current" data-qualified-address="module.root.aws_lambda_function.sample7" data-terraform-address="aws_lambda_function.sample7" role="group" tabindex="0"><title>module.root.aws_lambda_function.sample7 — create</title>
 <rect x="60" y="504" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="532" font-size="11" fill="#047857" xml:space="preserve">aws_lambda_function · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="AWS Lambda" data-display-name="Lambda" x="286" y="512" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="296" y="534" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Lambda</text><text data-resource-name="true" x="72" y="565" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">sample7</text>
-<text data-resource-address="true" x="72" y="579" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_lambda_function.</text>
-<text data-resource-address="true" x="72" y="592" font-size="11" fill="#334155" xml:space="preserve">sample7</text>
-</g>
+<g data-resource-address="true"><text x="72" y="579" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_lambda_function.</text>
+<text x="72" y="592" font-size="11" fill="#334155" xml:space="preserve">sample7</text>
+</g></g>
 <g id="resource-6177735f73335f6275636b65742e73616d706c6536-current" data-architecture-id="terraform:6177735f73335f6275636b65742e73616d706c6536-current" data-qualified-address="module.root.aws_s3_bucket.sample6" data-terraform-address="aws_s3_bucket.sample6" role="group" tabindex="0"><title>module.root.aws_s3_bucket.sample6 — create</title>
 <rect x="60" y="656" width="320" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="684" font-size="11" fill="#047857" xml:space="preserve">aws_s3_bucket · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="330" y="664" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="340" y="686" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="72" y="717" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">sample6</text>
-<text data-resource-address="true" x="72" y="736" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.sample6</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="758" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="776" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="736" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.sample6</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="758" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="776" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f736563726574736d616e616765725f7365637265742e73616d706c6538-current" data-architecture-id="terraform:6177735f736563726574736d616e616765725f7365637265742e73616d706c6538-current" data-qualified-address="module.root.aws_secretsmanager_secret.sample8" data-terraform-address="aws_secretsmanager_secret.sample8" role="group" tabindex="0"><title>module.root.aws_secretsmanager_secret.sample8 — create</title>
 <rect x="670" y="600" width="499" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="682" y="628" font-size="11" fill="#047857" xml:space="preserve">aws_secretsmanager_secret · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Secrets Manager" data-display-name="AWS Secrets Manager" x="932" y="608" width="229" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="942" y="630" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Secrets Manager</text><text data-resource-name="true" x="682" y="661" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">sample8</text>
-<text data-resource-address="true" x="682" y="680" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_secretsmanager_secret.sample8</text>
-</g>
+<g data-resource-address="true"><text x="682" y="680" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_secretsmanager_secret.sample8</text>
+</g></g>
 <g data-endpoints="true" data-source="resource-6177735f6b6d735f6b65792e73616d706c6530-current" data-target="resource-6177735f6b656e6472615f696e6465782e73616d706c6531-current" aria-hidden="true">
 <circle data-endpoint="source" aria-hidden="true" cx="919" cy="448" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f736563726574736d616e616765725f7365637265742e73616d706c6538-current" data-target="resource-6177735f6b656e6472615f696e6465782e73616d706c6531-current" aria-hidden="true">

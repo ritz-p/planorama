@@ -72,8 +72,8 @@ RUM app monitor: module.root.aws_rum_app_monitor.main [app_monitor_name; direct 
 <rect x="60" y="200" width="444" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_cognito_identity_pool · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Cognito" data-display-name="Amazon Cognito" x="322" y="208" width="174" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="332" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Cognito</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">rum</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cognito_identity_pool.rum</text>
-</g>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cognito_identity_pool.rum</text>
+</g></g>
 </g>
 </g>
 </svg>

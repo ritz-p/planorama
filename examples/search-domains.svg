@@ -69,14 +69,14 @@
 <rect x="60" y="200" width="501" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_acm_certificate · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Certificate Manager" data-display-name="AWS Certificate Manager" x="280" y="208" width="273" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="290" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Certificate Manager</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">search</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_acm_certificate.search</text>
-<text x="72" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_acm_certificate.search</text>
+</g><text x="72" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f636c6f75647365617263685f646f6d61696e2e6d61696e-current" data-architecture-id="terraform:6177735f636c6f75647365617263685f646f6d61696e2e6d61696e-current" data-qualified-address="module.root.aws_cloudsearch_domain.main" data-terraform-address="aws_cloudsearch_domain.main" role="group" tabindex="0" data-presentation-header="60 1112 467 410"><title>module.root.aws_cloudsearch_domain.main — create</title>
 <text data-resource-type-heading="true" x="72" y="1140" font-size="11" fill="#047857" xml:space="preserve">aws_cloudsearch_domain · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon CloudSearch" data-display-name="Amazon CloudSearch" x="301" y="1120" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="311" y="1142" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon CloudSearch</text><text data-resource-name="true" x="72" y="1173" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="1192" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cloudsearch_domain.main</text>
-<g data-cluster-members="true"><text x="72" y="1222" font-size="12" font-weight="700" fill="#475569">Domain configuration</text><g id="resource-6177735f636c6f75647365617263685f646f6d61696e5f736572766963655f6163636573735f706f6c6963792e6d61696e-current" data-architecture-id="terraform:6177735f636c6f75647365617263685f646f6d61696e5f736572766963655f6163636573735f706f6c6963792e6d61696e-current" role="group" tabindex="0" data-terraform-address="aws_cloudsearch_domain_service_access_policy.main" data-qualified-address="module.root.aws_cloudsearch_domain_service_access_policy.main" data-embedded-member="true" data-member-owner="aws_cloudsearch_domain.main"><title>module.root.aws_cloudsearch_domain_service_access_policy.main; Region: us-east-1; create </title><rect x="72" y="1234" width="296" height="258" rx="6" fill="#ecfdf5" stroke="#047857" stroke-width="1"/>
+<g data-resource-address="true"><text x="72" y="1192" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cloudsearch_domain.main</text>
+</g><g data-cluster-members="true"><text x="72" y="1222" font-size="12" font-weight="700" fill="#475569">Domain configuration</text><g id="resource-6177735f636c6f75647365617263685f646f6d61696e5f736572766963655f6163636573735f706f6c6963792e6d61696e-current" data-architecture-id="terraform:6177735f636c6f75647365617263685f646f6d61696e5f736572766963655f6163636573735f706f6c6963792e6d61696e-current" role="group" tabindex="0" data-terraform-address="aws_cloudsearch_domain_service_access_policy.main" data-qualified-address="module.root.aws_cloudsearch_domain_service_access_policy.main" data-embedded-member="true" data-member-owner="aws_cloudsearch_domain.main"><title>module.root.aws_cloudsearch_domain_service_access_policy.main; Region: us-east-1; create </title><rect x="72" y="1234" width="296" height="258" rx="6" fill="#ecfdf5" stroke="#047857" stroke-width="1"/>
 <text data-resource-type-heading="true" font-size="12" font-weight="700" fill="#334155"><tspan x="84" y="1258" xml:space="preserve">aws_cloudsearch_domain_service_acc</tspan><tspan x="84" y="1276" xml:space="preserve">ess_policy · create</tspan></text><rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon CloudSearch" data-display-name="Amazon CloudSearch" x="142" y="1288" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="152" y="1310" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon CloudSearch</text><text x="84" y="1342" font-size="11" fill="#334155" xml:space="preserve">module.root.</text>
 <text x="84" y="1360" font-size="11" fill="#334155" xml:space="preserve">aws_cloudsearch_domain_service_acc</text>
 <text x="84" y="1378" font-size="11" fill="#334155" xml:space="preserve">ess_policy.main</text>
@@ -92,37 +92,37 @@
 <rect x="60" y="352" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="380" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon CloudWatch" data-display-name="Log Group" x="253" y="360" width="119" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="263" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Log Group</text><text data-resource-name="true" x="72" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">search0</text>
-<text data-resource-address="true" x="72" y="427" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
-<text data-resource-address="true" x="72" y="440" font-size="11" fill="#334155" xml:space="preserve">search0</text>
-<text x="72" y="452" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="427" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
+<text x="72" y="440" font-size="11" fill="#334155" xml:space="preserve">search0</text>
+</g><text x="72" y="452" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f636c6f756477617463685f6c6f675f67726f75702e73656172636831-current" data-architecture-id="terraform:6177735f636c6f756477617463685f6c6f675f67726f75702e73656172636831-current" data-qualified-address="module.root.aws_cloudwatch_log_group.search1" data-terraform-address="aws_cloudwatch_log_group.search1" role="group" tabindex="0"><title>module.root.aws_cloudwatch_log_group.search1 — create</title>
 <rect x="60" y="504" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="532" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon CloudWatch" data-display-name="Log Group" x="253" y="512" width="119" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="263" y="534" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Log Group</text><text data-resource-name="true" x="72" y="565" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">search1</text>
-<text data-resource-address="true" x="72" y="579" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
-<text data-resource-address="true" x="72" y="592" font-size="11" fill="#334155" xml:space="preserve">search1</text>
-<text x="72" y="604" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="579" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
+<text x="72" y="592" font-size="11" fill="#334155" xml:space="preserve">search1</text>
+</g><text x="72" y="604" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f636f676e69746f5f6964656e746974795f706f6f6c2e736561726368-current" data-architecture-id="terraform:6177735f636f676e69746f5f6964656e746974795f706f6f6c2e736561726368-current" data-qualified-address="module.root.aws_cognito_identity_pool.search" data-terraform-address="aws_cognito_identity_pool.search" role="group" tabindex="0"><title>module.root.aws_cognito_identity_pool.search — create</title>
 <rect x="60" y="656" width="444" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="684" font-size="11" fill="#047857" xml:space="preserve">aws_cognito_identity_pool · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Cognito" data-display-name="Amazon Cognito" x="322" y="664" width="174" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="332" y="686" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Cognito</text><text data-resource-name="true" x="72" y="717" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">search</text>
-<text data-resource-address="true" x="72" y="736" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cognito_identity_pool.search</text>
-<text x="72" y="756" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="736" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cognito_identity_pool.search</text>
+</g><text x="72" y="756" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f636f676e69746f5f757365725f706f6f6c2e736561726368-current" data-architecture-id="terraform:6177735f636f676e69746f5f757365725f706f6f6c2e736561726368-current" data-qualified-address="module.root.aws_cognito_user_pool.search" data-terraform-address="aws_cognito_user_pool.search" role="group" tabindex="0"><title>module.root.aws_cognito_user_pool.search — create</title>
 <rect x="60" y="808" width="416" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="836" font-size="11" fill="#047857" xml:space="preserve">aws_cognito_user_pool · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Cognito" data-display-name="Amazon Cognito" x="294" y="816" width="174" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="304" y="838" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Cognito</text><text data-resource-name="true" x="72" y="869" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">search</text>
-<text data-resource-address="true" x="72" y="888" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cognito_user_pool.search</text>
-<text x="72" y="908" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="888" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cognito_user_pool.search</text>
+</g><text x="72" y="908" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f656c61737469637365617263685f646f6d61696e2e6d61696e-current" data-architecture-id="terraform:6177735f656c61737469637365617263685f646f6d61696e2e6d61696e-current" data-qualified-address="module.root.aws_elasticsearch_domain.main" data-terraform-address="aws_elasticsearch_domain.main" role="group" tabindex="0" data-presentation-header="601 200 640 932"><title>module.root.aws_elasticsearch_domain.main — create</title>
 <text data-resource-type-heading="true" x="613" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_elasticsearch_domain · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon OpenSearch Service" data-display-name="Amazon OpenSearch Service" x="938" y="208" width="295" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="948" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon OpenSearch Service</text><text data-resource-name="true" x="613" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="613" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_elasticsearch_domain.main</text>
-<g data-resource-references="true"><title>Cognito identity pool: module.root.aws_cognito_identity_pool.search [cognito_options.identity_pool_id; direct attribute reference]
+<g data-resource-address="true"><text x="613" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_elasticsearch_domain.main</text>
+</g><g data-resource-references="true"><title>Cognito identity pool: module.root.aws_cognito_identity_pool.search [cognito_options.identity_pool_id; direct attribute reference]
 Cognito role: module.root.aws_iam_role.search [cognito_options.role_arn; direct attribute reference]
 Cognito user pool: module.root.aws_cognito_user_pool.search [cognito_options.user_pool_id; direct attribute reference]
 Encryption key reference: module.root.aws_kms_key.search [encrypt_at_rest.kms_key_id; direct attribute reference]
@@ -161,14 +161,14 @@ Search log destination: module.root.aws_cloudwatch_log_group.search1 [log_publis
 <rect x="60" y="960" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="988" font-size="11" fill="#047857" xml:space="preserve">aws_kms_key · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Key Management Service" data-display-name="KMS" x="319" y="968" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="990" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">KMS</text><text data-resource-name="true" x="72" y="1021" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">search</text>
-<text data-resource-address="true" x="72" y="1040" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.search</text>
-<text x="72" y="1060" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="1040" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.search</text>
+</g><text x="72" y="1060" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f6f70656e7365617263685f646f6d61696e2e6d61696e-current" data-architecture-id="terraform:6177735f6f70656e7365617263685f646f6d61696e2e6d61696e-current" data-qualified-address="module.root.aws_opensearch_domain.main" data-terraform-address="aws_opensearch_domain.main" role="group" tabindex="0" data-presentation-header="1281 200 640 914"><title>module.root.aws_opensearch_domain.main — create</title>
 <text data-resource-type-heading="true" x="1293" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_opensearch_domain · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon OpenSearch Service" data-display-name="Amazon OpenSearch Service" x="1618" y="208" width="295" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1628" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon OpenSearch Service</text><text data-resource-name="true" x="1293" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="1293" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_opensearch_domain.main</text>
-<g data-resource-references="true"><title>Cognito identity pool: module.root.aws_cognito_identity_pool.search [cognito_options.identity_pool_id; direct attribute reference]
+<g data-resource-address="true"><text x="1293" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_opensearch_domain.main</text>
+</g><g data-resource-references="true"><title>Cognito identity pool: module.root.aws_cognito_identity_pool.search [cognito_options.identity_pool_id; direct attribute reference]
 Cognito role: module.root.aws_iam_role.search [cognito_options.role_arn; direct attribute reference]
 Cognito user pool: module.root.aws_cognito_user_pool.search [cognito_options.user_pool_id; direct attribute reference]
 Encryption key reference: module.root.aws_kms_key.search [encrypt_at_rest.kms_key_id; direct attribute reference]

@@ -738,7 +738,10 @@ fn many_long_routes_expand_parent_and_keep_deterministic_geometry() {
     let y = |n: roxmltree::Node<'_, '_>| n.attribute("y").unwrap().parse::<usize>().unwrap();
     let heading: Vec<_> = parent
         .children()
-        .filter(|n| n.has_tag_name("text") && n.attribute("data-resource-address").is_some())
+        .find(|n| n.attribute("data-resource-address").is_some())
+        .unwrap()
+        .children()
+        .filter(|n| n.has_tag_name("text"))
         .collect();
     assert!(heading.len() > 2);
     assert_eq!(

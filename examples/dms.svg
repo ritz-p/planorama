@@ -90,14 +90,14 @@ Target endpoint: module.root.aws_dms_endpoint.target [target_endpoint_arn; direc
 <text data-resource-type-heading="true" x="72" y="1148" font-size="11" fill="#047857" xml:space="preserve">aws_dms_replication_instance · </text>
 <text data-resource-type-heading="true" x="72" y="1166" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Database Migration Service" data-display-name="AWS Database Migration Service" x="322" y="1128" width="350" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="332" y="1150" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Database Migration Service</text><text data-resource-name="true" x="72" y="1191" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">literal</text>
-<text data-resource-address="true" x="72" y="1210" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dms_replication_instance.literal</text>
-<text x="72" y="1230" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="1210" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dms_replication_instance.literal</text>
+</g><text x="72" y="1230" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f646d735f7265706c69636174696f6e5f696e7374616e63652e6d61696e-current" data-architecture-id="terraform:6177735f646d735f7265706c69636174696f6e5f696e7374616e63652e6d61696e-current" data-qualified-address="module.root.aws_dms_replication_instance.main" data-terraform-address="aws_dms_replication_instance.main" role="group" tabindex="0"><title>module.root.aws_dms_replication_instance.main — create</title>
 <rect x="540" y="352" width="640" height="226" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="552" y="380" font-size="11" fill="#047857" xml:space="preserve">aws_dms_replication_instance · create</text>
-<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Database Migration Service" data-display-name="AWS Database Migration Service" x="822" y="360" width="350" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="832" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Database Migration Service</text><text data-resource-address="true" x="552" y="413" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_dms_replication_instance.main</text>
-<g data-resource-references="true"><title>Configured security groups: module.root.aws_security_group.replication [vpc_security_group_ids; direct attribute reference]
+<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Database Migration Service" data-display-name="AWS Database Migration Service" x="822" y="360" width="350" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="832" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Database Migration Service</text><g data-resource-address="true"><text x="552" y="413" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_dms_replication_instance.main</text>
+</g><g data-resource-references="true"><title>Configured security groups: module.root.aws_security_group.replication [vpc_security_group_ids; direct attribute reference]
 Subnet group: module.root.aws_dms_replication_subnet_group.shared [replication_subnet_group_id; direct attribute reference]</title><text x="552" y="454" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f73656375726974795f67726f75702e7265706c69636174696f6e-current" data-reference-attribute="vpc_security_group_ids"><title>Configured security groups: module.root.aws_security_group.replication [vpc_security_group_ids; direct attribute reference]</title><text x="552" y="472" font-size="11" fill="#334155" xml:space="preserve">Configured security groups: module.root.aws_security_group.replication</text>
 </a><a href="#resource-6177735f646d735f7265706c69636174696f6e5f7375626e65745f67726f75702e736861726564-current" data-reference-attribute="replication_subnet_group_id"><title>Subnet group: module.root.aws_dms_replication_subnet_group.shared [replication_subnet_group_id; direct attribute reference]</title><text x="552" y="508" font-size="11" fill="#334155" xml:space="preserve">Subnet group: module.root.aws_dms_replication_subnet_group.shared</text>
 </a></g>
@@ -108,33 +108,33 @@ Subnet group: module.root.aws_dms_replication_subnet_group.shared [replication_s
 <rect x="700" y="618" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="712" y="646" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Security Group" x="838" y="626" width="174" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="848" y="648" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Security Group</text><text data-resource-name="true" x="712" y="679" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">replication</text>
-<text data-resource-address="true" x="712" y="693" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_security_group.</text>
-<text data-resource-address="true" x="712" y="706" font-size="11" fill="#334155" xml:space="preserve">replication</text>
-<text x="712" y="718" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
+<g data-resource-address="true"><text x="712" y="693" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_security_group.</text>
+<text x="712" y="706" font-size="11" fill="#334155" xml:space="preserve">replication</text>
+</g><text x="712" y="718" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
 </g>
 <g id="resource-6177735f7375626e65742e61-current" data-architecture-id="terraform:6177735f7375626e65742e61-current" data-qualified-address="module.root.aws_subnet.a" data-terraform-address="aws_subnet.a" role="group" tabindex="0" data-presentation-header="100 504 400 112"><title>module.root.aws_subnet.a — create</title>
 <text data-resource-type-heading="true" x="112" y="532" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Subnet" x="406" y="512" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="416" y="534" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Subnet</text><text data-resource-name="true" x="112" y="565" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">a</text>
-<text data-resource-address="true" x="112" y="584" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.a</text>
-<text x="112" y="604" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="112" y="584" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.a</text>
+</g><text x="112" y="604" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7375626e65742e62-current" data-architecture-id="terraform:6177735f7375626e65742e62-current" data-qualified-address="module.root.aws_subnet.b" data-terraform-address="aws_subnet.b" role="group" tabindex="0" data-presentation-header="100 696 400 112"><title>module.root.aws_subnet.b — create</title>
 <text data-resource-type-heading="true" x="112" y="724" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Subnet" x="406" y="704" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="416" y="726" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Subnet</text><text data-resource-name="true" x="112" y="757" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">b</text>
-<text data-resource-address="true" x="112" y="776" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.b</text>
-<text x="112" y="796" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="112" y="776" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.b</text>
+</g><text x="112" y="796" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7670632e6d61696e-current" data-architecture-id="terraform:6177735f7670632e6d61696e-current" data-qualified-address="module.root.aws_vpc.main" data-terraform-address="aws_vpc.main" role="group" tabindex="0" data-presentation-header="60 200 1160 112"><title>module.root.aws_vpc.main — create</title>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC" x="1159" y="208" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1169" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
-<text x="72" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
+</g><text x="72" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7670632e6f74686572-current" data-architecture-id="terraform:6177735f7670632e6f74686572-current" data-qualified-address="module.root.aws_vpc.other" data-terraform-address="aws_vpc.other" role="group" tabindex="0" data-presentation-header="60 928 400 112"><title>module.root.aws_vpc.other — create</title>
 <text data-resource-type-heading="true" x="72" y="956" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC" x="399" y="936" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="409" y="958" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC</text><text data-resource-name="true" x="72" y="989" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">other</text>
-<text data-resource-address="true" x="72" y="1008" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.other</text>
-<text x="72" y="1028" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="1008" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.other</text>
+</g><text x="72" y="1028" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f73656375726974795f67726f75702e7265706c69636174696f6e-current" data-target="resource-6177735f646d735f7265706c69636174696f6e5f696e7374616e63652e6d61696e-current" aria-hidden="true">
 <circle data-endpoint="source" aria-hidden="true" cx="860" cy="618" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>

@@ -56,8 +56,8 @@ Backup report frameworks: module.root.aws_backup_framework.second [report_settin
 <rect x="60" y="200" width="320" height="154" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#64748b" xml:space="preserve">aws_s3_bucket · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="330" y="208" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="340" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">reports</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.reports</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="320" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.reports</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="320" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 </g>

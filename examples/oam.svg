@@ -52,8 +52,8 @@ References: module.root.aws_oam_sink.monitor [sink_identifier; direct attribute 
 <rect x="60" y="200" width="507" height="136" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_oam_sink · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon CloudWatch Observability Access Manager" data-display-name="Amazon CloudWatch Observability Access Manager" x="231" y="208" width="328" height="56" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="241" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon CloudWatch </text><text data-service-name="true" x="241" y="254" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Observability Access Manager</text><text data-resource-name="true" x="72" y="285" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">monitor</text>
-<text data-resource-address="true" x="72" y="304" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_oam_sink.monitor</text>
-</g>
+<g data-resource-address="true"><text x="72" y="304" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_oam_sink.monitor</text>
+</g></g>
 </g>
 </g>
 </svg>

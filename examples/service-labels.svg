@@ -89,57 +89,57 @@
 <rect x="1300" y="464" width="320" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1312" y="492" font-size="11" fill="#64748b" xml:space="preserve">unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="NAT Gateway" x="1471" y="472" width="141" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1481" y="494" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">NAT Gateway</text><text data-resource-name="true" x="1312" y="525" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">egress</text>
-<text data-resource-address="true" x="1312" y="544" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_nat_gateway.egress</text>
-<text x="1312" y="564" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="1312" y="544" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_nat_gateway.egress</text>
+</g><text x="1312" y="564" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f726f7574655f7461626c652e6170706c69636174696f6e-current" data-architecture-id="terraform:6177735f726f7574655f7461626c652e6170706c69636174696f6e-current" data-qualified-address="module.root.aws_route_table.application" data-terraform-address="aws_route_table.application" role="group" tabindex="0"><title>module.root.aws_route_table.application — update</title>
 <rect x="900" y="312" width="320" height="112" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="912" y="340" font-size="11" fill="#1d4ed8" xml:space="preserve">update</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Route Table" x="1071" y="320" width="141" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1081" y="342" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Route Table</text><text data-resource-name="true" x="912" y="373" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">application</text>
-<text data-resource-address="true" x="912" y="387" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_route_table.</text>
-<text data-resource-address="true" x="912" y="400" font-size="11" fill="#334155" xml:space="preserve">application</text>
-<text x="912" y="412" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="912" y="387" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_route_table.</text>
+<text x="912" y="400" font-size="11" fill="#334155" xml:space="preserve">application</text>
+</g><text x="912" y="412" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7375626e65742e6170706c69636174696f6e-current" data-architecture-id="terraform:6177735f7375626e65742e6170706c69636174696f6e-current" data-qualified-address="module.root.aws_subnet.application" data-terraform-address="aws_subnet.application" role="group" tabindex="0" data-presentation-header="1260 312 400 112"><title>module.root.aws_subnet.application — create</title>
 <text data-resource-type-heading="true" x="1272" y="340" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Subnet" x="1566" y="320" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1576" y="342" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Subnet</text><text data-resource-name="true" x="1272" y="373" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">application</text>
-<text data-resource-address="true" x="1272" y="392" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.application</text>
-<text x="1272" y="412" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="1272" y="392" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.application</text>
+</g><text x="1272" y="412" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7375626e65742e666f726569676e-current" data-architecture-id="terraform:6177735f7375626e65742e666f726569676e-current" data-qualified-address="module.root.aws_subnet.foreign" data-terraform-address="aws_subnet.foreign" role="group" tabindex="0"><title>module.root.aws_subnet.foreign — other</title>
 <rect x="60" y="524" width="320" height="96" rx="8" fill="#fefce8" stroke="#854d0e" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="544" font-size="11" fill="#854d0e" xml:space="preserve">aws_subnet · other</text>
 <text data-resource-name="true" x="72" y="569" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">foreign</text>
-<text data-resource-address="true" x="72" y="588" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.foreign</text>
-<text x="72" y="608" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="588" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.foreign</text>
+</g><text x="72" y="608" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f756e636c61737369666965642e6578616d706c65-current" data-architecture-id="terraform:6177735f756e636c61737369666965642e6578616d706c65-current" data-qualified-address="module.root.aws_unclassified.example" data-terraform-address="aws_unclassified.example" role="group" tabindex="0"><title>module.root.aws_unclassified.example — other</title>
 <rect x="500" y="160" width="320" height="96" rx="8" fill="#fefce8" stroke="#854d0e" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="512" y="180" font-size="11" fill="#854d0e" xml:space="preserve">aws_unclassified · other</text>
 <text data-resource-name="true" x="512" y="205" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">example</text>
-<text data-resource-address="true" x="512" y="224" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_unclassified.example</text>
-<text x="512" y="244" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="512" y="224" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_unclassified.example</text>
+</g><text x="512" y="244" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7670632e6d61696e-current" data-architecture-id="terraform:6177735f7670632e6d61696e-current" data-qualified-address="module.root.aws_vpc.main" data-terraform-address="aws_vpc.main" role="group" tabindex="0" data-presentation-header="860 160 840 112"><title>module.root.aws_vpc.main — create</title>
 <text data-resource-type-heading="true" x="872" y="188" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC" x="1639" y="168" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1649" y="190" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC</text><text data-resource-name="true" x="872" y="221" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="872" y="240" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
-<text x="872" y="260" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="872" y="240" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
+</g><text x="872" y="260" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-646174612e6177735f7375626e65742e65787465726e616c-current" data-architecture-id="terraform:646174612e6177735f7375626e65742e65787465726e616c-current" data-qualified-address="module.root.data.aws_subnet.external" data-terraform-address="data.aws_subnet.external" role="group" tabindex="0" data-presentation-header="60 160 400 112"><title>module.root.data.aws_subnet.external — other</title>
 <g data-external="true"><title>External resource: read by Terraform, not managed by this configuration</title><rect x="119" y="175" width="68" height="18" rx="4" fill="#e2e8f0"/><text x="125" y="188" font-size="10" fill="#334155">external</text></g><text data-resource-type-heading="true" x="72" y="188" font-size="11" fill="#854d0e" xml:space="preserve">other</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Subnet" x="366" y="168" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="376" y="190" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Subnet</text><text data-resource-name="true" x="72" y="221" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">external</text>
-<text data-resource-address="true" x="72" y="240" font-size="12" fill="#334155" xml:space="preserve">module.root.data.aws_subnet.external</text>
-<text x="72" y="260" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="240" font-size="12" fill="#334155" xml:space="preserve">module.root.data.aws_subnet.external</text>
+</g><text x="72" y="260" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6d6f64756c652e6170706c69636174696f6e2e6177735f696e7374616e63652e6c6f6e675f6170706c69636174696f6e5f776f726b65725f776974685f615f636f6d706c6574655f7265736f757263655f61646472657373-current" data-architecture-id="terraform:6d6f64756c652e6170706c69636174696f6e2e6177735f696e7374616e63652e6c6f6e675f6170706c69636174696f6e5f776f726b65725f776974685f615f636f6d706c6574655f7265736f757263655f61646472657373-current" data-qualified-address="module.application.aws_instance.long_application_worker_with_a_complete_resource_address" data-terraform-address="module.application.aws_instance.long_application_worker_with_a_complete_resource_address" role="group" tabindex="0"><title>module.application.aws_instance.long_application_worker_with_a_complete_resource_address — create</title>
 <rect x="60" y="352" width="320" height="132" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="380" font-size="11" fill="#047857" xml:space="preserve">aws_instance · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon EC2" data-display-name="EC2" x="319" y="360" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">EC2</text><text data-resource-name="true" x="72" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">long_application_worker_wit…</text>
-<text data-resource-address="true" x="72" y="427" font-size="11" fill="#334155" xml:space="preserve">module.application.aws_instance.</text>
-<text data-resource-address="true" x="72" y="440" font-size="11" fill="#334155" xml:space="preserve">long_application_worker_with_a_comple</text>
-<text data-resource-address="true" x="72" y="453" font-size="11" fill="#334155" xml:space="preserve">te_resource_address</text>
-<text x="72" y="472" font-size="10" fill="#64748b"><title>module.application</title>module.application</text>
+<g data-resource-address="true"><text x="72" y="427" font-size="11" fill="#334155" xml:space="preserve">module.application.aws_instance.</text>
+<text x="72" y="440" font-size="11" fill="#334155" xml:space="preserve">long_application_worker_with_a_comple</text>
+<text x="72" y="453" font-size="11" fill="#334155" xml:space="preserve">te_resource_address</text>
+</g><text x="72" y="472" font-size="10" fill="#64748b"><title>module.application</title>module.application</text>
 </g>
 </g>
 </g>

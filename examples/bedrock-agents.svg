@@ -364,75 +364,75 @@ Prompt inference profile: module.root.aws_bedrock_inference_profile.main [varian
 <rect x="60" y="200" width="391" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#64748b" xml:space="preserve">aws_kendra_index · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Kendra" data-display-name="Amazon Kendra" x="280" y="208" width="163" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="290" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Kendra</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kendra_index.main</text>
-</g>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kendra_index.main</text>
+</g></g>
 <g id="resource-6177735f6b6d735f6b65792e736861726564-current" data-architecture-id="terraform:6177735f6b6d735f6b65792e736861726564-current" data-qualified-address="module.root.aws_kms_key.shared" data-terraform-address="aws_kms_key.shared" role="group" tabindex="0"><title>module.root.aws_kms_key.shared — unchanged</title>
 <rect x="60" y="352" width="320" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="380" font-size="11" fill="#64748b" xml:space="preserve">aws_kms_key · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Key Management Service" data-display-name="KMS" x="319" y="360" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">KMS</text><text data-resource-name="true" x="72" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">shared</text>
-<text data-resource-address="true" x="72" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.shared</text>
-</g>
+<g data-resource-address="true"><text x="72" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.shared</text>
+</g></g>
 <g id="resource-6177735f6c616d6264615f66756e6374696f6e2e6578656375746f72-current" data-architecture-id="terraform:6177735f6c616d6264615f66756e6374696f6e2e6578656375746f72-current" data-qualified-address="module.root.aws_lambda_function.executor" data-terraform-address="aws_lambda_function.executor" role="group" tabindex="0"><title>module.root.aws_lambda_function.executor — unchanged</title>
 <rect x="60" y="504" width="335" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="532" font-size="11" fill="#64748b" xml:space="preserve">aws_lambda_function · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="AWS Lambda" data-display-name="Lambda" x="301" y="512" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="311" y="534" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Lambda</text><text data-resource-name="true" x="72" y="565" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">executor</text>
-<text data-resource-address="true" x="72" y="579" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_lambda_function.</text>
-<text data-resource-address="true" x="72" y="592" font-size="11" fill="#334155" xml:space="preserve">executor</text>
-</g>
+<g data-resource-address="true"><text x="72" y="579" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_lambda_function.</text>
+<text x="72" y="592" font-size="11" fill="#334155" xml:space="preserve">executor</text>
+</g></g>
 <g id="resource-6177735f6e657074756e6567726170685f67726170682e6b6e6f776c65646765-current" data-architecture-id="terraform:6177735f6e657074756e6567726170685f67726170682e6b6e6f776c65646765-current" data-qualified-address="module.root.aws_neptunegraph_graph.knowledge" data-terraform-address="aws_neptunegraph_graph.knowledge" role="group" tabindex="0"><title>module.root.aws_neptunegraph_graph.knowledge — unchanged</title>
 <rect x="60" y="656" width="554" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="684" font-size="11" fill="#64748b" xml:space="preserve">aws_neptunegraph_graph · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Neptune Analytics" data-display-name="Amazon Neptune Analytics" x="322" y="664" width="284" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="332" y="686" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Neptune Analytics</text><text data-resource-name="true" x="72" y="717" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">knowledge</text>
-<text data-resource-address="true" x="72" y="736" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_neptunegraph_graph.knowledge</text>
-</g>
+<g data-resource-address="true"><text x="72" y="736" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_neptunegraph_graph.knowledge</text>
+</g></g>
 <g id="resource-6177735f6f70656e7365617263685f646f6d61696e2e6b6e6f776c65646765-current" data-architecture-id="terraform:6177735f6f70656e7365617263685f646f6d61696e2e6b6e6f776c65646765-current" data-qualified-address="module.root.aws_opensearch_domain.knowledge" data-terraform-address="aws_opensearch_domain.knowledge" role="group" tabindex="0"><title>module.root.aws_opensearch_domain.knowledge — unchanged</title>
 <rect x="60" y="808" width="558" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="836" font-size="11" fill="#64748b" xml:space="preserve">aws_opensearch_domain · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon OpenSearch Service" data-display-name="Amazon OpenSearch Service" x="315" y="816" width="295" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="325" y="838" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon OpenSearch Service</text><text data-resource-name="true" x="72" y="869" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">knowledge</text>
-<text data-resource-address="true" x="72" y="888" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_opensearch_domain.knowledge</text>
-</g>
+<g data-resource-address="true"><text x="72" y="888" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_opensearch_domain.knowledge</text>
+</g></g>
 <g id="resource-6177735f6f70656e7365617263687365727665726c6573735f636f6c6c656374696f6e2e6d61696e-current" data-architecture-id="terraform:6177735f6f70656e7365617263687365727665726c6573735f636f6c6c656374696f6e2e6d61696e-current" data-qualified-address="module.root.aws_opensearchserverless_collection.main" data-terraform-address="aws_opensearchserverless_collection.main" role="group" tabindex="0"><title>module.root.aws_opensearchserverless_collection.main — unchanged</title>
 <rect x="60" y="960" width="619" height="122" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="988" font-size="11" fill="#64748b" xml:space="preserve">aws_opensearchserverless_collection </text>
 <text data-resource-type-heading="true" x="72" y="1006" font-size="11" fill="#64748b" xml:space="preserve">· unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon OpenSearch Serverless" data-display-name="Amazon OpenSearch Serverless" x="343" y="968" width="328" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="353" y="990" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon OpenSearch Serverless</text><text data-resource-name="true" x="72" y="1031" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="1050" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_opensearchserverless_collection.main</text>
-</g>
+<g data-resource-address="true"><text x="72" y="1050" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_opensearchserverless_collection.main</text>
+</g></g>
 <g id="resource-6177735f7264735f636c75737465722e6b6e6f776c65646765-current" data-architecture-id="terraform:6177735f7264735f636c75737465722e6b6e6f776c65646765-current" data-qualified-address="module.root.aws_rds_cluster.knowledge" data-terraform-address="aws_rds_cluster.knowledge" role="group" tabindex="0"><title>module.root.aws_rds_cluster.knowledge — unchanged</title>
 <rect x="719" y="200" width="320" height="154" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="731" y="228" font-size="11" fill="#64748b" xml:space="preserve">unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon RDS" data-display-name="RDS Cluster" x="890" y="208" width="141" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="900" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">RDS Cluster</text><text data-resource-name="true" x="731" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">knowledge</text>
-<text data-resource-address="true" x="731" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_rds_cluster.knowledge</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="731" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="731" y="320" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="731" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_rds_cluster.knowledge</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="731" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="731" y="320" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f72656473686966745f636c75737465722e6b6e6f776c65646765-current" data-architecture-id="terraform:6177735f72656473686966745f636c75737465722e6b6e6f776c65646765-current" data-qualified-address="module.root.aws_redshift_cluster.knowledge" data-terraform-address="aws_redshift_cluster.knowledge" role="group" tabindex="0"><title>module.root.aws_redshift_cluster.knowledge — unchanged</title>
 <rect x="719" y="394" width="441" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="731" y="422" font-size="11" fill="#64748b" xml:space="preserve">aws_redshift_cluster · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Redshift" data-display-name="Amazon Redshift" x="967" y="402" width="185" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="977" y="424" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Redshift</text><text data-resource-name="true" x="731" y="455" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">knowledge</text>
-<text data-resource-address="true" x="731" y="474" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_redshift_cluster.knowledge</text>
-</g>
+<g data-resource-address="true"><text x="731" y="474" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_redshift_cluster.knowledge</text>
+</g></g>
 <g id="resource-6177735f72656473686966747365727665726c6573735f776f726b67726f75702e6b6e6f776c65646765-current" data-architecture-id="terraform:6177735f72656473686966747365727665726c6573735f776f726b67726f75702e6b6e6f776c65646765-current" data-qualified-address="module.root.aws_redshiftserverless_workgroup.knowledge" data-terraform-address="aws_redshiftserverless_workgroup.knowledge" role="group" tabindex="0"><title>module.root.aws_redshiftserverless_workgroup.knowledge — unchanged</title>
 <rect x="719" y="546" width="597" height="122" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="731" y="574" font-size="11" fill="#64748b" xml:space="preserve">aws_redshiftserverless_workgroup · </text>
 <text data-resource-type-heading="true" x="731" y="592" font-size="11" fill="#64748b" xml:space="preserve">unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Redshift Serverless" data-display-name="Amazon Redshift Serverless" x="1002" y="554" width="306" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1012" y="576" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Redshift Serverless</text><text data-resource-name="true" x="731" y="617" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">knowledge</text>
-<text data-resource-address="true" x="731" y="636" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_redshiftserverless_workgroup.knowledge</text>
-</g>
+<g data-resource-address="true"><text x="731" y="636" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_redshiftserverless_workgroup.knowledge</text>
+</g></g>
 <g id="resource-6177735f73335f6275636b65742e6b6e6f776c65646765-current" data-architecture-id="terraform:6177735f73335f6275636b65742e6b6e6f776c65646765-current" data-qualified-address="module.root.aws_s3_bucket.knowledge" data-terraform-address="aws_s3_bucket.knowledge" role="group" tabindex="0"><title>module.root.aws_s3_bucket.knowledge — unchanged</title>
 <rect x="719" y="708" width="320" height="154" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="731" y="736" font-size="11" fill="#64748b" xml:space="preserve">aws_s3_bucket · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="989" y="716" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="999" y="738" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="731" y="769" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">knowledge</text>
-<text data-resource-address="true" x="731" y="788" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.knowledge</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="731" y="810" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="731" y="828" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="731" y="788" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.knowledge</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="731" y="810" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="731" y="828" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f736563726574736d616e616765725f7365637265742e63726564656e7469616c73-current" data-architecture-id="terraform:6177735f736563726574736d616e616765725f7365637265742e63726564656e7469616c73-current" data-qualified-address="module.root.aws_secretsmanager_secret.credentials" data-terraform-address="aws_secretsmanager_secret.credentials" role="group" tabindex="0"><title>module.root.aws_secretsmanager_secret.credentials — unchanged</title>
 <rect x="719" y="902" width="520" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="731" y="930" font-size="11" fill="#64748b" xml:space="preserve">aws_secretsmanager_secret · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Secrets Manager" data-display-name="AWS Secrets Manager" x="1002" y="910" width="229" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1012" y="932" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Secrets Manager</text><text data-resource-name="true" x="731" y="963" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">credentials</text>
-<text data-resource-address="true" x="731" y="982" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_secretsmanager_secret.credentials</text>
-</g>
+<g data-resource-address="true"><text x="731" y="982" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_secretsmanager_secret.credentials</text>
+</g></g>
 </g>
 </g>
 </svg>

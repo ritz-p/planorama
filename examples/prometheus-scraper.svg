@@ -80,22 +80,22 @@ Scraper log group: module.root.aws_cloudwatch_log_group.main [logging_destinatio
 <rect x="60" y="324" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="352" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon CloudWatch" data-display-name="Log Group" x="253" y="332" width="119" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="263" y="354" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Log Group</text><text data-resource-name="true" x="72" y="385" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="399" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
-<text data-resource-address="true" x="72" y="412" font-size="11" fill="#334155" xml:space="preserve">main</text>
-<text x="72" y="424" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="399" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
+<text x="72" y="412" font-size="11" fill="#334155" xml:space="preserve">main</text>
+</g><text x="72" y="424" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f656b735f636c75737465722e6d61696e-current" data-architecture-id="terraform:6177735f656b735f636c75737465722e6d61696e-current" data-qualified-address="module.root.aws_eks_cluster.main" data-terraform-address="aws_eks_cluster.main" role="group" tabindex="0"><title>module.root.aws_eks_cluster.main — create</title>
 <rect x="1160" y="363" width="320" height="130" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1172" y="391" font-size="11" fill="#047857" xml:space="preserve">create</text>
-<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon EKS" data-display-name="EKS Cluster" x="1331" y="371" width="141" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1341" y="393" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">EKS Cluster</text><text data-resource-address="true" x="1172" y="424" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_eks_cluster.main</text>
-<text x="1172" y="481" font-size="10" fill="#64748b" data-role="controller"><title>root</title>controller · root</text>
+<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon EKS" data-display-name="EKS Cluster" x="1331" y="371" width="141" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1341" y="393" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">EKS Cluster</text><g data-resource-address="true"><text x="1172" y="424" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_eks_cluster.main</text>
+</g><text x="1172" y="481" font-size="10" fill="#64748b" data-role="controller"><title>root</title>controller · root</text>
 <text x="1172" y="463" font-size="10" fill="#64748b" data-placement="inferred">inferred placement</text>
 </g>
 <g id="resource-6177735f70726f6d6574686575735f736372617065722e6d61696e-current" data-architecture-id="terraform:6177735f70726f6d6574686575735f736372617065722e6d61696e-current" data-qualified-address="module.root.aws_prometheus_scraper.main" data-terraform-address="aws_prometheus_scraper.main" role="group" tabindex="0"><title>module.root.aws_prometheus_scraper.main — create</title>
 <rect x="1520" y="352" width="640" height="340" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1532" y="380" font-size="11" fill="#047857" xml:space="preserve">aws_prometheus_scraper · create</text>
-<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Managed Service for Prometheus" data-display-name="Amazon Managed Service for Prometheus" x="1835" y="360" width="317" height="56" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1845" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Managed Service for </text><text data-service-name="true" x="1845" y="406" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Prometheus</text><text data-resource-address="true" x="1532" y="437" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_prometheus_scraper.main</text>
-<g data-resource-references="true"><title>Configured scraper role: module.root.aws_iam_role.main [role_configuration.source_role_arn; direct attribute reference]
+<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Managed Service for Prometheus" data-display-name="Amazon Managed Service for Prometheus" x="1835" y="360" width="317" height="56" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1845" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Managed Service for </text><text data-service-name="true" x="1845" y="406" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Prometheus</text><g data-resource-address="true"><text x="1532" y="437" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_prometheus_scraper.main</text>
+</g><g data-resource-references="true"><title>Configured scraper role: module.root.aws_iam_role.main [role_configuration.source_role_arn; direct attribute reference]
 Configured scraper role: module.root.aws_iam_role.main [role_configuration.target_role_arn; direct attribute reference]
 Scraper EKS source: module.root.aws_eks_cluster.main [source.eks.cluster_arn; direct attribute reference]
 Scraper destination workspace: module.root.aws_prometheus_workspace.main [destination.amp.workspace_arn; direct attribute reference]
@@ -116,33 +116,33 @@ Scraper source subnets: module.root.aws_subnet.second [source.eks.subnet_ids; di
 <rect x="60" y="476" width="580" height="136" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="504" font-size="11" fill="#047857" xml:space="preserve">aws_prometheus_workspace · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Managed Service for Prometheus" data-display-name="Amazon Managed Service for Prometheus" x="315" y="484" width="317" height="56" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="325" y="506" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Managed Service for </text><text data-service-name="true" x="325" y="530" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Prometheus</text><text data-resource-name="true" x="72" y="561" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="580" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_prometheus_workspace.main</text>
-<text x="72" y="600" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="580" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_prometheus_workspace.main</text>
+</g><text x="72" y="600" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f73656375726974795f67726f75702e6d61696e-current" data-architecture-id="terraform:6177735f73656375726974795f67726f75702e6d61696e-current" data-qualified-address="module.root.aws_security_group.main" data-terraform-address="aws_security_group.main" role="group" tabindex="0"><title>module.root.aws_security_group.main — unchanged</title>
 <rect x="1680" y="732" width="320" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1692" y="760" font-size="11" fill="#64748b" xml:space="preserve">unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Security Group" x="1818" y="740" width="174" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1828" y="762" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Security Group</text><text data-resource-name="true" x="1692" y="793" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="1692" y="812" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_security_group.main</text>
-<text x="1692" y="832" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
+<g data-resource-address="true"><text x="1692" y="812" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_security_group.main</text>
+</g><text x="1692" y="832" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
 </g>
 <g id="resource-6177735f7375626e65742e6d61696e-current" data-architecture-id="terraform:6177735f7375626e65742e6d61696e-current" data-qualified-address="module.root.aws_subnet.main" data-terraform-address="aws_subnet.main" role="group" tabindex="0" data-presentation-header="720 352 400 112"><title>module.root.aws_subnet.main — unchanged</title>
 <text data-resource-type-heading="true" x="732" y="380" font-size="11" fill="#64748b" xml:space="preserve">unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Subnet" x="1026" y="360" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1036" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Subnet</text><text data-resource-name="true" x="732" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="732" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.main</text>
-<text x="732" y="452" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="732" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.main</text>
+</g><text x="732" y="452" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7375626e65742e7365636f6e64-current" data-architecture-id="terraform:6177735f7375626e65742e7365636f6e64-current" data-qualified-address="module.root.aws_subnet.second" data-terraform-address="aws_subnet.second" role="group" tabindex="0" data-presentation-header="720 696 400 112"><title>module.root.aws_subnet.second — create</title>
 <text data-resource-type-heading="true" x="732" y="724" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Subnet" x="1026" y="704" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1036" y="726" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Subnet</text><text data-resource-name="true" x="732" y="757" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">second</text>
-<text data-resource-address="true" x="732" y="776" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.second</text>
-<text x="732" y="796" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="732" y="776" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.second</text>
+</g><text x="732" y="796" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7670632e6d61696e-current" data-architecture-id="terraform:6177735f7670632e6d61696e-current" data-qualified-address="module.root.aws_vpc.main" data-terraform-address="aws_vpc.main" role="group" tabindex="0" data-presentation-header="680 200 1520 112"><title>module.root.aws_vpc.main — unchanged</title>
 <text data-resource-type-heading="true" x="692" y="228" font-size="11" fill="#64748b" xml:space="preserve">unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC" x="2139" y="208" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="2149" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC</text><text data-resource-name="true" x="692" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="692" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
-<text x="692" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="692" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
+</g><text x="692" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f656b735f636c75737465722e6d61696e-current" data-target="resource-6177735f70726f6d6574686575735f736372617065722e6d61696e-current" aria-hidden="true">
 <circle data-endpoint="source" aria-hidden="true" cx="1480" cy="443" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>

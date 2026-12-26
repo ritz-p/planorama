@@ -128,42 +128,42 @@ Export source: module.root.aws_db_snapshot.example [source_arn; direct attribute
 <rect x="60" y="200" width="320" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon RDS" data-display-name="RDS Instance" x="220" y="208" width="152" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="230" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">RDS Instance</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">example</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_db_instance.example</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="320" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_db_instance.example</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="320" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f646f6364625f636c75737465722e6578616d706c65-current" data-architecture-id="terraform:6177735f646f6364625f636c75737465722e6578616d706c65-current" data-qualified-address="module.root.aws_docdb_cluster.example" data-terraform-address="aws_docdb_cluster.example" role="group" tabindex="0"><title>module.root.aws_docdb_cluster.example — create</title>
 <rect x="60" y="394" width="421" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="422" font-size="11" fill="#047857" xml:space="preserve">aws_docdb_cluster · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon DocumentDB" data-display-name="Amazon DocumentDB" x="266" y="402" width="207" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="276" y="424" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon DocumentDB</text><text data-resource-name="true" x="72" y="455" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">example</text>
-<text data-resource-address="true" x="72" y="474" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_docdb_cluster.example</text>
-</g>
+<g data-resource-address="true"><text x="72" y="474" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_docdb_cluster.example</text>
+</g></g>
 <g id="resource-6177735f6b6d735f6b65792e6578616d706c65-current" data-architecture-id="terraform:6177735f6b6d735f6b65792e6578616d706c65-current" data-qualified-address="module.root.aws_kms_key.example" data-terraform-address="aws_kms_key.example" role="group" tabindex="0"><title>module.root.aws_kms_key.example — create</title>
 <rect x="60" y="546" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="574" font-size="11" fill="#047857" xml:space="preserve">aws_kms_key · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Key Management Service" data-display-name="KMS" x="319" y="554" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="576" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">KMS</text><text data-resource-name="true" x="72" y="607" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">example</text>
-<text data-resource-address="true" x="72" y="626" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.example</text>
-</g>
+<g data-resource-address="true"><text x="72" y="626" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.example</text>
+</g></g>
 <g id="resource-6177735f6e657074756e655f636c75737465722e6578616d706c65-current" data-architecture-id="terraform:6177735f6e657074756e655f636c75737465722e6578616d706c65-current" data-qualified-address="module.root.aws_neptune_cluster.example" data-terraform-address="aws_neptune_cluster.example" role="group" tabindex="0"><title>module.root.aws_neptune_cluster.example — create</title>
 <rect x="521" y="200" width="402" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="533" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_neptune_cluster · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Neptune" data-display-name="Amazon Neptune" x="741" y="208" width="174" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="751" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Neptune</text><text data-resource-name="true" x="533" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">example</text>
-<text data-resource-address="true" x="533" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_neptune_cluster.example</text>
-</g>
+<g data-resource-address="true"><text x="533" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_neptune_cluster.example</text>
+</g></g>
 <g id="resource-6177735f7264735f636c75737465722e6578616d706c65-current" data-architecture-id="terraform:6177735f7264735f636c75737465722e6578616d706c65-current" data-qualified-address="module.root.aws_rds_cluster.example" data-terraform-address="aws_rds_cluster.example" role="group" tabindex="0"><title>module.root.aws_rds_cluster.example — create</title>
 <rect x="521" y="352" width="320" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="533" y="380" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon RDS" data-display-name="RDS Cluster" x="692" y="360" width="141" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="702" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">RDS Cluster</text><text data-resource-name="true" x="533" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">example</text>
-<text data-resource-address="true" x="533" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_rds_cluster.example</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="533" y="454" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="533" y="472" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="533" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_rds_cluster.example</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="533" y="454" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="533" y="472" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f73335f6275636b65742e6578616d706c65-current" data-architecture-id="terraform:6177735f73335f6275636b65742e6578616d706c65-current" data-qualified-address="module.root.aws_s3_bucket.example" data-terraform-address="aws_s3_bucket.example" role="group" tabindex="0"><title>module.root.aws_s3_bucket.example — create</title>
 <rect x="521" y="546" width="320" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="533" y="574" font-size="11" fill="#047857" xml:space="preserve">aws_s3_bucket · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="791" y="554" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="801" y="576" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="533" y="607" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">example</text>
-<text data-resource-address="true" x="533" y="626" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.example</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="533" y="648" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="533" y="666" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="533" y="626" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.example</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="533" y="648" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="533" y="666" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 </g>

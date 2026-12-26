@@ -73,15 +73,15 @@ Restore testing protected resources: module.root.aws_efs_file_system.protected [
 <rect x="60" y="200" width="358" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#64748b" xml:space="preserve">aws_backup_vault · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Backup" data-display-name="AWS Backup" x="280" y="208" width="130" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="290" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Backup</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">primary</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_backup_vault.primary</text>
-</g>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_backup_vault.primary</text>
+</g></g>
 <g id="resource-6177735f6566735f66696c655f73797374656d2e70726f746563746564-current" data-architecture-id="terraform:6177735f6566735f66696c655f73797374656d2e70726f746563746564-current" data-qualified-address="module.root.aws_efs_file_system.protected" data-terraform-address="aws_efs_file_system.protected" role="group" tabindex="0"><title>module.root.aws_efs_file_system.protected — update</title>
 <rect x="60" y="352" width="320" height="112" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="380" font-size="11" fill="#1d4ed8" xml:space="preserve">aws_efs_file_system · update</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon EFS" data-display-name="EFS" x="319" y="360" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">EFS</text><text data-resource-name="true" x="72" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">protected</text>
-<text data-resource-address="true" x="72" y="427" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_efs_file_system.</text>
-<text data-resource-address="true" x="72" y="440" font-size="11" fill="#334155" xml:space="preserve">protected</text>
-</g>
+<g data-resource-address="true"><text x="72" y="427" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_efs_file_system.</text>
+<text x="72" y="440" font-size="11" fill="#334155" xml:space="preserve">protected</text>
+</g></g>
 </g>
 </g>
 </svg>

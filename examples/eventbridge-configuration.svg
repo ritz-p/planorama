@@ -84,15 +84,15 @@ Schedule target: unresolved [target.arn; unresolved attribute reference]</title>
 <rect x="556" y="573" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="568" y="601" font-size="11" fill="#047857" xml:space="preserve">aws_lambda_function · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="AWS Lambda" data-display-name="Lambda" x="782" y="581" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="792" y="603" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Lambda</text><text data-resource-name="true" x="568" y="634" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">enrich</text>
-<text data-resource-address="true" x="568" y="648" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_lambda_function.</text>
-<text data-resource-address="true" x="568" y="661" font-size="11" fill="#334155" xml:space="preserve">enrich</text>
-</g>
+<g data-resource-address="true"><text x="568" y="648" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_lambda_function.</text>
+<text x="568" y="661" font-size="11" fill="#334155" xml:space="preserve">enrich</text>
+</g></g>
 <g id="resource-6177735f70697065735f706970652e70726f63657373-current" data-architecture-id="terraform:6177735f70697065735f706970652e70726f63657373-current" data-qualified-address="module.root.aws_pipes_pipe.process" data-terraform-address="aws_pipes_pipe.process" role="group" tabindex="0"><title>module.root.aws_pipes_pipe.process — create</title>
 <rect x="420" y="325" width="592" height="208" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="432" y="353" font-size="11" fill="#047857" xml:space="preserve">aws_pipes_pipe · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon EventBridge Pipes" data-display-name="Amazon EventBridge Pipes" x="720" y="333" width="284" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="730" y="355" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon EventBridge Pipes</text><text data-resource-name="true" x="432" y="386" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">process</text>
-<text data-resource-address="true" x="432" y="405" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_pipes_pipe.process</text>
-<g data-resource-references="true"><title>Pipe enrichment: module.root.aws_lambda_function.enrich [enrichment; direct attribute reference]
+<g data-resource-address="true"><text x="432" y="405" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_pipes_pipe.process</text>
+</g><g data-resource-references="true"><title>Pipe enrichment: module.root.aws_lambda_function.enrich [enrichment; direct attribute reference]
 Pipe execution role: module.root.aws_iam_role.execution [role_arn; direct attribute reference]
 Pipe source: module.root.aws_sqs_queue.source [source; direct attribute reference]
 Pipe target: module.root.aws_sqs_queue.target [target; direct attribute reference]</title><text x="432" y="427" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f6c616d6264615f66756e6374696f6e2e656e72696368-current" data-reference-attribute="enrichment"><title>Pipe enrichment: module.root.aws_lambda_function.enrich [enrichment; direct attribute reference]</title><text x="432" y="445" font-size="11" fill="#334155" xml:space="preserve">Pipe enrichment: module.root.aws_lambda_function.enrich</text>
@@ -105,16 +105,16 @@ Pipe target: module.root.aws_sqs_queue.target [target; direct attribute referenc
 <rect x="60" y="352" width="320" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="380" font-size="11" fill="#047857" xml:space="preserve">aws_sqs_queue · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Simple Queue Service" data-display-name="SQS" x="319" y="360" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">SQS</text><text data-resource-name="true" x="72" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">source</text>
-<text data-resource-address="true" x="72" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_sqs_queue.source</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="454" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="472" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_sqs_queue.source</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="454" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="472" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f7371735f71756575652e746172676574-current" data-architecture-id="terraform:6177735f7371735f71756575652e746172676574-current" data-qualified-address="module.root.aws_sqs_queue.target" data-terraform-address="aws_sqs_queue.target" role="group" tabindex="0"><title>module.root.aws_sqs_queue.target — create</title>
 <rect x="60" y="546" width="320" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="574" font-size="11" fill="#047857" xml:space="preserve">aws_sqs_queue · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Simple Queue Service" data-display-name="SQS" x="319" y="554" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="576" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">SQS</text><text data-resource-name="true" x="72" y="607" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">target</text>
-<text data-resource-address="true" x="72" y="626" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_sqs_queue.target</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="648" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="666" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="626" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_sqs_queue.target</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="648" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="666" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f6c616d6264615f66756e6374696f6e2e656e72696368-current" data-target="resource-6177735f70697065735f706970652e70726f63657373-current" aria-hidden="true">

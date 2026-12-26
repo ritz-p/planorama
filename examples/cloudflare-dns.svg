@@ -60,16 +60,16 @@
 <rect x="60" y="208" width="351" height="148" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="236" font-size="11" fill="#047857" xml:space="preserve">cloudflare_account · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare" data-display-name="Cloudflare" x="273" y="216" width="130" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="283" y="238" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare</text><text data-resource-name="true" x="72" y="269" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">team</text>
-<text data-resource-address="true" x="72" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_account.team</text>
-<text data-deployment-target="true" x="72" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaa</text>
+<g data-resource-address="true"><text x="72" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_account.team</text>
+</g><text data-deployment-target="true" x="72" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaa</text>
 <text data-deployment-target="true" x="72" y="328" font-size="11" fill="#334155" xml:space="preserve">aaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 </g>
 <g id="resource-636c6f7564666c6172655f7a6f6e652e6578616d706c65-current" data-architecture-id="terraform:636c6f7564666c6172655f7a6f6e652e6578616d706c65-current" data-qualified-address="module.root.cloudflare_zone.example" data-terraform-address="cloudflare_zone.example" role="group" tabindex="0"><title>module.root.cloudflare_zone.example — create</title>
 <rect x="545" y="208" width="624" height="190" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="557" y="236" font-size="11" fill="#047857" xml:space="preserve">cloudflare_zone · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Zone" data-display-name="Cloudflare Zone" x="976" y="216" width="185" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="986" y="238" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Zone</text><text data-resource-name="true" x="557" y="269" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">example</text>
-<text data-resource-address="true" x="557" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_zone.example</text>
-<text data-deployment-target="true" x="557" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa · Zone</text>
+<g data-resource-address="true"><text x="557" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_zone.example</text>
+</g><text data-deployment-target="true" x="557" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa · Zone</text>
 <text data-deployment-target="true" x="557" y="328" font-size="11" fill="#334155" xml:space="preserve"> bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account; direct attribute reference]</title><text x="557" y="346" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-reference-attribute="account"><title>Account administration: module.root.cloudflare_account.team [account; direct attribute reference]</title><text x="557" y="364" font-size="11" fill="#334155" xml:space="preserve">Account administration: module.root.cloudflare_account.team</text>
 </a></g>
@@ -78,8 +78,8 @@
 <rect x="60" y="446" width="385" height="166" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="474" font-size="11" fill="#047857" xml:space="preserve">cloudflare_zone · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Zone" data-display-name="Cloudflare Zone" x="252" y="454" width="185" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="262" y="476" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Zone</text><text data-resource-name="true" x="72" y="507" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">other</text>
-<text data-resource-address="true" x="72" y="526" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_zone.other</text>
-<text data-deployment-target="true" x="72" y="548" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account eeeeeeeeee</text>
+<g data-resource-address="true"><text x="72" y="526" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_zone.other</text>
+</g><text data-deployment-target="true" x="72" y="548" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account eeeeeeeeee</text>
 <text data-deployment-target="true" x="72" y="566" font-size="11" fill="#334155" xml:space="preserve">eeeeeeeeeeeeeeeeeeeeee · Zone dddddddddddddd</text>
 <text data-deployment-target="true" x="72" y="584" font-size="11" fill="#334155" xml:space="preserve">dddddddddddddddddd</text>
 </g>

@@ -77,38 +77,38 @@
 <rect x="96" y="200" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="108" y="228" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon CloudWatch" data-display-name="Log Group" x="289" y="208" width="119" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="299" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Log Group</text><text data-resource-name="true" x="108" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">app</text>
-<text data-resource-address="true" x="108" y="275" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
-<text data-resource-address="true" x="108" y="288" font-size="11" fill="#334155" xml:space="preserve">app</text>
-<text x="108" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="108" y="275" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
+<text x="108" y="288" font-size="11" fill="#334155" xml:space="preserve">app</text>
+</g><text x="108" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f6566735f6163636573735f706f696e742e617070-current" data-architecture-id="terraform:6177735f6566735f6163636573735f706f696e742e617070-current" data-qualified-address="module.root.aws_efs_access_point.app" data-terraform-address="aws_efs_access_point.app" role="group" tabindex="0"><title>module.root.aws_efs_access_point.app — create</title>
 <rect x="96" y="352" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="108" y="380" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon EFS" data-display-name="EFS Access Point" x="212" y="360" width="196" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="222" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">EFS Access Point</text><text data-resource-name="true" x="108" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">app</text>
-<text data-resource-address="true" x="108" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_efs_access_point.app</text>
-<text x="108" y="452" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="108" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_efs_access_point.app</text>
+</g><text x="108" y="452" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f6b6d735f6b65792e617070-current" data-architecture-id="terraform:6177735f6b6d735f6b65792e617070-current" data-qualified-address="module.root.aws_kms_key.app" data-terraform-address="aws_kms_key.app" role="group" tabindex="0"><title>module.root.aws_kms_key.app — create</title>
 <rect x="96" y="504" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="108" y="532" font-size="11" fill="#047857" xml:space="preserve">aws_kms_key · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Key Management Service" data-display-name="KMS" x="355" y="512" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="365" y="534" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">KMS</text><text data-resource-name="true" x="108" y="565" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">app</text>
-<text data-resource-address="true" x="108" y="584" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.app</text>
-<text x="108" y="604" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="108" y="584" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.app</text>
+</g><text x="108" y="604" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f6c616d6264615f63617061636974795f70726f76696465722e617070-current" data-architecture-id="terraform:6177735f6c616d6264615f63617061636974795f70726f76696465722e617070-current" data-qualified-address="module.root.aws_lambda_capacity_provider.app" data-terraform-address="aws_lambda_capacity_provider.app" role="group" tabindex="0"><title>module.root.aws_lambda_capacity_provider.app — create</title>
 <rect x="60" y="656" width="356" height="122" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="684" font-size="11" fill="#047857" xml:space="preserve">aws_lambda_capacity_provider · </text>
 <text data-resource-type-heading="true" x="72" y="702" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="AWS Lambda" data-display-name="Lambda" x="322" y="664" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="332" y="686" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Lambda</text><text data-resource-name="true" x="72" y="727" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">app</text>
-<text data-resource-address="true" x="72" y="741" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_lambda_capacity_provider.</text>
-<text data-resource-address="true" x="72" y="754" font-size="11" fill="#334155" xml:space="preserve">app</text>
-<text x="72" y="766" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="741" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_lambda_capacity_provider.</text>
+<text x="72" y="754" font-size="11" fill="#334155" xml:space="preserve">app</text>
+</g><text x="72" y="766" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f6c616d6264615f66756e6374696f6e2e617070-current" data-architecture-id="terraform:6177735f6c616d6264615f66756e6374696f6e2e617070-current" data-qualified-address="module.root.aws_lambda_function.app" data-terraform-address="aws_lambda_function.app" role="group" tabindex="0"><title>module.root.aws_lambda_function.app — create</title>
 <rect x="936" y="404" width="640" height="424" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="948" y="432" font-size="11" fill="#047857" xml:space="preserve">aws_lambda_function · create</text>
-<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="AWS Lambda" data-display-name="Lambda" x="1482" y="412" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1492" y="434" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Lambda</text><text data-resource-address="true" x="948" y="465" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_lambda_function.app</text>
-<g data-resource-references="true"><title>Code signing configuration: module.root.aws_lambda_code_signing_config.app [code_signing_config_arn; direct attribute reference]
+<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="AWS Lambda" data-display-name="Lambda" x="1482" y="412" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1492" y="434" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Lambda</text><g data-resource-address="true"><text x="948" y="465" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_lambda_function.app</text>
+</g><g data-resource-references="true"><title>Code signing configuration: module.root.aws_lambda_code_signing_config.app [code_signing_config_arn; direct attribute reference]
 Configured log group: module.root.aws_cloudwatch_log_group.app [logging_config.log_group; direct attribute reference]
 Configured security groups: module.root.aws_security_group.app [vpc_config.security_group_ids; direct attribute reference]
 Configured subnets: module.root.aws_subnet.app [vpc_config.subnet_ids; direct attribute reference]
@@ -135,29 +135,29 @@ Source encryption key: module.root.aws_kms_key.app [source_kms_key_arn; direct a
 <rect x="576" y="404" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="588" y="432" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Security Group" x="714" y="412" width="174" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="724" y="434" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Security Group</text><text data-resource-name="true" x="588" y="465" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">app</text>
-<text data-resource-address="true" x="588" y="484" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_security_group.app</text>
-<text x="588" y="504" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
+<g data-resource-address="true"><text x="588" y="484" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_security_group.app</text>
+</g><text x="588" y="504" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
 </g>
 <g id="resource-6177735f7371735f71756575652e617070-current" data-architecture-id="terraform:6177735f7371735f71756575652e617070-current" data-qualified-address="module.root.aws_sqs_queue.app" data-terraform-address="aws_sqs_queue.app" role="group" tabindex="0"><title>module.root.aws_sqs_queue.app — create</title>
 <rect x="96" y="818" width="320" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="108" y="846" font-size="11" fill="#047857" xml:space="preserve">aws_sqs_queue · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Simple Queue Service" data-display-name="SQS" x="355" y="826" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="365" y="848" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">SQS</text><text data-resource-name="true" x="108" y="879" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">app</text>
-<text data-resource-address="true" x="108" y="898" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_sqs_queue.app</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="108" y="920" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="108" y="938" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="108" y="898" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_sqs_queue.app</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="108" y="920" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="108" y="938" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 <text x="108" y="960" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7375626e65742e617070-current" data-architecture-id="terraform:6177735f7375626e65742e617070-current" data-qualified-address="module.root.aws_subnet.app" data-terraform-address="aws_subnet.app" role="group" tabindex="0" data-presentation-header="496 556 400 112"><title>module.root.aws_subnet.app — create</title>
 <text data-resource-type-heading="true" x="508" y="584" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Subnet" x="802" y="564" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="812" y="586" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Subnet</text><text data-resource-name="true" x="508" y="617" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">app</text>
-<text data-resource-address="true" x="508" y="636" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.app</text>
-<text x="508" y="656" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="508" y="636" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.app</text>
+</g><text x="508" y="656" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7670632e617070-current" data-architecture-id="terraform:6177735f7670632e617070-current" data-qualified-address="module.root.aws_vpc.app" data-terraform-address="aws_vpc.app" role="group" tabindex="0" data-presentation-header="456 252 1160 112"><title>module.root.aws_vpc.app — create</title>
 <text data-resource-type-heading="true" x="468" y="280" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC" x="1555" y="260" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1565" y="282" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC</text><text data-resource-name="true" x="468" y="313" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">app</text>
-<text data-resource-address="true" x="468" y="332" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.app</text>
-<text x="468" y="352" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="468" y="332" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.app</text>
+</g><text x="468" y="352" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f636c6f756477617463685f6c6f675f67726f75702e617070-current" data-target="resource-6177735f6c616d6264615f66756e6374696f6e2e617070-current" aria-hidden="true">
 <circle data-endpoint="source" aria-hidden="true" cx="416" cy="256" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>

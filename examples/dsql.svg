@@ -58,8 +58,8 @@ References: module.root.aws_dsql_cluster.remote [clusters; direct attribute refe
 <rect x="420" y="200" width="528" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="432" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_dsql_cluster · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Aurora DSQL" data-display-name="Amazon Aurora DSQL" x="722" y="208" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="732" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Aurora DSQL</text><text data-resource-name="true" x="432" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">local</text>
-<text data-resource-address="true" x="432" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dsql_cluster.local</text>
-<g data-resource-references="true"><title>DSQL encryption key: module.root.aws_kms_key.db [kms_encryption_key; direct attribute reference]
+<g data-resource-address="true"><text x="432" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dsql_cluster.local</text>
+</g><g data-resource-references="true"><title>DSQL encryption key: module.root.aws_kms_key.db [kms_encryption_key; direct attribute reference]
 DSQL peer clusters: unresolved [multi_region_properties.clusters; unresolved attribute reference]</title><text x="432" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f6b6d735f6b65792e6462-current" data-reference-attribute="kms_encryption_key"><title>DSQL encryption key: module.root.aws_kms_key.db [kms_encryption_key; direct attribute reference]</title><text x="432" y="320" font-size="11" fill="#334155" xml:space="preserve">DSQL encryption key: module.root.aws_kms_key.db</text>
 </a><g data-reference-status="unresolved"><title>DSQL peer clusters: unresolved [multi_region_properties.clusters; unresolved attribute reference]</title><text x="432" y="338" font-size="11" fill="#334155" xml:space="preserve">DSQL peer clusters: unresolved</text>
 </g></g>
@@ -68,14 +68,14 @@ DSQL peer clusters: unresolved [multi_region_properties.clusters; unresolved att
 <rect x="60" y="472" width="425" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="500" font-size="11" fill="#047857" xml:space="preserve">aws_dsql_cluster · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Aurora DSQL" data-display-name="Amazon Aurora DSQL" x="259" y="480" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="269" y="502" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Aurora DSQL</text><text data-resource-name="true" x="72" y="533" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">remote</text>
-<text data-resource-address="true" x="72" y="552" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dsql_cluster.remote</text>
-</g>
+<g data-resource-address="true"><text x="72" y="552" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dsql_cluster.remote</text>
+</g></g>
 <g id="resource-6177735f6b6d735f6b65792e6462-current" data-architecture-id="terraform:6177735f6b6d735f6b65792e6462-current" data-qualified-address="module.root.aws_kms_key.db" data-terraform-address="aws_kms_key.db" role="group" tabindex="0"><title>module.root.aws_kms_key.db — create</title>
 <rect x="60" y="230" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="258" font-size="11" fill="#047857" xml:space="preserve">aws_kms_key · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Key Management Service" data-display-name="KMS" x="319" y="238" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="260" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">KMS</text><text data-resource-name="true" x="72" y="291" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">db</text>
-<text data-resource-address="true" x="72" y="310" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.db</text>
-</g>
+<g data-resource-address="true"><text x="72" y="310" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.db</text>
+</g></g>
 <g data-endpoints="true" data-source="resource-6177735f6473716c5f636c75737465722e72656d6f7465-current" data-target="resource-6177735f6473716c5f636c75737465722e6c6f63616c-current" aria-hidden="true">
 <circle data-endpoint="source" aria-hidden="true" cx="485" cy="528" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f6b6d735f6b65792e6462-current" data-target="resource-6177735f6473716c5f636c75737465722e6c6f63616c-current" aria-hidden="true">

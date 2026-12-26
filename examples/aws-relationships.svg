@@ -57,30 +57,30 @@
 <rect x="632" y="764" width="320" height="112" rx="8" fill="#fefce8" stroke="#854d0e" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="644" y="792" font-size="11" fill="#854d0e" xml:space="preserve">aws_instance · other</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon EC2" data-display-name="EC2" x="891" y="772" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="901" y="794" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">EC2</text><text data-resource-name="true" x="644" y="825" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="644" y="844" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_instance.main</text>
-<text x="644" y="864" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="644" y="844" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_instance.main</text>
+</g><text x="644" y="864" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f6c625f7461726765745f67726f75702e6d61696e-current" data-architecture-id="terraform:6177735f6c625f7461726765745f67726f75702e6d61696e-current" data-qualified-address="module.root.aws_lb_target_group.main" data-terraform-address="aws_lb_target_group.main" role="group" tabindex="0"><title>module.root.aws_lb_target_group.main — other</title>
 <rect x="60" y="200" width="320" height="112" rx="8" fill="#fefce8" stroke="#854d0e" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#854d0e" xml:space="preserve">other</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Elastic Load Balancing" data-display-name="Target Group" x="220" y="208" width="152" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="230" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Target Group</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_lb_target_group.main</text>
-<text x="72" y="300" font-size="10" fill="#64748b" data-role="controller"><title>root</title>controller · root</text>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_lb_target_group.main</text>
+</g><text x="72" y="300" font-size="10" fill="#64748b" data-role="controller"><title>root</title>controller · root</text>
 </g>
 <g id="resource-6177735f726f7574655f7461626c652e6d61696e-current" data-architecture-id="terraform:6177735f726f7574655f7461626c652e6d61696e-current" data-qualified-address="module.root.aws_route_table.main" data-terraform-address="aws_route_table.main" role="group" tabindex="0"><title>module.root.aws_route_table.main — other</title>
 <rect x="144" y="568" width="320" height="112" rx="8" fill="#fefce8" stroke="#854d0e" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="156" y="596" font-size="11" fill="#854d0e" xml:space="preserve">other</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Route Table" x="315" y="576" width="141" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="325" y="598" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Route Table</text><text data-resource-name="true" x="156" y="629" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="156" y="648" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_route_table.main</text>
-<text x="156" y="668" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="156" y="648" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_route_table.main</text>
+</g><text x="156" y="668" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f726f7574655f7461626c655f6173736f63696174696f6e2e6d61696e-current" data-architecture-id="terraform:6177735f726f7574655f7461626c655f6173736f63696174696f6e2e6d61696e-current" data-qualified-address="module.root.aws_route_table_association.main" data-terraform-address="aws_route_table_association.main" role="group" tabindex="0"><title>module.root.aws_route_table_association.main — create</title>
 <rect x="1608" y="372" width="347" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1620" y="400" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Route Table Association" x="1674" y="380" width="273" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1684" y="402" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Route Table Association</text><text data-resource-name="true" x="1620" y="433" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="1620" y="447" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_route_table_association.</text>
-<text data-resource-address="true" x="1620" y="460" font-size="11" fill="#334155" xml:space="preserve">main</text>
-<g data-resource-references="true"><title>Associated route table: unresolved [route_table_id; unresolved attribute reference]
+<g data-resource-address="true"><text x="1620" y="447" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_route_table_association.</text>
+<text x="1620" y="460" font-size="11" fill="#334155" xml:space="preserve">main</text>
+</g><g data-resource-references="true"><title>Associated route table: unresolved [route_table_id; unresolved attribute reference]
 Associated subnet: unresolved [subnet_id; unresolved attribute reference]</title><text x="1620" y="474" font-size="11" font-weight="700" fill="#475569">Uses</text><g data-reference-status="unresolved"><title>Associated route table: unresolved [route_table_id; unresolved attribute reference]</title><text x="1620" y="492" font-size="11" fill="#334155" xml:space="preserve">Associated route table: unresolved</text>
 </g><g data-reference-status="unresolved"><title>Associated subnet: unresolved [subnet_id; unresolved attribute reference]</title><text x="1620" y="510" font-size="11" fill="#334155" xml:space="preserve">Associated subnet: unresolved</text>
 </g></g>
@@ -89,30 +89,30 @@ Associated subnet: unresolved [subnet_id; unresolved attribute reference]</title
 <g id="resource-6177735f7375626e65742e6d61696e-current" data-architecture-id="terraform:6177735f7375626e65742e6d61696e-current" data-qualified-address="module.root.aws_subnet.main" data-terraform-address="aws_subnet.main" role="group" tabindex="0" data-presentation-header="548 568 488 112"><title>module.root.aws_subnet.main — other</title>
 <text data-resource-type-heading="true" x="560" y="596" font-size="11" fill="#854d0e" xml:space="preserve">other</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Subnet" x="942" y="576" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="952" y="598" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Subnet</text><text data-resource-name="true" x="560" y="629" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="560" y="648" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.main</text>
-<text x="560" y="668" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="560" y="648" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.main</text>
+</g><text x="560" y="668" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7670632e6d61696e-current" data-architecture-id="terraform:6177735f7670632e6d61696e-current" data-qualified-address="module.root.aws_vpc.main" data-terraform-address="aws_vpc.main" role="group" tabindex="0" data-presentation-header="60 372 1464 112"><title>module.root.aws_vpc.main — other</title>
 <text data-resource-type-heading="true" x="72" y="400" font-size="11" fill="#854d0e" xml:space="preserve">other</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC" x="1463" y="380" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1473" y="402" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC</text><text data-resource-name="true" x="72" y="433" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="452" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
-<text x="72" y="472" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="452" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
+</g><text x="72" y="472" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7670635f656e64706f696e742e6d61696e-current" data-architecture-id="terraform:6177735f7670635f656e64706f696e742e6d61696e-current" data-qualified-address="module.root.aws_vpc_endpoint.main" data-terraform-address="aws_vpc_endpoint.main" role="group" tabindex="0"><title>module.root.aws_vpc_endpoint.main — other</title>
 <rect x="1120" y="680" width="320" height="112" rx="8" fill="#fefce8" stroke="#854d0e" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1132" y="708" font-size="11" fill="#854d0e" xml:space="preserve">other</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC Endpoint" x="1280" y="688" width="152" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1290" y="710" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC Endpoint</text><text data-resource-name="true" x="1132" y="741" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="1132" y="760" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc_endpoint.main</text>
-<text x="1132" y="780" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="1132" y="760" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc_endpoint.main</text>
+</g><text x="1132" y="780" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7670635f656e64706f696e745f726f7574655f7461626c655f6173736f63696174696f6e2e6d61696e-current" data-architecture-id="terraform:6177735f7670635f656e64706f696e745f726f7574655f7461626c655f6173736f63696174696f6e2e6d61696e-current" data-qualified-address="module.root.aws_vpc_endpoint_route_table_association.main" data-terraform-address="aws_vpc_endpoint_route_table_association.main" role="group" tabindex="0"><title>module.root.aws_vpc_endpoint_route_table_association.main — delete</title>
 <rect x="1608" y="628" width="325" height="216" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" font-weight="700" x="1620" y="656" font-size="11" fill="#b91c1c" xml:space="preserve">delete</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Endpoint Route Table Association" x="1674" y="636" width="251" height="56" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1684" y="658" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Endpoint Route Table </text><text data-service-name="true" x="1684" y="682" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Association</text><text data-resource-name="true" x="1620" y="713" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="1620" y="727" font-size="11" fill="#334155" xml:space="preserve">module.root.</text>
-<text data-resource-address="true" x="1620" y="740" font-size="11" fill="#334155" xml:space="preserve">aws_vpc_endpoint_route_table_associat</text>
-<text data-resource-address="true" x="1620" y="753" font-size="11" fill="#334155" xml:space="preserve">ion.main</text>
-<g data-resource-references="true"><title>Configured endpoint: unresolved [vpc_endpoint_id; unresolved attribute reference]
+<g data-resource-address="true"><text x="1620" y="727" font-size="11" fill="#334155" xml:space="preserve">module.root.</text>
+<text x="1620" y="740" font-size="11" fill="#334155" xml:space="preserve">aws_vpc_endpoint_route_table_associat</text>
+<text x="1620" y="753" font-size="11" fill="#334155" xml:space="preserve">ion.main</text>
+</g><g data-resource-references="true"><title>Configured endpoint: unresolved [vpc_endpoint_id; unresolved attribute reference]
 Endpoint route tables: unresolved [route_table_id; unresolved attribute reference]</title><text x="1620" y="774" font-size="11" font-weight="700" fill="#475569">Uses</text><g data-reference-status="unresolved"><title>Configured endpoint: unresolved [vpc_endpoint_id; unresolved attribute reference]</title><text x="1620" y="792" font-size="11" fill="#334155" xml:space="preserve">Configured endpoint: unresolved</text>
 </g><g data-reference-status="unresolved"><title>Endpoint route tables: unresolved [route_table_id; unresolved attribute reference]</title><text x="1620" y="810" font-size="11" fill="#334155" xml:space="preserve">Endpoint route tables: unresolved</text>
 </g></g>

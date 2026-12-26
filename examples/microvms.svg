@@ -75,22 +75,22 @@ Image egress connectors: module.root.aws_lambdacore_network_connector.shared [eg
 <rect x="195" y="200" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="207" y="228" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon CloudWatch" data-display-name="Log Group" x="388" y="208" width="119" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="398" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Log Group</text><text data-resource-name="true" x="207" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">logs</text>
-<text data-resource-address="true" x="207" y="275" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
-<text data-resource-address="true" x="207" y="288" font-size="11" fill="#334155" xml:space="preserve">logs</text>
-</g>
+<g data-resource-address="true"><text x="207" y="275" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
+<text x="207" y="288" font-size="11" fill="#334155" xml:space="preserve">logs</text>
+</g></g>
 <g id="resource-6177735f6c616d626461636f72655f6e6574776f726b5f636f6e6e6563746f722e736861726564-current" data-architecture-id="terraform:6177735f6c616d626461636f72655f6e6574776f726b5f636f6e6e6563746f722e736861726564-current" data-qualified-address="module.root.aws_lambdacore_network_connector.shared" data-terraform-address="aws_lambdacore_network_connector.shared" role="group" tabindex="0"><title>module.root.aws_lambdacore_network_connector.shared — create</title>
 <rect x="60" y="352" width="455" height="122" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="380" font-size="11" fill="#047857" xml:space="preserve">aws_lambdacore_network_connector </text>
 <text data-resource-type-heading="true" x="72" y="398" font-size="11" fill="#047857" xml:space="preserve">· create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Lambda Core" data-display-name="AWS Lambda Core" x="322" y="360" width="185" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="332" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Lambda Core</text><text data-resource-name="true" x="72" y="423" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">shared</text>
-<text data-resource-address="true" x="72" y="442" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_lambdacore_network_connector.shared</text>
-</g>
+<g data-resource-address="true"><text x="72" y="442" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_lambdacore_network_connector.shared</text>
+</g></g>
 <g id="resource-6177735f6c616d6264616d6963726f766d735f6d6963726f766d2e617070-current" data-architecture-id="terraform:6177735f6c616d6264616d6963726f766d735f6d6963726f766d2e617070-current" data-qualified-address="module.root.aws_lambdamicrovms_microvm.app" data-terraform-address="aws_lambdamicrovms_microvm.app" role="group" tabindex="0"><title>module.root.aws_lambdamicrovms_microvm.app — create</title>
 <rect x="555" y="200" width="640" height="262" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="567" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_lambdamicrovms_microvm · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Lambda MicroVMs" data-display-name="AWS Lambda MicroVMs" x="958" y="208" width="229" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="968" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Lambda MicroVMs</text><text data-resource-name="true" x="567" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">app</text>
-<text data-resource-address="true" x="567" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_lambdamicrovms_microvm.app</text>
-<g data-resource-references="true"><title>MicroVM execution role: module.root.aws_iam_role.runtime [execution_role_arn; direct attribute reference]
+<g data-resource-address="true"><text x="567" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_lambdamicrovms_microvm.app</text>
+</g><g data-resource-references="true"><title>MicroVM execution role: module.root.aws_iam_role.runtime [execution_role_arn; direct attribute reference]
 MicroVM image: module.root.aws_lambdamicrovms_image.app [image_arn; direct attribute reference]
 MicroVM ingress connectors: module.root.aws_lambdacore_network_connector.shared [ingress_network_connectors; direct attribute reference]
 MicroVM log group: module.root.aws_cloudwatch_log_group.logs [logging.cloudwatch.log_group; direct attribute reference]

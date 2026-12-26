@@ -78,14 +78,14 @@ Registered domain owner: module.root.aws_route53domains_registered_domain.main [
 <rect x="60" y="412" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="440" font-size="11" fill="#047857" xml:space="preserve">aws_kms_key · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Key Management Service" data-display-name="KMS" x="319" y="420" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="442" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">KMS</text><text data-resource-name="true" x="72" y="473" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="492" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.main</text>
-</g>
+<g data-resource-address="true"><text x="72" y="492" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.main</text>
+</g></g>
 <g id="resource-6177735f726f75746535335f7a6f6e652e6d61696e-current" data-architecture-id="terraform:6177735f726f75746535335f7a6f6e652e6d61696e-current" data-qualified-address="module.root.aws_route53_zone.main" data-terraform-address="aws_route53_zone.main" role="group" tabindex="0"><title>module.root.aws_route53_zone.main — create</title>
 <rect x="60" y="200" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_route53_zone · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon Route 53" data-display-name="Route 53" x="264" y="208" width="108" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="274" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Route 53</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_route53_zone.main</text>
-</g>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_route53_zone.main</text>
+</g></g>
 </g>
 </g>
 </svg>

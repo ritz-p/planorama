@@ -43,64 +43,64 @@
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#64748b" xml:space="preserve">aws_cloudfront_distribution · </text>
 <text data-resource-type-heading="true" x="72" y="246" font-size="11" fill="#64748b" xml:space="preserve">unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon CloudFront" data-display-name="CloudFront" x="343" y="208" width="130" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="353" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">CloudFront</text><text data-resource-name="true" x="72" y="271" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">global</text>
-<text data-resource-address="true" x="72" y="290" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cloudfront_distribution.global</text>
-</g>
+<g data-resource-address="true"><text x="72" y="290" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cloudfront_distribution.global</text>
+</g></g>
 <g id="resource-6177735f73335f6275636b65742e616c696173-current" data-architecture-id="terraform:6177735f73335f6275636b65742e616c696173-current" data-qualified-address="module.root.aws_s3_bucket.alias" data-terraform-address="aws_s3_bucket.alias" role="group" tabindex="0"><title>module.root.aws_s3_bucket.alias — unchanged</title>
 <rect x="60" y="422" width="320" height="154" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="450" font-size="11" fill="#64748b" xml:space="preserve">aws_s3_bucket · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="330" y="430" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="340" y="452" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="72" y="483" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">alias</text>
-<text data-resource-address="true" x="72" y="502" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.alias</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="524" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="542" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="502" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.alias</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="524" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="542" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f73335f6275636b65742e65617374-current" data-architecture-id="terraform:6177735f73335f6275636b65742e65617374-current" data-qualified-address="module.root.aws_s3_bucket.east" data-terraform-address="aws_s3_bucket.east" role="group" tabindex="0"><title>module.root.aws_s3_bucket.east — create</title>
 <rect x="420" y="616" width="320" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="432" y="644" font-size="11" fill="#047857" xml:space="preserve">aws_s3_bucket · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="690" y="624" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="700" y="646" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="432" y="677" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">east</text>
-<text data-resource-address="true" x="432" y="696" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.east</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="432" y="718" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="432" y="736" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="432" y="696" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.east</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="432" y="718" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="432" y="736" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f73335f6275636b65742e6f74686572-current" data-architecture-id="terraform:6177735f73335f6275636b65742e6f74686572-current" data-qualified-address="module.root.aws_s3_bucket.other" data-terraform-address="aws_s3_bucket.other" role="group" tabindex="0"><title>module.root.aws_s3_bucket.other — unchanged</title>
 <rect x="420" y="422" width="320" height="154" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="432" y="450" font-size="11" fill="#64748b" xml:space="preserve">aws_s3_bucket · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="690" y="430" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="700" y="452" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="432" y="483" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">other</text>
-<text data-resource-address="true" x="432" y="502" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.other</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="432" y="524" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="432" y="542" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="432" y="502" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.other</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="432" y="524" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="432" y="542" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f73335f6275636b65742e756e6b6e6f776e-current" data-architecture-id="terraform:6177735f73335f6275636b65742e756e6b6e6f776e-current" data-qualified-address="module.root.aws_s3_bucket.unknown" data-terraform-address="aws_s3_bucket.unknown" role="group" tabindex="0"><title>module.root.aws_s3_bucket.unknown — unchanged</title>
 <rect x="60" y="1278" width="320" height="154" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="1306" font-size="11" fill="#64748b" xml:space="preserve">aws_s3_bucket · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="330" y="1286" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="340" y="1308" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="72" y="1339" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">unknown</text>
-<text data-resource-address="true" x="72" y="1358" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.unknown</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="1380" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="1398" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="1358" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.unknown</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="1380" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="1398" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f73335f6275636b65742e756e6b6e6f776e5f6163636f756e74-current" data-architecture-id="terraform:6177735f73335f6275636b65742e756e6b6e6f776e5f6163636f756e74-current" data-qualified-address="module.root.aws_s3_bucket.unknown_account" data-terraform-address="aws_s3_bucket.unknown_account" role="group" tabindex="0"><title>module.root.aws_s3_bucket.unknown_account — unchanged</title>
 <rect x="60" y="810" width="320" height="154" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="838" font-size="11" fill="#64748b" xml:space="preserve">aws_s3_bucket · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="330" y="818" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="340" y="840" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="72" y="871" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">unknown_account</text>
-<text data-resource-address="true" x="72" y="885" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.</text>
-<text data-resource-address="true" x="72" y="898" font-size="11" fill="#334155" xml:space="preserve">unknown_account</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="912" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="930" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="885" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.</text>
+<text x="72" y="898" font-size="11" fill="#334155" xml:space="preserve">unknown_account</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="912" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="930" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f73335f6275636b65742e756e6b6e6f776e5f726567696f6e-current" data-architecture-id="terraform:6177735f73335f6275636b65742e756e6b6e6f776e5f726567696f6e-current" data-qualified-address="module.root.aws_s3_bucket.unknown_region" data-terraform-address="aws_s3_bucket.unknown_region" role="group" tabindex="0"><title>module.root.aws_s3_bucket.unknown_region — unchanged</title>
 <rect x="60" y="1472" width="320" height="154" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="1500" font-size="11" fill="#64748b" xml:space="preserve">aws_s3_bucket · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="330" y="1480" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="340" y="1502" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="72" y="1533" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">unknown_region</text>
-<text data-resource-address="true" x="72" y="1547" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.</text>
-<text data-resource-address="true" x="72" y="1560" font-size="11" fill="#334155" xml:space="preserve">unknown_region</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="1574" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="1592" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="1547" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.</text>
+<text x="72" y="1560" font-size="11" fill="#334155" xml:space="preserve">unknown_region</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="1574" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="1592" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f73335f6275636b65742e77657374-current" data-architecture-id="terraform:6177735f73335f6275636b65742e77657374-current" data-qualified-address="module.root.aws_s3_bucket.west" data-terraform-address="aws_s3_bucket.west" role="group" tabindex="0"><title>module.root.aws_s3_bucket.west — unchanged</title>
 <rect x="60" y="1064" width="320" height="154" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="1092" font-size="11" fill="#64748b" xml:space="preserve">aws_s3_bucket · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="330" y="1072" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="340" y="1094" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="72" y="1125" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">west</text>
-<text data-resource-address="true" x="72" y="1144" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.west</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="1166" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="1184" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="1144" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.west</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="1166" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="1184" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f73335f6275636b65742e6f74686572-current" data-target="resource-6177735f73335f6275636b65742e65617374-current" aria-hidden="true">

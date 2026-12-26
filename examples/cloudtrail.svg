@@ -42,8 +42,8 @@
 <rect x="420" y="295" width="640" height="226" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="432" y="323" font-size="11" fill="#047857" xml:space="preserve">aws_cloudtrail · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS CloudTrail" data-display-name="AWS CloudTrail" x="878" y="303" width="174" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="888" y="325" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS CloudTrail</text><text data-resource-name="true" x="432" y="356" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">audit</text>
-<text data-resource-address="true" x="432" y="375" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cloudtrail.audit</text>
-<g data-resource-references="true"><title>Encryption key reference: module.root.aws_kms_key.audit [kms_key_id; direct attribute reference]
+<g data-resource-address="true"><text x="432" y="375" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_cloudtrail.audit</text>
+</g><g data-resource-references="true"><title>Encryption key reference: module.root.aws_kms_key.audit [kms_key_id; direct attribute reference]
 Logging role reference: module.root.aws_iam_role.audit [cloud_watch_logs_role_arn; direct attribute reference]
 Trail bucket reference: module.root.aws_s3_bucket.audit [s3_bucket_name; direct attribute reference]
 Trail log group reference: module.root.aws_cloudwatch_log_group.audit [cloud_watch_logs_group_arn; direct attribute reference]</title><text x="432" y="397" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f6b6d735f6b65792e6175646974-current" data-reference-attribute="kms_key_id"><title>Encryption key reference: module.root.aws_kms_key.audit [kms_key_id; direct attribute reference]</title><text x="432" y="415" font-size="11" fill="#334155" xml:space="preserve">Encryption key reference: module.root.aws_kms_key.audit</text>
@@ -56,21 +56,21 @@ Trail log group reference: module.root.aws_cloudwatch_log_group.audit [cloud_wat
 <rect x="60" y="200" width="320" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#64748b" xml:space="preserve">unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon CloudWatch" data-display-name="Log Group" x="253" y="208" width="119" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="263" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Log Group</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">audit</text>
-<text data-resource-address="true" x="72" y="275" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
-<text data-resource-address="true" x="72" y="288" font-size="11" fill="#334155" xml:space="preserve">audit</text>
-</g>
+<g data-resource-address="true"><text x="72" y="275" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
+<text x="72" y="288" font-size="11" fill="#334155" xml:space="preserve">audit</text>
+</g></g>
 <g id="resource-6177735f6b6d735f6b65792e6175646974-current" data-architecture-id="terraform:6177735f6b6d735f6b65792e6175646974-current" data-qualified-address="module.root.aws_kms_key.audit" data-terraform-address="aws_kms_key.audit" role="group" tabindex="0"><title>module.root.aws_kms_key.audit — unchanged</title>
 <rect x="60" y="352" width="320" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="380" font-size="11" fill="#64748b" xml:space="preserve">aws_kms_key · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Key Management Service" data-display-name="KMS" x="319" y="360" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">KMS</text><text data-resource-name="true" x="72" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">audit</text>
-<text data-resource-address="true" x="72" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.audit</text>
-</g>
+<g data-resource-address="true"><text x="72" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_kms_key.audit</text>
+</g></g>
 <g id="resource-6177735f73335f6275636b65742e6175646974-current" data-architecture-id="terraform:6177735f73335f6275636b65742e6175646974-current" data-qualified-address="module.root.aws_s3_bucket.audit" data-terraform-address="aws_s3_bucket.audit" role="group" tabindex="0"><title>module.root.aws_s3_bucket.audit — unchanged</title>
 <rect x="60" y="504" width="320" height="154" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="532" font-size="11" fill="#64748b" xml:space="preserve">aws_s3_bucket · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="330" y="512" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="340" y="534" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="72" y="565" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">audit</text>
-<text data-resource-address="true" x="72" y="584" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.audit</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="606" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="624" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="584" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.audit</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="606" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="624" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f636c6f756477617463685f6c6f675f67726f75702e6175646974-current" data-target="resource-6177735f636c6f7564747261696c2e6175646974-current" aria-hidden="true">

@@ -233,8 +233,8 @@ Identity Center principal: module.root.aws_identitystore_user.main [principal_id
 <rect x="60" y="396" width="477" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="424" font-size="11" fill="#047857" xml:space="preserve">aws_organizations_account · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Organizations" data-display-name="AWS Organizations" x="322" y="404" width="207" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="332" y="426" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Organizations</text><text data-resource-name="true" x="72" y="457" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">target</text>
-<text data-resource-address="true" x="72" y="476" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_organizations_account.target</text>
-<g data-resource-references="true"><title>Deployment scope: no visible verified match
+<g data-resource-address="true"><text x="72" y="476" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_organizations_account.target</text>
+</g><g data-resource-references="true"><title>Deployment scope: no visible verified match
 Organization parent: unresolved [parent_id; unresolved attribute reference]</title><text x="72" y="498" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>Deployment scope: no visible verified match</title><text x="72" y="516" font-size="11" fill="#334155" xml:space="preserve">Deployment scope: no visible verified match</text>
 </g><g data-reference-status="unresolved"><title>Organization parent: unresolved [parent_id; unresolved attribute reference]</title><text x="72" y="534" font-size="11" fill="#334155" xml:space="preserve">Organization parent: unresolved</text>
 </g></g>
@@ -243,9 +243,9 @@ Organization parent: unresolved [parent_id; unresolved attribute reference]</tit
 <rect x="60" y="200" width="320" height="96" rx="8" fill="#faf5ff" stroke="#7e22ce" stroke-width="1.5" data-mode="data" stroke-dasharray="6 4"/>
 <g data-external="true"><title>External resource: read by Terraform, not managed by this configuration</title><rect x="302" y="207" width="68" height="18" rx="4" fill="#e2e8f0"/><text x="308" y="220" font-size="10" fill="#334155">external</text></g><text data-resource-type-heading="true" x="72" y="220" font-size="11" fill="#7e22ce" xml:space="preserve">aws_ssoadmin_instances · read</text>
 <text data-resource-name="true" x="72" y="245" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">current</text>
-<text data-resource-address="true" x="72" y="259" font-size="11" fill="#334155" xml:space="preserve">module.root.data.</text>
-<text data-resource-address="true" x="72" y="272" font-size="11" fill="#334155" xml:space="preserve">aws_ssoadmin_instances.current</text>
-</g>
+<g data-resource-address="true"><text x="72" y="259" font-size="11" fill="#334155" xml:space="preserve">module.root.data.</text>
+<text x="72" y="272" font-size="11" fill="#334155" xml:space="preserve">aws_ssoadmin_instances.current</text>
+</g></g>
 </g>
 </g>
 </svg>

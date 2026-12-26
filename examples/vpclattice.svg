@@ -175,43 +175,43 @@ Configured Lattice target: module.root.aws_instance.main [target.id; direct attr
 <rect x="60" y="200" width="501" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_acm_certificate · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Certificate Manager" data-display-name="AWS Certificate Manager" x="280" y="208" width="273" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="290" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Certificate Manager</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_acm_certificate.main</text>
-<text x="72" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_acm_certificate.main</text>
+</g><text x="72" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f636c6f756477617463685f6c6f675f67726f75702e6d61696e-current" data-architecture-id="terraform:6177735f636c6f756477617463685f6c6f675f67726f75702e6d61696e-current" data-qualified-address="module.root.aws_cloudwatch_log_group.main" data-terraform-address="aws_cloudwatch_log_group.main" role="group" tabindex="0"><title>module.root.aws_cloudwatch_log_group.main — create</title>
 <rect x="60" y="696" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="724" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon CloudWatch" data-display-name="Log Group" x="253" y="704" width="119" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="263" y="726" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Log Group</text><text data-resource-name="true" x="72" y="757" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="771" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
-<text data-resource-address="true" x="72" y="784" font-size="11" fill="#334155" xml:space="preserve">main</text>
-<text x="72" y="796" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="771" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
+<text x="72" y="784" font-size="11" fill="#334155" xml:space="preserve">main</text>
+</g><text x="72" y="796" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f696e7374616e63652e6d61696e-current" data-architecture-id="terraform:6177735f696e7374616e63652e6d61696e-current" data-qualified-address="module.root.aws_instance.main" data-terraform-address="aws_instance.main" role="group" tabindex="0"><title>module.root.aws_instance.main — create</title>
 <rect x="60" y="848" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="876" font-size="11" fill="#047857" xml:space="preserve">aws_instance · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon EC2" data-display-name="EC2" x="319" y="856" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="878" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">EC2</text><text data-resource-name="true" x="72" y="909" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="928" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_instance.main</text>
-<text x="72" y="948" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="928" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_instance.main</text>
+</g><text x="72" y="948" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f73656375726974795f67726f75702e6d61696e-current" data-architecture-id="terraform:6177735f73656375726974795f67726f75702e6d61696e-current" data-qualified-address="module.root.aws_security_group.main" data-terraform-address="aws_security_group.main" role="group" tabindex="0"><title>module.root.aws_security_group.main — create</title>
 <rect x="100" y="504" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="112" y="532" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Security Group" x="238" y="512" width="174" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="248" y="534" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Security Group</text><text data-resource-name="true" x="112" y="565" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="112" y="584" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_security_group.main</text>
-<text x="112" y="604" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
+<g data-resource-address="true"><text x="112" y="584" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_security_group.main</text>
+</g><text x="112" y="604" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
 </g>
 <g id="resource-6177735f7670632e6d61696e-current" data-architecture-id="terraform:6177735f7670632e6d61696e-current" data-qualified-address="module.root.aws_vpc.main" data-terraform-address="aws_vpc.main" role="group" tabindex="0" data-presentation-header="60 352 400 112"><title>module.root.aws_vpc.main — create</title>
 <text data-resource-type-heading="true" x="72" y="380" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC" x="399" y="360" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="409" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC</text><text data-resource-name="true" x="72" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
-<text x="72" y="452" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
+</g><text x="72" y="452" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7670636c6174746963655f736572766963652e6d61696e-current" data-architecture-id="terraform:6177735f7670636c6174746963655f736572766963652e6d61696e-current" data-qualified-address="module.root.aws_vpclattice_service.main" data-terraform-address="aws_vpclattice_service.main" role="group" tabindex="0"><title>module.root.aws_vpclattice_service.main — create</title>
 <rect x="601" y="200" width="608" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="613" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_vpclattice_service · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon VPC Lattice" data-display-name="Amazon VPC Lattice" x="983" y="208" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="993" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon VPC Lattice</text><text data-resource-name="true" x="613" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="613" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpclattice_service.main</text>
-<g data-resource-references="true"><title>Service certificate: module.root.aws_acm_certificate.main [certificate_arn; direct attribute reference]</title><text x="613" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f61636d5f63657274696669636174652e6d61696e-current" data-reference-attribute="certificate_arn"><title>Service certificate: module.root.aws_acm_certificate.main [certificate_arn; direct attribute reference]</title><text x="613" y="320" font-size="11" fill="#334155" xml:space="preserve">Service certificate: module.root.aws_acm_certificate.main</text>
+<g data-resource-address="true"><text x="613" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpclattice_service.main</text>
+</g><g data-resource-references="true"><title>Service certificate: module.root.aws_acm_certificate.main [certificate_arn; direct attribute reference]</title><text x="613" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f61636d5f63657274696669636174652e6d61696e-current" data-reference-attribute="certificate_arn"><title>Service certificate: module.root.aws_acm_certificate.main [certificate_arn; direct attribute reference]</title><text x="613" y="320" font-size="11" fill="#334155" xml:space="preserve">Service certificate: module.root.aws_acm_certificate.main</text>
 </a></g>
 <text x="613" y="342" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
@@ -220,8 +220,8 @@ Configured Lattice target: module.root.aws_instance.main [target.id; direct attr
 <text data-resource-type-heading="true" x="72" y="1028" font-size="11" fill="#047857" xml:space="preserve">aws_vpclattice_service_network · </text>
 <text data-resource-type-heading="true" x="72" y="1046" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon VPC Lattice" data-display-name="Amazon VPC Lattice" x="322" y="1008" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="332" y="1030" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon VPC Lattice</text><text data-resource-name="true" x="72" y="1071" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="1090" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpclattice_service_network.main</text>
-<text x="72" y="1110" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="72" y="1090" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpclattice_service_network.main</text>
+</g><text x="72" y="1110" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f61636d5f63657274696669636174652e6d61696e-current" data-target="resource-6177735f7670636c6174746963655f736572766963652e6d61696e-current" aria-hidden="true">
 <circle data-endpoint="source" aria-hidden="true" cx="561" cy="256" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>

@@ -76,8 +76,8 @@
 <rect x="60" y="200" width="320" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#64748b" xml:space="preserve">unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon EKS" data-display-name="EKS Cluster" x="231" y="208" width="141" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="241" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">EKS Cluster</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">literal</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_eks_cluster.literal</text>
-<text x="72" y="300" font-size="10" fill="#64748b" data-role="controller"><title>root</title>controller · root</text>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_eks_cluster.literal</text>
+</g><text x="72" y="300" font-size="10" fill="#64748b" data-role="controller"><title>root</title>controller · root</text>
 </g>
 </g>
 </g>

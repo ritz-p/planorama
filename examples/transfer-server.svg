@@ -80,52 +80,52 @@
 <rect x="1952" y="670" width="501" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1964" y="698" font-size="11" fill="#047857" xml:space="preserve">aws_acm_certificate · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Certificate Manager" data-display-name="AWS Certificate Manager" x="2172" y="678" width="273" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="2182" y="700" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Certificate Manager</text><text data-resource-name="true" x="1964" y="731" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">transfer</text>
-<text data-resource-address="true" x="1964" y="750" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_acm_certificate.transfer</text>
-<text x="1964" y="770" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="1964" y="750" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_acm_certificate.transfer</text>
+</g><text x="1964" y="770" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f636c6f756477617463685f6c6f675f67726f75702e7472616e73666572-current" data-architecture-id="terraform:6177735f636c6f756477617463685f6c6f675f67726f75702e7472616e73666572-current" data-qualified-address="module.root.aws_cloudwatch_log_group.transfer" data-terraform-address="aws_cloudwatch_log_group.transfer" role="group" tabindex="0"><title>module.root.aws_cloudwatch_log_group.transfer — create</title>
 <rect x="1952" y="288" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1964" y="316" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon CloudWatch" data-display-name="Log Group" x="2145" y="296" width="119" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="2155" y="318" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Log Group</text><text data-resource-name="true" x="1964" y="349" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">transfer</text>
-<text data-resource-address="true" x="1964" y="363" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
-<text data-resource-address="true" x="1964" y="376" font-size="11" fill="#334155" xml:space="preserve">transfer</text>
-<text x="1964" y="388" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="1964" y="363" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_cloudwatch_log_group.</text>
+<text x="1964" y="376" font-size="11" fill="#334155" xml:space="preserve">transfer</text>
+</g><text x="1964" y="388" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f6569702e7472616e73666572-current" data-architecture-id="terraform:6177735f6569702e7472616e73666572-current" data-qualified-address="module.root.aws_eip.transfer" data-terraform-address="aws_eip.transfer" role="group" tabindex="0"><title>module.root.aws_eip.transfer — create</title>
 <rect x="1952" y="822" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1964" y="850" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon EC2" data-display-name="Elastic IP" x="2134" y="830" width="130" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="2144" y="852" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Elastic IP</text><text data-resource-name="true" x="1964" y="883" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">transfer</text>
-<text data-resource-address="true" x="1964" y="902" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_eip.transfer</text>
-<text x="1964" y="922" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="1964" y="902" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_eip.transfer</text>
+</g><text x="1964" y="922" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f6c616d6264615f66756e6374696f6e2e6964656e74697479-current" data-architecture-id="terraform:6177735f6c616d6264615f66756e6374696f6e2e6964656e74697479-current" data-qualified-address="module.root.aws_lambda_function.identity" data-terraform-address="aws_lambda_function.identity" role="group" tabindex="0"><title>module.root.aws_lambda_function.identity — create</title>
 <rect x="380" y="535" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="392" y="563" font-size="11" fill="#047857" xml:space="preserve">aws_lambda_function · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="AWS Lambda" data-display-name="Lambda" x="606" y="543" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="616" y="565" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Lambda</text><text data-resource-name="true" x="392" y="596" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">identity</text>
-<text data-resource-address="true" x="392" y="610" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_lambda_function.</text>
-<text data-resource-address="true" x="392" y="623" font-size="11" fill="#334155" xml:space="preserve">identity</text>
-<text x="392" y="635" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="392" y="610" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_lambda_function.</text>
+<text x="392" y="623" font-size="11" fill="#334155" xml:space="preserve">identity</text>
+</g><text x="392" y="635" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f73656375726974795f67726f75702e7472616e73666572-current" data-architecture-id="terraform:6177735f73656375726974795f67726f75702e7472616e73666572-current" data-qualified-address="module.root.aws_security_group.transfer" data-terraform-address="aws_security_group.transfer" role="group" tabindex="0"><title>module.root.aws_security_group.transfer — create</title>
 <rect x="860" y="363" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="872" y="391" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Security Group" x="998" y="371" width="174" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1008" y="393" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Security Group</text><text data-resource-name="true" x="872" y="424" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">transfer</text>
-<text data-resource-address="true" x="872" y="438" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_security_group.</text>
-<text data-resource-address="true" x="872" y="451" font-size="11" fill="#334155" xml:space="preserve">transfer</text>
-<text x="872" y="463" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
+<g data-resource-address="true"><text x="872" y="438" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_security_group.</text>
+<text x="872" y="451" font-size="11" fill="#334155" xml:space="preserve">transfer</text>
+</g><text x="872" y="463" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
 </g>
 <g id="resource-6177735f7375626e65742e7472616e73666572-current" data-architecture-id="terraform:6177735f7375626e65742e7472616e73666572-current" data-qualified-address="module.root.aws_subnet.transfer" data-terraform-address="aws_subnet.transfer" role="group" tabindex="0" data-presentation-header="780 515 400 112"><title>module.root.aws_subnet.transfer — create</title>
 <text data-resource-type-heading="true" x="792" y="543" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Subnet" x="1086" y="523" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1096" y="545" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Subnet</text><text data-resource-name="true" x="792" y="576" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">transfer</text>
-<text data-resource-address="true" x="792" y="595" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.transfer</text>
-<text x="792" y="615" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="792" y="595" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.transfer</text>
+</g><text x="792" y="615" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7472616e736665725f7365727665722e6c6567616379-current" data-architecture-id="terraform:6177735f7472616e736665725f7365727665722e6c6567616379-current" data-qualified-address="module.root.aws_transfer_server.legacy" data-terraform-address="aws_transfer_server.legacy" role="group" tabindex="0"><title>module.root.aws_transfer_server.legacy — create</title>
 <rect x="1952" y="440" width="640" height="190" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1964" y="468" font-size="11" fill="#047857" xml:space="preserve">aws_transfer_server · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Transfer Family" data-display-name="AWS Transfer Family" x="2355" y="448" width="229" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="2365" y="470" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Transfer Family</text><text data-resource-name="true" x="1964" y="501" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">legacy</text>
-<text data-resource-address="true" x="1964" y="520" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_transfer_server.legacy</text>
-<g data-resource-references="true"><title>Transfer VPC endpoint: module.root.aws_vpc_endpoint.legacy [endpoint_details.vpc_endpoint_id; direct attribute reference]
+<g data-resource-address="true"><text x="1964" y="520" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_transfer_server.legacy</text>
+</g><g data-resource-references="true"><title>Transfer VPC endpoint: module.root.aws_vpc_endpoint.legacy [endpoint_details.vpc_endpoint_id; direct attribute reference]
 Transfer identity directory: module.root.aws_directory_service_directory.identity [directory_id; direct attribute reference]</title><text x="1964" y="542" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f7670635f656e64706f696e742e6c6567616379-current" data-reference-attribute="endpoint_details.vpc_endpoint_id"><title>Transfer VPC endpoint: module.root.aws_vpc_endpoint.legacy [endpoint_details.vpc_endpoint_id; direct attribute reference]</title><text x="1964" y="560" font-size="11" fill="#334155" xml:space="preserve">Transfer VPC endpoint: module.root.aws_vpc_endpoint.legacy</text>
 </a><a href="#resource-6177735f6469726563746f72795f736572766963655f6469726563746f72792e6964656e74697479-current" data-reference-attribute="directory_id"><title>Transfer identity directory: module.root.aws_directory_service_directory.identity [directory_id; direct attribute reference]</title><text x="1964" y="578" font-size="11" fill="#334155" xml:space="preserve">Transfer identity directory: module.root.aws_directory_service_directory.</text>
 <text x="1964" y="596" font-size="11" fill="#334155" xml:space="preserve">identity</text>
@@ -136,16 +136,16 @@ Transfer identity directory: module.root.aws_directory_service_directory.identit
 <rect x="60" y="808" width="640" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="836" font-size="11" fill="#047857" xml:space="preserve">aws_transfer_server · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Transfer Family" data-display-name="AWS Transfer Family" x="463" y="816" width="229" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="473" y="838" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Transfer Family</text><text data-resource-name="true" x="72" y="869" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">public</text>
-<text data-resource-address="true" x="72" y="888" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_transfer_server.public</text>
-<g data-resource-references="true"><title>Transfer identity invocation role: module.root.aws_iam_role.transfer [invocation_role; direct attribute reference]</title><text x="72" y="910" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f69616d5f726f6c652e7472616e73666572-current" data-reference-attribute="invocation_role"><title>Transfer identity invocation role: module.root.aws_iam_role.transfer [invocation_role; direct attribute reference]</title><text x="72" y="928" font-size="11" fill="#334155" xml:space="preserve">Transfer identity invocation role: module.root.aws_iam_role.transfer</text>
+<g data-resource-address="true"><text x="72" y="888" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_transfer_server.public</text>
+</g><g data-resource-references="true"><title>Transfer identity invocation role: module.root.aws_iam_role.transfer [invocation_role; direct attribute reference]</title><text x="72" y="910" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f69616d5f726f6c652e7472616e73666572-current" data-reference-attribute="invocation_role"><title>Transfer identity invocation role: module.root.aws_iam_role.transfer [invocation_role; direct attribute reference]</title><text x="72" y="928" font-size="11" fill="#334155" xml:space="preserve">Transfer identity invocation role: module.root.aws_iam_role.transfer</text>
 </a></g>
 <text x="72" y="968" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7472616e736665725f7365727665722e767063-current" data-architecture-id="terraform:6177735f7472616e736665725f7365727665722e767063-current" data-qualified-address="module.root.aws_transfer_server.vpc" data-terraform-address="aws_transfer_server.vpc" role="group" tabindex="0"><title>module.root.aws_transfer_server.vpc — create</title>
 <rect x="1220" y="352" width="640" height="478" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1232" y="380" font-size="11" fill="#047857" xml:space="preserve">aws_transfer_server · create</text>
-<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Transfer Family" data-display-name="AWS Transfer Family" x="1623" y="360" width="229" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1633" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Transfer Family</text><text data-resource-address="true" x="1232" y="413" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_transfer_server.vpc</text>
-<g data-resource-references="true"><title>Partial upload workflow: module.root.aws_transfer_workflow.partial [workflow_details.on_partial_upload.workflow_id; direct attribute reference]
+<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Transfer Family" data-display-name="AWS Transfer Family" x="1623" y="360" width="229" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1633" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Transfer Family</text><g data-resource-address="true"><text x="1232" y="413" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_transfer_server.vpc</text>
+</g><g data-resource-references="true"><title>Partial upload workflow: module.root.aws_transfer_workflow.partial [workflow_details.on_partial_upload.workflow_id; direct attribute reference]
 Partial upload workflow role: module.root.aws_iam_role.transfer [workflow_details.on_partial_upload.execution_role; direct attribute reference]
 Transfer FTPS certificate: module.root.aws_acm_certificate.transfer [certificate; direct attribute reference]
 Transfer endpoint Elastic IPs: module.root.aws_eip.transfer [endpoint_details.address_allocation_ids; direct attribute reference]
@@ -176,15 +176,15 @@ Upload workflow role: module.root.aws_iam_role.transfer [workflow_details.on_upl
 <g id="resource-6177735f7670632e7472616e73666572-current" data-architecture-id="terraform:6177735f7670632e7472616e73666572-current" data-qualified-address="module.root.aws_vpc.transfer" data-terraform-address="aws_vpc.transfer" role="group" tabindex="0" data-presentation-header="740 200 1160 112"><title>module.root.aws_vpc.transfer — create</title>
 <text data-resource-type-heading="true" x="752" y="228" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC" x="1839" y="208" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1849" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC</text><text data-resource-name="true" x="752" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">transfer</text>
-<text data-resource-address="true" x="752" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.transfer</text>
-<text x="752" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="752" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.transfer</text>
+</g><text x="752" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7670635f656e64706f696e742e6c6567616379-current" data-architecture-id="terraform:6177735f7670635f656e64706f696e742e6c6567616379-current" data-qualified-address="module.root.aws_vpc_endpoint.legacy" data-terraform-address="aws_vpc_endpoint.legacy" role="group" tabindex="0"><title>module.root.aws_vpc_endpoint.legacy — create</title>
 <rect x="860" y="707" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="872" y="735" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC Endpoint" x="1020" y="715" width="152" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1030" y="737" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC Endpoint</text><text data-resource-name="true" x="872" y="768" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">legacy</text>
-<text data-resource-address="true" x="872" y="787" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc_endpoint.legacy</text>
-<text x="872" y="807" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="872" y="787" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc_endpoint.legacy</text>
+</g><text x="872" y="807" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f61636d5f63657274696669636174652e7472616e73666572-current" data-target="resource-6177735f7472616e736665725f7365727665722e767063-current" aria-hidden="true">
 <circle data-endpoint="source" aria-hidden="true" cx="1952" cy="726" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>

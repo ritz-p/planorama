@@ -26,32 +26,32 @@
 <rect x="60" y="208" width="345" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="236" font-size="11" fill="#047857" xml:space="preserve">sakura_archive · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Sakura Cloud" data-display-name="Sakura Cloud" x="245" y="216" width="152" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="255" y="238" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Sakura Cloud</text><text data-resource-name="true" x="72" y="269" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">image</text>
-<text data-resource-address="true" x="72" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.sakura_archive.image</text>
-</g>
+<g data-resource-address="true"><text x="72" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.sakura_archive.image</text>
+</g></g>
 <g id="resource-73616b7572615f6469736b2e73797374656d-current" data-architecture-id="terraform:73616b7572615f6469736b2e73797374656d-current" data-qualified-address="module.root.sakura_disk.system" data-terraform-address="sakura_disk.system" role="group" tabindex="0"><title>module.root.sakura_disk.system — create</title>
 <rect x="547" y="208" width="324" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="559" y="236" font-size="11" fill="#047857" xml:space="preserve">sakura_disk · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Sakura Cloud" data-display-name="Sakura Cloud" x="711" y="216" width="152" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="721" y="238" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Sakura Cloud</text><text data-resource-name="true" x="559" y="269" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">system</text>
-<text data-resource-address="true" x="559" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.sakura_disk.system</text>
-</g>
+<g data-resource-address="true"><text x="559" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.sakura_disk.system</text>
+</g></g>
 <g id="resource-73616b7572615f7061636b65745f66696c7465722e776562-current" data-architecture-id="terraform:73616b7572615f7061636b65745f66696c7465722e776562-current" data-qualified-address="module.root.sakura_packet_filter.web" data-terraform-address="sakura_packet_filter.web" role="group" tabindex="0"><title>module.root.sakura_packet_filter.web — create</title>
 <rect x="60" y="360" width="387" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="388" font-size="11" fill="#047857" xml:space="preserve">sakura_packet_filter · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Sakura Cloud" data-display-name="Sakura Cloud" x="287" y="368" width="152" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="297" y="390" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Sakura Cloud</text><text data-resource-name="true" x="72" y="421" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">web</text>
-<text data-resource-address="true" x="72" y="440" font-size="12" fill="#334155" xml:space="preserve">module.root.sakura_packet_filter.web</text>
-</g>
+<g data-resource-address="true"><text x="72" y="440" font-size="12" fill="#334155" xml:space="preserve">module.root.sakura_packet_filter.web</text>
+</g></g>
 <g id="resource-73616b7572615f7365727665722e617070-current" data-architecture-id="terraform:73616b7572615f7365727665722e617070-current" data-qualified-address="module.root.sakura_server.app" data-terraform-address="sakura_server.app" role="group" tabindex="0"><title>module.root.sakura_server.app — create</title>
 <rect x="971" y="208" width="338" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="983" y="236" font-size="11" fill="#047857" xml:space="preserve">sakura_server · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Sakura Cloud" data-display-name="Sakura Cloud" x="1149" y="216" width="152" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1159" y="238" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Sakura Cloud</text><text data-resource-name="true" x="983" y="269" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">app</text>
-<text data-resource-address="true" x="983" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.sakura_server.app</text>
-</g>
+<g data-resource-address="true"><text x="983" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.sakura_server.app</text>
+</g></g>
 <g id="resource-73616b7572615f7377697463682e70726976617465-current" data-architecture-id="terraform:73616b7572615f7377697463682e70726976617465-current" data-qualified-address="module.root.sakura_switch.private" data-terraform-address="sakura_switch.private" role="group" tabindex="0"><title>module.root.sakura_switch.private — create</title>
 <rect x="60" y="512" width="338" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="540" font-size="11" fill="#047857" xml:space="preserve">sakura_switch · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Sakura Cloud" data-display-name="Sakura Cloud" x="238" y="520" width="152" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="248" y="542" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Sakura Cloud</text><text data-resource-name="true" x="72" y="573" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">private</text>
-<text data-resource-address="true" x="72" y="592" font-size="12" fill="#334155" xml:space="preserve">module.root.sakura_switch.private</text>
-</g>
+<g data-resource-address="true"><text x="72" y="592" font-size="12" fill="#334155" xml:space="preserve">module.root.sakura_switch.private</text>
+</g></g>
 <g data-endpoints="true" data-source="resource-73616b7572615f617263686976652e696d616765-current" data-target="resource-73616b7572615f6469736b2e73797374656d-current" aria-hidden="true">
 <circle data-endpoint="source" aria-hidden="true" cx="405" cy="264" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-73616b7572615f6469736b2e73797374656d-current" data-target="resource-73616b7572615f7365727665722e617070-current" aria-hidden="true">

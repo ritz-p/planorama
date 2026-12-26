@@ -228,41 +228,41 @@ Statement workgroup: module.root.aws_redshiftserverless_workgroup.analytics [wor
 <rect x="60" y="200" width="441" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#64748b" xml:space="preserve">aws_redshift_cluster · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Redshift" data-display-name="Amazon Redshift" x="308" y="208" width="185" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="318" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Redshift</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">other</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_redshift_cluster.other</text>
-</g>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_redshift_cluster.other</text>
+</g></g>
 <g id="resource-6177735f72656473686966745f636c75737465722e77617265686f757365-current" data-architecture-id="terraform:6177735f72656473686966745f636c75737465722e77617265686f757365-current" data-qualified-address="module.root.aws_redshift_cluster.warehouse" data-terraform-address="aws_redshift_cluster.warehouse" role="group" tabindex="0"><title>module.root.aws_redshift_cluster.warehouse — unchanged</title>
 <rect x="60" y="352" width="441" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="380" font-size="11" fill="#64748b" xml:space="preserve">aws_redshift_cluster · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Redshift" data-display-name="Amazon Redshift" x="308" y="360" width="185" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="318" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Redshift</text><text data-resource-name="true" x="72" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">warehouse</text>
-<text data-resource-address="true" x="72" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_redshift_cluster.warehouse</text>
-</g>
+<g data-resource-address="true"><text x="72" y="432" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_redshift_cluster.warehouse</text>
+</g></g>
 <g id="resource-6177735f72656473686966747365727665726c6573735f776f726b67726f75702e616e616c7974696373-current" data-architecture-id="terraform:6177735f72656473686966747365727665726c6573735f776f726b67726f75702e616e616c7974696373-current" data-qualified-address="module.root.aws_redshiftserverless_workgroup.analytics" data-terraform-address="aws_redshiftserverless_workgroup.analytics" role="group" tabindex="0"><title>module.root.aws_redshiftserverless_workgroup.analytics — unchanged</title>
 <rect x="60" y="504" width="597" height="122" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="532" font-size="11" fill="#64748b" xml:space="preserve">aws_redshiftserverless_workgroup · </text>
 <text data-resource-type-heading="true" x="72" y="550" font-size="11" fill="#64748b" xml:space="preserve">unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Redshift Serverless" data-display-name="Amazon Redshift Serverless" x="343" y="512" width="306" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="353" y="534" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Amazon Redshift Serverless</text><text data-resource-name="true" x="72" y="575" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">analytics</text>
-<text data-resource-address="true" x="72" y="594" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_redshiftserverless_workgroup.analytics</text>
-</g>
+<g data-resource-address="true"><text x="72" y="594" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_redshiftserverless_workgroup.analytics</text>
+</g></g>
 <g id="resource-6177735f73335f6275636b65742e6c6f6773-current" data-architecture-id="terraform:6177735f73335f6275636b65742e6c6f6773-current" data-qualified-address="module.root.aws_s3_bucket.logs" data-terraform-address="aws_s3_bucket.logs" role="group" tabindex="0"><title>module.root.aws_s3_bucket.logs — unchanged</title>
 <rect x="697" y="200" width="320" height="154" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="709" y="228" font-size="11" fill="#64748b" xml:space="preserve">aws_s3_bucket · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="967" y="208" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="977" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="709" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">logs</text>
-<text data-resource-address="true" x="709" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.logs</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="709" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="709" y="320" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="709" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.logs</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="709" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="709" y="320" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 <g id="resource-6177735f736563726574736d616e616765725f7365637265742e6461746162617365-current" data-architecture-id="terraform:6177735f736563726574736d616e616765725f7365637265742e6461746162617365-current" data-qualified-address="module.root.aws_secretsmanager_secret.database" data-terraform-address="aws_secretsmanager_secret.database" role="group" tabindex="0"><title>module.root.aws_secretsmanager_secret.database — unchanged</title>
 <rect x="697" y="394" width="520" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="709" y="422" font-size="11" fill="#64748b" xml:space="preserve">aws_secretsmanager_secret · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Secrets Manager" data-display-name="AWS Secrets Manager" x="980" y="402" width="229" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="990" y="424" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Secrets Manager</text><text data-resource-name="true" x="709" y="455" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">database</text>
-<text data-resource-address="true" x="709" y="474" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_secretsmanager_secret.database</text>
-</g>
+<g data-resource-address="true"><text x="709" y="474" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_secretsmanager_secret.database</text>
+</g></g>
 <g id="resource-6177735f736e735f746f7069632e6576656e7473-current" data-architecture-id="terraform:6177735f736e735f746f7069632e6576656e7473-current" data-qualified-address="module.root.aws_sns_topic.events" data-terraform-address="aws_sns_topic.events" role="group" tabindex="0"><title>module.root.aws_sns_topic.events — unchanged</title>
 <rect x="697" y="546" width="320" height="112" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="709" y="574" font-size="11" fill="#64748b" xml:space="preserve">aws_sns_topic · unchanged</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Amazon Simple Notification Service" data-display-name="SNS" x="956" y="554" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="966" y="576" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">SNS</text><text data-resource-name="true" x="709" y="607" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">events</text>
-<text data-resource-address="true" x="709" y="626" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_sns_topic.events</text>
-</g>
+<g data-resource-address="true"><text x="709" y="626" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_sns_topic.events</text>
+</g></g>
 </g>
 </g>
 </svg>

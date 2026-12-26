@@ -191,23 +191,23 @@ Task role reference: module.root.aws_iam_role.infrastructure [task_role_arn; dir
 <rect x="60" y="352" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="380" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon EC2 Auto Scaling" data-display-name="Auto Scaling Group" x="154" y="360" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="164" y="382" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Auto Scaling Group</text><text data-resource-name="true" x="72" y="413" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">pool</text>
-<text data-resource-address="true" x="72" y="427" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_autoscaling_group.</text>
-<text data-resource-address="true" x="72" y="440" font-size="11" fill="#334155" xml:space="preserve">pool</text>
-<text x="72" y="452" font-size="10" fill="#64748b" data-role="controller"><title>root</title>controller · root</text>
+<g data-resource-address="true"><text x="72" y="427" font-size="11" fill="#334155" xml:space="preserve">module.root.aws_autoscaling_group.</text>
+<text x="72" y="440" font-size="11" fill="#334155" xml:space="preserve">pool</text>
+</g><text x="72" y="452" font-size="10" fill="#64748b" data-role="controller"><title>root</title>controller · root</text>
 </g>
 <g id="resource-6177735f6563735f636c75737465722e6d61696e-current" data-architecture-id="terraform:6177735f6563735f636c75737465722e6d61696e-current" data-qualified-address="module.root.aws_ecs_cluster.main" data-terraform-address="aws_ecs_cluster.main" role="group" tabindex="0"><title>module.root.aws_ecs_cluster.main — create</title>
 <rect x="60" y="200" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon ECS" data-display-name="ECS Cluster" x="231" y="208" width="141" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="241" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">ECS Cluster</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_ecs_cluster.main</text>
-<text x="72" y="300" font-size="10" fill="#64748b" data-role="controller"><title>root</title>controller · root</text>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_ecs_cluster.main</text>
+</g><text x="72" y="300" font-size="10" fill="#64748b" data-role="controller"><title>root</title>controller · root</text>
 </g>
 <g id="resource-6177735f6563735f6461656d6f6e2e6167656e74-current" data-architecture-id="terraform:6177735f6563735f6461656d6f6e2e6167656e74-current" data-qualified-address="module.root.aws_ecs_daemon.agent" data-terraform-address="aws_ecs_daemon.agent" role="group" tabindex="0"><title>module.root.aws_ecs_daemon.agent — create</title>
 <rect x="60" y="928" width="640" height="226" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="956" font-size="11" fill="#047857" xml:space="preserve">aws_ecs_daemon · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon ECS" data-display-name="ECS" x="639" y="936" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="649" y="958" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">ECS</text><text data-resource-name="true" x="72" y="989" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">agent</text>
-<text data-resource-address="true" x="72" y="1008" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_ecs_daemon.agent</text>
-<g data-resource-references="true"><title>Cluster membership: module.root.aws_ecs_cluster.main [cluster_arn; direct attribute reference]
+<g data-resource-address="true"><text x="72" y="1008" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_ecs_daemon.agent</text>
+</g><g data-resource-references="true"><title>Cluster membership: module.root.aws_ecs_cluster.main [cluster_arn; direct attribute reference]
 Configured capacity providers: module.root.aws_ecs_capacity_provider.managed [capacity_provider_arns; direct attribute reference]
 Daemon task revision: module.root.aws_ecs_daemon_task_definition.agent [daemon_task_definition_arn; direct attribute reference]</title><text x="72" y="1030" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f6563735f636c75737465722e6d61696e-current" data-reference-attribute="cluster_arn"><title>Cluster membership: module.root.aws_ecs_cluster.main [cluster_arn; direct attribute reference]</title><text x="72" y="1048" font-size="11" fill="#334155" xml:space="preserve">Cluster membership: module.root.aws_ecs_cluster.main</text>
 </a><a href="#resource-6177735f6563735f63617061636974795f70726f76696465722e6d616e61676564-current" data-reference-attribute="capacity_provider_arns"><title>Configured capacity providers: module.root.aws_ecs_capacity_provider.managed [capacity_provider_arns; direct attribute reference]</title><text x="72" y="1066" font-size="11" fill="#334155" xml:space="preserve">Configured capacity providers: module.root.aws_ecs_capacity_provider.managed</text>
@@ -218,8 +218,8 @@ Daemon task revision: module.root.aws_ecs_daemon_task_definition.agent [daemon_t
 <g id="resource-6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" data-architecture-id="terraform:6177735f6563735f657870726573735f676174657761795f736572766963652e776562-current" data-qualified-address="module.root.aws_ecs_express_gateway_service.web" data-terraform-address="aws_ecs_express_gateway_service.web" role="group" tabindex="0"><title>module.root.aws_ecs_express_gateway_service.web — create</title>
 <rect x="900" y="509" width="640" height="334" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="912" y="537" font-size="11" fill="#047857" xml:space="preserve">aws_ecs_express_gateway_service · create</text>
-<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon ECS" data-display-name="ECS" x="1479" y="517" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1489" y="539" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">ECS</text><text data-resource-address="true" x="912" y="570" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_ecs_express_gateway_service.web</text>
-<g data-resource-references="true"><title>Cluster membership: module.root.aws_ecs_cluster.main [cluster; direct attribute reference]
+<rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon ECS" data-display-name="ECS" x="1479" y="517" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1489" y="539" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">ECS</text><g data-resource-address="true"><text x="912" y="570" font-size="13" fill="#334155" xml:space="preserve">module.root.aws_ecs_express_gateway_service.web</text>
+</g><g data-resource-references="true"><title>Cluster membership: module.root.aws_ecs_cluster.main [cluster; direct attribute reference]
 Configured security groups: module.root.aws_security_group.main [network_configuration.security_groups; direct attribute reference]
 Configured subnets: module.root.aws_subnet.a [network_configuration.subnets; direct attribute reference]
 Configured subnets: module.root.aws_subnet.b [network_configuration.subnets; direct attribute reference]
@@ -239,8 +239,8 @@ Task role reference: module.root.aws_iam_role.infrastructure [task_role_arn; dir
 <g id="resource-6177735f6563735f736572766963652e617070-current" data-architecture-id="terraform:6177735f6563735f736572766963652e617070-current" data-qualified-address="module.root.aws_ecs_service.app" data-terraform-address="aws_ecs_service.app" role="group" tabindex="0" data-presentation-header="1620 200 640 776"><title>module.root.aws_ecs_service.app — create</title>
 <text data-resource-type-heading="true" x="1632" y="228" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="compute" data-service-full-name="Amazon ECS" data-display-name="ECS Service" x="2111" y="208" width="141" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="2121" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">ECS Service</text><text data-resource-name="true" x="1632" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">app</text>
-<text data-resource-address="true" x="1632" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_ecs_service.app</text>
-<g data-resource-references="true"><title>Cluster membership: module.root.aws_ecs_cluster.main [cluster; direct attribute reference]
+<g data-resource-address="true"><text x="1632" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_ecs_service.app</text>
+</g><g data-resource-references="true"><title>Cluster membership: module.root.aws_ecs_cluster.main [cluster; direct attribute reference]
 Configured capacity providers: module.root.aws_ecs_capacity_provider.managed [capacity_provider_strategy.capacity_provider; direct attribute reference]
 Service registry: module.root.aws_service_discovery_service.app [service_registries.registry_arn; direct attribute reference]
 Task definition revision: module.root.aws_ecs_task_definition.app [task_definition; direct attribute reference]</title><text x="1632" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f6563735f636c75737465722e6d61696e-current" data-reference-attribute="cluster"><title>Cluster membership: module.root.aws_ecs_cluster.main [cluster; direct attribute reference]</title><text x="1632" y="320" font-size="11" fill="#334155" xml:space="preserve">Cluster membership: module.root.aws_ecs_cluster.main</text>
@@ -282,26 +282,26 @@ Task set service: module.root.aws_ecs_service.app [service; direct attribute ref
 <rect x="1060" y="357" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1072" y="385" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Security Group" x="1198" y="365" width="174" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1208" y="387" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Security Group</text><text data-resource-name="true" x="1072" y="418" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="1072" y="437" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_security_group.main</text>
-<text x="1072" y="457" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
+<g data-resource-address="true"><text x="1072" y="437" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_security_group.main</text>
+</g><text x="1072" y="457" font-size="10" fill="#64748b" data-role="policy"><title>root</title>policy · root</text>
 </g>
 <g id="resource-6177735f7375626e65742e61-current" data-architecture-id="terraform:6177735f7375626e65742e61-current" data-qualified-address="module.root.aws_subnet.a" data-terraform-address="aws_subnet.a" role="group" tabindex="0" data-presentation-header="460 504 400 112"><title>module.root.aws_subnet.a — create</title>
 <text data-resource-type-heading="true" x="472" y="532" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Subnet" x="766" y="512" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="776" y="534" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Subnet</text><text data-resource-name="true" x="472" y="565" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">a</text>
-<text data-resource-address="true" x="472" y="584" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.a</text>
-<text x="472" y="604" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="472" y="584" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.a</text>
+</g><text x="472" y="604" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7375626e65742e62-current" data-architecture-id="terraform:6177735f7375626e65742e62-current" data-qualified-address="module.root.aws_subnet.b" data-terraform-address="aws_subnet.b" role="group" tabindex="0" data-presentation-header="460 696 400 112"><title>module.root.aws_subnet.b — create</title>
 <text data-resource-type-heading="true" x="472" y="724" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="Subnet" x="766" y="704" width="86" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="776" y="726" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Subnet</text><text data-resource-name="true" x="472" y="757" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">b</text>
-<text data-resource-address="true" x="472" y="776" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.b</text>
-<text x="472" y="796" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="472" y="776" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_subnet.b</text>
+</g><text x="472" y="796" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g id="resource-6177735f7670632e6d61696e-current" data-architecture-id="terraform:6177735f7670632e6d61696e-current" data-qualified-address="module.root.aws_vpc.main" data-terraform-address="aws_vpc.main" role="group" tabindex="0" data-presentation-header="420 200 1160 112"><title>module.root.aws_vpc.main — create</title>
 <text data-resource-type-heading="true" x="432" y="228" font-size="11" fill="#047857" xml:space="preserve">create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC" x="1519" y="208" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1529" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC</text><text data-resource-name="true" x="432" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="432" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
-<text x="432" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
+<g data-resource-address="true"><text x="432" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpc.main</text>
+</g><text x="432" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f6563735f636c75737465722e6d61696e-current" data-target="resource-6177735f6563735f6461656d6f6e2e6167656e74-current" aria-hidden="true">
 <circle data-endpoint="source" aria-hidden="true" cx="380" cy="270" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>

@@ -735,9 +735,11 @@ fn render_with_index(
             (true, 1) => (12, 19, 0),
             (true, _) => (11, 14, 13),
         };
+        svg.push_str(r#"<g data-resource-address="true">"#);
         for (line, text) in lines.iter().enumerate() {
-            writeln!(svg, r##"<text data-resource-address="true" x="{left}" y="{}" font-size="{size}" fill="#334155" xml:space="preserve">{}</text>"##, baseline + offset + line * step, escape(text)).unwrap();
+            writeln!(svg, r##"<text x="{left}" y="{}" font-size="{size}" fill="#334155" xml:space="preserve">{}</text>"##, baseline + offset + line * step, escape(text)).unwrap();
         }
+        svg.push_str("</g>");
         if let Some(previous) = &node.previous_address {
             let (annotation, _) = operations::moved_from(
                 previous,

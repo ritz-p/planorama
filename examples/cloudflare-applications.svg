@@ -195,16 +195,16 @@ Zone administration: module.root.cloudflare_zone.example [zone_id; direct attrib
 <rect x="60" y="208" width="351" height="153" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="236" font-size="11" fill="#047857" xml:space="preserve">cloudflare_account · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare" data-display-name="Cloudflare" x="273" y="216" width="130" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="283" y="238" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare</text><text data-resource-name="true" x="72" y="269" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">team</text>
-<text data-resource-address="true" x="72" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_account.team</text>
-<text data-deployment-target="true" x="72" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaa</text>
+<g data-resource-address="true"><text x="72" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_account.team</text>
+</g><text data-deployment-target="true" x="72" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaa</text>
 <text data-deployment-target="true" x="72" y="328" font-size="11" fill="#334155" xml:space="preserve">aaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 </g>
 <g id="resource-636c6f7564666c6172655f64315f64617461626173652e636f6e74656e74-current" data-architecture-id="terraform:636c6f7564666c6172655f64315f64617461626173652e636f6e74656e74-current" data-qualified-address="module.root.cloudflare_d1_database.content" data-terraform-address="cloudflare_d1_database.content" role="group" tabindex="0"><title>module.root.cloudflare_d1_database.content — create</title>
 <rect x="511" y="554" width="624" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="582" font-size="11" fill="#047857" xml:space="preserve">cloudflare_d1_database · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare D1" data-display-name="Cloudflare D1" x="964" y="562" width="163" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="974" y="584" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare D1</text><text data-resource-name="true" x="523" y="615" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">content</text>
-<text data-resource-address="true" x="523" y="634" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_d1_database.content</text>
-<text data-deployment-target="true" x="523" y="656" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="634" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_d1_database.content</text>
+</g><text data-deployment-target="true" x="523" y="656" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="674" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-reference-attribute="account_id"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="692" font-size="11" fill="#334155" xml:space="preserve">Account administration: module.root.cloudflare_account.team</text>
 </a></g>
 </g>
@@ -212,8 +212,8 @@ Zone administration: module.root.cloudflare_zone.example [zone_id; direct attrib
 <rect x="1273" y="208" width="640" height="298" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1285" y="236" font-size="11" fill="#047857" xml:space="preserve">cloudflare_pages_project · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Pages" data-display-name="Cloudflare Pages" x="1709" y="216" width="196" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1719" y="238" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Pages</text><text data-resource-name="true" x="1285" y="269" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">site</text>
-<text data-resource-address="true" x="1285" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_pages_project.site</text>
-<text data-deployment-target="true" x="1285" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="1285" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_pages_project.site</text>
+</g><text data-deployment-target="true" x="1285" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]
 Service bindings: module.root.cloudflare_worker.backend [deployment_configs; direct attribute reference]
 Service bindings: module.root.cloudflare_workers_script.downstream [deployment_configs; direct attribute reference]
@@ -231,8 +231,8 @@ Storage bindings: module.root.cloudflare_workers_kv_namespace.cache [deployment_
 <rect x="511" y="936" width="624" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="964" font-size="11" fill="#047857" xml:space="preserve">cloudflare_r2_bucket · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare R2" data-display-name="Cloudflare R2" x="964" y="944" width="163" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="974" y="966" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare R2</text><text data-resource-name="true" x="523" y="997" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">assets</text>
-<text data-resource-address="true" x="523" y="1016" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_r2_bucket.assets</text>
-<text data-deployment-target="true" x="523" y="1038" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="1016" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_r2_bucket.assets</text>
+</g><text data-deployment-target="true" x="523" y="1038" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="1056" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-reference-attribute="account_id"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="1074" font-size="11" fill="#334155" xml:space="preserve">Account administration: module.root.cloudflare_account.team</text>
 </a></g>
 </g>
@@ -240,8 +240,8 @@ Storage bindings: module.root.cloudflare_workers_kv_namespace.cache [deployment_
 <rect x="511" y="208" width="624" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="236" font-size="11" fill="#047857" xml:space="preserve">cloudflare_worker · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Workers" data-display-name="Cloudflare Workers" x="909" y="216" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="919" y="238" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Workers</text><text data-resource-name="true" x="523" y="269" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">api</text>
-<text data-resource-address="true" x="523" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_worker.api</text>
-<text data-deployment-target="true" x="523" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_worker.api</text>
+</g><text data-deployment-target="true" x="523" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="328" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-reference-attribute="account_id"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="346" font-size="11" fill="#334155" xml:space="preserve">Account administration: module.root.cloudflare_account.team</text>
 </a></g>
 </g>
@@ -249,8 +249,8 @@ Storage bindings: module.root.cloudflare_workers_kv_namespace.cache [deployment_
 <rect x="511" y="1156" width="624" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="1184" font-size="11" fill="#047857" xml:space="preserve">cloudflare_worker · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Workers" data-display-name="Cloudflare Workers" x="909" y="1164" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="919" y="1186" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Workers</text><text data-resource-name="true" x="523" y="1217" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">backend</text>
-<text data-resource-address="true" x="523" y="1236" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_worker.backend</text>
-<text data-deployment-target="true" x="523" y="1258" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="1236" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_worker.backend</text>
+</g><text data-deployment-target="true" x="523" y="1258" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="1276" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-reference-attribute="account_id"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="1294" font-size="11" fill="#334155" xml:space="preserve">Account administration: module.root.cloudflare_account.team</text>
 </a></g>
 </g>
@@ -258,8 +258,8 @@ Storage bindings: module.root.cloudflare_workers_kv_namespace.cache [deployment_
 <rect x="511" y="1376" width="624" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="1404" font-size="11" fill="#047857" xml:space="preserve">cloudflare_workers_kv_namespace · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare KV" data-display-name="Cloudflare KV" x="964" y="1384" width="163" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="974" y="1406" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare KV</text><text data-resource-name="true" x="523" y="1437" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">cache</text>
-<text data-resource-address="true" x="523" y="1456" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_workers_kv_namespace.cache</text>
-<text data-deployment-target="true" x="523" y="1478" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="1456" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_workers_kv_namespace.cache</text>
+</g><text data-deployment-target="true" x="523" y="1478" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="1496" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-reference-attribute="account_id"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="1514" font-size="11" fill="#334155" xml:space="preserve">Account administration: module.root.cloudflare_account.team</text>
 </a></g>
 </g>
@@ -267,8 +267,8 @@ Storage bindings: module.root.cloudflare_workers_kv_namespace.cache [deployment_
 <rect x="511" y="1596" width="624" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="1624" font-size="11" fill="#047857" xml:space="preserve">cloudflare_workers_script · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Workers" data-display-name="Cloudflare Workers" x="909" y="1604" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="919" y="1626" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Workers</text><text data-resource-name="true" x="523" y="1657" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">downstream</text>
-<text data-resource-address="true" x="523" y="1676" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_workers_script.downstream</text>
-<text data-deployment-target="true" x="523" y="1698" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="1676" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_workers_script.downstream</text>
+</g><text data-deployment-target="true" x="523" y="1698" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="1716" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-reference-attribute="account_id"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="1734" font-size="11" fill="#334155" xml:space="preserve">Account administration: module.root.cloudflare_account.team</text>
 </a></g>
 </g>
@@ -276,8 +276,8 @@ Storage bindings: module.root.cloudflare_workers_kv_namespace.cache [deployment_
 <rect x="1273" y="554" width="640" height="334" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1285" y="582" font-size="11" fill="#047857" xml:space="preserve">cloudflare_workers_script · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Workers" data-display-name="Cloudflare Workers" x="1687" y="562" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1697" y="584" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Workers</text><text data-resource-name="true" x="1285" y="615" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">legacy</text>
-<text data-resource-address="true" x="1285" y="634" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_workers_script.legacy</text>
-<text data-deployment-target="true" x="1285" y="656" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="1285" y="634" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_workers_script.legacy</text>
+</g><text data-deployment-target="true" x="1285" y="656" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]
 Hyperdrive bindings: module.root.cloudflare_hyperdrive_config.database [bindings; direct attribute reference]
 Service bindings: module.root.cloudflare_worker.backend [bindings; direct attribute reference]
@@ -297,8 +297,8 @@ Storage bindings: module.root.cloudflare_workers_kv_namespace.cache [bindings; d
 <rect x="511" y="1808" width="624" height="190" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="1836" font-size="11" fill="#047857" xml:space="preserve">cloudflare_zone · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Zone" data-display-name="Cloudflare Zone" x="942" y="1816" width="185" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="952" y="1838" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Zone</text><text data-resource-name="true" x="523" y="1869" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">example</text>
-<text data-resource-address="true" x="523" y="1888" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_zone.example</text>
-<text data-deployment-target="true" x="523" y="1910" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa · Zone</text>
+<g data-resource-address="true"><text x="523" y="1888" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_zone.example</text>
+</g><text data-deployment-target="true" x="523" y="1910" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa · Zone</text>
 <text data-deployment-target="true" x="523" y="1928" font-size="11" fill="#334155" xml:space="preserve"> bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account; direct attribute reference]</title><text x="523" y="1946" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-reference-attribute="account"><title>Account administration: module.root.cloudflare_account.team [account; direct attribute reference]</title><text x="523" y="1964" font-size="11" fill="#334155" xml:space="preserve">Account administration: module.root.cloudflare_account.team</text>
 </a></g>

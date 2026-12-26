@@ -124,48 +124,48 @@ Worker: module.root.cloudflare_worker.backend [worker_id; direct attribute refer
 <rect x="60" y="208" width="351" height="148" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="236" font-size="11" fill="#047857" xml:space="preserve">cloudflare_account · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare" data-display-name="Cloudflare" x="273" y="216" width="130" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="283" y="238" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare</text><text data-resource-name="true" x="72" y="269" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">team</text>
-<text data-resource-address="true" x="72" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_account.team</text>
-<text data-deployment-target="true" x="72" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaa</text>
+<g data-resource-address="true"><text x="72" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_account.team</text>
+</g><text data-deployment-target="true" x="72" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaa</text>
 <text data-deployment-target="true" x="72" y="328" font-size="11" fill="#334155" xml:space="preserve">aaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 </g>
 <g id="resource-636c6f7564666c6172655f71756575652e6175646974-current" data-architecture-id="terraform:636c6f7564666c6172655f71756575652e6175646974-current" data-qualified-address="module.root.cloudflare_queue.audit" data-terraform-address="cloudflare_queue.audit" role="group" tabindex="0"><title>module.root.cloudflare_queue.audit — create</title>
 <rect x="511" y="208" width="414" height="148" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="236" font-size="11" fill="#047857" xml:space="preserve">cloudflare_queue · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Queues" data-display-name="Cloudflare Queues" x="710" y="216" width="207" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="720" y="238" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Queues</text><text data-resource-name="true" x="523" y="269" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">audit</text>
-<text data-resource-address="true" x="523" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_queue.audit</text>
-<text data-deployment-target="true" x="523" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_queue.audit</text>
+</g><text data-deployment-target="true" x="523" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaa</text>
 <text data-deployment-target="true" x="523" y="328" font-size="11" fill="#334155" xml:space="preserve">aaaaaaaaaaaaaaaaaaa</text>
 </g>
 <g id="resource-636c6f7564666c6172655f71756575652e6a6f6273-current" data-architecture-id="terraform:636c6f7564666c6172655f71756575652e6a6f6273-current" data-qualified-address="module.root.cloudflare_queue.jobs" data-terraform-address="cloudflare_queue.jobs" role="group" tabindex="0"><title>module.root.cloudflare_queue.jobs — create</title>
 <rect x="511" y="518" width="414" height="148" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="546" font-size="11" fill="#047857" xml:space="preserve">cloudflare_queue · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Queues" data-display-name="Cloudflare Queues" x="710" y="526" width="207" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="720" y="548" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Queues</text><text data-resource-name="true" x="523" y="579" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">jobs</text>
-<text data-resource-address="true" x="523" y="598" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_queue.jobs</text>
-<text data-deployment-target="true" x="523" y="620" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="598" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_queue.jobs</text>
+</g><text data-deployment-target="true" x="523" y="620" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaa</text>
 <text data-deployment-target="true" x="523" y="638" font-size="11" fill="#334155" xml:space="preserve">aaaaaaaaaaaaaaaaaaa</text>
 </g>
 <g id="resource-636c6f7564666c6172655f71756575652e6e6f74696669636174696f6e73-current" data-architecture-id="terraform:636c6f7564666c6172655f71756575652e6e6f74696669636174696f6e73-current" data-qualified-address="module.root.cloudflare_queue.notifications" data-terraform-address="cloudflare_queue.notifications" role="group" tabindex="0"><title>module.root.cloudflare_queue.notifications — create</title>
 <rect x="511" y="1146" width="414" height="148" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="1174" font-size="11" fill="#047857" xml:space="preserve">cloudflare_queue · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Queues" data-display-name="Cloudflare Queues" x="710" y="1154" width="207" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="720" y="1176" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Queues</text><text data-resource-name="true" x="523" y="1207" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">notifications</text>
-<text data-resource-address="true" x="523" y="1226" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_queue.notifications</text>
-<text data-deployment-target="true" x="523" y="1248" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="1226" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_queue.notifications</text>
+</g><text data-deployment-target="true" x="523" y="1248" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaa</text>
 <text data-deployment-target="true" x="523" y="1266" font-size="11" fill="#334155" xml:space="preserve">aaaaaaaaaaaaaaaaaaa</text>
 </g>
 <g id="resource-636c6f7564666c6172655f71756575652e70756c6c-current" data-architecture-id="terraform:636c6f7564666c6172655f71756575652e70756c6c-current" data-qualified-address="module.root.cloudflare_queue.pull" data-terraform-address="cloudflare_queue.pull" role="group" tabindex="0"><title>module.root.cloudflare_queue.pull — create</title>
 <rect x="511" y="1334" width="414" height="148" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="1362" font-size="11" fill="#047857" xml:space="preserve">cloudflare_queue · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Queues" data-display-name="Cloudflare Queues" x="710" y="1342" width="207" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="720" y="1364" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Queues</text><text data-resource-name="true" x="523" y="1395" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">pull</text>
-<text data-resource-address="true" x="523" y="1414" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_queue.pull</text>
-<text data-deployment-target="true" x="523" y="1436" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="1414" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_queue.pull</text>
+</g><text data-deployment-target="true" x="523" y="1436" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaa</text>
 <text data-deployment-target="true" x="523" y="1454" font-size="11" fill="#334155" xml:space="preserve">aaaaaaaaaaaaaaaaaaa</text>
 </g>
 <g id="resource-636c6f7564666c6172655f776f726b65722e6261636b656e64-current" data-architecture-id="terraform:636c6f7564666c6172655f776f726b65722e6261636b656e64-current" data-qualified-address="module.root.cloudflare_worker.backend" data-terraform-address="cloudflare_worker.backend" role="group" tabindex="0"><title>module.root.cloudflare_worker.backend — create</title>
 <rect x="511" y="714" width="624" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="742" font-size="11" fill="#047857" xml:space="preserve">cloudflare_worker · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Workers" data-display-name="Cloudflare Workers" x="909" y="722" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="919" y="744" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Workers</text><text data-resource-name="true" x="523" y="775" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">backend</text>
-<text data-resource-address="true" x="523" y="794" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_worker.backend</text>
-<text data-deployment-target="true" x="523" y="816" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="794" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_worker.backend</text>
+</g><text data-deployment-target="true" x="523" y="816" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="834" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-reference-attribute="account_id"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="852" font-size="11" fill="#334155" xml:space="preserve">Account administration: module.root.cloudflare_account.team</text>
 </a></g>
 </g>
@@ -173,8 +173,8 @@ Worker: module.root.cloudflare_worker.backend [worker_id; direct attribute refer
 <rect x="511" y="934" width="624" height="172" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="523" y="962" font-size="11" fill="#047857" xml:space="preserve">cloudflare_workers_kv_namespace · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare KV" data-display-name="Cloudflare KV" x="964" y="942" width="163" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="974" y="964" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare KV</text><text data-resource-name="true" x="523" y="995" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">cache</text>
-<text data-resource-address="true" x="523" y="1014" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_workers_kv_namespace.cache</text>
-<text data-deployment-target="true" x="523" y="1036" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="523" y="1014" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_workers_kv_namespace.cache</text>
+</g><text data-deployment-target="true" x="523" y="1036" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="1054" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-636c6f7564666c6172655f6163636f756e742e7465616d-current" data-reference-attribute="account_id"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]</title><text x="523" y="1072" font-size="11" fill="#334155" xml:space="preserve">Account administration: module.root.cloudflare_account.team</text>
 </a></g>
 </g>
@@ -182,8 +182,8 @@ Worker: module.root.cloudflare_worker.backend [worker_id; direct attribute refer
 <rect x="1235" y="208" width="640" height="262" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="1247" y="236" font-size="11" fill="#047857" xml:space="preserve">cloudflare_workers_script · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="Cloudflare Workers" data-display-name="Cloudflare Workers" x="1649" y="216" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="1659" y="238" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">Cloudflare Workers</text><text data-resource-name="true" x="1247" y="269" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">legacy</text>
-<text data-resource-address="true" x="1247" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_workers_script.legacy</text>
-<text data-deployment-target="true" x="1247" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
+<g data-resource-address="true"><text x="1247" y="288" font-size="12" fill="#334155" xml:space="preserve">module.root.cloudflare_workers_script.legacy</text>
+</g><text data-deployment-target="true" x="1247" y="310" font-size="11" fill="#334155" xml:space="preserve">Cloudflare administration: Account aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</text>
 <g data-resource-references="true"><title>Account administration: module.root.cloudflare_account.team [account_id; direct attribute reference]
 Queue producer bindings: module.root.cloudflare_queue.audit [bindings; direct attribute reference]
 Queue producer bindings: module.root.cloudflare_queue.jobs [bindings; direct attribute reference]

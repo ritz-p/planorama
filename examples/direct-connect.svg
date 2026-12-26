@@ -114,34 +114,34 @@ Virtual interface connection: module.root.aws_dx_connection.main [connection_id;
 <rect x="60" y="412" width="432" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="440" font-size="11" fill="#047857" xml:space="preserve">aws_dx_connection · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Direct Connect" data-display-name="AWS Direct Connect" x="266" y="420" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="276" y="442" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Direct Connect</text><text data-resource-name="true" x="72" y="473" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="492" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dx_connection.main</text>
-</g>
+<g data-resource-address="true"><text x="72" y="492" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dx_connection.main</text>
+</g></g>
 <g id="resource-6177735f64785f676174657761792e6d61696e-current" data-architecture-id="terraform:6177735f64785f676174657761792e6d61696e-current" data-qualified-address="module.root.aws_dx_gateway.main" data-terraform-address="aws_dx_gateway.main" role="group" tabindex="0"><title>module.root.aws_dx_gateway.main — create</title>
 <rect x="60" y="200" width="411" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_dx_gateway · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Direct Connect" data-display-name="AWS Direct Connect" x="245" y="208" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="255" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Direct Connect</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dx_gateway.main</text>
-</g>
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dx_gateway.main</text>
+</g></g>
 <g id="resource-6177735f64785f6c61672e6d61696e-current" data-architecture-id="terraform:6177735f64785f6c61672e6d61696e-current" data-qualified-address="module.root.aws_dx_lag.main" data-terraform-address="aws_dx_lag.main" role="group" tabindex="0"><title>module.root.aws_dx_lag.main — create</title>
 <rect x="599" y="412" width="600" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="611" y="440" font-size="11" fill="#047857" xml:space="preserve">aws_dx_lag · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Direct Connect" data-display-name="AWS Direct Connect" x="973" y="420" width="218" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="983" y="442" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Direct Connect</text><text data-resource-name="true" x="611" y="473" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="611" y="492" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dx_lag.main</text>
-<g data-resource-references="true"><title>Dedicated connection: module.root.aws_dx_connection.main [connection_id; direct attribute reference]</title><text x="611" y="514" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f64785f636f6e6e656374696f6e2e6d61696e-current" data-reference-attribute="connection_id"><title>Dedicated connection: module.root.aws_dx_connection.main [connection_id; direct attribute reference]</title><text x="611" y="532" font-size="11" fill="#334155" xml:space="preserve">Dedicated connection: module.root.aws_dx_connection.main</text>
+<g data-resource-address="true"><text x="611" y="492" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_dx_lag.main</text>
+</g><g data-resource-references="true"><title>Dedicated connection: module.root.aws_dx_connection.main [connection_id; direct attribute reference]</title><text x="611" y="514" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f64785f636f6e6e656374696f6e2e6d61696e-current" data-reference-attribute="connection_id"><title>Dedicated connection: module.root.aws_dx_connection.main [connection_id; direct attribute reference]</title><text x="611" y="532" font-size="11" fill="#334155" xml:space="preserve">Dedicated connection: module.root.aws_dx_connection.main</text>
 </a></g>
 </g>
 <g id="resource-6177735f736563726574736d616e616765725f7365637265742e6d6163736563-current" data-architecture-id="terraform:6177735f736563726574736d616e616765725f7365637265742e6d6163736563-current" data-qualified-address="module.root.aws_secretsmanager_secret.macsec" data-terraform-address="aws_secretsmanager_secret.macsec" role="group" tabindex="0"><title>module.root.aws_secretsmanager_secret.macsec — create</title>
 <rect x="60" y="564" width="499" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="592" font-size="11" fill="#047857" xml:space="preserve">aws_secretsmanager_secret · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Secrets Manager" data-display-name="AWS Secrets Manager" x="322" y="572" width="229" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="332" y="594" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Secrets Manager</text><text data-resource-name="true" x="72" y="625" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">macsec</text>
-<text data-resource-address="true" x="72" y="644" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_secretsmanager_secret.macsec</text>
-</g>
+<g data-resource-address="true"><text x="72" y="644" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_secretsmanager_secret.macsec</text>
+</g></g>
 <g id="resource-6177735f76706e5f676174657761792e6d61696e-current" data-architecture-id="terraform:6177735f76706e5f676174657761792e6d61696e-current" data-qualified-address="module.root.aws_vpn_gateway.main" data-terraform-address="aws_vpn_gateway.main" role="group" tabindex="0"><title>module.root.aws_vpn_gateway.main — create</title>
 <rect x="60" y="716" width="320" height="112" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="744" font-size="11" fill="#047857" xml:space="preserve">aws_vpn_gateway · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="network" data-service-full-name="Amazon VPC" data-display-name="VPC" x="319" y="724" width="53" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="329" y="746" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">VPC</text><text data-resource-name="true" x="72" y="777" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">main</text>
-<text data-resource-address="true" x="72" y="796" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpn_gateway.main</text>
-</g>
+<g data-resource-address="true"><text x="72" y="796" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_vpn_gateway.main</text>
+</g></g>
 <g data-endpoints="true" data-source="resource-6177735f64785f636f6e6e656374696f6e2e6d61696e-current" data-target="resource-6177735f64785f6c61672e6d61696e-current" aria-hidden="true">
 <circle data-endpoint="source" aria-hidden="true" cx="492" cy="468" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 </g>

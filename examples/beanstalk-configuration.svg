@@ -83,8 +83,8 @@ Version source bucket: module.root.aws_s3_bucket.sample5 [bucket; direct attribu
 <rect x="60" y="200" width="640" height="244" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="228" font-size="11" fill="#047857" xml:space="preserve">aws_elastic_beanstalk_environment · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="neutral" data-service-full-name="AWS Elastic Beanstalk" data-display-name="AWS Elastic Beanstalk" x="441" y="208" width="251" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="451" y="230" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">AWS Elastic Beanstalk</text><text data-resource-name="true" x="72" y="261" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">sample1</text>
-<text data-resource-address="true" x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_elastic_beanstalk_environment.sample1</text>
-<g data-resource-references="true"><title>Application version: module.root.aws_elastic_beanstalk_application_version.sample2 [version_label; direct attribute reference]
+<g data-resource-address="true"><text x="72" y="280" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_elastic_beanstalk_environment.sample1</text>
+</g><g data-resource-references="true"><title>Application version: module.root.aws_elastic_beanstalk_application_version.sample2 [version_label; direct attribute reference]
 Beanstalk application: module.root.aws_elastic_beanstalk_application.sample0 [application; direct attribute reference]
 Configuration template: module.root.aws_elastic_beanstalk_configuration_template.sample3 [template_name; direct attribute reference]</title><text x="72" y="302" font-size="11" font-weight="700" fill="#475569">Uses</text><a href="#resource-6177735f656c61737469635f6265616e7374616c6b5f6170706c69636174696f6e5f76657273696f6e2e73616d706c6532-current" data-reference-attribute="version_label"><title>Application version: module.root.aws_elastic_beanstalk_application_version.sample2 [version_label; direct attribute reference]</title><text x="72" y="320" font-size="11" fill="#334155" xml:space="preserve">Application version: module.root.aws_elastic_beanstalk_application_version.</text>
 <text x="72" y="338" font-size="11" fill="#334155" xml:space="preserve">sample2</text>
@@ -97,8 +97,8 @@ Configuration template: module.root.aws_elastic_beanstalk_configuration_template
 <rect x="60" y="484" width="320" height="154" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5" data-mode="managed"/>
 <text data-resource-type-heading="true" x="72" y="512" font-size="11" fill="#047857" xml:space="preserve">aws_s3_bucket · create</text>
 <rect data-service-badge="true" data-presentation-padding="10 4" data-service-category="storage" data-service-full-name="Amazon S3" data-display-name="S3" x="330" y="492" width="42" height="32" rx="4" fill="#e2e8f0"/><text data-service-name="true" x="340" y="514" font-size="18" font-weight="700" fill="#0f172a" xml:space="preserve">S3</text><text data-resource-name="true" x="72" y="545" font-size="15" font-weight="700" fill="#0f172a" xml:space="preserve">sample5</text>
-<text data-resource-address="true" x="72" y="564" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.sample5</text>
-<g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="586" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="604" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
+<g data-resource-address="true"><text x="72" y="564" font-size="12" fill="#334155" xml:space="preserve">module.root.aws_s3_bucket.sample5</text>
+</g><g data-resource-references="true"><title>At-rest encryption (plan): unknown</title><text x="72" y="586" font-size="11" font-weight="700" fill="#475569">Uses</text><g><title>At-rest encryption (plan): unknown</title><text x="72" y="604" font-size="11" fill="#334155" xml:space="preserve">At-rest encryption (plan): unknown</text>
 </g></g>
 </g>
 </g>
