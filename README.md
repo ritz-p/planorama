@@ -161,13 +161,16 @@ Action の参照先は `uses` で選びます。実行する CLI は既定でそ
 `plan` または `state` の片方を指定します。比較元も `before-plan` または `before-state` を指定できます。
 state の集計では管理対象、データソース、置換前のインスタンスを分けます。
 state と Mermaid には対応版の CLI が必要です。`binary-version: bundled` の v0.1.1 では使えないため、既定のソースビルドを利用してください。
-リスク判定には前後とも plan が必要です。state の図では変更限定表示を使えません。
+`before-state` でも差分の Markdown（`comparison`）を生成し、`comparison-html: 'true'` で HTML（`comparison-html`）も追加できます。
+state の図では `changed-only: 'true'` と `view: changes` を使えません。`format: mermaid` と `view: overview` は併用できません。
 
 Mermaid の出力は `diagram.md` です。匿名化が有効な場合に限り、48,000 バイト以内の図を
 Job Summary と、有効にした PR コメントに掲載します。匿名化しても構成とリソース種別は見えます。
 共有範囲を確認し、必要なら `summary`、`comment-on-pr`、`upload-artifact` を無効にしてください。
 
 #### リスク判定の詳細設定
+
+単一の plan でリスクを判定できます。`fail-scope: new` には `before-plan` が必要です。現在の入力または比較元が state の場合、リスク判定は使えません。
 
 - `before-plan` とリスク分析を併用すると、同じアドレス・deposed・型・プロバイダ・ルールの既存の検出と、新しい検出を区別します。公開ポートの追加など検出の内容が変わる場合も新規として扱います。`fail-scope: new` と `fail-on` の併用で新規だけを判定します。既定は `all` です。
 - `risk-exclusions: risk.toml` で理由付き除外を設定できます。`[[exclude]]` ごとに `reason` と、`address`（完全一致）、`rule` の片方または両方を指定します。両方なら AND 条件です。ルールは `database`, `replacement`, `acl`, `block`, `ingress`, `wildcard`, `unknown`。各行に単一の引用符付き文字列を置く TOML のサブセットです。レビュー済みの設定を使用してください。除外した検出は判定・SARIF から外し、件数だけを報告します。
