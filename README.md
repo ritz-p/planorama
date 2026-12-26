@@ -113,7 +113,9 @@ planorama plan.json --config planorama.toml --preset review -o review.html
 
 Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用意したジョブに次のステップを追加します。リポジトリ自身のチェックアウトでは `uses: ./` でも実行できます。
 
-`ritz-p/planorama@v1` は 1 系の最新版を参照します。初回公開版を指定する場合は `ritz-p/planorama@action-v1.0.0`、コミットを固定する場合は `@` の後に確認済みの 40 桁の SHA を指定してください。[タグ一覧](https://github.com/ritz-p/planorama/tags)と[Action の配布手順](docs/releases.md#action-v1)で参照先と更新方法を確認できます。
+### 公開版で plan を描画する
+
+`ritz-p/planorama@v1` は 1 系の最新版を参照します。現在の公開版は [`action-v1.0.0`](https://github.com/ritz-p/planorama/blob/action-v1.0.0/action.yml) です。版を固定するには `@action-v1.0.0`、コミットを固定するには確認済みの 40 桁の SHA を使います。[タグ一覧](https://github.com/ritz-p/planorama/tags)と[配布手順](docs/releases.md#action-v1)で参照先を確認できます。
 
 ```yaml
 - uses: ritz-p/planorama@v1
@@ -128,7 +130,7 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
 
 - Ubuntu で Bash と Node.js を使います。既定では rustup と Cargo で Action に含まれる CLI をビルドします。plan のパスはワークスペースを基準に解決します。
 - ビルドを省くには `binary-path` に準備済み CLI の絶対パスまたはワークスペース相対パスを、`binary-sha256` に実行ファイルの SHA-256 を指定します。Linux x64 の[公式配布](docs/releases.md)を使う場合は、代わりに `binary-version`（例 `v0.1.1`）と配布アーカイブの `binary-sha256` を指定できます。こちらは curl と tar を使います。ハッシュは信頼できる場所で確認して固定し、PR 由来の値を使わないでください。不一致の場合は実行を停止します。
-- `format` は `html`（既定）、`svg`、`mermaid` から選べます。`changed-only` の既定は `false` で、図のみに適用します。`before-plan` に比較元の JSON を指定すると、全体の構成差分も Markdown で生成します。出力パスは `steps.diagram.outputs.diagram` と `steps.diagram.outputs.comparison`（比較元なしの場合は空）です。
+- 公開版の `format` は `html`（既定）または `svg` です。`changed-only` の既定は `false` で、図のみに適用します。`before-plan` に比較元の JSON を指定すると、全体の構成差分も Markdown で生成します。出力パスは `steps.diagram.outputs.diagram` と `steps.diagram.outputs.comparison`（比較元なしの場合は空）です。
 - `view` は `full`（既定）、`overview`、`network`、`security`、`dependency`、`changes` から選びます。変更と周囲2段を見るには `view: changes` と `context-depth: '2'` を併記します。深度は `0`〜`4294967295` の整数で、`changes` では既定で1、ほかのビューでは `changed-only: 'true'` が必要で既定で0です。操作件数と比較には入力全体を使います。
 - `before-plan` と一緒に `comparison-html: 'true'` を指定すると、Markdown に加えてオフラインで開ける `comparison.html` を同じ artifact に保存します。パスは `steps.diagram.outputs.comparison-html`（既定では空）です。比較には両方の plan 全体を使い、図と同じ仮名化設定を適用します。
 - `risk-analysis: 'true'` で、入力全体から DB 削除、置換、S3 の公開 ACL と Block Public Access の緩和、全世界向けの Security Group 受信ルール、IAM ポリシーのワイルドカード付き Allow を確認します。既定は無効です。`risk-report` 出力と artifact 内の `risk.md` には理由と `resource_changes` の添字（0 始まり）を記載し、サマリーと PR コメントには理由別件数だけを載せます。
@@ -139,10 +141,16 @@ Ubuntu ランナーでチェックアウト後、保存済み plan JSON を用�
 - 既定では plan 全体の操作件数と任意の比較結果をジョブサマリーに追記し、図と比較結果だけを artifact に保存します。`summary: 'false'` と `upload-artifact: 'false'` で個別に停止できます。複数回使う場合は異なる artifact 名を指定してください。
 - 仮名化は既定で有効です。構成や接続関係は残ります。出力の閲覧範囲を確認し、機密情報を扱うジョブで未検証のコードを実行しないでください。
 
-### state と Mermaid を使う
+### 開発版で利用できる機能
+
+`state`、`before-state`、Mermaid、`binary-version: bundled`、`fail-scope`、`risk-exclusions`、SARIF は `action-v1.0.0` では使えません。以下の例はこれらに対応する [開発版の Action](https://github.com/ritz-p/planorama/blob/c5911ae5aaf4d628807e714c732cedf3e43ebbb5/action.yml) に固定しています。
+
+Action の参照先は `uses` で選びます。実行する CLI は既定でそのコミットのソースからビルドします。Linux x64 で `binary-version: bundled` を指定すると、Action に記録された SHA-256 で公式 CLI v0.1.1 を検証して使います。ハッシュは上書きできません。
+
+#### state と Mermaid を使う
 
 ```yaml
-- uses: ritz-p/planorama@<COMMIT_SHA>
+- uses: ritz-p/planorama@c5911ae5aaf4d628807e714c732cedf3e43ebbb5
   with:
     state: current.tfstate
     before-state: previous.tfstate
@@ -159,9 +167,8 @@ Mermaid の出力は `diagram.md` です。匿名化が有効な場合に限り�
 Job Summary と、有効にした PR コメントに掲載します。匿名化しても構成とリソース種別は見えます。
 共有範囲を確認し、必要なら `summary`、`comment-on-pr`、`upload-artifact` を無効にしてください。
 
-### リスク判定の詳細設定
+#### リスク判定の詳細設定
 
-- Linux x64 では `binary-version: bundled` で同梱の SHA-256 に固定した公式 CLI v0.1.1 をダウンロードし、ビルドを省けます。ハッシュの上書きはできません。省略時は従来のソースビルドです。
 - `before-plan` とリスク分析を併用すると、同じアドレス・deposed・型・プロバイダ・ルールの既存の検出と、新しい検出を区別します。公開ポートの追加など検出の内容が変わる場合も新規として扱います。`fail-scope: new` と `fail-on` の併用で新規だけを判定します。既定は `all` です。
 - `risk-exclusions: risk.toml` で理由付き除外を設定できます。`[[exclude]]` ごとに `reason` と、`address`（完全一致）、`rule` の片方または両方を指定します。両方なら AND 条件です。ルールは `database`, `replacement`, `acl`, `block`, `ingress`, `wildcard`, `unknown`。各行に単一の引用符付き文字列を置く TOML のサブセットです。レビュー済みの設定を使用してください。除外した検出は判定・SARIF から外し、件数だけを報告します。
 
@@ -175,7 +182,7 @@ reason = "公開サイト用の承認済みバケット"
 `sarif: 'true'` で SARIF 2.1.0 を出力します。workspace 内の plan ファイルの相対パスと変更位置を含みます。属性値やアドレスは含みません。生成された plan の行を参照するため HCL の行とは一致しません。アップロードする場合は [Code Scanning の要件](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support) を確認し、ジョブに `security-events: write` を許可してください。
 
 ```yaml
-- uses: ritz-p/planorama@<COMMIT_SHA>
+- uses: ritz-p/planorama@c5911ae5aaf4d628807e714c732cedf3e43ebbb5
   id: review
   with:
     plan: plan.json
