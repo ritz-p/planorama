@@ -1,12 +1,19 @@
 # planorama
 
-[GitHub Actions quickstart (English)](#github-actions-quickstart)
+[GitHub Actions quickstart (English)](#github-actions-quickstart) · [CLI の入手](#入手導入) · [最短の生成手順](#最短の生成手順) · [構成図の例](#構成図の例)
 
 Terraform の plan や state から構成図を作る CLI です。SVG・自己完結型 HTML・構成 JSON・Mermaid Markdown を出力できます。HTML は検索・選択・ズームに対応し、生成後はオフラインで開けます。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/plan-review-dark.png">
+  <img src="docs/images/plan-review.png" alt="Planorama で Replace (1) を選択し、サブネット内で置換される EC2 web[1] を強調した画面" width="1160">
+</picture>
+
+**変更レビューの例（開発版）**　[サンプル plan](examples/plan.json) を `--changed-only --format html` で描画し、**Replace (1)** を選ぶと、置換される `web[1]` の位置とアドレスが分かります。[HTML ビューアーの操作](docs/viewer.md)も参照してください。上の画面はこのソースから生成したもので、公開済み CLI v0.2.0 の表示とは異なります。
+
 単一 JSON または明示的な state 名を付けた複数 JSON から、アップロードせずに生成する [ブラウザ UI と Wasm API](docs/browser.md) も利用できます。CLI と同じ解析・選択・描画処理を Web Worker 内で実行します。
 
-![Terraform plan から生成した構成図](examples/diagram.svg)
+## 構成図の例
 
 [基本 SVG](examples/diagram.svg) · [HTML ビューアー例](examples/viewer.html) · [大型 AWS 例](examples/multi-account/diagram.svg) · [Kubernetes Ingress SVG](examples/kubernetes/ingress.svg) / [HTML](examples/kubernetes/ingress.html)
 Google Cloud は、[単一プロジェクトの SVG](examples/google/simple.svg) / [HTML](examples/google/simple.html) と [共有 VPC の SVG](examples/google/shared.svg) / [HTML](examples/google/shared.html) を用意しています。[対応表と再生成手順](docs/resource-support.md#google-cloud)から、google と google-beta の対象バージョンと参照の判定範囲を確認できます。

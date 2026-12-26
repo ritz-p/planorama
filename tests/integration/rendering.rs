@@ -838,7 +838,7 @@ fn relationship_index_examples_use_available_width_for_complete_entry_cards() {
             "width",
         );
         let content_width = number(document.root_element(), "width") - 112;
-        let columns = (content_width + 20) / (card_width + 20);
+        let columns = (content_width + 16) / (card_width + 16);
         assert!(columns > 0);
         let mut rows = Vec::new();
         for (i, card) in cards.iter().enumerate() {
@@ -864,7 +864,7 @@ fn relationship_index_examples_use_available_width_for_complete_entry_cards() {
                 .split_whitespace()
                 .map(|value| value.parse().unwrap())
                 .collect();
-            assert_eq!(position[0], 16 + (i % columns) * (card_width + 20));
+            assert_eq!(position[0], 16 + (i % columns) * (card_width + 16));
             assert!(position[0] + card_width <= content_width + 16);
             if i % columns == 0 {
                 assert_eq!(position[0], 16);

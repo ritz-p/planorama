@@ -255,7 +255,7 @@ fn full_reference_rows_fit_flat_nested_and_regional_geometry() {
             .unwrap();
         let heading: Vec<_> = consumer
             .children()
-            .filter(|n| n.has_tag_name("text") && n.attribute("font-size") == Some("13"))
+            .filter(|n| n.has_tag_name("text") && n.attribute("data-resource-address").is_some())
             .collect();
         assert!(heading.len() > 2);
         assert_eq!(

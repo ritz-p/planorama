@@ -104,6 +104,32 @@ class ViewerTests {
         }
         wait(() => cards()[0].top === cards()[1].top, 'wide layout restored');
     }
+    test_card_review_highlights_and_themes() {
+        this.load('examples/plan.json');
+        const control = this.find('#review-actions button[data-action="replace"]');
+        this.assertFalse(this.driver.find_elements(By.CSS_SELECTOR, '#review-actions [data-action="read"]'));
+        control.send_keys(Keys.ENTER);
+        const match = this.find('[data-viewer-match]');
+        this.assertEqual(match.get_attribute('data-terraform-address'), 'module.app.aws_instance.web[1]');
+        this.assertEqual(this.find('[data-viewer-match] [data-resource-name]').text, 'web[1]');
+        this.assertIn('module.app.aws_instance.web[1]', this.find('[data-viewer-match] [data-resource-address]').text);
+        this.assertEqual(this.driver.execute_script('return getComputedStyle(arguments[0]).outlineStyle', match), 'solid');
+        control.send_keys(Keys.ENTER);
+        this.assertFalse(this.driver.find_elements(By.CSS_SELECTOR, '[data-viewer-match]'));
+        const theme = this.find('#theme');
+        this.assertEqual(theme.get_attribute('value'), 'auto');
+        for (const mode of ['dark','light']) {
+            this.driver.execute_script("arguments[0].value=arguments[1]; arguments[0].dispatchEvent(new Event('change'))", theme, mode);
+            this.assertEqual(this.driver.execute_script("return document.documentElement.dataset.theme"), mode);
+            this.assertEqual(this.driver.execute_script("return getComputedStyle(document.querySelector('#viewport > svg')).filter !== 'none'"), mode === 'dark');
+        }
+        this.find('#review-actions button[data-action="delete"]').click();
+        this.find('#clear').click();
+        this.assertFalse(this.driver.find_elements(By.CSS_SELECTOR, '[data-viewer-match]'));
+        const address = 'module.app.aws_instance.web["a.b"]';
+        this.load('-', {input_plan: {format_version:'1.2',resource_changes:[{address, type:'aws_instance'}]}});
+        this.assertEqual(this.find('[data-resource-name]').text, 'web["a.b"]');
+    }
     test_review_dashboard_distinguishes_actions_and_unavailable_diagnostics() {
         this.load('examples/plan.json');
         this.find('#review summary').send_keys(Keys.ENTER);
@@ -353,7 +379,7 @@ class ViewerTests {
         this.assertFalse(this.driver.execute_script('return document.activeElement === arguments[0]', path));
     }
     test_zoom_label_density() {
-        this.load(...['one', 'two', 'three', 'four', 'five'].flatMap(state => ['--state', state + '=tests/fixtures/logical-actions-plan.json']));
+        this.load(...['one', 'two', 'three', 'four', 'five'].flatMap(state => ['--state', state + '=tests/fixtures/logical-actions-plan.json']), '--state', 'app=examples/plan.json');
         const density = () => this.find('#viewport').get_attribute('data-label-density');
         this.assertEqual(density(), 'overview');
         const address = '[data-terraform-address]:not([data-presentation-header]) text:not([data-resource-type-heading])';
@@ -363,6 +389,9 @@ class ViewerTests {
             for (let i = 0; i < 20 && density() !== level; i++) this.find('#zoom-in').click();
             this.assertEqual(density(), level);
             this.assertEqual(opacity(), '1');
+            const addressOpacity = this.driver.execute_script("return [...document.querySelectorAll('[data-resource-name] ~ [data-resource-address]')].map(el => getComputedStyle(el).opacity)");
+            this.assertTrue(addressOpacity);
+            this.assertTrue(addressOpacity.every(v => v === (level === 'full' ? '1' : '0')));
         }
         this.load('tests/fixtures/association-plan.json');
         this.assertIsNone(density());
@@ -1322,7 +1351,7 @@ class ViewerTests {
             const text = row.querySelector('[data-service-name]');
             return [background.dataset.serviceCategory, getComputedStyle(background).fill, getComputedStyle(text).fill, text.textContent];
         `, selected);
-        this.assertEqual(badge, ['storage', 'rgb(220, 252, 231)', 'rgb(20, 83, 45)', 'S3']);
+        this.assertEqual(badge, ['storage', 'rgb(226, 232, 240)', 'rgb(15, 23, 42)', 'S3']);
     }
     test_resource_labels_are_large_readable_and_right_aligned() {
         this.load('tests/fixtures/service-labels-plan.json');
@@ -1353,7 +1382,7 @@ class ViewerTests {
         this.assertIn('VPC', result.names);
         this.assertIn('IAM Role', result.names);
         this.choose('aws_iam_role.worker');
-        this.assertEqual(this.driver.execute_script(`return [...document.querySelector('[data-viewer-selected]').closest('[data-action-section]').querySelectorAll('[data-service-badge]')].map(b => [b.dataset.displayName, getComputedStyle(b).fill])`), [['IAM Role', 'rgb(254, 226, 226)']]);
+        this.assertEqual(this.driver.execute_script(`return [...document.querySelector('[data-viewer-selected]').closest('[data-action-section]').querySelectorAll('[data-service-badge]')].map(b => [b.dataset.displayName, getComputedStyle(b).fill])`), [['IAM Role', 'rgb(226, 232, 240)']]);
     }
     test_specific_labels_omit_types_without_losing_search_or_selection_metadata() {
         const address = 'module.db.aws_db_instance.main';
@@ -1788,6 +1817,7 @@ class ViewerTests {
                 let source = edge.get_attribute('data-source');
                 this.driver.execute_script("document.getElementById(arguments[0]).dispatchEvent(new MouseEvent('click', {bubbles:true}))", source);
                 let direction = edge.get_attribute('data-directionality');
+                this.assertTrue(this.driver.execute_script("return getComputedStyle(arguments[0]).filter.includes('drop-shadow')", edge));
                 this.assertEqual(edge.get_attribute('data-viewer-edge'), direction === 'directed' ? 'outgoing' : 'undirected');
                 this.assertIn(direction === 'directed' ? 'Outgoing rendered edges' : 'Undirected rendered relationships', this.find('#selection').text);
                 this.assertEqual(before, this.driver.execute_script(script));

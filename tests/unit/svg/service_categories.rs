@@ -25,16 +25,16 @@ fn category_badges_share_colors_across_presentations_and_preserve_actions() {
         let svg = &content[content.find("<svg").unwrap()..content.rfind("</svg>").unwrap() + 6];
         let doc = roxmltree::Document::parse(svg).unwrap();
         for (address, category, background, foreground) in [
-            ("aws_instance.compute", "compute", "#ffedd5", "#7c2d12"),
-            ("aws_s3_bucket.storage", "storage", "#dcfce7", "#14532d"),
-            ("aws_vpc.network", "network", "#dbeafe", "#1e3a8a"),
+            ("aws_instance.compute", "compute", "#e2e8f0", "#0f172a"),
+            ("aws_s3_bucket.storage", "storage", "#e2e8f0", "#0f172a"),
+            ("aws_vpc.network", "network", "#e2e8f0", "#0f172a"),
             (
                 "aws_vpc_endpoint_route_table_association.logical",
                 "network",
-                "#dbeafe",
-                "#1e3a8a",
+                "#e2e8f0",
+                "#0f172a",
             ),
-            ("aws_iam_role.neutral", "iam", "#fee2e2", "#7f1d1d"),
+            ("aws_iam_role.neutral", "iam", "#e2e8f0", "#0f172a"),
             ("terraform_data.neutral", "neutral", "#e2e8f0", "#0f172a"),
         ] {
             let row = doc

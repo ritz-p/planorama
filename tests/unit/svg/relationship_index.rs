@@ -758,7 +758,7 @@ fn relationship_cards_fill_the_svg_width_at_exact_and_one_pixel_short_boundaries
         let mut expected_section = String::new();
         for capacity in [2usize, 3, 4, 6] {
             for shortfall in [0, 1] {
-                layout.width = 112 + capacity * 640 + (capacity - 1) * 20 - shortfall;
+                layout.width = 112 + capacity * 640 + (capacity - 1) * 16 - shortfall;
                 let index = Index::new(&graph, &layout);
                 assert_eq!(index.width, layout.width);
                 assert_eq!(index.markers.len(), count * 2);
@@ -766,8 +766,8 @@ fn relationship_cards_fill_the_svg_width_at_exact_and_one_pixel_short_boundaries
                 let rendered = svg::render(&graph, &layout);
                 let document = roxmltree::Document::parse(&rendered).unwrap();
                 let canvas_width = attribute_number(document.root_element(), "width");
-                assert!((layout.width..=layout.width.max(1412)).contains(&canvas_width));
-                let columns = (canvas_width - 112 + 20) / 660;
+                assert!((layout.width..=layout.width.max(1408)).contains(&canvas_width));
+                let columns = (canvas_width - 112 + 16) / 656;
                 assert_eq!(
                     rendered.matches(">Relationship Resources</text>").count(),
                     usize::from(count > 0)
@@ -793,16 +793,16 @@ fn relationship_cards_fill_the_svg_width_at_exact_and_one_pixel_short_boundaries
                 let occupied_columns = columns.min(cards.len());
                 assert_eq!(
                     attribute_number(section_rect, "width"),
-                    32 + occupied_columns * 640 + (occupied_columns - 1) * 20
+                    32 + occupied_columns * 640 + (occupied_columns - 1) * 16
                 );
-                let mut y = 48;
+                let mut y = 40;
                 for row in cards.chunks(columns) {
                     for (column, card) in row.iter().enumerate() {
                         let bounds = annotation_card_bounds(*card);
                         assert_eq!(
                             bounds.origin,
                             Point {
-                                x: 16 + column * 660,
+                                x: 16 + column * 656,
                                 y
                             }
                         );
@@ -814,9 +814,9 @@ fn relationship_cards_fill_the_svg_width_at_exact_and_one_pixel_short_boundaries
                         .map(|card| annotation_card_bounds(*card).height)
                         .max()
                         .unwrap()
-                        + 20;
+                        + 16;
                 }
-                assert_eq!(attribute_number(section_rect, "height"), y - 20 + 16);
+                assert_eq!(attribute_number(section_rect, "height"), y);
                 for (card_index, card) in cards.iter().enumerate() {
                     let entries: Vec<_> = card
                         .descendants()
@@ -1009,7 +1009,7 @@ fn a_long_multisource_fifth_entry_stays_in_the_first_card() {
             .map(|number| number.to_string())
             .collect::<Vec<_>>()
     );
-    layout.width = cards[0].width * 2 + 20 + 112;
+    layout.width = cards[0].width * 2 + 16 + 112;
     let rendered = svg::render(&graph, &layout);
     let document = roxmltree::Document::parse(&rendered).unwrap();
     let section = document
@@ -1025,7 +1025,7 @@ fn a_long_multisource_fifth_entry_stays_in_the_first_card() {
     assert_eq!(placed[0].origin.y, placed[1].origin.y);
     assert_eq!(
         placed[2].origin.y,
-        placed[0].origin.y + cards[0].height.max(cards[1].height) + 20
+        placed[0].origin.y + cards[0].height.max(cards[1].height) + 16
     );
     for (placed, card) in placed.iter().zip(&cards) {
         assert_eq!(placed.height, card.height);
@@ -1419,7 +1419,7 @@ fn resource_provenance_is_indexed_and_reference_provenance_is_not() {
     assert!(!svg::render(&inferred, &layout).contains("data-relationship-index="));
     assert_eq!(
         svg::dimensions(&graph, &layout).1 - svg::dimensions(&inferred, &layout).1,
-        index.cards()[0].height + 48 + 16 + 24
+        index.cards()[0].height + 40 + 16 + 24
     );
 }
 

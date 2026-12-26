@@ -169,7 +169,8 @@ fn spatial_type_headings_fit_with_labels_external_indicators_and_imports() {
                 let address = card
                     .children()
                     .find(|element| {
-                        element.has_tag_name("text") && element.attribute("font-size") == Some("13")
+                        element.has_tag_name("text")
+                            && element.attribute("data-resource-address").is_some()
                     })
                     .unwrap();
                 assert!(number(address, "y") >= last_y + 20);

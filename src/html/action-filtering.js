@@ -95,12 +95,12 @@ function actionFiltering(context, index, view, coordinator, renderResults) {
     for (const area of areas) {
       let y = 160;
       for (const { frame, section, cards } of area.sections) {
-        let x = 16, top = 48, rowHeight = 0;
+        let x = 16, top = 40, rowHeight = 0;
         const width = Number(section.dataset.packingWidth);
         for (const card of cards) {
-          if (x > 16 && x + card.width > width - 16) { x = 16; top += rowHeight + 20; rowHeight = 0; }
+          if (x > 16 && x + card.width > width - 16) { x = 16; top += rowHeight + 16; rowHeight = 0; }
           move(card.el, x, top); card.el.firstElementChild.setAttribute('height', card.height);
-          x += card.width + 20; rowHeight = Math.max(rowHeight, card.height);
+          x += card.width + 16; rowHeight = Math.max(rowHeight, card.height);
         }
         const height = top + rowHeight + 16;
         move(frame, 40, y);
