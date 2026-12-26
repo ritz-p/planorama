@@ -354,6 +354,52 @@ test('action publication isolates tag writes behind manual verification', () => 
   assert.match(publish,/ACTION_PUBLISH: 'true'/);
 });
 
+test('action verification checks both viewers and records the candidate only on success', t => {
+  const workflow = fs.readFileSync('.github/workflows/action_version.yml','utf8').split('\n  publish:\n')[0];
+  const renders = workflow.split('      - uses: ./\n').slice(1).map(step=>step.split('      - name:')[0]);
+  assert.equal(renders.length,2);
+  assert.match(renders[0],/id: report\n/);
+  assert.doesNotMatch(renders[0],/binary-version/);
+  assert.match(renders[1],/id: bundled\n/);
+  assert.match(renders[1],/binary-version: bundled\n/);
+  for (const render of renders) {
+    assert.match(render,/plan: examples\/plan.json\n/);
+    assert.match(render,/risk-analysis: 'true'/);
+    assert.match(render,/upload-artifact: 'false'/);
+  }
+  const verify = workflow.split('      - name: Verify source and bundled reports\n')[1].split('\n      - name:')[0];
+  const [mapping,script] = verify.split('        run: |\n');
+  const root = fixture(t).RUNNER_TEMP;
+  const env = {PATH:process.env.PATH,ACTION_TAG:'action-v1.2.3',GITHUB_SHA:'a'.repeat(40),
+    GITHUB_STEP_SUMMARY:path.join(root,'summary')};
+  for (const [prefix,id] of [['SOURCE','report'],['BUNDLED','bundled']]) {
+    for (const [suffix,output] of [['HTML','diagram'],['RISK','risk-report']]) {
+      const key = prefix + '_' + suffix;
+      assert.ok(mapping.includes(key + ': ${{ steps.' + id + '.outputs.' + output + ' }}'));
+      env[key] = path.join(root,key);
+    }
+  }
+  const run = () => require('node:child_process').execFileSync('bash',['-e','-c',script],{env,stdio:'pipe'});
+  const html = '<!doctype html><div id="review-actions"></div><select id="theme"></select>';
+  const risk = '| Resource replacement | 1 |';
+  for (const key of ['SOURCE_HTML','BUNDLED_HTML']) fs.writeFileSync(env[key],html);
+  for (const file of [env.SOURCE_RISK,env.BUNDLED_RISK]) fs.writeFileSync(file,risk.replace('1','10'));
+  assert.throws(run,{status:1});
+  fs.writeFileSync(env.SOURCE_RISK,risk);
+  fs.writeFileSync(env.BUNDLED_RISK,'different');
+  assert.throws(run,{status:1});
+  fs.writeFileSync(env.BUNDLED_RISK,risk);
+  for (const key of ['SOURCE_HTML','BUNDLED_HTML']) {
+    fs.writeFileSync(env[key],'<!doctype html>');
+    assert.throws(run,{status:1});
+    fs.writeFileSync(env[key],html);
+  }
+  assert.ok(!fs.existsSync(env.GITHUB_STEP_SUMMARY));
+  run();
+  const summary = fs.readFileSync(env.GITHUB_STEP_SUMMARY,'utf8');
+  assert.ok(summary.includes(env.ACTION_TAG) && summary.includes(env.GITHUB_SHA));
+});
+
 test('multicloud risk rules verify identity and withhold unknowns',()=>{
   const {analyze,exceeds}=require('../../scripts/action-risk.cjs');
   const changes=[];
