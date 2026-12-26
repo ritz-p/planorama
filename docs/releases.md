@@ -7,6 +7,12 @@ embed their own engine revision in generated HTML using the same build script.
 
 素材を含まない Wasm エンジンの配布は、別の [Wasm engine release](browser-engine.md#standalone-engine-without-artwork) workflow で行います。
 
+## v0.2.1 の変更点
+
+- 構成図ではリソースの短い名前を大きく表示し、完全なアドレスを併記します。削除と置換は凡例でも強調します。
+- HTML ビューアーでは操作別の件数を選ぶと対象を確認できます。選択したリソースに関連する線を強調し、大きな図ではズームに応じて表示する情報量を調整します。
+- 配色は OS の設定に追従します。ビューアーでライトとダークを切り替えられます。以前生成した自己完結型 HTML に変更を反映するには、v0.2.1 で再生成してください。
+
 ## v0.2.0 の変更点と互換性
 
 - Terraform の生の state v4 と `terraform show -json` の state に対応しました。解決できない依存先は `--diagnostics` で確認できます。
