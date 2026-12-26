@@ -411,7 +411,7 @@ test('bundled binary selector downloads only the pinned Linux archive',()=>{
     return;
   }
   assert.throws(()=>install('unused',env,url=>{
-    assert.match(url,/\/v0\.2\.0\/planorama-v0\.2\.0-x86_64-unknown-linux-gnu\.tar\.gz$/);
+    assert.match(url,/\/v0\.2\.1\/planorama-v0\.2\.1-x86_64-unknown-linux-gnu\.tar\.gz$/);
     return Buffer.from('unverified');
   }),/digest mismatch/);
 });

@@ -27,8 +27,10 @@ out of the job.
    comparisons, and summary. Use distinct artifact names and inspect the
    downloaded reports for the synthetic private markers.
 4. On Linux x64, repeat the plan and state checks with `binary-version: bundled`
-   using the [pinned CLI](../scripts/action-install.cjs). Check that state
-   comparisons and Mermaid work. Then explicitly select `v0.1.1` with its
+   using the [pinned CLI](../scripts/action-install.cjs). Open the downloaded
+   plan HTML offline. Select **Replace (1)** to highlight the affected resource,
+   switch to dark mode and check that the full address is still available.
+   Check that state comparisons and Mermaid work. Then explicitly select `v0.1.1` with its
    archive SHA-256. Confirm that installation succeeds and the Action rejects
    state and Mermaid. A download failure does not verify this restriction.
 
