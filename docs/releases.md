@@ -155,6 +155,10 @@ CLI の `vX.Y.Z` と Action の `action-v1.MINOR.PATCH` は別に管理します
 
 ### タグの検証と更新
 
+[README の導入例](../README.md#github-actions-quickstart) は、検証時点で公開済みの最新の版別タグを使います。次の版を準備するときは、導入例の checkout をそのタグの 40 桁の SHA に合わせ、state とリスク分析の例、Action 定義へのリンクも同じ版に揃えます。移動タグを説明する plan の例は `@v1` を使います。未公開のタグや「現在の公開版」という表記は避けます。
+
+プレビューと公開の両方で、対象コミットの README 内の4例（ブロック形式の YAML）を検査します。固定版の入力名はその版の `action.yml`、移動タグの入力名は更新候補と照合します。例の構成を変える場合は [検査処理](../.github/scripts/action-readme.cjs) と回帰テストも確認してください。公開済みタグの README は後から main を更新しても変わりません。
+
 1. main から上記 workflow を手動実行します。既存版より新しい `tag` を入力し、`publish: false` のままプレビューの SHA、テスト、サンプル描画を確認します。利用側のパス解決や配布物の互換性を確認するには、[別リポジトリでの検証](ci.md#action-consumer-check)を参照してください。
 2. 同じ SHA の通常テストと、[Layout quality](../.github/workflows/layout_quality.yml) の手動実行で `Compare final layouts` が成功したことを確認します。成功結果がなければ手動実行し、checkout SHA を照合します。**Action のタグ更新が承認されるまではここで止めます。**
 3. 承認後、同じ `tag` と検証済みの 40 桁の `expected_sha` を指定し、main から `publish: true` で実行します。main が進んだ場合はプレビューからやり直します。
