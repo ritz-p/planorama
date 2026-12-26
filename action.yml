@@ -1,5 +1,9 @@
-name: Planorama
-description: Render or compare Terraform plan or state snapshots.
+name: Planorama Terraform Visualizer
+description: Visualize Terraform plans and states, compare snapshots and flag risky plan changes.
+author: ritz-p
+branding:
+  icon: layers
+  color: purple
 inputs:
   plan:
     description: Path to the saved plan JSON relative to the workspace.
