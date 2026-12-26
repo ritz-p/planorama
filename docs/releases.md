@@ -145,9 +145,20 @@ Docker 内で `cargo build --release --locked --target x86_64-unknown-linux-gnu`
 
 ## Action v1
 
-GitHub Action のタグはネイティブ CLI と独立しています。初回は [`action-v1.0.0`](https://github.com/ritz-p/planorama/tree/action-v1.0.0)、以後は minor または patch を上げます。版別タグは変更せず、`v1` だけを最新の 1 系に進めます。
+CLI の `vX.Y.Z` と Action の `action-v1.MINOR.PATCH` は別に管理します。[Version Planorama Action](../.github/workflows/action_version.yml) の `publish: true` は版別タグと移動タグ `v1` だけを更新します。GitHub Release の作成と Marketplace 掲載は別の操作です。
 
-1. [Version Planorama Action](../.github/workflows/action_version.yml) を main から手動実行し、`tag` を入力します。`publish` は既定の false にします。プレビューで出力された SHA と、テスト・サンプル描画の結果を確認します。
-2. 公開が承認されたら、同じ SHA で [Layout quality](../.github/workflows/layout_quality.yml) の手動実行が成功していることを確認します。成功結果がなければ先に実行します。
-3. 同じタグを指定し、`expected_sha` に確認済みの 40 桁の SHA を入力して `publish` を有効にします。検証後に版別タグと `v1` をまとめて更新します。main が進んだ場合は新しい SHA で検証し直してください。
-4. [タグ一覧](https://github.com/ritz-p/planorama/tags)で両方の参照先を確認します。既存の `v1` が直近の版別タグと一致しない場合やタグ保護で拒否された場合は、履歴とリポジトリ設定を確認してください。不具合の修正は新しい版で配布します。
+### タグの検証と更新
+
+1. main から上記 workflow を手動実行します。既存版より新しい `tag` を入力し、`publish: false` のままプレビューの SHA、テスト、サンプル描画を確認します。
+2. 同じ SHA の通常テストと、[Layout quality](../.github/workflows/layout_quality.yml) の手動実行で `Compare final layouts` が成功したことを確認します。成功結果がなければ手動実行し、checkout SHA を照合します。**Action のタグ更新が承認されるまではここで止めます。**
+3. 承認後、同じ `tag` と検証済みの 40 桁の `expected_sha` を指定し、main から `publish: true` で実行します。main が進んだ場合はプレビューからやり直します。
+4. [タグ一覧](https://github.com/ritz-p/planorama/tags)で版別タグと `v1` が検証済み SHA を指すことを確認します。更新を拒否された場合は、直前の版別タグと `v1` の一致、タグ保護、実行ログを確認します。既存の版別タグは動かしません。
+
+### Marketplace への初回掲載と更新
+
+**Marketplace 掲載には別途承認が必要です。** 所有者は[公式の掲載要件と操作手順](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace)を確認してください。初回は公開リポジトリの構成、ルートの `action.yml`、一意な表示名、2要素認証、GitHub Marketplace Developer Agreement への同意状況を確認します。規約への同意は所有者が判断します。
+
+1. 掲載承認後、[Releases](https://github.com/ritz-p/planorama/releases) で対象版の下書きを開きます。なければ **Draft a new release** から上で確認した **既存の版別タグ** を選びます。移動する `v1` と CLI タグは使いません。
+2. **Publish this Action to the GitHub Marketplace** を選び、メタデータのエラー・警告を解消します。主カテゴリ、タイトル、変更点、対応する入力と CLI の制約を確認します。次版も同じ表示名で、新しい版別タグごとに掲載を選択します。
+3. CLI の配布先を維持するため、Action を Latest に指定せず、対象タグと SHA を再確認して **Publish release** を実行します。掲載ページの導入例、版別タグと `@v1` の動作、[Latest](https://github.com/ritz-p/planorama/releases/latest) と README の CLI リンクから配布物に到達できることを確認します。
+4. 中断時は Release と掲載ページの状態を確認し、下書きが残っていればそこから再開します。公開済みで掲載だけが未完了なら対象 Release の編集画面で掲載設定を確認します。ファイルの修正が必要なら新しい版で再検証します。掲載を取り下げる場合は対象 Release ごとに掲載のチェックを外し、**Update release** で保存します。
