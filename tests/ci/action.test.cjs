@@ -481,6 +481,34 @@ test('partial risk masks preserve known findings and hide secret siblings',()=>{
   assert.doesNotMatch(report,/SECRET|0\.0\.0\.0/);
 });
 
+test('IAM risk signals ignore object key order and preserve array order', () => {
+  const {analyze, exceeds} = require('../../scripts/action-risk.cjs');
+  const plan = statement => ({resource_changes:[{
+    address:'aws_iam_policy.demo', type:'aws_iam_policy',
+    change:{actions:['create'], after:{policy:JSON.stringify({Statement:[statement]})}},
+  }]});
+  const statement = {
+    Effect:'Allow', Action:['s3:Get*', 's3:ListBucket'], Resource:'*',
+    Condition:{StringEquals:{first:'a', second:'b'}},
+  };
+  const baseline = plan(statement);
+  const reordered = {
+    Condition:{StringEquals:{second:'b', first:'a'}},
+    Resource:'*', Action:statement.Action, Effect:'Allow',
+  };
+  const same = analyze(plan(reordered), {baseline});
+  assert.equal(same.counts.wildcard, 1);
+  assert.equal(same.introduced.wildcard, 0);
+  assert.ok(!exceeds(same.introduced, 'high'));
+  const update = {type:'aws_iam_policy', change:{actions:['update'],
+    before:baseline.resource_changes[0].change.after, after:plan(reordered).resource_changes[0].change.after}};
+  assert.equal(analyze({resource_changes:[update]}).counts.wildcard, 0);
+  for (const Action of [['s3:*'], [...statement.Action].reverse()]) {
+    const changed = analyze(plan({...reordered, Action}), {baseline});
+    assert.ok(exceeds(changed.introduced, 'high'));
+  }
+});
+
 test('new risk thresholds compare identities and signals without exposing exclusions',t=>{
   const env={...fixture(t),PLANORAMA_FAIL_ON:'high',PLANORAMA_FAIL_SCOPE:'new',
     PLANORAMA_EXCLUSIONS:'risk.toml',PLANORAMA_SARIF:'true',PLANORAMA_SUMMARY:'false'};
