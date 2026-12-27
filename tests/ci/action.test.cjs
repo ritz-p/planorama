@@ -446,6 +446,25 @@ test('action evaluates thresholds only after report generation',t=>{
   assert.throws(()=>run('cli',{...env,PLANORAMA_FAIL_ON:'warn'},()=>{}));
 });
 
+test('mixed IAM statements keep known wildcards and flag unsupported statements', () => {
+  const {analyze, exceeds} = require('../../scripts/action-risk.cjs');
+  const allow = {Effect:'Allow', Action:'s3:Get*', Resource:'*'};
+  const other = {Effect:'Allow', NotAction:'s3:DeleteObject', Resource:'*'};
+  const review = (Statement, change = {}) => analyze({resource_changes:[{
+    type:'aws_iam_policy', change:{actions:['create'], after:{policy:JSON.stringify({Statement})}, ...change},
+  }]});
+  for (const statements of [[allow, other], [other, allow], [null, allow]]) {
+    const {counts, report} = review(statements);
+    assert.equal(counts.wildcard, 1);
+    assert.equal(counts.unknown, 1);
+    assert.ok(exceeds(counts, 'high'));
+    assert.doesNotMatch(report, /s3:/);
+  }
+  const hidden = review([allow, other], {after_sensitive:{policy:true}});
+  assert.equal(hidden.counts.wildcard, 0);
+  assert.equal(hidden.counts.unknown, 1);
+});
+
 test('partial risk masks preserve known findings and hide secret siblings',()=>{
   const {analyze}=require('../../scripts/action-risk.cjs');
   const row=(type,after,after_unknown,after_sensitive)=>({type,change:{actions:['create'],after,after_unknown,after_sensitive}});
