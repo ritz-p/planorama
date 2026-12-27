@@ -216,7 +216,9 @@ The multi-environment table supports JSON or Markdown only.
 Run `planorama diff before.json after.json` on two plans, two states or one of each.
 Unresolved state references are excluded from confirmed link changes. A mixed
 comparison uses the plan's surviving resources, omits synthetic components and
-compares common identities and types. It does not infer link, scope, import or
+compares common identities and types. A standalone `forget` removes the state
+binding without destroying the remote object. A combined create and forget
+operation retains the newly managed resource. It does not infer link, scope, import or
 role changes from evidence available only to the plan. Incomplete results
 include a `limitations` array in JSON, a notice in Markdown and HTML, and
 exit 1 with `--detailed-exitcode`. Confirmed additions and removals remain visible.

@@ -219,6 +219,45 @@ fn ambiguous_dependencies_are_not_added_or_removed() {
 }
 
 #[test]
+fn mixed_comparison_excludes_only_standalone_forget() {
+    let state = json!({"version":4,"resources":[raw()["resources"][0].clone()]});
+    let empty = json!({"version":4,"resources":[]});
+    let plan = |actions: &[&str]| {
+        json!({"format_version":"1.2","resource_changes":[{
+            "type":"terraform_data","mode":"managed","address":"terraform_data.source",
+            "provider_name":"terraform.io/builtin/terraform","change":{"actions":actions}
+        }]})
+    };
+    let forget = plan(&["forget"]);
+    for (a, b, field) in [(&state, &forget, "removed"), (&forget, &state, "added")] {
+        let out = comparison(a, b, "json");
+        assert_eq!(out.status.code(), Some(2));
+        let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(
+            report["resources"][field][0]["address"],
+            "terraform_data.source"
+        );
+    }
+    for format in ["json", "markdown", "html", "mermaid"] {
+        assert_eq!(comparison(&forget, &empty, format).status.code(), Some(0));
+    }
+    for actions in [
+        vec!["create", "forget"],
+        vec!["forget", "create"],
+        vec!["no-op"],
+    ] {
+        assert_eq!(
+            comparison(&state, &plan(&actions), "json").status.code(),
+            Some(0)
+        );
+    }
+    assert_eq!(
+        comparison(&plan(&["no-op"]), &forget, "json").status.code(),
+        Some(0)
+    );
+}
+
+#[test]
 fn mixed_comparison_preserves_real_resource_changes() {
     let state = json!({"version":4,"resources":(["a","b","gone"].map(|name|json!({"type":"terraform_data","mode":"managed","name":name,"instances":[{}]})))});
     let plan = json!({"format_version":"1.2","resource_changes":(["a","b","gone","new"].map(|name|json!({
