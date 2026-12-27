@@ -31,7 +31,7 @@ struct Key {
 struct Snapshot {
     state_inputs: BTreeSet<String>,
     unresolved: BTreeMap<(String, String), Vec<String>>,
-    deleted: BTreeSet<Key>,
+    absent_from_state: BTreeSet<Key>,
     inputs: BTreeSet<String>,
     nodes: BTreeMap<Key, Record>,
     edges: BTreeSet<Link>,
@@ -192,8 +192,10 @@ fn snapshot_plans(
                 deposed: node.deposed_key.clone(),
                 component: false,
             };
-            if node.action == crate::model::Action::Delete {
-                snapshot.deleted.insert(key.clone());
+            if node.action == crate::model::Action::Delete
+                || node.metadata.state_removal == Some(crate::model::StateRemoval::Forget)
+            {
+                snapshot.absent_from_state.insert(key.clone());
             }
             ids.insert(&node.entity.id, key.clone());
             let fields = Fields {
@@ -418,7 +420,7 @@ impl Snapshot {
             return;
         }
         self.nodes.retain(|k, _| {
-            !mixed.contains(&k.state) || (!k.component && !self.deleted.contains(k))
+            !mixed.contains(&k.state) || (!k.component && !self.absent_from_state.contains(k))
         });
         self.edges
             .retain(|e| self.nodes.contains_key(&e.from) && self.nodes.contains_key(&e.to));
@@ -430,7 +432,8 @@ impl Snapshot {
 fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
     let mut limitations = BTreeSet::new();
     let mixed = |k: &Key| before.mixed(after, &k.state);
-    let present = |s: &Snapshot, k: &Key| !mixed(k) || (!k.component && !s.deleted.contains(k));
+    let present =
+        |s: &Snapshot, k: &Key| !mixed(k) || (!k.component && !s.absent_from_state.contains(k));
     const MIXED: &str =
         "Plan-only metadata, components or relationships cannot be verified from state.";
     if !before.unresolved.is_empty() || !after.unresolved.is_empty() {
