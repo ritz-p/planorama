@@ -47,9 +47,7 @@ run_case native-warm test --locked --all-targets --all-features --no-run
 run_case native-target-hit test --locked --all-targets --all-features --no-run
 printf '\n' >> src/lib.rs
 run_case native-partial test --locked --all-targets --all-features --no-run
-sed -i 's/^serde_json = "1"$/serde_json = { version = "1", features = ["raw_value"] }/' Cargo.toml
-run_case native-dependency-feature test --locked --all-targets --all-features --no-run
-sed -i 's/^serde_json = { version = "1", features = \["raw_value"\] }$/serde_json = "1"/' Cargo.toml
+run_case native-dependency-feature test --locked --all-targets --all-features --features serde_json/raw_value --no-run
 export CARGO_INCREMENTAL=1 RUSTC_WRAPPER=
 run_case native-incremental test --locked --all-targets --all-features --no-run
 printf '\n' >> src/lib.rs
