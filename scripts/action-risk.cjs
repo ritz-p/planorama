@@ -73,7 +73,7 @@ function inline(group) {
   return entries.includes(null) ? null : entries.flat();
 }
 
-function wildcard({policy}) {
+function wildcard({policy}, add) {
   let document;
   try { document = typeof policy === 'string' ? JSON.parse(policy) : policy; }
   catch { return null; }
@@ -81,9 +81,11 @@ function wildcard({policy}) {
   const matches = [];
   for (const statement of statements) {
     if (statement?.Effect === 'Deny') continue;
-    if (statement?.Effect !== 'Allow') return null;
-    const actions = [statement.Action].flat();
-    if (!actions.every(action => typeof action === 'string')) return null;
+    const actions = [statement?.Action].flat();
+    if (statement?.Effect !== 'Allow' || !actions.every(action => typeof action === 'string')) {
+      add('unknown');
+      continue;
+    }
     if (actions.some(action => /[*?]/.test(action))) matches.push(JSON.stringify(statement));
   }
   return matches;
@@ -154,7 +156,7 @@ function inspect(row, add) {
     const record={};
     if (masks.includes(true)) { add('unknown'); return []; }
     for (const key of fields) record[key]=redact(value[key],masks.map(m=>m?.[key]));
-    return extract(record);
+    return extract(record, add);
   }
   const next = visible(after,newMasks);
   if (next?.length === 0) return;
