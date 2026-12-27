@@ -73,6 +73,13 @@ function inline(group) {
   return entries.includes(null) ? null : entries.flat();
 }
 
+function statementSignal(statement) {
+  return JSON.stringify(statement, (_, value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]));
+  });
+}
+
 function wildcard({policy}, add) {
   let document;
   try { document = typeof policy === 'string' ? JSON.parse(policy) : policy; }
@@ -86,7 +93,7 @@ function wildcard({policy}, add) {
       add('unknown');
       continue;
     }
-    if (actions.some(action => /[*?]/.test(action))) matches.push(JSON.stringify(statement));
+    if (actions.some(action => /[*?]/.test(action))) matches.push(statementSignal(statement));
   }
   return matches;
 }
