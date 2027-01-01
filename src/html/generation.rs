@@ -21,6 +21,17 @@ pub(crate) fn attach(
     } else {
         document
     };
+    let document = if filter.changed_only {
+        let depth = filter.context_depth.unwrap_or_default();
+        let default = if depth == 0 { " (matches default)" } else { "" };
+        document.replacen(
+            r#"<div id="generation-details">"#,
+            &format!(r#"<div id="generation-details"><dl><dt>Change context depth</dt><dd>{depth}{default}</dd></dl>"#),
+            1,
+        )
+    } else {
+        document
+    };
     let modules: std::collections::BTreeSet<_> = filter.modules.iter().collect();
     let spatial_types: std::collections::BTreeSet<_> = filter.spatial_types.iter().collect();
     mappings.sort_by_cached_key(Value::to_string);
@@ -54,6 +65,12 @@ pub(crate) fn attach(
         settings["focus_depth"] = Value::Null;
         settings["remote_state_mappings"] = json!([]);
     }
+    if filter.view != crate::view::Purpose::Full {
+        settings["view"] = json!(filter.view);
+    }
+    if let Some(depth) = filter.context_depth {
+        settings["context_depth"] = depth.into();
+    }
     if filter.cloudflare_value_matches {
         settings["cloudflare_value_matches"] = true.into();
     }
@@ -61,7 +78,7 @@ pub(crate) fn attach(
         "schema_version": 1,
         "generator": { "name": "Planorama", "version": env!("CARGO_PKG_VERSION"), "revision": crate::build_revision() },
         "setting_origins": null,
-        "selected_view": filter.changed_only || filter.focus.is_some() || !filter.modules.is_empty() || !filter.cloudflare_accounts.is_empty() || !filter.cloudflare_zones.is_empty(),
+        "selected_view": filter.view!=crate::view::Purpose::Full || filter.changed_only || filter.focus.is_some() || !filter.modules.is_empty() || !filter.cloudflare_accounts.is_empty() || !filter.cloudflare_zones.is_empty(),
         "settings": settings,
     });
     document.replacen(

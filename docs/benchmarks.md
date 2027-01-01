@@ -65,6 +65,39 @@ with results. Run on an otherwise idle machine; repeat manually if a distributio
 is needed. These observations do not guarantee performance, and CI checks report
 structure and byte equality rather than timing thresholds.
 
+## Controlled routing memory comparisons
+
+On Linux, build the two native release binaries first. Use the same synthetic
+input and an even number of rounds. Each listed CPU runs one worker, pinned
+with `taskset`. Choose CPUs allowed by the current affinity mask. Run without
+unrelated builds. Use one CPU for the serial control.
+
+```sh
+input=examples/terraform-large/plan.json
+node scripts/routing-memory.cjs "$input" "$before" "$after" 6 0,2
+node scripts/routing-memory.cjs "$input" "$after" "$after" 6 0
+node scripts/routing-memory.cjs "$input" "$after" "$after" 6 0,2
+```
+
+Set `before` and `after` to the executable paths. Each worker runs all
+conditions once per round. Order rotates by worker and reverses on alternate
+rounds. Identical resolved executable paths select a fresh-output control
+and four single changes (copy the executable, prepopulate the output, extend
+its name, or pad the environment). The driver excludes warmups and requires
+byte-identical SVGs throughout. Use only trusted binaries and local synthetic
+plans. Temporary diagrams are private to a run. Publish only the aggregate JSON.
+
+GNU time reports peak RSS in KiB and wall and CPU times at centisecond
+resolution. Routing and spacing durations come from `--timings`. Their peak
+fields are process high-water marks at phase end, not phase-local usage.
+At approximately 8 ms intervals the driver reads the renderer's Linux
+`smaps_rollup`. The highest sampled RSS per process supplies a paired
+anonymous and non-anonymous observation in KiB. Non-anonymous RSS can
+include shared pages. These samples cannot measure live allocations or
+allocator fragmentation. Sampling can miss short runs and spikes. Check
+`n` on each metric and treat null as missing. Compare CPU time and
+variability as well as medians before changing the search implementation.
+
 ## Native and Wasm profiles
 
 Build the native binary without default features and the Wasm bindings to compare

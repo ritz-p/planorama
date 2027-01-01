@@ -1,0 +1,279 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "digitalocean_vpc.private",
+      "mode": "managed",
+      "type": "digitalocean_vpc",
+      "name": "private",
+      "provider_name": "registry.terraform.io/digitalocean/digitalocean",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "digitalocean_droplet.web",
+      "mode": "managed",
+      "type": "digitalocean_droplet",
+      "name": "web",
+      "provider_name": "registry.terraform.io/digitalocean/digitalocean",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "digitalocean_loadbalancer.public",
+      "mode": "managed",
+      "type": "digitalocean_loadbalancer",
+      "name": "public",
+      "provider_name": "registry.terraform.io/digitalocean/digitalocean",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "digitalocean_firewall.ingress",
+      "mode": "managed",
+      "type": "digitalocean_firewall",
+      "name": "ingress",
+      "provider_name": "registry.terraform.io/digitalocean/digitalocean",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "type": "cloudflare_dns_record",
+      "name": "app",
+      "address": "cloudflare_dns_record.app",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/cloudflare/cloudflare",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "type": "mongodbatlas_project",
+      "name": "app",
+      "address": "mongodbatlas_project.app",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/mongodb/mongodbatlas",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "type": "mongodbatlas_advanced_cluster",
+      "name": "db",
+      "address": "mongodbatlas_advanced_cluster.db",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/mongodb/mongodbatlas",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "type": "mongodbatlas_project_ip_access_list",
+      "name": "server",
+      "address": "mongodbatlas_project_ip_access_list.server",
+      "mode": "managed",
+      "provider_name": "registry.terraform.io/mongodb/mongodbatlas",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "digitalocean": {
+        "name": "digitalocean",
+        "full_name": "registry.terraform.io/digitalocean/digitalocean"
+      },
+      "cloudflare": {
+        "name": "cloudflare",
+        "full_name": "registry.terraform.io/cloudflare/cloudflare"
+      },
+      "mongodbatlas": {
+        "name": "mongodbatlas",
+        "full_name": "registry.terraform.io/mongodb/mongodbatlas"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "digitalocean_vpc.private",
+          "mode": "managed",
+          "type": "digitalocean_vpc",
+          "name": "private",
+          "provider_config_key": "digitalocean",
+          "expressions": {}
+        },
+        {
+          "address": "digitalocean_droplet.web",
+          "mode": "managed",
+          "type": "digitalocean_droplet",
+          "name": "web",
+          "provider_config_key": "digitalocean",
+          "expressions": {
+            "vpc_uuid": {
+              "references": [
+                "digitalocean_vpc.private.id",
+                "digitalocean_vpc.private"
+              ]
+            }
+          }
+        },
+        {
+          "address": "digitalocean_loadbalancer.public",
+          "mode": "managed",
+          "type": "digitalocean_loadbalancer",
+          "name": "public",
+          "provider_config_key": "digitalocean",
+          "expressions": {
+            "vpc_uuid": {
+              "references": [
+                "digitalocean_vpc.private.id",
+                "digitalocean_vpc.private"
+              ]
+            },
+            "droplet_ids": {
+              "references": [
+                "digitalocean_droplet.web.id",
+                "digitalocean_droplet.web"
+              ]
+            }
+          }
+        },
+        {
+          "address": "digitalocean_firewall.ingress",
+          "mode": "managed",
+          "type": "digitalocean_firewall",
+          "name": "ingress",
+          "provider_config_key": "digitalocean",
+          "expressions": {
+            "droplet_ids": {
+              "references": [
+                "digitalocean_droplet.web.id",
+                "digitalocean_droplet.web"
+              ]
+            }
+          }
+        },
+        {
+          "type": "cloudflare_dns_record",
+          "name": "app",
+          "address": "cloudflare_dns_record.app",
+          "mode": "managed",
+          "provider_config_key": "cloudflare",
+          "expressions": {
+            "content": {
+              "references": [
+                "digitalocean_loadbalancer.public.ip",
+                "digitalocean_loadbalancer.public"
+              ]
+            }
+          }
+        },
+        {
+          "type": "mongodbatlas_project",
+          "name": "app",
+          "address": "mongodbatlas_project.app",
+          "mode": "managed",
+          "provider_config_key": "mongodbatlas",
+          "expressions": {}
+        },
+        {
+          "type": "mongodbatlas_advanced_cluster",
+          "name": "db",
+          "address": "mongodbatlas_advanced_cluster.db",
+          "mode": "managed",
+          "provider_config_key": "mongodbatlas",
+          "expressions": {
+            "project_id": {
+              "references": [
+                "mongodbatlas_project.app.id",
+                "mongodbatlas_project.app"
+              ]
+            }
+          }
+        },
+        {
+          "type": "mongodbatlas_project_ip_access_list",
+          "name": "server",
+          "address": "mongodbatlas_project_ip_access_list.server",
+          "mode": "managed",
+          "provider_config_key": "mongodbatlas",
+          "expressions": {
+            "project_id": {
+              "references": [
+                "mongodbatlas_project.app.id",
+                "mongodbatlas_project.app"
+              ]
+            },
+            "ip_address": {
+              "references": [
+                "digitalocean_droplet.web.ipv4_address",
+                "digitalocean_droplet.web"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

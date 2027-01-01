@@ -1,0 +1,156 @@
+name: Planorama Terraform Visualizer
+description: Visualize Terraform plans and states, compare snapshots and flag risky plan changes.
+author: ritz-p
+branding:
+  icon: layers
+  color: purple
+inputs:
+  plan:
+    description: Path to the saved plan JSON relative to the workspace.
+    default: ''
+  state:
+    description: Local raw Terraform v4 or show JSON snapshot, mutually exclusive with plan.
+    default: ''
+  before-state:
+    description: Earlier state snapshot, mutually exclusive with before-plan.
+    default: ''
+  binary-version:
+    description: Use bundled for the pinned Linux x64 release or supply vX.Y.Z with binary-sha256.
+    default: ''
+  binary-path:
+    description: Prebuilt CLI path relative to the workspace or absolute. Requires binary-sha256.
+    default: ''
+  binary-sha256:
+    description: Pinned SHA-256 of the release archive or the local executable.
+    default: ''
+  before-plan:
+    description: Earlier plan JSON for a separate Markdown comparison.
+    default: ''
+  comparison-html:
+    description: Also generate an offline HTML comparison. Requires before-plan or before-state.
+    default: 'false'
+  format:
+    description: Diagram format (html, svg or mermaid). Mermaid does not support the overview view.
+    default: html
+  view:
+    description: Diagram view (full, overview, network, security, dependency or changes).
+    default: full
+  context-depth:
+    description: Neighbor hops for changes or changed-only. Empty uses the CLI default.
+    default: ''
+  changed-only:
+    description: Limit the diagram to changes and required context.
+    default: 'false'
+  anonymize:
+    description: Pseudonymize identifiers in the diagram and comparison.
+    default: 'true'
+  fail-on:
+    description: Fail after publishing reports for findings at or above medium, high or critical. Enables risk analysis.
+    default: none
+  fail-scope:
+    description: Evaluate all findings or only new findings. The new scope requires before-plan.
+    default: all
+  risk-exclusions:
+    description: Optional workspace path to a TOML file of reasoned exclusions.
+    default: ''
+  sarif:
+    description: Write a SARIF report for the plan file in the workspace.
+    default: 'false'
+  risk-analysis:
+    description: Review a plan for infrastructure risks. State inputs on either side are unsupported.
+    default: 'false'
+  comment-on-pr:
+    description: Post counts and optional anonymized Mermaid diagrams on same-repository pull requests.
+    default: 'false'
+  summary:
+    description: Append action counts and optional comparison to the job summary.
+    default: 'true'
+  upload-artifact:
+    description: Upload the generated files as a workflow artifact.
+    default: 'true'
+  artifact-name:
+    description: Artifact name, unique within the workflow run.
+    default: planorama
+outputs:
+  sarif:
+    description: Absolute path of the optional SARIF report.
+    value: ${{ steps.render.outputs.sarif }}
+  risk-report:
+    description: Absolute path to the Markdown risk report when enabled.
+    value: ${{ steps.render.outputs.risk_report }}
+  diagram:
+    description: Absolute path to the generated diagram.
+    value: ${{ steps.render.outputs.diagram }}
+  comparison:
+    description: Absolute path to the Markdown comparison, empty if neither before-plan nor before-state is set.
+    value: ${{ steps.render.outputs.comparison }}
+  comparison-html:
+    description: Absolute path to the optional HTML comparison. Requires before-plan or before-state. Empty when disabled.
+    value: ${{ steps.render.outputs.comparison_html }}
+runs:
+  using: composite
+  steps:
+    - id: render
+      shell: bash
+      env:
+        PLANORAMA_BINARY_VERSION: ${{ inputs.binary-version }}
+        PLANORAMA_BINARY_PATH: ${{ inputs.binary-path }}
+        PLANORAMA_BINARY_SHA256: ${{ inputs.binary-sha256 }}
+        PLANORAMA_STATE: ${{ inputs.state }}
+        PLANORAMA_BEFORE_STATE: ${{ inputs.before-state }}
+        PLANORAMA_INPUT: ${{ inputs.plan }}
+        PLANORAMA_BEFORE: ${{ inputs.before-plan }}
+        PLANORAMA_COMPARISON_HTML: ${{ inputs.comparison-html }}
+        PLANORAMA_FORMAT: ${{ inputs.format }}
+        PLANORAMA_VIEW: ${{ inputs.view }}
+        PLANORAMA_CONTEXT_DEPTH: ${{ inputs.context-depth }}
+        PLANORAMA_CHANGED: ${{ inputs.changed-only }}
+        PLANORAMA_ANONYMIZE: ${{ inputs.anonymize }}
+        PLANORAMA_FAIL_SCOPE: ${{ inputs.fail-scope }}
+        PLANORAMA_SARIF: ${{ inputs.sarif }}
+        PLANORAMA_EXCLUSIONS: ${{ inputs.risk-exclusions }}
+        PLANORAMA_FAIL_ON: ${{ inputs.fail-on }}
+        PLANORAMA_RISK: ${{ inputs.risk-analysis }}
+        PLANORAMA_COMMENT: ${{ inputs.comment-on-pr }}
+        PLANORAMA_SUMMARY: ${{ inputs.summary }}
+        PLANORAMA_UPLOAD: ${{ inputs.upload-artifact }}
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_ACTION_PATH"
+        build="$(mktemp -d "$RUNNER_TEMP/planorama-build.XXXXXXXX")"
+        if [[ -n "$PLANORAMA_BINARY_PATH$PLANORAMA_BINARY_VERSION$PLANORAMA_BINARY_SHA256" ]]; then
+          binary="$build/planorama"
+          node scripts/action-install.cjs "$binary"
+        else
+          cargo build --release --locked --bin planorama --target-dir "$build"
+          binary="$build/release/planorama"
+        fi
+        node scripts/action.cjs "$binary"
+    - name: Upload Planorama outputs
+      id: upload
+      if: inputs.upload-artifact == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.render.outputs.directory }}
+        if-no-files-found: error
+    - name: Update Planorama PR comment
+      if: >-
+        inputs.comment-on-pr == 'true' && github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.actor != 'dependabot[bot]'
+      shell: bash
+      env:
+        PLANORAMA_TOKEN: ${{ github.token }}
+        PLANORAMA_RISK_COUNTS: ${{ steps.render.outputs.risk_counts }}
+        PLANORAMA_COMMENT_DIAGRAM: ${{ steps.render.outputs.comment_diagram }}
+        PLANORAMA_COUNTS: ${{ steps.render.outputs.counts }}
+        PLANORAMA_ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+        PLANORAMA_ARTIFACT_NAME: ${{ inputs.artifact-name }}
+      run: node "$GITHUB_ACTION_PATH/scripts/action-comment.cjs"
+    - name: Enforce risk threshold
+      if: steps.render.outputs.risk_failed == 'true'
+      shell: bash
+      run: |
+        echo '::error::Planorama risk threshold reached. Check the risk report.'
+        exit 1

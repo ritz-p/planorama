@@ -117,6 +117,7 @@ pub(super) fn collect(
                     complete: resolution.complete && *structurally_complete,
                     instances_explicit: resolution.instances_explicit,
                     collection_ids_complete: false,
+                    boundary_identifier_conflict: false,
                     scalar_id_matches: false,
                     scalar_name_matches: false,
                     arn_values_match: false,

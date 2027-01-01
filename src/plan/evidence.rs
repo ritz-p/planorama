@@ -1,7 +1,8 @@
 use crate::model::{AwsAccountScope, ProviderIdentity, TerraformEntity};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::{Cursor, Read};
+
+mod archive;
 
 #[cfg(test)]
 #[path = "../../tests/unit/plan/evidence.rs"]
@@ -85,32 +86,8 @@ impl Evidence {
 
     fn snapshot(archive: &[u8], configuration: &Value, core: &str) -> Result<Self, String> {
         let invalid = || "provider plan: invalid or incomplete configuration snapshot".to_owned();
-        let mut zip = zip::ZipArchive::new(Cursor::new(archive)).map_err(|_| invalid())?;
-        if central_entry_count(archive, zip.central_directory_start()) != Some(zip.len()) {
-            return Err(invalid());
-        }
-        let mut files = BTreeMap::new();
-        let mut total = 0u64;
-        for index in 0..zip.len() {
-            let mut entry = zip.by_index(index).map_err(|_| invalid())?;
-            let name = entry.name().to_owned();
-            if files.contains_key(&name) || entry.size() > 64 * 1024 * 1024 {
-                return Err(invalid());
-            }
-            total = total.checked_add(entry.size()).ok_or_else(invalid)?;
-            if total > 128 * 1024 * 1024 {
-                return Err(invalid());
-            }
-            let mut bytes = Vec::new();
-            (&mut entry)
-                .take(64 * 1024 * 1024 + 1)
-                .read_to_end(&mut bytes)
-                .map_err(|_| invalid())?;
-            if bytes.len() as u64 != entry.size() {
-                return Err(invalid());
-            }
-            files.insert(name, bytes);
-        }
+        let files =
+            archive::read(archive, 64 * 1024 * 1024, 128 * 1024 * 1024).ok_or_else(invalid)?;
         validate_header(files.get("tfplan").ok_or_else(invalid)?, core).ok_or(
             "provider plan: archive version does not match input JSON or supported format",
         )?;
@@ -251,20 +228,6 @@ impl Evidence {
             }
         }
     }
-}
-
-fn central_entry_count(archive: &[u8], offset: u64) -> Option<usize> {
-    let mut bytes = archive.get(usize::try_from(offset).ok()?..)?;
-    let mut count = 0;
-    while bytes.starts_with(b"PK\x01\x02") {
-        let header = bytes.get(..46)?;
-        let length = [28, 30, 32].iter().fold(46usize, |size, &index| {
-            size + usize::from(u16::from_le_bytes([header[index], header[index + 1]]))
-        });
-        bytes = bytes.get(length..)?;
-        count += 1;
-    }
-    (bytes.starts_with(b"PK\x05\x06") || bytes.starts_with(b"PK\x06\x06")).then_some(count)
 }
 
 fn validate_header(mut bytes: &[u8], core: &str) -> Option<()> {

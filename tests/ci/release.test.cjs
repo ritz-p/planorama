@@ -123,3 +123,21 @@ test('only the complete verified set is published after uploading', async t => {
   assert.deepEqual(github.calls.map(([name]) => name), ['create', 'upload', 'upload', 'upload', 'upload', 'upload', 'publish']);
   assert.equal(github.calls.at(-1)[1].draft, false);
 });
+
+test('missing wasip2 notices require the verified crate and license', t => {
+  const {notices} = require('../../.github/scripts/release.cjs');
+  const directory = fixture(t);
+  const pkg = {
+    name: 'wasip2', version: '1.0.1+wasi-0.2.4',
+    source: 'registry+https://github.com/rust-lang/crates.io-index',
+    license: 'Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT',
+    manifest_path: path.join(directory,'Cargo.toml')
+  };
+  notices([pkg],directory);
+  const notice = fs.readFileSync(path.join(directory,'THIRD-PARTY-NOTICES.txt'),'utf8');
+  assert.match(notice,/3da562c06214feafc14d37bf290671636caa6718\/LICENSE-MIT/);
+  assert.match(notice,/Permission is hereby granted/);
+  for (const change of [{version:'1.0.2'}, {source:'git+other'}, {license:'MIT'}, {name:'another'}]) {
+    assert.throws(() => notices([{...pkg,...change}],directory),/Missing license text/);
+  }
+});

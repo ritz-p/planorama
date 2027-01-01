@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - tests/fixtures/compatibility/**
+      - tests/ci/local-state.test.cjs
+      - src/plan/state.rs
       - scripts/terraform-compatibility.cjs
       - scripts/terraform-compatibility-inputs.cjs
       - scripts/compatibility-provider.cjs
@@ -34,6 +36,31 @@ permissions:
   contents: read
 
 jobs:
+  state:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - version: '1.9.8'
+            digest: 186e0145f5e5f2eb97cbd785bc78f21bae4ef15119349f6ad4fa535b83b10df8
+          - version: '1.17.3'
+            digest: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo build --locked --bin planorama
+      - name: Exercise local state with built-in terraform_data
+        env:
+          VERSION: ${{ matrix.version }}
+          DIGEST: ${{ matrix.digest }}
+          STATE_TEST_BINARY: target/debug/planorama
+        run: |
+          curl --retry 3 -fsSL "https://releases.hashicorp.com/terraform/$VERSION/terraform_${VERSION}_linux_amd64.zip" -o "$RUNNER_TEMP/tf.zip"
+          echo "$DIGEST  $RUNNER_TEMP/tf.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/tf.zip" terraform -d "$RUNNER_TEMP"
+          STATE_TERRAFORM="$RUNNER_TEMP/terraform" node --test tests/ci/local-state.test.cjs
   committed:
     runs-on: ubuntu-latest
     timeout-minutes: 5

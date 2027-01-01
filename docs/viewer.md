@@ -25,8 +25,40 @@ Use `--coverage-report PATH` for a separate Markdown report of input/selected/
 excluded resources and unknown scope counts. SVG and HTML share the same
 [coverage accounting](coverage.md); the diagram reserves no summary space.
 
-Use the VPC selector and **Collapse VPC** to hide its descendants. Boundary links
-show their relationship kind and count. **Expand VPC** restores the original
+The action buttons above **Change review** count visible resources. Select a
+count to outline matches on the diagram and open their list. Press it again
+or use **Clear selection** to remove the outlines. Empty actions are omitted.
+The counts respect collapsed groups and logical filters. The search facets
+only narrow the search results.
+
+The theme menu follows the system appearance by default. Choose **Light**
+or **Dark** to override it for this page. The theme does not change exported
+SVG files. In diagrams with at least 40 resources, the overview emphasizes
+boundaries. Intermediate zoom shows service and instance labels, with full
+addresses, references and placement details restored at higher zoom.
+Selection, keyboard focus and action highlights reveal additional detail.
+
+Select an
+action or review category and choose a resource to reveal it. Review categories
+overlap and highlight RDS instance or cluster replacements, S3 bucket deletions,
+IAM policy actions and reported drift. These are prompts for inspection.
+Unresolved references count distinct visible resources in the embedded sample
+from `--html-semantic-diagnostics`. Missing diagnostics are shown as unavailable.
+Boundary or module folding and logical action filtering refresh counts. Search terms do not.
+
+**Browse groups** opens a compact card view for visible resources. Choose module,
+account / region, service, resource type or resource instances. State boundaries
+remain separate. Instance grouping removes only a final count or for_each key.
+When a service label is unavailable its type is used. Unknown scopes are labeled.
+Expand a group and select a member to return to the diagram. Escape closes the
+group view. Opening it again reflects folded groups and logical action filters.
+Search facets only affect the search list. The SVG layout and exports stay intact.
+
+Select a **Boundary or module** and choose **Collapse VPC**, **Collapse group**
+or **Collapse module**. Boundaries include descendants. Module groups use the
+exact module instance in one state. Switching between the two kinds of folding
+restores the previous kind. Links across a folded group show their relationship
+kind and count. Expand a group or use **Expand all** to restore the original
 resources, relationship numbers and routes.
 
 The maintained [combined AWS viewer](../examples/multi-account/diagram.html)
@@ -182,6 +214,19 @@ unavailable-reference descriptions can still identify a target outside the view.
 The viewer provides no editing or saved viewer-state persistence. Neighborhood
 export filters a copy; the live diagram remains unchanged.
 
+## Saved views
+
+**Save view** stores the current viewport, folded groups, search selectors and
+logical action filters in this browser. **Restore view** applies them explicitly.
+**Reset view** expands the diagram, fits it, clears filters and removes that
+diagram’s saved settings. Search text and selections are cleared on restore.
+Storage is keyed by a SHA-256 fingerprint of the diagram and resource metadata.
+Only coordinates, option indices and flags are saved. Browser privacy settings
+or the origin of a local file can prevent persistence. Viewing works without it.
+
+Independent resource bands use multiple columns from eight standard cards,
+accounting for card height and column width. Connected diagrams retain their ranks.
+
 ## Changed attribute paths
 
 Each selected resource's keyboard-operable **Changed attribute paths** disclosure
@@ -314,8 +359,12 @@ resources* within 1, 2 or 3 hops (default 2). Ordinary one-hop selection remains
 the default until that action is used. Resource rows and discovery paths show
 change actions, state-qualified identities, recorded relationship direction and
 provenance. Unchanged resources can be explored as context; changed resources
-retain their existing action colors. Purple dashed outlines mark direct results,
-and teal dotted outlines mark additional hops.
+retain their existing action colors. Dashed outlines mark direct results and dotted outlines mark additional hops.
+Purple marks upstream dependencies, teal marks downstream dependents and amber
+marks resources reachable in both directions along dependency paths within the
+chosen depth. Gray marks paths that require a direction change or an association.
+The result list names each category. Labels reflect the traversed dependencies,
+while the discovery path shows the first route found.
 
 Verified dependency arrows run from dependencies to dependents. **Upstream
 dependencies** follows incoming arrows; **Downstream dependents** follows outgoing
@@ -418,8 +467,8 @@ through selection and navigation, preserving the shared overlay reset lifecycle.
 annotation area's measured height and each section's packing width. Existing card
 rectangles and action-section rectangles supply measured widths, heights and
 origins, including wrapped text and nested references. The viewer retains these
-original measurements and uses the renderer's 16px card inset, 48px section heading,
-20px packing gap, 12px action gap and 24px area bottom margin. It translates whole
+original measurements and uses the renderer's 16px card inset, 40px section heading,
+16px card gap, 20px section gap, 12px action gap and 24px area bottom margin. It translates whole
 action sections without remeasuring or modifying their rows. Empty cards retain
 the measured heading and 16px bottom padding. All updates derive from the original
 measurements, so repeated toggles do not accumulate offsets.

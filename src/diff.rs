@@ -1,9 +1,14 @@
-#[cfg(not(target_arch = "wasm32"))]
 #[path = "cli/diff/diagrams.rs"]
 mod diagrams;
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "cli/diff/environments.rs"]
+mod environments;
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "cli/diff/markdown.rs"]
 mod markdown;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "cli/diff/mermaid.rs"]
+mod mermaid;
 
 use crate::model::{
     EntityMode, PlanInput, StateId,
@@ -24,6 +29,10 @@ struct Key {
 
 #[derive(Default)]
 struct Snapshot {
+    state_inputs: BTreeSet<String>,
+    unresolved: BTreeMap<(String, String), Vec<String>>,
+    absent_from_state: BTreeSet<Key>,
+    inputs: BTreeSet<String>,
     nodes: BTreeMap<Key, Record>,
     edges: BTreeSet<Link>,
     parents: BTreeMap<Key, Key>,
@@ -158,6 +167,22 @@ fn snapshot_plans(
     };
     let view = crate::view::apply(&arch, &Default::default())?;
     let mut snapshot = Snapshot::default();
+    for (state, plan) in &plans.states {
+        snapshot.inputs.insert(state.as_str().to_owned());
+        if let Some(issues) = &plan.state_issues {
+            snapshot.state_inputs.insert(state.as_str().to_owned());
+            for issue in issues {
+                snapshot
+                    .unresolved
+                    .entry((
+                        state.as_str().to_owned(),
+                        plan.nodes[issue.target].address.clone(),
+                    ))
+                    .or_default()
+                    .push(issue.dependency.clone());
+            }
+        }
+    }
     for (state, graph) in &view.states {
         let mut ids = BTreeMap::new();
         for node in &graph.nodes {
@@ -167,6 +192,11 @@ fn snapshot_plans(
                 deposed: node.deposed_key.clone(),
                 component: false,
             };
+            if node.action == crate::model::Action::Delete
+                || node.metadata.state_removal == Some(crate::model::StateRemoval::Forget)
+            {
+                snapshot.absent_from_state.insert(key.clone());
+            }
             ids.insert(&node.entity.id, key.clone());
             let fields = Fields {
                 resource_type: node.resource_type.clone(),
@@ -291,6 +321,7 @@ struct Change {
 }
 
 struct Comparison {
+    limitations: BTreeSet<&'static str>,
     mapping: BTreeMap<Key, Key>,
     added: Vec<Key>,
     removed: Vec<Key>,
@@ -302,10 +333,17 @@ struct Comparison {
 
 type Names<'a> = Option<BTreeMap<&'a Key, usize>>;
 
+fn report_identity(key: &Key, names: &Names<'_>) -> serde_json::Value {
+    match names {
+        Some(ids) => serde_json::json!(ids[key]),
+        None => serde_json::json!(key),
+    }
+}
+
 impl Comparison {
     #[cfg(not(target_arch = "wasm32"))]
     fn exit_code(&self) -> u8 {
-        if !self.unknown.is_empty() {
+        if !self.unknown.is_empty() || !self.limitations.is_empty() {
             return 1;
         }
         if self.added.is_empty()
@@ -349,25 +387,73 @@ impl Comparison {
 
     fn json(&self, names: &Names<'_>) -> serde_json::Value {
         use serde_json::json;
-        let show = |k: &Key| match names {
-            Some(ids) => json!(ids[k]),
-            None => json!(k),
-        };
+        let show = |k: &Key| report_identity(k, names);
         let link = |e: &Link| json!({"from":show(&e.from),"to":show(&e.to),"kind":e.kind,"direction":e.direction});
-        json!({"schema_version":1,"resources":{
+        let mut report = json!({"schema_version":1,"resources":{
             "added": self.added.iter().map(show).collect::<Vec<_>>(),
             "removed": self.removed.iter().map(show).collect::<Vec<_>>(),
             "changed": self.changed.iter().map(|c| json!({"before":show(&c.before),"after":show(&c.after),"fields":c.fields})).collect::<Vec<_>>(),
             "unknown": self.unknown.iter().map(show).collect::<Vec<_>>()},
             "relationships":{"added":self.added_links.iter().map(link).collect::<Vec<_>>(),
-                             "removed":self.removed_links.iter().map(link).collect::<Vec<_>>()}})
+                             "removed":self.removed_links.iter().map(link).collect::<Vec<_>>()}});
+        if !self.limitations.is_empty() {
+            report["limitations"] = json!(self.limitations);
+        }
+        report
+    }
+}
+
+impl Snapshot {
+    fn mixed(&self, other: &Self, state: &str) -> bool {
+        self.inputs.contains(state)
+            && other.inputs.contains(state)
+            && self.state_inputs.contains(state) != other.state_inputs.contains(state)
+    }
+    fn retain_survivors(&mut self, other: &Self) {
+        let mixed: BTreeSet<_> = self
+            .inputs
+            .iter()
+            .filter(|state| self.mixed(other, state))
+            .cloned()
+            .collect();
+        if mixed.is_empty() {
+            return;
+        }
+        self.nodes.retain(|k, _| {
+            !mixed.contains(&k.state) || (!k.component && !self.absent_from_state.contains(k))
+        });
+        self.edges
+            .retain(|e| self.nodes.contains_key(&e.from) && self.nodes.contains_key(&e.to));
+        self.parents
+            .retain(|a, b| self.nodes.contains_key(a) && self.nodes.contains_key(b));
     }
 }
 
 fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
+    let mut limitations = BTreeSet::new();
+    let mixed = |k: &Key| before.mixed(after, &k.state);
+    let present =
+        |s: &Snapshot, k: &Key| !mixed(k) || (!k.component && !s.absent_from_state.contains(k));
+    const MIXED: &str =
+        "Plan-only metadata, components or relationships cannot be verified from state.";
+    if !before.unresolved.is_empty() || !after.unresolved.is_empty() {
+        limitations
+            .insert("Some state dependencies are unresolved. Use --diagnostics on the inputs.");
+    }
+    if before
+        .nodes
+        .keys()
+        .chain(after.nodes.keys())
+        .any(|k| k.component && mixed(k))
+    {
+        limitations.insert(MIXED);
+    }
     let mut claims = BTreeMap::<Key, Vec<&Key>>::new();
     let mut added = Vec::new();
     for (key, record) in &after.nodes {
+        if !present(after, key) {
+            continue;
+        }
         let predecessor = record
             .previous
             .as_ref()
@@ -377,10 +463,12 @@ fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
                 ..key.clone()
             });
         let mut candidates = Vec::new();
-        if before.nodes.contains_key(key) {
+        if present(before, key) && before.nodes.contains_key(key) {
             candidates.push(key.clone());
         }
-        if let Some(old) = predecessor.filter(|k| before.nodes.contains_key(k)) {
+        if let Some(old) =
+            predecessor.filter(|k| present(before, k) && before.nodes.contains_key(k))
+        {
             candidates.push(old);
         }
         if candidates.is_empty() {
@@ -414,7 +502,11 @@ fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
                 }
             {
                 mapping.insert(old.clone(), (*new).clone());
-                let fields = a.fields.changes(&b.fields, &mapping);
+                let mut fields = a.fields.changes(&b.fields, &mapping);
+                if mixed(old) && fields.iter().any(|&f| f != "type") {
+                    limitations.insert(MIXED);
+                    fields.retain(|&f| f == "type");
+                }
                 if (!old.component && old != *new) || !fields.is_empty() {
                     changed.push(Change {
                         before: old.clone(),
@@ -431,7 +523,7 @@ fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
     let removed: Vec<_> = before
         .nodes
         .keys()
-        .filter(|k| !claims.contains_key(*k))
+        .filter(|k| present(before, k) && !claims.contains_key(*k))
         .cloned()
         .collect();
     let links = |edges: &BTreeSet<Link>, remap: bool| {
@@ -457,14 +549,37 @@ fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
     };
     let old = links(&before.edges, true);
     let new = links(&after.edges, false);
+    let unresolved = |s: &Snapshot, e: &Link| {
+        e.from.state == e.to.state
+            && s.unresolved
+                .get(&(e.to.state.clone(), e.to.address.clone()))
+                .is_some_and(|deps| {
+                    deps.iter()
+                        .any(|dep| crate::plan::state::matches(dep, &e.from.address))
+                })
+    };
+    let mut confirmed = |e: &&Link| {
+        if mixed(&e.from) || mixed(&e.to) {
+            limitations.insert(MIXED);
+            return false;
+        }
+        !unresolved(before, e) && !unresolved(after, e)
+    };
+    let added_links = new
+        .difference(&old)
+        .filter(&mut confirmed)
+        .cloned()
+        .collect();
+    let removed_links = old.difference(&new).filter(confirmed).cloned().collect();
     Comparison {
+        limitations,
         mapping,
         added,
         removed,
         changed,
         unknown: uncertain,
-        added_links: new.difference(&old).cloned().collect(),
-        removed_links: old.difference(&new).cloned().collect(),
+        added_links,
+        removed_links,
     }
 }
 
@@ -473,10 +588,13 @@ fn compare(before: &Snapshot, after: &Snapshot) -> Comparison {
 enum ReportFormat {
     Json,
     Markdown,
+    Mermaid,
+    Html,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> {
+    let mut environments = Vec::new();
     let mut files = Vec::new();
     let (mut before, mut after) = (Vec::new(), Vec::new());
     let mut mappings = Vec::new();
@@ -487,10 +605,12 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
     let mut detailed = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "--before-state" | "--after-state" => {
+            "--environment" | "--before-state" | "--after-state" => {
                 let field = args.next().ok_or("missing ID=PATH")?;
                 let (id, path) = field.split_once('=').ok_or("expected ID=PATH")?;
-                let side = if arg == "--before-state" {
+                let side = if arg == "--environment" {
+                    &mut environments
+                } else if arg == "--before-state" {
                     &mut before
                 } else {
                     &mut after
@@ -506,7 +626,11 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
                 format = Some(match args.next().as_deref() {
                     Some("json") => ReportFormat::Json,
                     Some("markdown") => ReportFormat::Markdown,
-                    _ => return Err("diff --format requires json or markdown".into()),
+                    Some("mermaid") => ReportFormat::Mermaid,
+                    Some("html") => ReportFormat::Html,
+                    _ => {
+                        return Err("diff --format requires json, markdown, mermaid or html".into());
+                    }
                 });
             }
             "--svg-dir" => {
@@ -520,6 +644,28 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
             }
             _ => files.push(arg),
         }
+    }
+    if !environments.is_empty() {
+        if !files.is_empty()
+            || !before.is_empty()
+            || !after.is_empty()
+            || !mappings.is_empty()
+            || svg_dir.is_some()
+            || matches!(format, Some(ReportFormat::Html | ReportFormat::Mermaid))
+        {
+            return Err(
+                "--environment accepts only single-file environments and JSON or Markdown output"
+                    .into(),
+            );
+        }
+        let output = output.unwrap_or_else(|| PathBuf::from("-"));
+        let (bytes, status) = environments::report(
+            &environments,
+            &output,
+            anonymous,
+            format == Some(ReportFormat::Markdown),
+        )?;
+        return write_output(&output, bytes, if detailed { status } else { 0 });
     }
     if !files.is_empty() {
         if files.len() != 2 || !before.is_empty() || !after.is_empty() || !mappings.is_empty() {
@@ -538,13 +684,18 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
     for (_, path) in before.iter().chain(&after) {
         crate::cli::states::protect_input(path, &output)?;
     }
-    let before = snapshot(&before, &mappings, svg_dir.is_some());
-    let after = snapshot(&after, &mappings, svg_dir.is_some());
+    let html = format == Some(ReportFormat::Html);
+    let before = snapshot(&before, &mappings, svg_dir.is_some() || html);
+    let after = snapshot(&after, &mappings, svg_dir.is_some() || html);
     let markdown = format == Some(ReportFormat::Markdown);
     let mut code = 0;
     let bytes = match (before, after) {
-        (Ok(before), Ok(after)) => {
+        (Ok(mut before), Ok(mut after)) => {
             let diff = compare(&before, &after);
+            if html || svg_dir.is_some() {
+                before.retain_survivors(&after);
+                after.retain_survivors(&before);
+            }
             if detailed {
                 code = diff.exit_code();
             }
@@ -554,7 +705,11 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
                     .map_err(|e| e.to_string());
             }
             let names = anonymous.then(|| diff.pseudonyms(&before, &after));
-            if markdown {
+            if html {
+                diagrams::page(&before, &after, &diff, anonymous).into_bytes()
+            } else if format == Some(ReportFormat::Mermaid) {
+                mermaid::render(&diff, &names)?.into_bytes()
+            } else if markdown {
                 markdown::render(&diff, &names, &before, &after).into_bytes()
             } else {
                 serde_json::to_vec_pretty(&diff.json(&names)).map_err(|e| e.to_string())?
@@ -576,6 +731,11 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<u8, String> 
         }
         (Err(error), _) | (_, Err(error)) => return Err(error.message()),
     };
+    write_output(&output, bytes, code)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn write_output(output: &Path, bytes: Vec<u8>, code: u8) -> Result<u8, String> {
     if output == Path::new("-") {
         std::io::stdout().lock().write_all(&bytes)
     } else {
@@ -613,6 +773,34 @@ pub(crate) fn comparison(
     after: &str,
     anonymize: bool,
 ) -> Result<serde_json::Value, crate::Error> {
+    let (before, after) = browser_pair(before, after, false)?;
+    let diff = compare(&before, &after);
+    let names = anonymize.then(|| diff.pseudonyms(&before, &after));
+    Ok(diff.json(&names))
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn browser_html(
+    before: &str,
+    after: &str,
+    anonymous: bool,
+) -> Result<String, crate::Error> {
+    let (mut before, mut after) = browser_pair(before, after, true)?;
+    let diff = compare(&before, &after);
+    before.retain_survivors(&after);
+    after.retain_survivors(&before);
+    let page = diagrams::page(&before, &after, &diff, anonymous);
+    if page.len() > crate::generation::MAX_BROWSER_OUTPUT_BYTES {
+        return Err(crate::Error::ResourceLimit);
+    }
+    Ok(page)
+}
+
+fn browser_pair(
+    before: &str,
+    after: &str,
+    diagrams: bool,
+) -> Result<(Snapshot, Snapshot), crate::Error> {
     use crate::generation::{MAX_BROWSER_EDGES, MAX_BROWSER_INPUT_BYTES, MAX_BROWSER_NODES};
     if before.len().max(after.len()) > MAX_BROWSER_INPUT_BYTES {
         return Err(crate::Error::ResourceLimit);
@@ -638,17 +826,13 @@ pub(crate) fn comparison(
             .into(),
         };
         let snapshot =
-            snapshot_plans(&plans, &[], false).map_err(|_| crate::Error::GenerationFailed)?;
+            snapshot_plans(&plans, &[], diagrams).map_err(|_| crate::Error::GenerationFailed)?;
         if snapshot.nodes.len() > MAX_BROWSER_NODES || snapshot.edges.len() > MAX_BROWSER_EDGES {
             return Err(crate::Error::ResourceLimit);
         }
         Ok(snapshot)
     };
-    let before = snapshot(before)?;
-    let after = snapshot(after)?;
-    let diff = compare(&before, &after);
-    let names = anonymize.then(|| diff.pseudonyms(&before, &after));
-    Ok(diff.json(&names))
+    Ok((snapshot(before)?, snapshot(after)?))
 }
 
 pub(crate) fn encode_comparison(

@@ -14,6 +14,7 @@ mod references;
 mod relevance;
 mod remote;
 mod routes;
+pub(crate) mod state;
 mod states;
 #[cfg(test)]
 pub use states::parse_inputs;
@@ -47,8 +48,9 @@ pub(crate) fn parse_with_provider_bindings(
     bind: impl FnOnce(&mut [TerraformEntity]),
 ) -> Result<TerraformPlan, String> {
     let _timing = crate::timing::span("terraform_parse_resolve", &[("input_bytes", json.len())]);
-    let plan: Value = serde_json::from_str(json.trim_start_matches('\u{feff}'))
+    let mut plan: Value = serde_json::from_str(json.trim_start_matches('\u{feff}'))
         .map_err(|e| format!("invalid JSON: {e}"))?;
+    let state = state::State::normalize(&mut plan)?;
     let version = plan["format_version"]
         .as_str()
         .ok_or("missing format_version; expected terraform show -json output")?;
@@ -116,7 +118,13 @@ pub(crate) fn parse_with_provider_bindings(
     routes::enrich(&plan, &mut nodes);
     let mut drift = drift::collect(&plan, &mut nodes)?;
     let relevant_attributes = relevance::collect(&plan, &mut nodes, &mut drift);
-    let edges = resolve(&nodes, &symbols);
+    let (edges, state_issues) = match state {
+        Some(state) => {
+            let (edges, issues) = state.resolve(&nodes);
+            (edges, Some(issues))
+        }
+        None => (resolve(&nodes, &symbols), None),
+    };
     let mut attributes = attributes::collect(
         &plan["configuration"]["root_module"],
         &nodes,
@@ -139,6 +147,7 @@ pub(crate) fn parse_with_provider_bindings(
     );
     let kubernetes = crate::provider::kubernetes::collect(&plan, &nodes);
     Ok(TerraformPlan {
+        state_issues,
         google,
         azurerm: crate::provider::azurerm::collect(&plan, &nodes, &attributes, &kubernetes),
         kubernetes,

@@ -331,6 +331,17 @@ pub(super) fn annotate(
     };
     for reference in references.iter_mut() {
         let consumer = &nodes[reference.target];
+        if !consumer.provider.is_aws() {
+            let snapshot = if consumer.action == crate::model::Action::Delete {
+                &before_evidence
+            } else {
+                &evidence
+            };
+            reference.boundary_identifier_conflict =
+                crate::provider::additional::containment::conflicting_identifier(
+                    nodes, reference, snapshot,
+                );
+        }
         let evidence = if consumer.provider.is_aws()
             && matches!(
                 consumer.resource_type.as_str(),

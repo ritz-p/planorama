@@ -4,6 +4,8 @@ cd "$(dirname "$0")/.."
 cargo build --locked --release --bin planorama --example generate_multi_fixture
 release=${CARGO_TARGET_DIR:-target}/release
 binary=$release/planorama
+"$binary" tests/fixtures/viewer-plan.json --format html -o examples/viewer.html
+sed -i -E '/^<script id="viewer-generation" type="application\/json">/s/"revision":"[0-9a-f]+(-dirty)?"/"revision":null/' examples/viewer.html
 set --
 
 while IFS= read -r output || [ -n "$output" ]; do

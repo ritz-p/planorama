@@ -17,6 +17,7 @@ mod modules;
 mod provider_plan;
 mod relationship_legend;
 mod service_names;
+mod state_mermaid;
 mod states;
 mod support;
 mod timings;

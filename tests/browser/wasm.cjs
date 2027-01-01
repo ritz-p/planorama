@@ -226,6 +226,17 @@ async function main() {
       assert.equal(result.error?.code, code);
       assert.ok(!JSON.stringify(result).includes('secret'));
     }
+    const resource={mode:'managed',type:'terraform_data',name:'example'};
+    for (const state of [
+      {format_version:'1.0',values:{root_module:{resources:[{...resource,address:'terraform_data.example',values:{input:'PRIVATE'}}]}}},
+      {version:4,resources:[{...resource,instances:[{attributes:{input:'PRIVATE'}}]}]}
+    ]) {
+      const json=JSON.stringify(state);
+      const result=run(json,{format:'svg'});
+      assert.equal(result.ok,true);
+      assert.equal(result.content,nativeReference(json,['--format','svg']));
+      assert.ok(result.content.includes('terraform_data.example') && !result.content.includes('PRIVATE'));
+    }
     checkpoint('errors');
     for (const fixture of ['iam', 'identity-providers', 'ssm']) {
       const json = readFileSync(join(root, `tests/fixtures/${fixture}-plan.json`), 'utf8');
@@ -273,22 +284,39 @@ async function main() {
       wait(() => existsSync(join(temp, 'diagram.' + format)), 'offline download');
       const saved = readFileSync(join(temp, 'diagram.' + format), 'utf8');
       assert.equal(saved, run(small, {format}).content);
+      driver.execute_script("document.getElementById('preview').scrollIntoView({block:'center'})");
       driver.command('POST', '/frame', {id: driver.find_element(By.CSS_SELECTOR, '#preview')});
       wait(() => driver.execute_script('return !!document.querySelector("svg")'), 'preview loaded');
       if (format === 'html') {
         wait(() => driver.execute_script('return document.getElementById("result-count").textContent.includes("resources")'), 'interactive HTML preview');
+        driver.find_element(By.CSS_SELECTOR, '#search').click();
         driver.find_element(By.CSS_SELECTOR, '#search').send_keys('aws_ecs_service.app');
         wait(() => driver.execute_script('return document.querySelectorAll("#results button").length === 1'), 'preview search');
       }
       assert.equal(driver.execute_script('try { parent.document.body; return true; } catch { return false; }'), false);
       driver.command('POST', '/frame', {id: null});
     }
+    submit(small,'mermaid');
+    wait(()=>status().startsWith('Generated in'),'Mermaid generation');
+    const md=run(small,{format:'mermaid'}).content;
+    assert.equal(md,nativeReference(small,['--format','mermaid']));
+    assert.equal(driver.execute_script("return document.getElementById('mermaid-source').value"),md);
+    driver.find_element(By.CSS_SELECTOR,'#download').click();
+    wait(()=>existsSync(join(temp,'diagram.md')),'Markdown download');
+    assert.equal(readFileSync(join(temp,'diagram.md'),'utf8'),md);
+    driver.command('POST','/frame',{id:driver.find_element(By.CSS_SELECTOR,'#preview')});
+    wait(()=>driver.execute_script("return !!document.querySelector('main svg g.node')"),'Mermaid preview');
+    driver.command('POST','/frame',{id:null});
+    driver.execute_script("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>window.copied=text}})");
+    driver.find_element(By.CSS_SELECTOR,'#copy-mermaid').click();
+    wait(()=>driver.execute_script('return window.copied')===md,'Copy Mermaid');
+    driver.execute_script('delete navigator.clipboard;delete window.copied');
     checkpoint('offline-download-preview');
     const hostile = JSON.stringify({format_version: '1.2', resource_changes: [{
       address: 'terraform_data.<img src="https://example.invalid/leak" onerror="parent.pwned=1"><script>parent.pwned=1</script>',
       type: 'terraform_data', change: {actions: ['create'], after: {input: 'PRIVATE_VALUE_SENTINEL'}},
     }]});
-    for (const format of ['svg', 'html']) {
+    for (const format of ['svg', 'html','mermaid']) {
       const result = run(hostile, {format});
       assert.equal(result.ok, true);
       assert.ok(!result.content.includes('PRIVATE_VALUE_SENTINEL'));

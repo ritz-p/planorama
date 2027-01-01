@@ -142,6 +142,13 @@ fn isolated_buckets(count: usize) -> Graph {
 #[test]
 fn isolated_cards_wrap_in_reading_order_and_keep_positions_on_append() {
     use crate::layout::Layout;
+    let six = isolated_buckets(6);
+    let small = Layout::new(&six);
+    assert_eq!(small.bounds[0].origin.x, small.bounds[1].origin.x);
+    let ten = isolated_buckets(10);
+    let medium = Layout::new(&ten);
+    assert!(medium.bounds[0].right() <= medium.bounds[1].origin.x);
+    assert_eq!(medium.bounds[0].origin.y, medium.bounds[1].origin.y);
     let graph = isolated_buckets(100);
     let layout = Layout::new(&graph);
     assert_eq!(layout.bounds.len(), 100);

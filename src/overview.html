@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Architecture overview</title>
+<style>
+body { margin:0; background:#f1f5f9; color:#15384d; font:16px system-ui,sans-serif }
+main { max-width:1792px; margin:auto }
+svg { display:block; max-width:100%; height:auto; margin:auto }
+[role="button"] { cursor:pointer }
+[role="button"]:hover rect, [role="button"]:focus rect { stroke:#0f766e; stroke-width:3px }
+dialog { width:min(42rem,82vw); max-height:75vh; border:1px solid #94a3b8; border-radius:12px; color:inherit; overflow-wrap:anywhere }
+dialog::backdrop { background:#10273b88 }
+dialog button { padding:.6rem 1rem; font:inherit; color:white; background:#0f766e; border:0; border-radius:6px; cursor:pointer }
+li { padding:.5rem 0; line-height:1.5 }
+#hint { margin:1rem 1.5rem 0; line-height:1.5 }
+</style></head><body>
+<main><p id="hint" hidden>Select a group to inspect its resources and planned actions.</p>__OVERVIEW__</main>
+<dialog aria-labelledby="group-title"><button type="button" autofocus>Back to overview</button><section></section></dialog>
+<script>
+const main = document.querySelector('main');
+const diagram = main.querySelector('svg');
+const cards = Array.from(diagram.querySelectorAll('g'));
+const modal = document.querySelector('dialog');
+const content = modal.querySelector('section');
+const templates = main.querySelectorAll('template');
+diagram.setAttribute('role','group');
+document.getElementById('hint').hidden = cards.length === 0;
+modal.querySelector('button').onclick = () => modal.close();
+modal.addEventListener('close', () => {
+  if (modal.open) return;
+  content.replaceChildren();
+});
+cards.forEach((card, i) => {
+  const template = templates[i].content;
+  card.setAttribute('role', 'button');
+  card.setAttribute('tabindex', '0');
+  card.setAttribute('aria-haspopup', 'dialog');
+  card.setAttribute('aria-label', template.querySelector('h2').textContent + ' · ' + template.querySelector('p').textContent);
+  function show() {
+    card.focus({preventScroll:true});
+    content.replaceChildren(template.cloneNode(true));
+    modal.showModal();
+    modal.scrollTop = 0;
+  }
+  card.addEventListener('click', show);
+  card.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) show();
+  });
+});
+const caption = diagram.querySelector(':scope > text:last-of-type');
+const counts = caption.textContent;
+const scope = 'indicates unavailable scope';
+const note = caption.cloneNode();
+note.setAttribute('y', '87');
+note.textContent = '— ' + scope;
+caption.after(note);
+let previous = 0;
+function arrange() {
+  const columns = Math.max(1, Math.min(cards.length, Math.floor((main.clientWidth - 32) / 352)));
+  if (columns === previous) return;
+  previous = columns;
+  const compact = columns === 1;
+  const width = columns * 352 + 32;
+  const offset = compact ? 112 : 88;
+  const height = offset + 24 + Math.ceil(cards.length / columns) * 124;
+  caption.textContent = compact ? counts : counts + ' · — ' + scope;
+  note.setAttribute('display', compact ? 'inline' : 'none');
+  diagram.setAttribute('width', width);
+  diagram.setAttribute('height', height);
+  diagram.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+  cards.forEach((card, i) => card.setAttribute('transform', 'translate(' + (24 + i % columns * 352) + ' ' + (offset + Math.floor(i / columns) * 124) + ')'));
+}
+arrange();
+new ResizeObserver(arrange).observe(main);
+</script>
+</body></html>

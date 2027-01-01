@@ -10,6 +10,7 @@ pub enum OutputFormat {
     #[default]
     Svg,
     Html,
+    Mermaid,
 }
 
 #[derive(serde::Deserialize)]
@@ -29,6 +30,8 @@ pub struct Options {
     pub omit_relationship_legend: bool,
     pub html_diagnostics: bool,
     pub html_semantic_diagnostics: bool,
+    pub view: view::Purpose,
+    pub context_depth: Option<usize>,
     pub changed_only: bool,
     pub focus: Option<String>,
     pub focus_depth: Option<usize>,
@@ -56,6 +59,8 @@ struct InputOptions {
     omit_relationship_legend: Option<bool>,
     html_diagnostics: bool,
     html_semantic_diagnostics: bool,
+    view: view::Purpose,
+    context_depth: Option<usize>,
     changed_only: bool,
     focus: Option<String>,
     focus_depth: Option<usize>,
@@ -86,6 +91,8 @@ impl From<InputOptions> for Options {
                 .unwrap_or(input.hide_relationship_legend.is_none()),
             html_diagnostics: input.html_diagnostics,
             html_semantic_diagnostics: input.html_semantic_diagnostics,
+            view: input.view,
+            context_depth: input.context_depth,
             changed_only: input.changed_only,
             focus: input.focus,
             focus_depth: input.focus_depth,
@@ -171,19 +178,15 @@ pub(crate) fn generate_detailed(json: &str, options: &Options) -> Result<Generat
     crate::work::complete(generate_step(json, options))
 }
 
-async fn generate_step(json: &str, options: &Options) -> Result<Generated, Failure> {
-    validate_option_sizes(options).map_err(|error| Limit::Options.classify(error))?;
-    if !options.remote_state_mappings.is_empty() {
-        return Err(Error::InvalidOptions.into());
+pub(crate) fn selection(options: &Options) -> Result<view::Options, Error> {
+    if matches!(options.format, OutputFormat::Mermaid) && options.view == view::Purpose::Overview {
+        return Err(Error::InvalidOptions);
     }
     if (options.html_diagnostics || options.html_semantic_diagnostics)
-        && !matches!(options.format, OutputFormat::Html)
+        && (!matches!(options.format, OutputFormat::Html)
+            || options.view == view::Purpose::Overview)
     {
-        return Err(Error::InvalidOptions.into());
-    }
-    progress::report("parsing");
-    if json.len() > MAX_INPUT_BYTES {
-        return Err(Error::InputTooLarge.into());
+        return Err(Error::InvalidOptions);
     }
     let filter = view::Options {
         anonymize: options.anonymize,
@@ -191,7 +194,11 @@ async fn generate_step(json: &str, options: &Options) -> Result<Generated, Failu
         cloudflare_accounts: options.cloudflare_accounts.clone(),
         cloudflare_zones: options.cloudflare_zones.clone(),
         spatial_types: options.spatial_types.clone(),
-        changed_only: options.changed_only,
+        view: options.view,
+        changed_only: options.changed_only || options.view == view::Purpose::Changes,
+        context_depth: options
+            .context_depth
+            .or((options.view == view::Purpose::Changes).then_some(1)),
         focus: options.focus.clone(),
         depth: options.focus_depth,
         modules: options.modules.clone(),
@@ -200,6 +207,19 @@ async fn generate_step(json: &str, options: &Options) -> Result<Generated, Failu
         ..Default::default()
     };
     filter.validate().map_err(|_| Error::InvalidOptions)?;
+    Ok(filter)
+}
+
+async fn generate_step(json: &str, options: &Options) -> Result<Generated, Failure> {
+    validate_option_sizes(options).map_err(|error| Limit::Options.classify(error))?;
+    if !options.remote_state_mappings.is_empty() {
+        return Err(Error::InvalidOptions.into());
+    }
+    let filter = selection(options)?;
+    progress::report("parsing");
+    if json.len() > MAX_INPUT_BYTES {
+        return Err(Error::InputTooLarge.into());
+    }
     crate::work::checkpoint().await;
     if crate::work::limited() {
         budget::validate(json).map_err(|error| Limit::Structure.classify(error))?;
@@ -225,6 +245,33 @@ async fn generate_step(json: &str, options: &Options) -> Result<Generated, Failu
     Limit::Edges
         .check(graph.edges.len(), MAX_BROWSER_EDGES)
         .await;
+    if matches!(options.format, OutputFormat::Mermaid) {
+        progress::report("output");
+        let content = crate::architecture_json::export([(None, &*graph)], &[], true)
+            .map_err(|_| Error::GenerationFailed)?;
+        Limit::Output
+            .check(content.len(), MAX_BROWSER_OUTPUT_BYTES)
+            .await;
+        return Ok(Generated {
+            content,
+            diagnostics,
+        });
+    }
+    if filter.view == view::Purpose::Overview {
+        progress::report("output");
+        let content = crate::overview::render(
+            [("Default state", &*graph)],
+            0,
+            matches!(options.format, OutputFormat::Html),
+        );
+        Limit::Output
+            .check(content.len(), crate::generation::MAX_BROWSER_OUTPUT_BYTES)
+            .await;
+        return Ok(Generated {
+            content,
+            diagnostics,
+        });
+    }
     progress::report("placement");
     let layout = Layout::new_step(&graph).await;
     crate::work::checkpoint().await;
@@ -233,7 +280,7 @@ async fn generate_step(json: &str, options: &Options) -> Result<Generated, Failu
     let content = render(
         &graph,
         &layout,
-        options.format,
+        matches!(options.format, OutputFormat::Html),
         svg::Options {
             address_format: options.address_format,
             hide_relationship_legend: options.hide_relationship_legend,
@@ -448,21 +495,21 @@ pub(crate) fn project(
 pub(crate) fn render(
     graph: &view::ViewGraph,
     layout: &Layout<'_>,
-    format: OutputFormat,
+    html_output: bool,
     options: svg::Options,
     report: Option<&mut serde_json::Value>,
     html_diagnostics: bool,
 ) -> String {
     let _timing = crate::timing::span("composition_serialization", &[]);
-    match (format, report) {
-        (OutputFormat::Html, Some(report)) => {
+    match (html_output, report) {
+        (true, Some(report)) => {
             html::render_report(graph, layout, options, report, html_diagnostics)
         }
-        (OutputFormat::Svg, Some(report)) => {
+        (false, Some(report)) => {
             svg::render_report(graph, layout, options, svg::Content::Standard, Some(report))
         }
-        (OutputFormat::Html, None) => html::render(graph, layout, options),
-        (OutputFormat::Svg, None) => svg::render_with_format(graph, layout, options),
+        (true, None) => html::render(graph, layout, options),
+        (false, None) => svg::render_with_format(graph, layout, options),
     }
 }
 

@@ -31,6 +31,24 @@ function smoke(binary, version, directory) {
   const revision = run('git', ['-c', `safe.directory=${process.cwd()}`, 'rev-parse', 'HEAD']).trim();
   if (run(binary, ['--version']).trim() !== `planorama ${version} (revision: ${revision})`) throw new Error('Wrong binary version or revision');
   if (!run(binary, ['--help']).includes('Usage: planorama')) throw new Error('Missing help');
+  const state = path.join(directory, 'sample.tfstate');
+  const shown = path.join(directory, 'sample.json');
+  const row = {type:'terraform_data',mode:'managed',name:'private_name'};
+  fs.writeFileSync(state, JSON.stringify({version:4,resources:[{...row,instances:[{attributes:{input:'PRIVATE_PAYLOAD'}}]}]}));
+  fs.writeFileSync(shown, JSON.stringify({format_version:'1.0',values:{root_module:{resources:[{...row,address:'terraform_data.private_name'}]}}}));
+  const graph=JSON.parse(run(binary,[state,'--format','json','-o','-']));
+  if (graph.resources.length!==1 || graph.resources[0].address!=='terraform_data.private_name') throw Error('Invalid state inventory');
+  for(const input of [state,shown]){
+    const md=run(binary,[input,'--format','mermaid','--anonymize','-o','-']);
+    if(!md.startsWith('```mermaid\nflowchart LR\n') || !md.includes('terraform_data.') || /PRIVATE_PAYLOAD|private_name/.test(md)) {
+      throw Error('Invalid anonymous Mermaid snapshot');
+    }
+  }
+  run(binary,['diff',state,shown,'--detailed-exitcode']);
+  const comparison=run(binary,['diff',state,shown,'--format','mermaid']);
+  if (!comparison.includes('No architecture changes')) throw Error('Invalid Mermaid comparison');
+  const environments=JSON.parse(run(binary,['diff','--environment','dev='+state,'--environment','prod='+shown]));
+  if (environments.baseline!=='dev' || environments.comparisons[0]?.environment!=='prod') throw Error('Invalid environment comparison');
   for (const format of ['svg', 'html']) {
     const output = path.join(directory, `smoke.${format}`);
     run(binary, ['examples/plan.json', '--format', format, '-o', output]);
@@ -52,8 +70,17 @@ function notices(packages, destination) {
     if (pkg.license_file && !files.includes(pkg.license_file)) files.push(pkg.license_file);
     index.push(`\n${pkg.name} ${pkg.version}\n${pkg.source}\nLicense: ${pkg.license || 'see license file'}`);
     if (!files.length) {
-      if (pkg.name !== 'pratt' || pkg.version !== '0.4.0' || pkg.license !== 'MIT') throw new Error(`Missing license text: ${pkg.name}`);
-      index.push(fs.readFileSync('third-party/pratt-0.4.0.txt', 'utf8'));
+      let supplement;
+      if (pkg.name === 'pratt' && pkg.version === '0.4.0' && pkg.license === 'MIT') {
+        supplement = 'third-party/pratt-0.4.0.txt';
+      } else if (pkg.name === 'wasip2' && pkg.version === '1.0.1+wasi-0.2.4'
+          && pkg.source === 'registry+https://github.com/rust-lang/crates.io-index'
+          && pkg.license === 'Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT') {
+        supplement = 'third-party/wasip2-1.0.1.txt';
+      } else {
+        throw new Error(`Missing license text: ${pkg.name}`);
+      }
+      index.push(fs.readFileSync(supplement, 'utf8'));
     }
     for (const file of files.sort()) index.push(`--- ${file} ---\n${fs.readFileSync(path.join(root, file), 'utf8')}`);
   }

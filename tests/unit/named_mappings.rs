@@ -37,7 +37,7 @@ fn edit(input: &mut NamedInput, change: impl FnOnce(&mut Value)) {
 
 #[test]
 fn mapped_generation_matches_shared_cli_pipeline_and_resumes_with_filters() {
-    for format in [OutputFormat::Svg, OutputFormat::Html] {
+    for format in [OutputFormat::Svg, OutputFormat::Html, OutputFormat::Mermaid] {
         for selection in 0..5 {
             let make_options = || Options {
                 format,
@@ -85,6 +85,12 @@ fn mapped_generation_matches_shared_cli_pipeline_and_resumes_with_filters() {
             )
             .unwrap();
             let expected = match format {
+                OutputFormat::Mermaid => crate::architecture_json::export(
+                    view.states.iter().map(|(id, g)| (Some(id.as_str()), &**g)),
+                    view.relationships(),
+                    true,
+                )
+                .unwrap(),
                 OutputFormat::Svg => svg::render_states(&view, svg::Options::default()),
                 OutputFormat::Html => crate::html::render_states(&view, svg::Options::default()),
             };
@@ -106,7 +112,11 @@ fn mapped_generation_matches_shared_cli_pipeline_and_resumes_with_filters() {
             assert_eq!(
                 generated
                     .content
-                    .contains("data-edge-kind=\"dependency\" data-cross-state=\"true\""),
+                    .contains(if matches!(format, OutputFormat::Mermaid) {
+                        "-->|dependency|"
+                    } else {
+                        "data-edge-kind=\"dependency\" data-cross-state=\"true\""
+                    }),
                 selection != 4
             );
             for units in [1, 4096] {

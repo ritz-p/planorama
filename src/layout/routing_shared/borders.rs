@@ -143,6 +143,105 @@ pub(in crate::layout) struct Contact {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct GridContact(u8);
 
+const PAGED_CONTACT_CELLS: usize = 1 << 21;
+const CONTACT_PAGE: usize = 128;
+type ContactPage = Box<[GridContact; CONTACT_PAGE]>;
+
+pub(super) enum GridContacts {
+    Dense {
+        columns: usize,
+        cells: Vec<[GridContact; 2]>,
+    },
+    Paged {
+        columns: usize,
+        rows: usize,
+        axes: [Vec<Option<ContactPage>>; 2],
+    },
+    Scan,
+}
+
+impl GridContacts {
+    fn new(columns: usize, rows: usize) -> Self {
+        let size = columns * rows;
+        if crate::work::unlimited() && size >= PAGED_CONTACT_CELLS {
+            Self::Paged {
+                columns,
+                rows,
+                axes: std::array::from_fn(|_| vec![None; size.div_ceil(CONTACT_PAGE)]),
+            }
+        } else {
+            Self::Dense {
+                columns,
+                cells: vec![[GridContact::default(); 2]; size],
+            }
+        }
+    }
+
+    #[inline]
+    pub(super) fn get(&self, node: usize, axis: usize) -> GridContact {
+        match self {
+            Self::Dense { cells, .. } => cells[node][axis],
+            Self::Paged {
+                columns,
+                rows,
+                axes,
+            } => {
+                let index = if axis == 0 {
+                    node
+                } else {
+                    node % columns * rows + node / columns
+                };
+                axes[axis][index / CONTACT_PAGE]
+                    .as_ref()
+                    .map_or(GridContact::default(), |page| page[index % CONTACT_PAGE])
+            }
+            Self::Scan => GridContact::SCAN,
+        }
+    }
+
+    #[inline]
+    fn add(&mut self, axis: usize, line: usize, range: std::ops::Range<usize>, weight: u8) {
+        if range.is_empty() || weight == 0 {
+            return;
+        }
+        match self {
+            Self::Dense { columns, cells } => {
+                if axis == 0 {
+                    let base = line * *columns;
+                    for pair in &mut cells[base + range.start..base + range.end] {
+                        pair[0].0 = pair[0].0.saturating_add(weight);
+                    }
+                } else {
+                    for segment in range {
+                        let cell = &mut cells[segment * *columns + line][1];
+                        cell.0 = cell.0.saturating_add(weight);
+                    }
+                }
+            }
+            Self::Paged {
+                columns,
+                rows,
+                axes,
+            } => {
+                let stride = if axis == 0 { *columns } else { *rows };
+                let mut index = line * stride + range.start;
+                let end = line * stride + range.end;
+                while index < end {
+                    let offset = index % CONTACT_PAGE;
+                    let len = (end - index).min(CONTACT_PAGE - offset);
+                    let page = axes[axis][index / CONTACT_PAGE]
+                        .get_or_insert_with(|| Box::new([GridContact::default(); CONTACT_PAGE]));
+                    for cell in &mut page[offset..offset + len] {
+                        cell.0 = cell.0.saturating_add(weight);
+                    }
+                    index += len;
+                }
+            }
+            Self::Scan => {}
+        }
+    }
+}
+
 impl GridContact {
     pub const SCAN: Self = Self(u8::MAX);
 
@@ -364,22 +463,16 @@ impl Index {
         self.reach + PREFERRED + stroke.div_ceil(8)
     }
 
-    pub(super) fn grid_contacts(
-        &self,
-        xs: &[usize],
-        ys: &[usize],
-        stroke: usize,
-    ) -> Vec<[GridContact; 2]> {
-        let mut cells = vec![[GridContact::default(); 2]; xs.len() * ys.len()];
+    pub(super) fn grid_contacts(&self, xs: &[usize], ys: &[usize], stroke: usize) -> GridContacts {
         if xs
             .last()
             .into_iter()
             .chain(ys.last())
             .any(|&p| p as u128 > 1u128 << 53)
         {
-            cells.fill([GridContact::SCAN; 2]);
-            return cells;
+            return GridContacts::Scan;
         }
+        let mut cells = GridContacts::new(xs.len(), ys.len());
         let reach = self.search_reach(stroke);
         for frame in &self.frames {
             let b = frame.bounds;
@@ -415,6 +508,11 @@ impl Index {
                 let inner_end = along
                     .partition_point(|&p| p <= end - radius)
                     .saturating_sub(1);
+                if first >= last {
+                    continue;
+                }
+                let straight_start = inner_start.clamp(first, last);
+                let straight_end = inner_end.clamp(straight_start, last);
                 for side in sides {
                     let from = across
                         .partition_point(|&p| ((p as f64) as usize).saturating_add(reach) < side);
@@ -425,19 +523,9 @@ impl Index {
                         let mut unit = Metrics::default();
                         unit.observe(gap, 1);
                         let weight = u8::try_from(unit.cost()).unwrap_or(u8::MAX);
-                        for segment in first..last {
-                            let node = if axis == 0 {
-                                line * xs.len() + segment
-                            } else {
-                                segment * xs.len() + line
-                            };
-                            let cell = &mut cells[node][axis];
-                            if segment >= inner_start && segment < inner_end {
-                                cell.0 = cell.0.saturating_add(weight);
-                            } else {
-                                *cell = GridContact::SCAN;
-                            }
-                        }
+                        cells.add(axis, line, first..straight_start, GridContact::SCAN.0);
+                        cells.add(axis, line, straight_start..straight_end, weight);
+                        cells.add(axis, line, straight_end..last, GridContact::SCAN.0);
                     }
                 }
             }

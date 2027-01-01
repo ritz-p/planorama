@@ -246,6 +246,10 @@ struct SearchGrid<'a> {
 }
 
 impl<'a> SearchGrid<'a> {
+    fn state_count(&self) -> usize {
+        self.xs.len() * self.ys.len() * 2
+    }
+
     fn slender(&self) -> bool {
         self.ys.len().max(self.xs.len()) / self.xs.len().min(self.ys.len()) >= 4
     }
@@ -307,10 +311,19 @@ async fn route_step(
     ports: Option<(Side, Side)>,
     visited: Option<&mut [Point; 2]>,
 ) -> Option<(Vec<Point>, u128)> {
-    if crate::work::unlimited() {
-        route_grid::<false>(grid, start, end, obstacles, scorer, ports, visited).await
+    use frontier::{Frontier, LARGE_GRID_COST_BITS, STANDARD_COST_BITS};
+
+    if !crate::work::unlimited() {
+        route_grid::<true, STANDARD_COST_BITS>(grid, start, end, obstacles, scorer, ports, visited)
+            .await
+    } else if grid.state_count() > Frontier::<STANDARD_COST_BITS>::STATE_CAPACITY {
+        route_grid::<false, LARGE_GRID_COST_BITS>(
+            grid, start, end, obstacles, scorer, ports, visited,
+        )
+        .await
     } else {
-        route_grid::<true>(grid, start, end, obstacles, scorer, ports, visited).await
+        route_grid::<false, STANDARD_COST_BITS>(grid, start, end, obstacles, scorer, ports, visited)
+            .await
     }
 }
 
@@ -359,7 +372,7 @@ fn approach_costs(
     })
 }
 
-async fn route_grid<const COOPERATIVE: bool>(
+async fn route_grid<const COOPERATIVE: bool, const COST_BITS: usize>(
     grid: SearchGrid<'_>,
     start: Point,
     end: Point,
@@ -409,10 +422,10 @@ async fn route_grid<const COOPERATIVE: bool>(
     });
     let bend_bounds =
         (full && !coarse && scorer.is_some()).then(|| blocked.bend_bounds(last, final_direction));
-    let mut labels = labels::Labels::new_step(xs.len() * ys.len() * 2).await;
+    let mut labels = labels::Labels::new_step(grid.state_count()).await;
     let state_index = |node: usize, direction: usize| node * 2 + (direction - 1);
     let initial = state_index(first, initial_direction);
-    let mut queue = frontier::Frontier::new(initial);
+    let mut queue = frontier::Frontier::<COST_BITS>::new(initial);
     let prune = !crate::work::limited() && scorer.is_some();
     labels.set(initial, 0, usize::MAX);
     let mut low = [first % xs.len(), first / xs.len()];

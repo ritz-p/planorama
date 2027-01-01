@@ -19,6 +19,8 @@ pub(super) struct Generation {
     pub changed_only: Option<bool>,
     pub modules: Option<Vec<String>>,
     pub focus: Option<Vec<String>>,
+    pub view: Option<crate::view::Purpose>,
+    pub context_depth: Option<usize>,
     pub focus_depth: Option<usize>,
     pub diagnostics: Option<bool>,
     pub timings: Option<bool>,
@@ -29,6 +31,9 @@ pub(super) struct Generation {
 
 impl Generation {
     pub fn overlay(mut self, higher: Self) -> Self {
+        if higher.changed_only == Some(false) {
+            self.context_depth = None;
+        }
         if higher.focus.as_ref().is_some_and(Vec::is_empty) {
             self.focus_depth = None;
         }
@@ -52,6 +57,8 @@ impl Generation {
             changed_only,
             modules,
             focus,
+            view,
+            context_depth,
             focus_depth,
             diagnostics,
             timings,
@@ -78,6 +85,8 @@ impl Generation {
             changed_only: take(&mut table, "changed-only")?,
             modules: take(&mut table, "modules")?,
             focus: take(&mut table, "focus")?,
+            view: take(&mut table, "view")?,
+            context_depth: take(&mut table, "context-depth")?,
             focus_depth: take(&mut table, "focus-depth")?,
             diagnostics: take(&mut table, "diagnostics")?,
             timings: take(&mut table, "timings")?,

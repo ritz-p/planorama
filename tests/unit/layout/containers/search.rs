@@ -1,4 +1,5 @@
 use super::*;
+use frontier::{Frontier, STANDARD_COST_BITS};
 
 #[test]
 fn initial_stub_bend_can_outweigh_a_short_overlap() {
@@ -251,9 +252,40 @@ fn budgeted_search_does_not_reuse_or_store_spacing_routes() {
 }
 
 #[test]
+fn frontier_matches_tuple_heap_across_refills_and_priority_drops() {
+    use std::{cmp::Reverse, collections::BinaryHeap};
+
+    let mut queue = Frontier::<STANDARD_COST_BITS>::new(9);
+    let mut reference = BinaryHeap::from([Reverse((0u128, 0u128, 9usize))]);
+    let mut advance = |entries: &[(u128, u128, usize)]| {
+        for &(estimate, distance, state) in entries {
+            queue.push(estimate, distance, state);
+            reference.push(Reverse((estimate, distance, state)));
+        }
+        let expected = reference
+            .pop()
+            .map(|Reverse((_, distance, state))| (distance, state));
+        let actual = queue.pop();
+        assert_eq!(actual, expected);
+        actual
+    };
+
+    advance(&[(127, 1, 2), (64, 2, 7), (65, 3, 5), (128, 0, 4), (64, 4, 1)]);
+    advance(&[(64, 2, 3), (64, 2, 1 << 22), (66, 1, 2)]);
+    advance(&[(63, 9, 5), (64, 1, 8), (64, 2, 7)]);
+    advance(&[(62, 8, usize::MAX), (65, 0, 1), (1 << 21, 0, 0)]);
+    while advance(&[]).is_some() {}
+    for bit in 0..21 {
+        let base = 1u128 << bit;
+        advance(&[(base + 1, 1, bit), (2 * base - 1, 0, 3), (base, 0, 4)]);
+        advance(&[(base - 1, 0, 1), (base, 0, usize::MAX)]);
+    }
+    while advance(&[]).is_some() {}
+}
+#[test]
 fn frontier_orders_compact_and_wide_priorities_without_truncation() {
     let limit = u32::MAX as u128;
-    let mut queue = frontier::Frontier::new(3);
+    let mut queue = Frontier::<STANDARD_COST_BITS>::new(3);
     let mut entries = [
         ((1 << 21) - 1, (1 << 21) - 1, (1 << 22) - 1),
         ((1 << 21) - 1, 7, 1 << 22),
@@ -840,6 +872,57 @@ fn finite_slices_resume_grid_search_with_the_same_cost_and_path() {
 }
 
 #[test]
+fn free_runs_preserve_turns_crossings_and_the_origin_limit() {
+    use crate::layout::routing_shared::scoring::Occluder;
+    let axis: Vec<_> = (0..=40).map(|i| i * 10).collect();
+    let line = [10];
+    for vertical in [false, true] {
+        let (xs, ys, direction) = if vertical {
+            (&line[..], &axis[..], 2)
+        } else {
+            (&axis[..], &line[..], 1)
+        };
+        let grid = SearchGrid {
+            xs,
+            ys,
+            clipped: [false; 4],
+        };
+        let blocked = obstacles::Grid::new(xs, ys, &[]);
+        let mask = |start, cost| Occluder {
+            bounds: Bounds {
+                origin: if vertical {
+                    Point { x: 0, y: start }
+                } else {
+                    Point { x: start, y: 0 }
+                },
+                width: if vertical { 20 } else { 10 },
+                height: if vertical { 10 } else { 20 },
+            },
+            cost,
+            step: 1,
+        };
+        let soft = occlusion::Grid::new(xs, ys, &[mask(110, 1), mask(270, u128::from(u32::MAX))]);
+        for first in [13, 26] {
+            let table =
+                estimate::Estimate::new(&grid, first, 20, direction, Some([0; 4]), &blocked, &soft);
+            for i in 0..axis.len() {
+                let (x, y) = (i % xs.len(), i / xs.len());
+                let cost = match i {
+                    0..12 => 10,
+                    12..28 => 0,
+                    _ => 2 * BEND_COST,
+                };
+                assert_eq!(table.get(x, y, direction), cost);
+                assert_eq!(
+                    table.get(x, y, 3 - direction),
+                    (cost + BEND_COST).min(2 * BEND_COST)
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn coarse_bounds_charge_both_approaches_to_an_interior_target() {
     let xs = [0, 5, 10, 15, 20, 25, 100];
     let ys = [10];
@@ -1080,6 +1163,69 @@ fn masked_windows_follow_the_denser_axis_only_on_large_grids() {
         assert_eq!(Estimate::windows(long, short, true), [y, x]);
         assert_eq!(Estimate::windows(short, long, false), [6, 6]);
         assert_eq!(Estimate::windows(long, short, false), [6, 6]);
+    }
+}
+
+#[test]
+fn refined_estimates_respect_internal_starts_and_mask_transitions() {
+    use crate::layout::routing_shared::scoring::Occluder;
+    let sparse: Vec<_> = [0, 32, 34]
+        .into_iter()
+        .chain((0..253).map(|i| 90 + 2 * i))
+        .collect();
+    let dense: Vec<_> = (0..512).map(|i| 2 * i).collect();
+    for transpose in [false, true] {
+        let point = |x, y| {
+            if transpose {
+                Point { x: y, y: x }
+            } else {
+                Point { x, y }
+            }
+        };
+        let bounds = Bounds {
+            origin: point(0, 1),
+            width: if transpose { 2 } else { 32 },
+            height: if transpose { 32 } else { 2 },
+        };
+        let (along, across) = if transpose { (2, 1) } else { (1, 2) };
+        for rows in [511, 512] {
+            let (xs, ys) = if transpose {
+                (&dense[..rows], &sparse[..])
+            } else {
+                (&sparse[..], &dense[..rows])
+            };
+            let blocked = obstacles::Grid::new(xs, ys, &[]);
+            let soft = occlusion::Grid::new(
+                xs,
+                ys,
+                &[Occluder {
+                    bounds,
+                    cost: 2,
+                    step: 2,
+                }],
+            );
+            let index = |p: Point| p.y * xs.len() + p.x;
+            let start = point(0, 1);
+            let end = point(4, 3);
+            for clipped in [[false; 4], [true; 4]] {
+                let grid = SearchGrid { xs, ys, clipped };
+                let table = estimate::Estimate::new(
+                    &grid,
+                    index(start),
+                    index(end),
+                    across,
+                    None,
+                    &blocked,
+                    &soft,
+                );
+                let charge = if rows == 512 { 32 } else { 0 };
+                assert_eq!(table.get(start.x, start.y, along), BEND_COST + charge);
+                for p in [point(1, 1), point(0, 0), point(0, 2)] {
+                    assert_eq!(table.get(p.x, p.y, along), BEND_COST);
+                }
+                assert_eq!(table.get(end.x, end.y, across), 0);
+            }
+        }
     }
 }
 

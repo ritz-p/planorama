@@ -35,6 +35,11 @@ impl RadixQueue {
     }
 }
 
+enum Refinement<'a> {
+    Dense(&'a occlusion::Grid),
+    Sparse,
+}
+
 struct Axis<'a> {
     coordinates: &'a [usize],
     cuts: Vec<usize>,
@@ -51,13 +56,40 @@ impl<'a> Axis<'a> {
         target: usize,
         clipped: [bool; 2],
         window: usize,
+        refinement: Option<Refinement<'_>>,
     ) -> Self {
         let mut cuts = vec![0];
+        let mut extra = Vec::new();
         for first in (0..coordinates.len() - 1).step_by(window) {
             let end = (first + window).min(coordinates.len() - 1);
             if let Some(gap) = (first..end).max_by_key(|&i| coordinates[i + 1] - coordinates[i]) {
                 cuts.push(gap + 1);
+                if let Some(refinement) = &refinement {
+                    for i in first..end {
+                        if i == gap {
+                            continue;
+                        }
+                        let span = coordinates[i + 1] - coordinates[i];
+                        let split = match refinement {
+                            Refinement::Dense(mask) => {
+                                span >= 4 || mask.line_changes_at(stride != 1, i)
+                            }
+                            Refinement::Sparse => span >= 32,
+                        };
+                        if split {
+                            extra.push(i + 1);
+                        }
+                    }
+                }
             }
+        }
+        let budget = if matches!(refinement, Some(Refinement::Dense(_))) {
+            2
+        } else {
+            1
+        };
+        if extra.len() <= budget * cuts.len() {
+            cuts.extend(extra);
         }
         for cut in target.max(1)..=(target + 1).min(coordinates.len() - 1) {
             cuts.push(cut);
@@ -115,7 +147,7 @@ impl<'a> Axis<'a> {
                 let a = (cut - 1) * self.stride + k * across.stride;
                 let b = a + self.stride;
                 if !blocked.blocks(a, b) {
-                    let penalty = u32::try_from(occlusion.cost(a, b)).unwrap_or(u32::MAX);
+                    let penalty = occlusion.crossing_cost(self.stride == 1, k, cut - 1);
                     minimum = minimum.min(penalty);
                     if minimum == 0 {
                         break;
@@ -168,10 +200,36 @@ impl Estimate {
     ) -> Self {
         let width = grid.xs.len();
         let [left, right, top, bottom] = grid.clipped;
-        let [horizontal, vertical] = Self::windows(width, grid.ys.len(), !occlusion.is_empty());
-        let x = Axis::new(grid.xs, 1, last % width, [left, right], horizontal);
-        let y = Axis::new(grid.ys, width, last / width, [top, bottom], vertical);
-        let focus = !occlusion.is_empty() && width > 1 && grid.ys.len() > 1;
+        let height = grid.ys.len();
+        let [horizontal, vertical] = Self::windows(width, height, !occlusion.is_empty());
+        let focus = !occlusion.is_empty() && width > 1 && height > 1;
+        let refine = focus
+            && width * height >= 128 * 1024
+            && width.min(height) >= 12
+            && width.max(height) >= 2 * width.min(height);
+        let refinement = |dense| {
+            refine.then_some(if dense {
+                Refinement::Dense(occlusion)
+            } else {
+                Refinement::Sparse
+            })
+        };
+        let x = Axis::new(
+            grid.xs,
+            1,
+            last % width,
+            [left, right],
+            horizontal,
+            refinement(width > height),
+        );
+        let y = Axis::new(
+            grid.ys,
+            width,
+            last / width,
+            [top, bottom],
+            vertical,
+            refinement(height > width),
+        );
         let slack = if focus { 8 } else { 2 } * BEND_COST as u32;
         let columns = x.cuts.len() - 1;
         let cell = |node: usize| y.group[node / width] * columns + x.group[node % width];
@@ -189,14 +247,17 @@ impl Estimate {
             if extra[state] != cost {
                 continue;
             }
-            if state / 2 == origin {
-                limit = limit.min(cost.saturating_add(slack));
-            }
-            let turned = cost.saturating_add(BEND_COST as u32);
-            if turned < extra[state ^ 1] {
-                extra[state ^ 1] = turned;
-                queue.push(turned, state ^ 1);
-            }
+            let settle = |at: usize, limit: &mut u32, extra: &mut [u32], queue: &mut RadixQueue| {
+                if at / 2 == origin {
+                    *limit = (*limit).min(cost.saturating_add(slack));
+                }
+                let turned = cost.saturating_add(BEND_COST as u32);
+                if turned < *limit && turned < extra[at ^ 1] {
+                    extra[at ^ 1] = turned;
+                    queue.push(turned, at ^ 1);
+                }
+            };
+            settle(state, &mut limit, &mut extra, &mut queue);
             let column = state / 2 % columns;
             let row = state / 2 / columns;
             let (along, across, index, line, step, source) = if state % 2 == 0 {
@@ -205,36 +266,48 @@ impl Estimate {
                 (&y, &x, row, column, 2 * columns, first / width)
             };
             for from_high in [false, true] {
-                let cut = along.cuts[index + usize::from(from_high)];
-                if cut == 0 || cut == along.coordinates.len() {
-                    continue;
-                }
-                let to = if from_high {
-                    state + step
-                } else {
-                    state - step
-                };
-                if extra[to] <= cost {
-                    continue;
-                }
-                let delta = if let Some(penalties) = approach.filter(|_| state / 2 == target / 2) {
-                    penalties[2 * (state % 2) + usize::from(from_high)]
-                } else {
-                    along.crossing(cut, across, line, blocked, occlusion)
-                };
-                let detour = if focus {
-                    from_high == (cut > source)
-                } else {
-                    from_high == (cut <= along.target)
-                };
-                let candidate = cost.saturating_add(delta).saturating_add(if detour {
-                    along.round_trip(cut)
-                } else {
-                    0
-                });
-                if candidate < extra[to] {
+                let mut at = state;
+                let mut boundary = index + usize::from(from_high);
+                loop {
+                    let cut = along.cuts[boundary];
+                    if cut == 0 || cut == along.coordinates.len() {
+                        break;
+                    }
+                    let to = if from_high { at + step } else { at - step };
+                    if extra[to] <= cost {
+                        break;
+                    }
+                    let detour = if focus {
+                        from_high == (cut > source)
+                    } else {
+                        from_high == (cut <= along.target)
+                    };
+                    let lower = cost.saturating_add(if detour { along.round_trip(cut) } else { 0 });
+                    let ceiling = extra[to].min(limit);
+                    if lower >= ceiling {
+                        break;
+                    }
+                    let delta = if let Some(penalties) = approach.filter(|_| at / 2 == target / 2) {
+                        penalties[2 * (state % 2) + usize::from(from_high)]
+                    } else {
+                        along.crossing(cut, across, line, blocked, occlusion)
+                    };
+                    let candidate = lower.saturating_add(delta);
+                    if candidate >= ceiling {
+                        break;
+                    }
                     extra[to] = candidate;
-                    queue.push(candidate, to);
+                    if candidate != cost {
+                        queue.push(candidate, to);
+                        break;
+                    }
+                    settle(to, &mut limit, &mut extra, &mut queue);
+                    at = to;
+                    if from_high {
+                        boundary += 1;
+                    } else {
+                        boundary -= 1;
+                    }
                 }
             }
         }

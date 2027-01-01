@@ -2,8 +2,21 @@ use crate::model::architecture::{Action, ArchitectureGraph, EdgeKind, StateId};
 use crate::model::architecture::{Architecture, Endpoint};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Purpose {
+    #[default]
+    Full,
+    Overview,
+    Network,
+    Dependency,
+    Security,
+    Changes,
+}
+
 #[derive(Default)]
 pub struct Options {
+    pub view: Purpose,
     pub anonymize: bool,
     pub cloudflare_value_matches: bool,
     pub cloudflare_accounts: Vec<String>,
@@ -15,6 +28,7 @@ pub struct Options {
     pub html_semantic_diagnostics: bool,
     pub icon_mode: crate::icons::IconMode,
     pub changed_only: bool,
+    pub context_depth: Option<usize>,
     pub focus: Option<String>,
     pub depth: Option<usize>,
 }
@@ -42,6 +56,9 @@ impl Options {
             }
         }
         super::purpose::validate(&self.spatial_types)?;
+        if self.context_depth.is_some() && !self.changed_only {
+            return Err("--context-depth requires --changed-only".into());
+        }
         if self.depth.is_some() && self.focus.is_none() {
             return Err("--focus-depth requires --focus".into());
         }
@@ -119,6 +136,28 @@ fn placement_available(
             }
             _ => true,
         })
+}
+
+fn expand(
+    selected: &mut BTreeSet<Key>,
+    neighbors: &BTreeMap<Key, BTreeSet<Key>>,
+    depth: usize,
+    allowed: Option<&BTreeSet<Key>>,
+) {
+    let mut frontier = selected.clone();
+    for _ in 0..depth {
+        let next: BTreeSet<_> = frontier
+            .iter()
+            .flat_map(|k| neighbors.get(k).into_iter().flatten())
+            .filter(|k| !selected.contains(*k) && allowed.is_none_or(|set| set.contains(*k)))
+            .cloned()
+            .collect();
+        if next.is_empty() {
+            break;
+        }
+        selected.extend(next.iter().cloned());
+        frontier = next;
+    }
 }
 
 pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, String> {
@@ -247,27 +286,11 @@ pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, Stri
             ));
         }
         let mut selected = matches.pop().unwrap();
-        let mut frontier = selected.clone();
-        for _ in 0..options.depth.unwrap_or(1) {
-            let next: BTreeSet<_> = frontier
-                .iter()
-                .flat_map(|k| neighbors.get(k).into_iter().flatten())
-                .filter(|k| !selected.contains(*k))
-                .cloned()
-                .collect();
-            if next.is_empty() {
-                break;
-            }
-            selected.extend(next.iter().cloned());
-            frontier = next;
-        }
+        expand(&mut selected, &neighbors, options.depth.unwrap_or(1), None);
         selected
     } else {
         keys
     };
-    if options.changed_only {
-        selected.retain(|k| changed.contains(k));
-    }
     if !options.modules.is_empty() {
         let lowered: BTreeSet<_> = all
             .states
@@ -309,6 +332,87 @@ pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, Stri
                 )
         });
     }
+    match options.view {
+        Purpose::Dependency => {
+            let mut endpoints = BTreeSet::new();
+            for (state, graph) in &all.states {
+                for edge in graph
+                    .edges
+                    .iter()
+                    .filter(|edge| edge.kind == EdgeKind::Dependency)
+                {
+                    endpoints.extend([(state.clone(), edge.from), (state.clone(), edge.to)]);
+                }
+            }
+            for (from, to) in &cross {
+                endpoints.extend([from.clone(), to.clone()]);
+            }
+            selected.retain(|k| endpoints.contains(k));
+        }
+        Purpose::Network | Purpose::Security => {
+            let mut seeds: BTreeSet<_> = selected
+                .iter()
+                .filter(|(state, i)| {
+                    let node = &all.states[state].nodes[*i];
+                    let tokens: &[&str] = if options.view == Purpose::Security {
+                        if matches!(
+                            node.role,
+                            crate::model::ResourceRole::Identity
+                                | crate::model::ResourceRole::Policy
+                        ) {
+                            return true;
+                        }
+                        &[
+                            "security",
+                            "iam",
+                            "kms",
+                            "key",
+                            "policy",
+                            "role",
+                            "firewall",
+                            "secret",
+                            "rbac",
+                            "encryption",
+                            "acl",
+                            "waf",
+                        ]
+                    } else {
+                        &[
+                            "vpc",
+                            "subnet",
+                            "subnetwork",
+                            "network",
+                            "gateway",
+                            "route",
+                            "router",
+                            "lb",
+                            "elb",
+                            "ingress",
+                            "endpoint",
+                            "peering",
+                            "nat",
+                            "dns",
+                            "loadbalancer",
+                            "firewall",
+                            "vpn",
+                        ]
+                    };
+                    node.resource_type.split('_').any(|t| tokens.contains(&t))
+                })
+                .cloned()
+                .collect();
+            expand(&mut seeds, &neighbors, 1, Some(&selected));
+            selected = seeds;
+        }
+        _ => {}
+    }
+    let allowed = options
+        .context_depth
+        .filter(|depth| *depth > 0)
+        .map(|_| selected.clone());
+    if options.changed_only {
+        selected.retain(|k| changed.contains(k));
+    }
     let direct = options.explain_selection.then(|| selected.clone());
     let mut reasons: Option<BTreeMap<Key, BTreeSet<&'static str>>> =
         options.explain_selection.then(|| {
@@ -331,6 +435,22 @@ pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, Stri
                 })
                 .collect()
         });
+    if let Some(allowed) = &allowed {
+        expand(
+            &mut selected,
+            &neighbors,
+            options.context_depth.unwrap_or_default(),
+            Some(allowed),
+        );
+        if let Some(reasons) = &mut reasons {
+            for key in selected.difference(&changed) {
+                reasons
+                    .entry(key.clone())
+                    .or_default()
+                    .insert("change neighborhood");
+            }
+        }
+    }
     loop {
         let count = selected.len();
         for (parent, child, reason) in &parents {
@@ -361,6 +481,18 @@ pub fn apply(all: &Architecture, options: &Options) -> Result<Architecture, Stri
         if selected.len() == count {
             break;
         }
+    }
+    if options.context_depth.is_some() && !options.anonymize {
+        let outside: BTreeSet<_> = selected
+            .iter()
+            .flat_map(|k| neighbors.get(k).into_iter().flatten())
+            .filter(|k| !selected.contains(*k))
+            .collect();
+        eprintln!(
+            "Change context: {} additional nodes, {} adjacent nodes outside the view",
+            selected.difference(&changed).count(),
+            outside.len()
+        );
     }
     let states = all
         .states

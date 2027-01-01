@@ -49,7 +49,7 @@ class InputReadError extends Error {}
 function inputsChanged() {
   Array.from(element('named-inputs').children).forEach((row, index) => {
     row.children[0].firstChild.textContent = `State name for input ${index + 1} `;
-    row.children[1].firstChild.textContent = `Plan JSON for input ${index + 1} `;
+    row.children[1].firstChild.textContent = `Plan or state JSON for input ${index + 1} `;
     row.children[2].textContent = `Remove input ${index + 1}`;
   });
   inventory = [];
@@ -84,8 +84,8 @@ element('add-input').onclick = () => {
   const fileLabel = document.createElement('label');
   const file = document.createElement('input');
   file.type = 'file';
-  file.accept = '.json,application/json';
-  fileLabel.append(`Plan JSON for input ${id} `, file);
+  file.accept = '.json,.tfstate,application/json';
+  fileLabel.append(`Plan or state JSON for input ${id} `, file);
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.textContent = `Remove input ${id}`;
@@ -193,6 +193,10 @@ function settingsChanged() {
   settingsRead++;
   stop();
   clearResult();
+  const changes = element('view').value === 'changes';
+  element('changed').disabled = changes;
+  element('context-depth').disabled = !changes && !element('changed').checked;
+  element('context-depth').placeholder = changes ? '1' : '0';
   element('focus-depth').disabled = element('focus').value === '';
   element('settings-error').textContent = '';
   document.querySelectorAll('[aria-invalid]').forEach(input => {
@@ -276,6 +280,7 @@ function applySettings(options) {
   element('cloudflare-accounts').value = options.cloudflare_accounts.join('\n');
   element('cloudflare-zones').value = options.cloudflare_zones.join('\n');
   element('focus').value = options.focus ?? '';
+  element('context-depth').value = options.context_depth ?? '';
   element('focus-depth').value = options.focus_depth ?? '';
   element('modules').replaceChildren(...rows);
   element('module-search').value = '';
@@ -332,6 +337,7 @@ element('settings-file').onchange = async () => {
 };
 
 function settingHelp(input) {
+  if (input.id === 'context-depth' || input.id === 'view') return 'context-help';
   return input.id.startsWith('cloudflare-') ? 'cloudflare-scope-help' : input.id.startsWith('html-') ? 'diagnostics-help' : input.id === 'focus-depth' ? 'depth-help' : 'modules-help';
 }
 
@@ -356,6 +362,22 @@ function snapshotOptions() {
     }
   }
   options.spatial_types = Array.from(element('spatial-types').querySelectorAll('input:checked'), input => input.value);
+  const context = element('context-depth');
+  if (!context.disabled && context.value !== '') {
+    if (!/^[0-9]+$/.test(context.value) || Number(context.value) > 4294967295) {
+      invalidSetting(context, 'Change context depth must be a nonnegative integer from 0 to 4294967295, or empty for the default.');
+      return;
+    }
+    options.context_depth = Number(context.value);
+  }
+  if (options.view==='overview' && options.format==='mermaid'){
+    invalidSetting(element('view'),'Choose a diagram view other than Overview for Mermaid.');
+    return;
+  }
+  if (options.view === 'overview' && (options.html_diagnostics || options.html_semantic_diagnostics)) {
+    invalidSetting(element('view'), 'Overview does not support diagnostics. Choose another view or turn off both diagnostics.');
+    return;
+  }
   if (options.format !== 'html' && (options.html_diagnostics || options.html_semantic_diagnostics)) {
     invalidSetting(element(options.html_semantic_diagnostics ? 'html-semantic-diagnostics' : 'html-diagnostics'), 'HTML diagnostics require HTML output. Choose HTML or turn off both diagnostic options.');
     return;
@@ -384,7 +406,35 @@ function snapshotOptions() {
   }
 }
 
+function mermaidPreview(markdown,policy) {
+  const source=markdown.trim().split('\n').slice(1,-1).join('\n');
+  const code=JSON.stringify(source).replaceAll('<','\\u003c');
+  return `<!doctype html><head>${policy}</head><body>
+    <main>Rendering Mermaid…</main><script>${mermaidBundle}
+    </script><script>
+    const pane=document.querySelector('main');
+    mermaid.initialize({startOnLoad:false,securityLevel:'strict',maxTextSize:1000000,maxEdges:2000});
+    mermaid.render('architecture',${code}).then(result=>{pane.innerHTML=result.svg;})
+      .catch(()=>{pane.textContent='Preview unavailable. Download the Markdown or reduce the selected resources.';});
+    </script></body>`;
+}
+
+element('copy-mermaid').addEventListener('click',async()=>{
+  const source=element('mermaid-source');
+  const request=serial;
+  try {
+    await navigator.clipboard.writeText(source.value);
+    if (serial===request) element('status').textContent='Markdown copied.';
+  } catch {
+    if (serial!==request) return;
+    source.focus(); source.select();
+    element('status').textContent='Markdown selected. Use your browser’s copy command.';
+  }
+});
+
 function clearResult() {
+  element('mermaid-tools').hidden=true;
+  element('mermaid-source').value='';
   element('download').hidden = true;
   element('download').removeAttribute('href');
   element('preview').removeAttribute('src');
@@ -419,6 +469,7 @@ async function loadAssets() {
   ]);
   assets = {module: await WebAssembly.compile(bytes), url: URL.createObjectURL(new Blob([glue, '\n', code], {type: 'text/javascript'}))};
   element('generate').disabled = false;
+  element('compare').disabled = false;
   element('status').textContent = 'Ready. Generation works offline while this page remains open.';
   element('inspect-modules').disabled = false;
   element('inspect-resources').disabled = false;
@@ -471,6 +522,12 @@ element('cancel').onclick = () => {
   element('status').textContent = 'Cancelled. Select a file or generate again.';
 };
 
+for (const id of ['after-plan','compare-anonymous']) element(id).onchange = () => {
+  stop();
+  clearResult();
+  element('status').textContent = 'Comparison options changed.';
+};
+
 element('generate-form').onsubmit = async event => {
   event.preventDefault();
   settingsRead++;
@@ -479,7 +536,13 @@ element('generate-form').onsubmit = async event => {
   const request = serial;
   const snapshot = snapshotInputs('status');
   if (!snapshot || !assets) return;
-  const options = snapshotOptions();
+  const comparing = event.submitter === element('compare');
+  const after = element('after-plan').files[0];
+  if (comparing && (snapshot.named || !after || Math.max(snapshot.entries[0].file.size,after.size)>2*1024*1024)) {
+    element('status').textContent = 'Select a single Before plan and an After plan, each up to 2 MiB.';
+    return;
+  }
+  const options = comparing ? {format:'html',anonymize:element('compare-anonymous').checked} : snapshotOptions();
   if (!options) return;
   const {format} = options;
   element('generate').disabled = true;
@@ -512,18 +575,26 @@ element('generate-form').onsubmit = async event => {
         element('status').textContent = generationMessage(data.error);
         return;
       }
-      const type = format === 'svg' ? 'image/svg+xml' : 'text/html';
+      const mermaid=format==='mermaid';
+      const type = mermaid ? 'text/markdown' : format === 'svg' ? 'image/svg+xml' : 'text/html';
+      element('mermaid-tools').hidden=!mermaid;
+      element('mermaid-source').value=mermaid?data.content:'';
       resultUrl = URL.createObjectURL(new Blob([data.content], {type}));
       const policy = '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; script-src &apos;unsafe-inline&apos;; style-src &apos;unsafe-inline&apos;; img-src data:; connect-src &apos;none&apos;; frame-src &apos;none&apos;; form-action &apos;none&apos;; base-uri &apos;none&apos;">';
-      const preview = format === 'html' ? data.content.replace('<head>', '<head>' + policy) : '<!doctype html><head>' + policy + '</head><body>' + data.content;
+      const preview = mermaid ? mermaidPreview(data.content,policy) : format === 'html' ? data.content.replace('<head>', '<head>' + policy) : '<!doctype html><head>' + policy + '</head><body>' + data.content;
       previewUrl = URL.createObjectURL(new Blob([preview], {type: 'text/html'}));
       element('preview').src = previewUrl;
       element('download').href = resultUrl;
-      element('download').download = 'diagram.' + format;
+      element('download').download = (comparing ? 'comparison.' : 'diagram.') + (mermaid?'md':format);
       element('download').textContent = 'Download ' + format.toUpperCase();
       element('download').hidden = false;
       element('status').textContent = `Generated in ${Math.round(data.elapsed_ms)} ms. ${data.diagnostics.join(' ')}`;
     };
+    if (comparing) {
+      payload.operation='compare';
+      payload.after=await after.text();
+      if (request !== serial) return;
+    }
     worker.postMessage({module: assets.module, ...payload, options, request});
   } catch (error) {
     if (request !== serial) return;

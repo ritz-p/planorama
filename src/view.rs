@@ -12,7 +12,7 @@ pub(crate) mod service_label;
 pub(crate) mod spatial;
 pub(crate) mod text;
 use crate::model::architecture::{Architecture, ArchitectureGraph, Graph};
-pub use filter::Options;
+pub use filter::{Options, Purpose};
 use std::ops::Deref;
 
 pub struct ViewGraph(ArchitectureGraph);

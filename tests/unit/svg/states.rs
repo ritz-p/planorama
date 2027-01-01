@@ -816,7 +816,7 @@ fn named_states_reflow_indexes_at_shared_width_and_keep_cross_state_offsets() {
             (card_width, card_height),
             (original_cards[i].1, original_cards[i].2)
         );
-        assert_eq!(position, (16 + i * (card_width + 20), 48));
+        assert_eq!(position, (16 + i * (card_width + 16), 40));
         assert!(40 + position.0 + card_width <= width - 56);
     }
     let section = narrow
@@ -829,7 +829,7 @@ fn named_states_reflow_indexes_at_shared_width_and_keep_cross_state_offsets() {
         .unwrap();
     assert_eq!(
         number(rectangle, "height"),
-        48 + reflowed_cards.iter().map(|card| card.2).max().unwrap() + 16
+        40 + reflowed_cards.iter().map(|card| card.2).max().unwrap() + 16
     );
     for (state, count) in [(narrow, 21), (wide, 1)] {
         let entries: Vec<_> = state

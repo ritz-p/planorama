@@ -1,0 +1,177 @@
+[
+  {
+    "source": "digitalocean/digitalocean",
+    "version": "2.113.0",
+    "type": "digitalocean_vpc",
+    "values": {
+      "name": "planorama",
+      "region": "nyc3"
+    }
+  },
+  {
+    "source": "hetznercloud/hcloud",
+    "version": "1.72.0",
+    "type": "hcloud_network",
+    "values": {
+      "name": "planorama",
+      "ip_range": "10.0.0.0/8"
+    }
+  },
+  {
+    "source": "bpg/proxmox",
+    "version": "0.127.0",
+    "type": "proxmox_virtual_environment_pool",
+    "values": {
+      "pool_id": "planorama"
+    }
+  },
+  {
+    "source": "cloudstack/cloudstack",
+    "version": "0.7.0",
+    "type": "cloudstack_network",
+    "values": {
+      "name": "planorama",
+      "cidr": "10.0.0.0/24",
+      "network_offering": "example",
+      "zone": "example"
+    }
+  },
+  {
+    "source": "vultr/vultr",
+    "version": "2.34.1",
+    "type": "vultr_firewall_group",
+    "values": {
+      "description": "planorama"
+    }
+  },
+  {
+    "source": "linode/linode",
+    "version": "4.11.0",
+    "type": "linode_vpc",
+    "values": {
+      "label": "planorama",
+      "region": "us-east"
+    }
+  },
+  {
+    "source": "tailscale/tailscale",
+    "version": "0.30.0",
+    "type": "tailscale_dns_preferences",
+    "values": {
+      "magic_dns": true
+    }
+  },
+  {
+    "source": "hashicorp/vault",
+    "version": "5.14.0",
+    "type": "vault_mount",
+    "values": {
+      "path": "planorama",
+      "type": "kv"
+    }
+  },
+  {
+    "source": "gitlabhq/gitlab",
+    "version": "19.7.0",
+    "type": "gitlab_group",
+    "values": {
+      "name": "planorama",
+      "path": "planorama"
+    }
+  },
+  {
+    "source": "grafana/grafana",
+    "version": "5.3.0",
+    "type": "grafana_folder",
+    "values": {
+      "title": "planorama"
+    }
+  },
+  {
+    "source": "mongodb/mongodbatlas",
+    "version": "2.23.0",
+    "type": "mongodbatlas_project",
+    "values": {
+      "name": "planorama",
+      "org_id": "0123456789abcdef01234567"
+    }
+  },
+  {
+    "source": "confluentinc/confluent",
+    "version": "2.97.0",
+    "type": "confluent_environment",
+    "values": {
+      "display_name": "planorama"
+    }
+  },
+  {
+    "source": "oracle/oci",
+    "version": "10.0.0",
+    "type": "oci_core_vcn",
+    "values": {
+      "compartment_id": "ocid1.compartment.oc1..example",
+      "cidr_block": "10.0.0.0/16"
+    }
+  },
+  {
+    "source": "kreuzwerker/docker",
+    "version": "4.7.0",
+    "type": "docker_network",
+    "values": {
+      "name": "planorama"
+    }
+  },
+  {
+    "source": "terraform-provider-openstack/openstack",
+    "version": "3.6.0",
+    "type": "openstack_networking_network_v2",
+    "values": {
+      "name": "planorama"
+    }
+  },
+  {
+    "source": "vmware/vsphere",
+    "version": "2.18.0",
+    "type": "vsphere_datacenter",
+    "values": {
+      "name": "planorama"
+    }
+  },
+  {
+    "source": "aliyun/alicloud",
+    "version": "2.7.0",
+    "type": "alicloud_vpc",
+    "values": {
+      "vpc_name": "planorama",
+      "cidr_block": "10.0.0.0/16"
+    }
+  },
+  {
+    "source": "integrations/github",
+    "version": "6.13.0",
+    "type": "github_repository",
+    "values": {
+      "name": "planorama"
+    }
+  },
+  {
+    "source": "datadog/datadog",
+    "version": "4.34.0",
+    "type": "datadog_monitor",
+    "values": {
+      "name": "Example",
+      "type": "metric alert",
+      "query": "avg(last_5m):avg:system.cpu.user{*} > 90",
+      "message": "example",
+      "validate": false
+    }
+  },
+  {
+    "source": "snowflakedb/snowflake",
+    "version": "2.25.0",
+    "type": "snowflake_database",
+    "values": {
+      "name": "PLANORAMA"
+    }
+  }
+]

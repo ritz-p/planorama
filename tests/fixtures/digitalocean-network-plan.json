@@ -1,0 +1,144 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "digitalocean_vpc.private",
+      "mode": "managed",
+      "type": "digitalocean_vpc",
+      "name": "private",
+      "provider_name": "registry.terraform.io/digitalocean/digitalocean",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "digitalocean_droplet.web",
+      "mode": "managed",
+      "type": "digitalocean_droplet",
+      "name": "web",
+      "provider_name": "registry.terraform.io/digitalocean/digitalocean",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "digitalocean_loadbalancer.public",
+      "mode": "managed",
+      "type": "digitalocean_loadbalancer",
+      "name": "public",
+      "provider_name": "registry.terraform.io/digitalocean/digitalocean",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "digitalocean_firewall.ingress",
+      "mode": "managed",
+      "type": "digitalocean_firewall",
+      "name": "ingress",
+      "provider_name": "registry.terraform.io/digitalocean/digitalocean",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "digitalocean": {
+        "name": "digitalocean",
+        "full_name": "registry.terraform.io/digitalocean/digitalocean"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "digitalocean_vpc.private",
+          "mode": "managed",
+          "type": "digitalocean_vpc",
+          "name": "private",
+          "provider_config_key": "digitalocean",
+          "expressions": {}
+        },
+        {
+          "address": "digitalocean_droplet.web",
+          "mode": "managed",
+          "type": "digitalocean_droplet",
+          "name": "web",
+          "provider_config_key": "digitalocean",
+          "expressions": {
+            "vpc_uuid": {
+              "references": [
+                "digitalocean_vpc.private.id",
+                "digitalocean_vpc.private"
+              ]
+            }
+          }
+        },
+        {
+          "address": "digitalocean_loadbalancer.public",
+          "mode": "managed",
+          "type": "digitalocean_loadbalancer",
+          "name": "public",
+          "provider_config_key": "digitalocean",
+          "expressions": {
+            "vpc_uuid": {
+              "references": [
+                "digitalocean_vpc.private.id",
+                "digitalocean_vpc.private"
+              ]
+            },
+            "droplet_ids": {
+              "references": [
+                "digitalocean_droplet.web.id",
+                "digitalocean_droplet.web"
+              ]
+            }
+          }
+        },
+        {
+          "address": "digitalocean_firewall.ingress",
+          "mode": "managed",
+          "type": "digitalocean_firewall",
+          "name": "ingress",
+          "provider_config_key": "digitalocean",
+          "expressions": {
+            "droplet_ids": {
+              "references": [
+                "digitalocean_droplet.web.id",
+                "digitalocean_droplet.web"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

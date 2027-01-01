@@ -13,7 +13,7 @@ module.exports = function checkOptions({driver, small, run, submit, status, nati
   `, id, value);
   const reset = () => find('#reset-settings').click();
   const options = () => driver.execute_script('return snapshotOptions()');
-  const defaults = {format: 'svg', changed_only: false, cloudflare_accounts: [], cloudflare_zones: [], cloudflare_groups: false, address_format: 'qualified', icon_mode: 'service-name', hide_relationship_legend: false, omit_relationship_legend: true, html_diagnostics: false, html_semantic_diagnostics: false, modules: [], spatial_types: []};
+  const defaults = {view: 'full', format: 'svg', changed_only: false, cloudflare_accounts: [], cloudflare_zones: [], cloudflare_groups: false, address_format: 'qualified', icon_mode: 'service-name', hide_relationship_legend: false, omit_relationship_legend: true, html_diagnostics: false, html_semantic_diagnostics: false, modules: [], spatial_types: []};
   assert.deepEqual(options(), defaults);
   assert.equal(find('#focus-depth').is_enabled(), false);
   assert.equal(find('#settings-error').get_attribute('role'), 'alert');
@@ -100,6 +100,20 @@ module.exports = function checkOptions({driver, small, run, submit, status, nati
   assert.equal(status(), message('options', language));
   driver.execute_script('window.oldFailure = lastCompletion');
   generate(small, defaults, []);
+  for (const view of ['overview', 'network', 'dependency', 'security', 'changes']) {
+    set('view', view);
+    generate(small, {...defaults, view}, ['--view', view]);
+  }
+  set('context-depth', '0');
+  generate(small, {...defaults, view: 'changes', context_depth: 0}, ['--view', 'changes', '--context-depth', '0']);
+  set('view', 'full');
+  assert.equal(find('#context-depth').is_enabled(), false);
+  set('changed', true);
+  set('context-depth', '2');
+  generate(small, {...defaults, changed_only: true, context_depth: 2}, ['--changed-only', '--context-depth', '2']);
+  assert.equal(run(small, {context_depth: 1}).error.code, 'invalid_options');
+  assert.equal(run(small, {view: 'overview', format: 'html', html_diagnostics: true}).error.code, 'invalid_options');
+  reset();
   const retried = status();
   driver.execute_script('oldFailure({data: arguments[0]});', limited);
   assert.equal(status(), retried);

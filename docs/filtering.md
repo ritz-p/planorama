@@ -92,6 +92,16 @@ Containment ancestors and verified owning Route Tables are then retained automat
 retain both endpoints transitively, even at depth zero, to preserve provenance.
 Context nodes can therefore be unchanged or outside the requested depth.
 
+Use `--changed-only --context-depth 1` to include unchanged neighbors of all
+matching changes. Depth counts undirected architecture hops, like focus.
+Explicit module, scope and focus limits apply to traversal. Required parents and
+cross-state provenance are added afterwards. Omit the option or use zero for
+the original selection. Non-anonymous CLI output reports additional nodes and
+distinct adjacent nodes outside the view on stderr. These are graph nodes,
+not Terraform instance counts. Coverage selection details identify added
+neighbors as “change neighborhood”. The HTML Generation information panel shows
+the effective change context depth, including the default of zero. TOML accepts `context-depth`.
+
 RDS cluster membership and EFS/KMS/S3 encryption/Secrets Manager presentation ownership do not
 expand selection.
 If the owner is excluded, selected children return to ordinary visible cards.
@@ -141,3 +151,57 @@ known Account/Zone scope, or its unknown bucket. Values in a dimension are OR;
 Account, Zone, modules, focus and changed-only are AND, followed by required-context
 retention. Only canonical Cloudflare resources match. Account/Zone owners may be
 absent. See [scope evidence and management index](cloudflare.md#account--zone-selection-and-administrative-index).
+
+## Purpose views
+
+Pass `--view NAME` or set `view` in TOML. Use `full` to restore the usual diagram.
+
+- `overview` groups projected nodes by state, account, region and service (type when unavailable). Both outputs report omitted graph edges. HTML adapts the number of columns to the window width. Select a group with a click, Enter or Space to list addresses, deposed instances and planned actions within that group. Escape or Back to overview returns focus to the group. Anonymized reports use the same pseudonyms throughout. SVG keeps a fixed layout. It skips routing and interactive diagnostics. A dash means unavailable scope. Counts exclude lowered relationship resources.
+- `network` starts from network-related type tokens such as subnet, gateway and ingress. `security` starts from identity and policy roles and tokens such as iam, security, kms and firewall. Both include one hop of neighbors. These are discovery heuristics, not exhaustive classifications or evidence of reachability or permissions.
+- `dependency` retains endpoints of recorded dependency and cross-state edges. Detailed views retain context and other relationships between included nodes. Combine with `--focus` and `--focus-depth` to explore one area.
+- `changes` enables changed-only with one hop by default. Override with `--context-depth`.
+
+Example: `planorama examples/plan.json --view network --format html -o network.html`.
+
+## Compare purpose views locally
+
+From the repository root, build the release CLI and generate a standalone
+comparison of the maintained synthetic samples. Use the normal development
+environment with Chromium and ChromeDriver for browser measurements.
+
+```sh
+cargo build --release --locked --bin planorama
+node scripts/compare-views.cjs --measure
+```
+
+Open `output/view-comparison/index.html` in a browser with gzip
+`DecompressionStream` support. Omit `--measure` to skip Chromium or set
+`PLANORAMA_BIN` to another native CLI. Generated files are replaced on rerun.
+The interactive report embeds both SVG and HTML. The adjacent files retain
+each command's output for inspection. Its independent gallery uses the same
+ten synthetic resources as the [site sample](https://github.com/ritz-p/planorama-site/blob/e32be81a7ceed92a0c0122e72e85dd9d582bf306/samples/provider-gallery.json).
+
+Use overview for counts, network for connectivity context, dependency with
+a focused neighborhood for upstream and downstream references, and changes
+for reviewing edits in context. Changed-only selection can remove unrelated
+resources. Presets can combine settings. The independent-card placement
+trials only rearrange the sample and do not change the CLI defaults.
+
+Each row compares with the first diagram for that input. The Azure pair
+compares separate before and after plans. Movement counts changed top-left
+positions among matched state, address, mode and deposed identities.
+Relationship totals include cross-state paths. Overview omits all lines.
+Fit and minimum font estimates assume a 1280 × 720 viewport. Browser
+findings use the [presentation checks](presentation-quality.md) on individual
+SVG outputs. Missing or incomplete measurements are shown as a dash.
+Rendering time is a single observation per format.
+
+Select a diagram on each side and start a timed question for A or B.
+The other diagram is hidden during that trial. Switching views cancels an
+unfinished trial. Export the session as JSON before closing the page.
+The report sends no responses to a server. For comparisons across readers,
+alternate the first view and use one attempt per question per reader.
+Score the fraction of correct answers including unidentified responses
+in the denominator. Compare elapsed time for correct responses separately.
+The preset questions measure retrieval from the original plan, so an
+omission can prevent an answer. Terraform references do not prove reachability.

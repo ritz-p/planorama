@@ -1,0 +1,144 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "docker_network.backend",
+      "mode": "managed",
+      "type": "docker_network",
+      "name": "backend",
+      "provider_name": "registry.terraform.io/kreuzwerker/docker",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "docker_image.api",
+      "mode": "managed",
+      "type": "docker_image",
+      "name": "api",
+      "provider_name": "registry.terraform.io/kreuzwerker/docker",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "docker_volume.storage",
+      "mode": "managed",
+      "type": "docker_volume",
+      "name": "storage",
+      "provider_name": "registry.terraform.io/kreuzwerker/docker",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "docker_container.api",
+      "mode": "managed",
+      "type": "docker_container",
+      "name": "api",
+      "provider_name": "registry.terraform.io/kreuzwerker/docker",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "id": true
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "docker": {
+        "name": "docker",
+        "full_name": "registry.terraform.io/kreuzwerker/docker"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "docker_network.backend",
+          "mode": "managed",
+          "type": "docker_network",
+          "name": "backend",
+          "provider_config_key": "docker",
+          "expressions": {}
+        },
+        {
+          "address": "docker_image.api",
+          "mode": "managed",
+          "type": "docker_image",
+          "name": "api",
+          "provider_config_key": "docker",
+          "expressions": {}
+        },
+        {
+          "address": "docker_volume.storage",
+          "mode": "managed",
+          "type": "docker_volume",
+          "name": "storage",
+          "provider_config_key": "docker",
+          "expressions": {}
+        },
+        {
+          "address": "docker_container.api",
+          "mode": "managed",
+          "type": "docker_container",
+          "name": "api",
+          "provider_config_key": "docker",
+          "expressions": {
+            "image": {
+              "references": [
+                "docker_image.api.image_id",
+                "docker_image.api"
+              ]
+            },
+            "networks_advanced": [
+              {
+                "name": {
+                  "references": [
+                    "docker_network.backend.name",
+                    "docker_network.backend"
+                  ]
+                }
+              }
+            ],
+            "volumes": [
+              {
+                "volume_name": {
+                  "references": [
+                    "docker_volume.storage.name",
+                    "docker_volume.storage"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

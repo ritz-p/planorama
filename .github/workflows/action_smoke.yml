@@ -1,0 +1,69 @@
+name: Planorama Action smoke test
+on:
+  pull_request:
+    paths:
+      - action.yml
+      - scripts/action*.cjs
+      - .github/scripts/action-version.cjs
+      - .github/scripts/action-readme.cjs
+      - .github/workflows/action_version.yml
+      - tests/ci/action.test.cjs
+      - .github/workflows/action_smoke.yml
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node --test tests/ci/action.test.cjs
+      - uses: ./
+        id: report
+        with:
+          plan: examples/plan.json
+          before-plan: tests/fixtures/rds-subnet-group-plan.json
+          comparison-html: 'true'
+          fail-on: 'critical'
+          sarif: 'true'
+          fail-scope: new
+          view: changes
+          context-depth: '2'
+          artifact-name: synthetic-planorama
+      - name: Verify synthetic outputs
+        env:
+          SARIF: ${{ steps.report.outputs.sarif }}
+          RISK: ${{ steps.report.outputs.risk-report }}
+          DIAGRAM: ${{ steps.report.outputs.diagram }}
+          HTML: ${{ steps.report.outputs.comparison-html }}
+          COMPARISON: ${{ steps.report.outputs.comparison }}
+        run: |
+          grep -Fq 'Resource replacement | 1' "$RISK"
+          test -s "$SARIF"
+          test -s "$DIAGRAM"
+          test -s "$COMPARISON"
+          grep -qi '<!doctype html>' "$HTML"
+          grep -qi '<!doctype html>' "$DIAGRAM"
+          grep -q 'Architecture diff' "$COMPARISON"
+          if grep -Fq 'aws_s3_bucket.legacy' "$DIAGRAM" "$COMPARISON" "$HTML" "$RISK"; then exit 1; fi
+      - name: Write local state fixtures
+        run: |
+          echo '{"version":4,"resources":[{"type":"terraform_data","name":"private_marker","mode":"managed","instances":[{"attributes":{"value":"PRIVATE"}}]}]}' > "$RUNNER_TEMP/current.tfstate"
+          echo '{"format_version":"1.0","values":{"root_module":{}}}' > "$RUNNER_TEMP/older.json"
+      - uses: ./
+        id: state
+        with:
+          state: ${{ runner.temp }}/current.tfstate
+          before-state: ${{ runner.temp }}/older.json
+          format: mermaid
+          artifact-name: synthetic-state
+      - name: Check state reports
+        env:
+          DIAGRAM: ${{ steps.state.outputs.diagram }}
+          COMPARISON: ${{ steps.state.outputs.comparison }}
+        run: |
+          grep -Fq 'flowchart LR' "$DIAGRAM"
+          grep -Fq 'Resources added' "$COMPARISON"
+          if grep -Eq 'PRIVATE|private_marker' "$DIAGRAM" "$COMPARISON"; then exit 1; fi

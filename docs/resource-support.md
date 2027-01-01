@@ -286,19 +286,85 @@ Planorama shows a named service badge for the following managed resources when
 the plan explicitly supplies a matching provider source. The source and
 resource type must both match. Other sources, unlisted types and data sources
 keep their existing fallback behavior. The vSphere entries also accept the
-legacy `hashicorp/vsphere` source.
+legacy `hashicorp/vsphere` source. Both endpoints must use the same source.
+
+### Provider-specific reference rows
+
+Run `node scripts/provider-catalog.cjs --write` after changing the catalog or
+[pinned samples](../tests/fixtures/provider-plans.json). The table counts
+registered managed types, typed expression rules and boundary rules.
+The weekly **Provider updates** workflow uses Terraform 1.17.3 and real plugin
+schemas with mock providers. It renders a plan per provider in SVG and HTML
+without applying it. For DigitalOcean the verifier restores the fixture’s VPC
+expression because the mock test stream omits configuration. Separate synthetic
+pairs exercise every registered reference in both formats, checking endpoints,
+role, containment and provenance. After building the release CLI, run
+`node scripts/verify-provider-plans.cjs digitalocean/digitalocean --compare`
+or replace the source with `all`. Schema additions, removals, deprecations,
+type, nesting mode and flag changes (including required and sensitive),
+and missing paths fail the check. Review the JSON Lines artifact before
+updating a pin. No versions are changed automatically.
+
+[Boundary rules](../src/provider/additional/containment.rs) require one
+matching managed parent and an identifier reference without contradictory
+known values, such as
+`vpc_uuid = digitalocean_vpc.main.id` or a Proxmox node name reference with matching provider configuration.
+Cross-provider references identify explicit dependencies between recognized
+providers. Neither representation proves network reachability.
+[Mixed example](../examples/mixed-platforms.svg).
+
+The [platform](../src/provider/additional/platforms.rs) and [infrastructure](../src/provider/additional/infrastructure.rs) catalogs list the exact
+managed types and reference rules. Each rule matches a consuming resource type,
+an expression path and a referenced type. For example, a DigitalOcean load
+balancer can show separate VPC and LB target rows. Terraform still supplies
+the dependency edges. A row describes an expression reference and does not
+prove attachment, traffic flow or effective access. Literal names and IDs,
+`depends_on`, incomplete expressions, mixed target types and foreign sources
+do not produce these rows. The same provider source can span multiple aliases.
+
+Only explicitly identified managed consumers receive these rows. Tailscale
+device settings can point at a `data.tailscale_device` lookup. vSphere rules
+also cover compute cluster, datastore, network, VM template and datacenter
+lookups. These retain data mode and do not gain managed badges. Provider APIs and
+credentials are unnecessary. The linked versions identify the documentation
+used to select types, not a runtime version requirement.
+
+| Provider and version | Badge | Managed types | Reference rules | Boundary rules | Display level |
+| --- | --- | ---: | ---: | ---: | --- |
+| [digitalocean/digitalocean 2.113.0](https://registry.terraform.io/providers/digitalocean/digitalocean/2.113.0/docs) | DigitalOcean | 34 | 11 | 5 | Containment |
+| [hetznercloud/hcloud 1.72.0](https://registry.terraform.io/providers/hetznercloud/hcloud/1.72.0/docs) | Hetzner Cloud | 24 | 10 | 1 | Containment |
+| [bpg/proxmox 0.127.0](https://registry.terraform.io/providers/bpg/proxmox/0.127.0/docs) | Proxmox | 34 | 15 | 3 | Containment |
+| [cloudstack/cloudstack 0.7.0](https://registry.terraform.io/providers/cloudstack/cloudstack/0.7.0/docs) | CloudStack | 28 | 9 | 2 | Containment |
+| [vultr/vultr 2.34.1](https://registry.terraform.io/providers/vultr/vultr/2.34.1/docs) | Vultr | 20 | 7 | 1 | Containment |
+| [linode/linode 4.11.0](https://registry.terraform.io/providers/linode/linode/4.11.0/docs) | Linode | 23 | 9 | 1 | Containment |
+| [tailscale/tailscale 0.30.0](https://registry.terraform.io/providers/tailscale/tailscale/0.30.0/docs) | Tailscale | 20 | 5 | 0 | Typed references |
+| [hashicorp/vault 5.14.0](https://registry.terraform.io/providers/hashicorp/vault/5.14.0/docs) | Vault | 24 | 9 | 0 | Typed references |
+| [gitlabhq/gitlab 19.7.0](https://registry.terraform.io/providers/gitlabhq/gitlab/19.7.0/docs) | GitLab | 23 | 9 | 1 | Containment |
+| [grafana/grafana 5.3.0](https://registry.terraform.io/providers/grafana/grafana/5.3.0/docs) | Grafana | 18 | 7 | 0 | Typed references |
+| [mongodb/mongodbatlas 2.23.0](https://registry.terraform.io/providers/mongodb/mongodbatlas/2.23.0/docs) | MongoDB Atlas | 16 | 8 | 4 | Containment |
+| [confluentinc/confluent 2.97.0](https://registry.terraform.io/providers/confluentinc/confluent/2.97.0/docs) | Confluent | 17 | 9 | 2 | Containment |
+| [oracle/oci 10.0.0](https://registry.terraform.io/providers/oracle/oci/10.0.0/docs) | OCI | 32 | 14 | 3 | Containment |
+| [kreuzwerker/docker 4.7.0](https://registry.terraform.io/providers/kreuzwerker/docker/4.7.0/docs) | Docker | 12 | 9 | 0 | Typed references |
+| [terraform-provider-openstack/openstack 3.6.0](https://registry.terraform.io/providers/terraform-provider-openstack/openstack/3.6.0/docs) | OpenStack | 23 | 12 | 1 | Containment |
+| [vmware/vsphere 2.18.0](https://registry.terraform.io/providers/vmware/vsphere/2.18.0/docs) | vSphere | 21 | 15 | 0 | Typed references |
+| [aliyun/alicloud 2.7.0](https://registry.terraform.io/providers/aliyun/alicloud/2.7.0/docs) | Alibaba Cloud | 27 | 11 | 3 | Containment |
+| [integrations/github 6.13.0](https://registry.terraform.io/providers/integrations/github/6.13.0/docs) | GitHub | 25 | 10 | 0 | Typed references |
+| [datadog/datadog 4.34.0](https://registry.terraform.io/providers/datadog/datadog/4.34.0/docs) | Datadog | 23 | 7 | 0 | Typed references |
+| [snowflakedb/snowflake 2.25.0](https://registry.terraform.io/providers/snowflakedb/snowflake/2.25.0/docs) | Snowflake | 23 | 16 | 0 | Typed references |
+
+The [DigitalOcean network](../examples/digitalocean-network.svg) uses a [synthetic plan](../tests/fixtures/digitalocean-network-plan.json).
+
+The [Docker container](../examples/docker-network.svg) uses a [synthetic plan](../tests/fixtures/docker-network-plan.json).
+
+Run `cargo test --locked --lib provider::additional::tests` to check catalog
+ordering, source and mode isolation, the registered expression paths and
+their SVG and HTML output, including anonymized output.
+
+### Other service badges
 
 | Source | Service | Managed types |
 | --- | --- | --- |
 | [hashicorp/helm](https://github.com/hashicorp/terraform-provider-helm/tree/0e0a60f31821ab5d2948daecb882a1ac27a98405/docs/resources) | Helm | `helm_release` |
-| [integrations/github](https://github.com/integrations/terraform-provider-github/tree/8416df3fa43ce59bb036f0b271e109374cd887a3/docs/resources) | GitHub | `github_repository`, `github_branch`, `github_team`, `github_repository_file`, `github_team_repository`, `github_team_membership`, `github_branch_protection` |
-| [datadog/datadog](https://github.com/DataDog/terraform-provider-datadog/tree/6e0444db0cee9e663330cd3b58e1162b23ed1ec3/docs/resources) | Datadog | `datadog_monitor`, `datadog_dashboard`, `datadog_synthetics_test`, `datadog_service_level_objective` |
-| [snowflakedb/snowflake](https://github.com/snowflakedb/terraform-provider-snowflake/tree/8bd8edd0e2626a8ed654a01bbfd5a441cde0a777/docs/resources) | Snowflake | `snowflake_database`, `snowflake_schema`, `snowflake_warehouse`, `snowflake_task` |
-| [oracle/oci](https://github.com/oracle/terraform-provider-oci/tree/d48929160dad50295354e01c6e5264159f0ad030/website/docs/r) | OCI | `oci_core_vcn`, `oci_core_subnet`, `oci_core_instance`, `oci_core_internet_gateway`, `oci_core_security_list` |
-| [kreuzwerker/docker](https://github.com/kreuzwerker/terraform-provider-docker/tree/ec6c8d508526085915047c7672bb38288c15dae4/docs/resources) | Docker | `docker_container`, `docker_image`, `docker_network`, `docker_volume` |
-| [vmware/vsphere](https://github.com/vmware/terraform-provider-vsphere/tree/7afb1efaf79526f80d59fa02c464176210191ed6/docs/resources) | vSphere | `vsphere_virtual_machine`, `vsphere_folder`, `vsphere_tag`, `vsphere_tag_category` |
-| [terraform-provider-openstack/openstack](https://github.com/terraform-provider-openstack/terraform-provider-openstack/tree/c386ebefae43d2dfaf48bbd6b2df8e06918e6468/docs/resources) | OpenStack | `openstack_compute_instance_v2`, `openstack_networking_port_v2`, `openstack_networking_network_v2`, `openstack_networking_subnet_v2` |
-| [aliyun/alicloud](https://github.com/aliyun/terraform-provider-alicloud/tree/7fc1ab3da032f05d2e5570931da18e3798487cbb/website/docs/r) | Alibaba Cloud | `alicloud_instance`, `alicloud_vswitch`, `alicloud_vpc`, `alicloud_security_group` |
 | [sacloud/sakura](https://github.com/sacloud/terraform-provider-sakura/tree/d0f0657845a1ff2470e259817d4f810888573b80/docs/resources) | Sakura Cloud | [122 managed types in v3](../src/provider/additional/sakura-v3.txt) |
 | [sacloud/sakuracloud](https://github.com/sacloud/terraform-provider-sakuracloud/tree/355a7d2be22dc6fc066a1e2ee732738907417106/website/docs/r) | Sakura Cloud | [45 managed types in v2](../src/provider/additional/sakura-v2.txt) |
 | [okta/okta](https://github.com/okta/terraform-provider-okta/tree/d3c78c135538e1e9f57e0d30de33ffd702049eb8/docs/resources) | Okta | `okta_group`, `okta_user`, `okta_app_oauth`, `okta_auth_server` |

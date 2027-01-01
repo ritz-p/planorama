@@ -1,0 +1,94 @@
+name: Version Planorama Action
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: New Action tag (action-v1.MINOR.PATCH)
+        required: true
+        type: string
+      expected_sha:
+        description: Reviewed full main SHA from the preview (required to publish)
+        type: string
+      publish:
+        description: Create the version tag and move v1
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+concurrency: planorama-action-v1
+env:
+  ACTION_TAG: ${{ inputs.tag }}
+  ACTION_EXPECTED_SHA: ${{ inputs.expected_sha }}
+jobs:
+  verify:
+    if: github.repository == 'ritz-p/planorama' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify requested commit
+        if: inputs.publish
+        run: test "$ACTION_EXPECTED_SHA" = "$GITHUB_SHA"
+      - run: node .github/scripts/action-version.cjs
+        env:
+          ACTION_PUBLISH: 'false'
+      - run: node --test tests/ci/action.test.cjs
+      - uses: ./
+        id: report
+        with:
+          plan: examples/plan.json
+          risk-analysis: 'true'
+          view: changes
+          context-depth: '2'
+          upload-artifact: 'false'
+      - uses: ./
+        id: bundled
+        with:
+          plan: examples/plan.json
+          binary-version: bundled
+          risk-analysis: 'true'
+          view: changes
+          context-depth: '2'
+          summary: 'false'
+          upload-artifact: 'false'
+      - name: Verify source and bundled reports
+        env:
+          SOURCE_HTML: ${{ steps.report.outputs.diagram }}
+          SOURCE_RISK: ${{ steps.report.outputs.risk-report }}
+          BUNDLED_HTML: ${{ steps.bundled.outputs.diagram }}
+          BUNDLED_RISK: ${{ steps.bundled.outputs.risk-report }}
+        shell: bash
+        run: |
+          for diagram in "$SOURCE_HTML" "$BUNDLED_HTML"; do
+            grep -qi '<!doctype html>' "$diagram"
+            grep -Fq 'id="review-actions"' "$diagram"
+            grep -Fq 'id="theme"' "$diagram"
+          done
+          grep -Fq '| Resource replacement | 1 |' "$SOURCE_RISK"
+          cmp "$SOURCE_RISK" "$BUNDLED_RISK"
+          printf 'Verified **%s** at **%s** with source and bundled CLIs.\n' "$ACTION_TAG" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check layout quality for the release commit
+        if: inputs.publish
+        uses: actions/github-script@v9.0.0
+        with:
+          script: |
+            await require('./.github/scripts/wasm-release.cjs').requireLayoutQuality(github, context.repo, context.sha);
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' && inputs.expected_sha == github.sha
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - run: node .github/scripts/action-version.cjs
+        env:
+          ACTION_PUBLISH: 'true'

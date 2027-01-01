@@ -38,16 +38,23 @@ pub(crate) fn base_graph(plan: &TerraformPlan) -> Graph {
     {
         if let Some(group) = references.get_mut(r.target) {
             let fact = &plan.nodes[r.target];
+            let role = if dependency {
+                None
+            } else {
+                crate::provider::additional::reference_role(plan, r)
+            };
             group.push(crate::model::ResourceReference {
                 kind: crate::model::ReferenceKind::Configured,
                 preserve_spatial: false,
-                show_spatial: false,
-                label: crate::provider::reference_label(
-                    &fact.provider,
-                    &fact.resource_type,
-                    &r.attribute,
-                    dependency,
-                ),
+                show_spatial: role.is_some(),
+                label: role.unwrap_or_else(|| {
+                    crate::provider::reference_label(
+                        &fact.provider,
+                        &fact.resource_type,
+                        &r.attribute,
+                        dependency,
+                    )
+                }),
                 attribute: r.attribute.clone(),
                 targets: r
                     .sources

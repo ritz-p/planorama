@@ -2,8 +2,8 @@
 
 ## CLI output and addresses
 
-`-o PATH` chooses the destination; `--format svg|html|json` chooses the format.
-The default is SVG with `diagram.svg`; HTML defaults to `diagram.html` and JSON to `architecture.json`.
+`-o PATH` chooses the destination; `--format svg|html|json|mermaid` chooses the format.
+The default is SVG with `diagram.svg`; HTML defaults to `diagram.html`, JSON to `architecture.json` and Mermaid Markdown to `diagram.md`.
 `--address-format qualified` (default) displays Planorama-qualified labels;
 `--address-format terraform` uses native Terraform addresses. Both preserve full
 identities and wrap long addresses rather than truncating them.
@@ -55,7 +55,7 @@ Both tables accept exactly these keys, using the same spelling as CLI options:
 | `cloudflare-accounts`, `cloudflare-zones` | Arrays of Cloudflare IDs or `unknown` | `[]` |
 | `cloudflare-groups` | Boolean | `false` |
 | `anonymize` | boolean; [full identifier anonymization](anonymization.md), incompatible with reports/diagnostics | `false` |
-| `format` | `"svg"`, `"html"` or `"json"` | `"svg"` |
+| `format` | `"svg"`, `"html"`, `"json"` or `"mermaid"` | `"svg"` |
 | `icon-mode` | `"service-name"` (`"icon"` is rejected) | `"service-name"` |
 | `address-format` | `"qualified"` or `"terraform"` | `"qualified"` |
 | `hide-relationship-legend` | boolean | `false` |
@@ -110,8 +110,8 @@ Inputs, named states, provider evidence, remote-state mappings, output paths,
 coverage report options and layout JSON report paths remain explicit CLI arguments.
 Configuration cannot invoke external commands. `--list-modules` rejects
 `--config`/`--preset`, as it lists the original input rather than generating a view.
-The resolved output format determines the usual default `diagram.svg`, `architecture.json` or
-`diagram.html`; output and report destinations cannot overwrite the config file.
+The resolved output format determines the usual default `diagram.svg`, `architecture.json`,
+`diagram.md` or `diagram.html`; output and report destinations cannot overwrite the config file.
 
 Unknown keys (including in unused presets), invalid types or enum values, malformed
 TOML, missing files and missing preset names are errors. Config parsing errors
@@ -154,6 +154,44 @@ including unresolved and unavailable endpoints. This adds no Embedded owner,
 effective-permission, trust or monitoring-success claim and exposes no attribute
 values. See the [comparison](purpose-placement.md) for the five scenarios.
 
+## Terraform state
+
+Single files, stdin, named inputs and diff snapshots accept saved plan JSON,
+[Terraform show state JSON](https://developer.hashicorp.com/terraform/internals/json-format)
+(format 1.x with a root module or outputs), and raw Terraform state v4.
+The standalone `{"format_version":"1.0"}` emitted for an empty state is also accepted.
+The parser does not run Terraform or contact a backend.
+
+```sh
+planorama terraform.tfstate -o current.svg
+terraform state pull | planorama - --format mermaid -o current.md
+planorama diff dev.tfstate prod.tfstate --format markdown
+```
+
+State instances are unchanged. The reader keeps addresses, module and instance
+keys, deposed identities, provider sources and explicit dependencies. It discards
+attribute values, outputs and provider-private payloads. Dependencies from
+`depends_on` or raw `dependencies` point from prerequisite to consumer. Missing
+or ambiguous targets are skipped. Use `--diagnostics` on each input to distinguish
+missing targets, unresolved instance keys, ambiguous targets and self references.
+Diagnostics contain resource addresses. A snapshot lacks the configuration expressions
+needed to infer many provider-specific roles or remote-state output references.
+Use a saved plan for change review. Keep original state files private.
+
+## Mermaid Markdown
+
+`planorama plan.json --format mermaid -o diagram.md` writes one
+[Mermaid code block for GitHub](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams).
+The left-to-right flowchart uses the same selected graph as architecture JSON,
+including isolated resources, components and named states. Relationships have
+kind labels and preserve direction. Subgraphs group named states, modules and recognized network and subnet
+boundaries. Containment also remains a labeled edge. Green, amber, red and
+purple indicate create, update, delete and replacement respectively. Node IDs
+are generated locally. Labels use Terraform addresses, with Mermaid entities
+or visible Unicode code points for special characters. Use `--anonymize`
+before sharing sensitive identifiers. Layout diagnostics and the overview
+view require SVG or HTML.
+
 ## Architecture JSON
 
 `planorama plan.json --format json -o architecture.json` exports the selected
@@ -167,9 +205,23 @@ same projection as the diagram. The default output path for JSON is
 
 Anonymized IDs are local to one export. The document contains no layout coordinates or raw change values.
 
+Use `planorama diff before.json after.json --format mermaid -o changes.md`
+for a change-only flowchart. Resource labels describe added, removed, changed
+and uncertain identities. Added links are green and removed links are red.
+`--anonymize`, named snapshots and `--detailed-exitcode` work as in JSON.
+The multi-environment table supports JSON or Markdown only.
+
 ## Comparing architecture snapshots
 
-Run `planorama diff before.json after.json` on two local Terraform plan files.
+Run `planorama diff before.json after.json` on two plans, two states or one of each.
+Unresolved state references are excluded from confirmed link changes. A mixed
+comparison uses the plan's surviving resources, omits synthetic components and
+compares common identities and types. A standalone `forget` removes the state
+binding without destroying the remote object. A combined create and forget
+operation retains the newly managed resource. It does not infer link, scope, import or
+role changes from evidence available only to the plan. Incomplete results
+include a `limitations` array in JSON, a notice in Markdown and HTML, and
+exit 1 with `--detailed-exitcode`. Confirmed additions and removals remain visible.
 The version 1 JSON diff goes to stdout or the path given by `-o`. For named
 states, repeat `--before-state ID=PATH` and `--after-state ID=PATH`; optional
 `--remote-state CONSUMER:ADDRESS=PRODUCER` mappings apply to both snapshots.
@@ -201,6 +253,20 @@ parent or endpoint change when exactly one removal and one addition of the
 same kind and direction have a uniquely matched endpoint in common. Ambiguous
 resource matches and unavailable remote-state comparisons have separate
 messages. Use `--anonymize` to replace identifiers throughout the report.
+
+Compare any number of single-file environments against the first one.
+
+```sh
+planorama diff --environment dev=dev.json --environment staging=staging.json \
+  --environment prod=prod.json --format markdown -o environments.md
+```
+
+Use distinct state-style IDs. Markdown includes a count table and each
+pair's full diff. JSON (default) contains `baseline` and ordered
+`comparisons` with an `environment` and a standard `diff` per entry.
+`--anonymize` numbers environments by input order. Resource pseudonyms
+are local to each pair. A failed read aborts the report. The detailed
+exit code covers all pairs, with incomplete matches taking precedence.
 
 With `--detailed-exitcode`, exit 0 means the snapshots match, 2 means there is
 a confirmed change, and 1 means the comparison is incomplete or execution
@@ -246,6 +312,16 @@ Use `--anonymize` for numbered state labels. The default file is
 `state-overview.svg`; `-o -` writes SVG to stdout.
 
 ## Offline comparison page
+
+Run `planorama diff before.json after.json --format html -o comparison.html`.
+Use the display menu to switch between synchronized panes or show either side.
+Scroll either diagram to pan, zoom with the toolbar and choose a difference to
+reveal its first endpoint. A changed parent can put the second endpoint at a
+different position. Nested containment has no separate path. Unknown matches
+remain separate. Add `--anonymize` to use comparison-local labels.
+This uses the CLI diff options for named states and detailed exit codes too.
+
+### Script with separate Markdown and SVG files
 
 For a single pair of trusted, local plan files and a release CLI, use a new
 output directory. Keep both inputs unchanged until the command finishes.

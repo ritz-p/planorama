@@ -752,3 +752,71 @@ fn crossing_bound_uses_the_cheaper_of_scaled_passage_and_detour() {
         }
     }
 }
+
+#[test]
+fn port_score_keeps_routes_that_a_later_baseline_can_admit() {
+    let mut scorer = Scorer::default();
+    scorer.set_soft(vec![Bounds {
+        origin: Point { x: 0, y: 90 },
+        width: 800,
+        height: 20,
+    }]);
+    let original = points(&[(0, 100), (700, 100)]);
+    let later = points(&[(0, 100), (200, 100), (200, 101), (499, 101)]);
+    let zigzag = points(&[
+        (0, 0),
+        (100, 0),
+        (100, 2),
+        (200, 2),
+        (200, 0),
+        (300, 0),
+        (300, 2),
+        (400, 2),
+        (400, 0),
+        (500, 0),
+    ]);
+    let first = scorer.score(&original, &[]);
+    let revised = scorer.score(&later, &[]);
+    let tied = Scorer::base_cost(&later);
+    let retained = scorer.port_score(&zigzag, 500, tied, first.cost).unwrap();
+    assert_eq!(retained, scorer.score(&zigzag, &[]));
+    assert!(
+        scorer
+            .port_score(&zigzag, 500, tied - 1, first.cost)
+            .is_none()
+    );
+    let scores = [first, retained, revised];
+    assert_eq!(Scorer::best_score_index(scores[..2].iter()), Some(0));
+    assert_eq!(Scorer::best_score_index(scores.iter()), Some(1));
+}
+
+#[test]
+fn port_score_protects_geometric_baselines_and_cost_ties() {
+    let mut scorer = Scorer::default();
+    scorer.set_soft(vec![Occluder {
+        bounds: Bounds {
+            origin: Point { x: 11, y: 10 },
+            width: 40,
+            height: 40,
+        },
+        step: 2,
+        cost: 3,
+    }]);
+    let path = points(&[(0, 20), (25, 20), (25, 48), (100, 48)]);
+    let base = Scorer::base_cost(&path);
+    let full = scorer.score(&path, &[]);
+    assert_eq!(full.cost, base + (7 + 14 + 13) * 3);
+    for baseline in [base, base + 1] {
+        assert_eq!(
+            scorer.port_score(&path, 100, baseline, base + 1).unwrap(),
+            full
+        );
+    }
+    assert_eq!(
+        scorer.port_score(&path, 100, base - 1, full.cost).unwrap(),
+        full
+    );
+    for limit in [base - 1, base, full.cost - 1] {
+        assert!(scorer.port_score(&path, 100, base - 1, limit).is_none());
+    }
+}

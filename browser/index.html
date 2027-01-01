@@ -20,9 +20,9 @@ input[type="text"] { width: min(95%, 40rem) }
 :focus-visible { outline: 3px solid #1769aa; outline-offset: 3px }
 </style>
 <h1>Planorama</h1>
-<p>Select saved plan JSON from <code>terraform show -json</code> (up to 32 MiB total). Use one file or explicitly named states. Generation stays in this browser. Files and results are not uploaded or automatically saved.</p>
+<p>Select plan or state JSON from <code>terraform show -json</code> or raw Terraform state v4 (up to 32 MiB total). Use one file or explicitly named states. Generation stays in this browser. Files and results are not uploaded or automatically saved.</p>
 <form id="generate-form">
-  <label>Plan JSON <input id="file" type="file" accept=".json,application/json" required></label>
+  <label>Plan or state JSON <input id="file" type="file" accept=".json,.tfstate,application/json" required></label>
   <fieldset>
     <legend>Named state inputs (optional)</legend>
     <label><input id="named-mode" type="checkbox"> Use named states</label>
@@ -30,14 +30,21 @@ input[type="text"] { width: min(95%, 40rem) }
     <div id="named-inputs"></div>
     <button id="add-input" type="button" disabled>Add state input</button>
   </fieldset>
-  <label>Output <select id="format"><option value="svg">SVG</option><option value="html">HTML</option></select></label>
+  <label>Output <select id="format"><option value="svg">SVG</option><option value="html">HTML</option><option value="mermaid">Mermaid Markdown</option></select></label>
   <fieldset aria-describedby="cloudflare-scope-help"><legend>Cloudflare administration</legend>
     <p id="cloudflare-scope-help">Enter one 32-character Account or Zone ID per line, or unknown. Empty means all. Values within a field are OR; Account and Zone are AND, combined with other selection settings. Required context may remain.</p>
     <label>Account IDs<textarea id="cloudflare-accounts" rows="2"></textarea></label>
     <label>Zone IDs<textarea id="cloudflare-zones" rows="2"></textarea></label>
     <label><input id="cloudflare-groups" type="checkbox"> Show administrative membership index (not physical containment)</label>
   </fieldset>
+  <label>View <select id="view" aria-describedby="context-help">
+    <option value="full">Full</option><option value="overview">Overview</option>
+    <option value="network">Network</option><option value="security">Security</option>
+    <option value="dependency">Dependency</option><option value="changes">Changes</option>
+  </select></label>
   <label><input id="changed" type="checkbox"> Changed only</label>
+  <label>Change context depth <input id="context-depth" type="text" inputmode="numeric" autocomplete="off" disabled aria-describedby="context-help"></label>
+  <p id="context-help">Changes always selects changed resources and defaults to one hop. Changed only in other views defaults to zero. Overview groups nodes and omits edges. Network and Security are discovery filters, not reachability or permission checks.</p>
   <fieldset>
     <legend>Generation settings</legend>
     <p id="settings-help">Changing a setting cancels generation and clears the previous result. Generate again to apply your settings.</p>
@@ -89,6 +96,12 @@ input[type="text"] { width: min(95%, 40rem) }
   <button id="export-settings" type="button" aria-describedby="settings-file-help">Export settings</button>
   <button id="import-settings" type="button" aria-describedby="settings-file-help">Import settings</button>
   <button id="generate" disabled>Generate</button>
+  <details><summary>Compare two plans</summary>
+    <p>Use the single plan or state above as Before. Comparison ignores diagram settings. Maximum 2 MiB per file.</p>
+    <label>After <input id="after-plan" type="file" accept=".json,.tfstate,application/json"></label>
+    <label><input id="compare-anonymous" type="checkbox" checked> Anonymize comparison</label>
+    <button id="compare" disabled>Compare plans</button>
+  </details>
   <button id="cancel" type="button" disabled>Cancel</button>
 </form>
 <input id="settings-file" type="file" accept=".json,application/json" aria-label="Browser settings file" hidden>
@@ -97,6 +110,8 @@ input[type="text"] { width: min(95%, 40rem) }
 <p id="status" role="status">Loading local generator…</p>
 <p id="elapsed" aria-live="off" hidden></p>
 <a id="download" hidden>Download</a>
+<section id="mermaid-tools" hidden><button type="button" id="copy-mermaid">Copy Markdown</button>
+<label>Mermaid Markdown<textarea id="mermaid-source" rows="6" readonly style="width:100%;display:block"></textarea></label></section>
 <iframe id="preview" title="Generated diagram" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
 <script src="settings.js" defer></script>
 <script src="app.js" defer></script>

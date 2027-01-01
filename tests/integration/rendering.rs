@@ -89,11 +89,10 @@ fn inferred_placement_notes_use_provenance_and_fit_below_long_addresses() {
         assert!(y(note) < y(rect) + height - 12);
         let heading: Vec<_> = card
             .children()
-            .filter(|n| {
-                n.has_tag_name("text")
-                    && n.attribute("font-size") == Some("13")
-                    && n.attribute("data-service-name").is_none()
-            })
+            .find(|n| n.attribute("data-resource-address").is_some())
+            .unwrap()
+            .children()
+            .filter(|n| n.has_tag_name("text") && n.attribute("font-size") == Some("13"))
             .collect();
         assert!(heading.iter().all(|n| y(*n) + 10 < y(note)));
         if card.attribute("data-terraform-address") == Some(address.as_str()) {
@@ -838,7 +837,7 @@ fn relationship_index_examples_use_available_width_for_complete_entry_cards() {
             "width",
         );
         let content_width = number(document.root_element(), "width") - 112;
-        let columns = (content_width + 20) / (card_width + 20);
+        let columns = (content_width + 16) / (card_width + 16);
         assert!(columns > 0);
         let mut rows = Vec::new();
         for (i, card) in cards.iter().enumerate() {
@@ -864,7 +863,7 @@ fn relationship_index_examples_use_available_width_for_complete_entry_cards() {
                 .split_whitespace()
                 .map(|value| value.parse().unwrap())
                 .collect();
-            assert_eq!(position[0], 16 + (i % columns) * (card_width + 20));
+            assert_eq!(position[0], 16 + (i % columns) * (card_width + 16));
             assert!(position[0] + card_width <= content_width + 16);
             if i % columns == 0 {
                 assert_eq!(position[0], 16);

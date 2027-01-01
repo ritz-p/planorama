@@ -246,6 +246,7 @@ async fn select_candidates_step(
     let mut limit = u128::MAX;
     let mut always_eligible = false;
     let mut baseline_cost = u128::MAX;
+    let minimum_length = distance_bound(source, target);
     for batch in pair_batches(source, target) {
         crate::work::checkpoint().await;
         let mut pairs: Vec<_> = batch
@@ -325,8 +326,17 @@ async fn select_candidates_step(
             )
             .await
             {
-                let score = scorer.score(&candidate, &[]);
-                if score.cost == distance_bound(source, target) {
+                let score = if always_eligible {
+                    let Some(score) =
+                        scorer.port_score(&candidate, minimum_length, baseline_cost, limit)
+                    else {
+                        continue;
+                    };
+                    score
+                } else {
+                    scorer.score(&candidate, &[])
+                };
+                if score.cost == minimum_length {
                     return Some(candidate);
                 }
                 candidates.push((rank, candidate, score));
@@ -338,9 +348,7 @@ async fn select_candidates_step(
                 limit = candidates[best].2.cost;
                 always_eligible = columns.is_none()
                     && !crate::work::limited()
-                    && candidates[best]
-                        .2
-                        .within_detour_limits(0, distance_bound(source, target));
+                    && candidates[best].2.within_detour_limits(0, minimum_length);
             }
         }
     }

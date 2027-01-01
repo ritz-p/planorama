@@ -44,3 +44,12 @@ test('Cloudflare scope settings preserve explicit IDs and unknown and reject gue
   assert.deepEqual(settings.parse(settings.stringify(value, types), types), value);
   for (const invalid of [{cloudflare_accounts: ['example.invalid']}, {cloudflare_zones: [null]}, {cloudflare_groups: 'true'}, {cloudflare_zones: Array(257).fill('unknown')}]) assert.throws(() => settings.validate(invalid, types));
 });
+test('purpose views and change context depth round trip and reject incompatible settings', () => {
+  for (const view of ['full', 'overview', 'network', 'dependency', 'security', 'changes']) {
+    const options = {...settings.defaults(), view, changed_only: view !== 'changes', context_depth: 0};
+    assert.deepEqual(settings.parse(settings.stringify(options, types), types), options);
+  }
+  for (const options of [{view: 'bad'}, {context_depth: 1}, {view: 'changes', context_depth: -1}, {changed_only: true, context_depth: 4294967296}, {format: 'html', view: 'overview', html_diagnostics: true}]) {
+    assert.throws(() => settings.validate(options, types));
+  }
+});

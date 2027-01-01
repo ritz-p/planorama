@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) fn export<'a>(
     states: impl IntoIterator<Item = (Option<&'a str>, &'a Graph)>,
     cross: &[CrossStateEdge],
+    mermaid: bool,
 ) -> Result<String, String> {
     let mut resources = BTreeMap::new();
     let mut current = BTreeMap::new();
@@ -31,9 +32,20 @@ pub(super) fn export<'a>(
                 EntityMode::Managed => "managed",
                 EntityMode::Data => "data",
             };
-            resources.insert((state, &node.entity.id), json!({"identity":id,"kind":"resource",
+            let mut row = json!({"identity":id,"kind":"resource",
                 "address":node.address,"deposed":node.deposed_key,"type":node.resource_type,
-                "provider":node.provider.source(),"mode":mode,"scope":scope,"cloudflare_scope":cloudflare}));
+                "provider":node.provider.source(),"mode":mode,"scope":scope,"cloudflare_scope":cloudflare});
+            if mermaid {
+                use crate::model::Action;
+                row["action"] = json!(match node.action {
+                    Action::Create => "create",
+                    Action::Update => "update",
+                    Action::Delete => "delete",
+                    Action::Replace => "replace",
+                    _ => "",
+                });
+            }
+            resources.insert((state, &node.entity.id), row);
         }
         for component in &graph.components {
             resources.insert(
@@ -65,5 +77,8 @@ pub(super) fn export<'a>(
     }
     relationships.sort_by_cached_key(Value::to_string);
     relationships.dedup();
+    if mermaid {
+        return super::mermaid::render(resources.values(), &relationships);
+    }
     serde_json::to_string_pretty(&json!({"schema_version":1,"resources":resources.into_values().collect::<Vec<_>>(),"relationships":relationships})).map_err(|e| e.to_string())
 }

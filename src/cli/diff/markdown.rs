@@ -222,6 +222,11 @@ pub(super) fn render(
     if !diff.unknown.is_empty() {
         out.push_str("\nRelationships involving these identities could not be compared.\n");
     }
+    section(
+        &mut out,
+        "Incomplete comparison",
+        diff.limitations.iter().map(|reason| reason.to_string()),
+    );
     if out == title {
         out.push_str("\nNo architecture changes.\n");
     }

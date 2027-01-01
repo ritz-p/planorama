@@ -52,6 +52,7 @@ impl TerraformReference {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TerraformPlan {
+    pub(crate) state_issues: Option<Vec<crate::plan::state::DependencyIssue>>,
     pub(crate) google: crate::provider::google::Facts,
     pub(crate) kubernetes: crate::provider::kubernetes::Facts,
     pub(crate) azurerm: crate::provider::azurerm::Facts,

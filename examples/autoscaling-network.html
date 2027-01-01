@@ -60,9 +60,6 @@ p { line-height: 1.5; }
 #logical-filter-controls legend { overflow-wrap: anywhere; }
 #logical-filter-controls label { display: block; }
 #logical-filter-controls input { width: auto; }
-#viewport [data-impact-hop="1"] { outline: 3px dashed #7c3aed; outline-offset: 4px; }
-#viewport [data-impact-hop="2"], #viewport [data-impact-hop="3"] { outline: 3px dotted #0f766e; outline-offset: 4px; }
-#viewport[data-selection] path[data-impact-edge] { opacity: 1; filter: drop-shadow(0 0 2px #0f766e); }
 #viewport { overflow: hidden; min-width: 0; position: relative; background: white; touch-action: none; cursor: grab; }
 #viewport > svg { width: 100%; height: 100%; display: block; }
 #viewport [data-viewer-target] { cursor: pointer; }
@@ -70,6 +67,14 @@ p { line-height: 1.5; }
 #viewport [data-viewer-related] { outline: 2px dashed #7c3aed; outline-offset: 2px; }
 #viewport[data-selection] path[data-edge-kind]:not([data-viewer-edge]) { opacity: .25; }
 #viewport path[data-viewer-edge] { filter: drop-shadow(0 0 2px #64748b); }
+[data-impact-direction="upstream"] { --impact-color: #6d28d9; }
+[data-impact-direction="downstream"] { --impact-color: #047568; }
+[data-impact-direction="both"] { --impact-color: #b45309; }
+[data-impact-direction="related"] { --impact-color: #475569; }
+#impact-results li[data-impact-direction] { border-left: 4px solid var(--impact-color); padding-left: 8px; }
+#viewport [data-impact-hop][data-impact-direction] { outline: 3px dotted var(--impact-color); outline-offset: 4px; }
+#viewport [data-impact-hop="1"][data-impact-direction] { outline-style: dashed; }
+#viewport[data-selection] path[data-impact-edge][data-impact-direction] { opacity: 1; filter: drop-shadow(0 0 3px var(--impact-color)); }
 @media (max-width: 700px) { main { grid-template-columns: 1fr; grid-template-rows: 40% 60%; } aside { border-bottom: 1px solid #cbd5e1; } #results { max-height: 15vh; } }
 #viewport g[data-path-step] { outline: 3px dashed #5b21b6; outline-offset: 3px; }
 #viewport[data-selection] path[data-path-step] { opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 2px #5b21b6); }
@@ -90,6 +95,27 @@ p { line-height: 1.5; }
 .endpoint-guides.top { top: 4px; }
 .endpoint-guides.bottom { bottom: 4px; }
 .endpoint-guides button { pointer-events: auto; max-width: 36vw; overflow-wrap: anywhere; }
+
+#open-groups { margin: 8px 0; }
+#groups { width: min(94vw, 1050px); max-height: 84dvh; border: 1px solid #94a3b8; border-radius: 10px; padding: 20px; color: inherit; background: #f8fafc; }
+#groups::backdrop { background: #0f172a66; }
+#groups form { float: right; }
+#groups h2 { margin-top: 0; }
+#group-by { padding: 7px; max-width: 100%; }
+#group-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,285px),1fr)); align-items: start; gap: 12px; }
+#group-list details { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin: 0; overflow-wrap: anywhere; }
+#group-list summary { font-weight: 650; color: #155e75; cursor: pointer; }
+#group-list button { width: 100%; margin-top: 8px; overflow-wrap: anywhere; text-align: left; }
+
+#review { margin: 12px 0; }
+#review summary { font-weight: 650; cursor: pointer; }
+#review h3 { font-size: 14px; margin-bottom: 8px; }
+#review p { font-size: 12px; color: #475569; }
+#review-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#review-categories,#review-targets { display: grid; gap: 6px; padding-left: 0; list-style: none; }
+#review-targets { max-height: 30vh; overflow: auto; }
+#review button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+#review [aria-pressed="true"] { color: #fff; background: #155e75; }
 </style>
 </head>
 <body>
@@ -97,6 +123,26 @@ p { line-height: 1.5; }
 <main>
 <aside aria-label="Resources and relationships">
 <details id="generation-info"><summary>Generation information</summary><div id="generation-details"></div></details>
+<details id="review"><summary>Change review</summary>
+<p id="review-count"></p><div id="review-actions"></div>
+<h3>Review by resource</h3><div id="review-categories"></div>
+<p id="review-findings"></p><ol id="review-targets"></ol>
+</details>
+<button type="button" id="open-groups" aria-haspopup="dialog">Browse groups</button>
+<dialog id="groups" aria-labelledby="groups-title">
+<form method="dialog"><button>Close</button></form>
+<h2 id="groups-title">Resource groups</h2>
+<label for="group-by">Group by</label>
+<select id="group-by">
+<option value="module">Module</option>
+<option value="scope">Account / region</option>
+<option value="service">Service</option>
+<option value="type">Resource type</option>
+<option value="instances">Resource instances (count / for_each)</option>
+</select>
+<p id="group-count" role="status"></p>
+<div id="group-list"></div>
+</dialog>
 <details id="overview" hidden><summary>Overview map</summary>
 <p id="overview-help">Click or drag to move the view. Focus the map and use arrow keys to pan, +/− to zoom, F to fit, or Escape to close. The blue frame marks the current view.</p>
 <div id="overview-content"></div>
@@ -148,6 +194,7 @@ p { line-height: 1.5; }
 <label><input id="impact-associations" type="checkbox"> Include verified AWS associations (non-causal)</label>
 <button id="impact-explore" type="button">Explore impact</button>
 <p id="impact-status" role="status">Select a resource, then explore potentially related resources. This does not predict Terraform apply or runtime effects.</p>
+<p>Upstream dependencies are purple, downstream dependents teal, and resources reached in both directions amber. Gray marks mixed paths or associations. Dashed outlines indicate direct neighbors, dotted outlines additional hops.</p>
 <div id="impact-results"></div>
 </section>
 <section id="diagnostics" aria-label="Routing diagnostics">
@@ -173,7 +220,7 @@ p { line-height: 1.5; }
 <svg xmlns="http://www.w3.org/2000/svg" width="1660" height="2304" viewBox="0 0 1660 2304" role="group" aria-labelledby="title" aria-describedby="description" data-legend-mode="omitted">
 <title id="title">Terraform plan</title>
 <desc id="description">15 resources (7 spatial cards, 8 logical resources in 7 group cards) · 20 relationships Thin solid: dependency. Dashed: association. Thick dotted: connection. Nested boxes: containment. Edge color preserves the Terraform action when available. Service label backgrounds: orange = compute; green = storage; blue = network; red = IAM; gray = unclassified.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker><mask id="container-occlusion-0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1660" height="1028" style="mask-type:luminance"><rect width="1660" height="1028" fill="white"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker><mask id="container-occlusion-0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1660" height="1028" style="mask-type:luminance"><rect width="1660" height="1028" fill="white"/>
 <rect data-occluder="resource-6177735f7375626e65742e61-current" x="458" y="502" width="404" height="156" rx="14" fill="black"/>
 </mask>
 <mask id="container-occlusion-1" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1660" height="1028" style="mask-type:luminance"><rect width="1660" height="1028" fill="white"/>
@@ -297,16 +344,16 @@ Machine image: module.root.aws_ami.app [image_id; direct attribute reference]</t
 <g data-edge-kind="dependency" data-source="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" data-target="resource-6177735f6175746f7363616c696e675f6174746163686d656e742e746172676574-current"><title>module.root.aws_autoscaling_group.app → module.root.aws_autoscaling_attachment.target (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" data-target="resource-6177735f6175746f7363616c696e675f747261666669635f736f757263655f6174746163686d656e742e617070-current"><title>module.root.aws_autoscaling_group.app → module.root.aws_autoscaling_traffic_source_attachment.app (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f656c622e636c6173736963-current" data-target="resource-6177735f6175746f7363616c696e675f6174746163686d656e742e636c6173736963-current"><title>module.root.aws_elb.classic → module.root.aws_autoscaling_attachment.classic (dependency)</title></g>
-<path d="M 380 696 L 444 696 Q 452 696 452 688 L 452 674 Q 452 666 460 666 L 868 666 Q 876 666 876 658 L 876 612 Q 876 604 884 604 L 900 604 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f656c622e636c6173736963-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-1)"><title>module.root.aws_elb.classic → module.root.aws_autoscaling_group.app (dependency)</title></path>
+<path d="M 380 696 L 444 696 Q 452 696 452 688 L 452 674 Q 452 666 460 666 L 868 666 Q 876 666 876 658 L 876 612 Q 876 604 884 604 L 900 604 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f656c622e636c6173736963-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-1)"><title>module.root.aws_elb.classic → module.root.aws_autoscaling_group.app (dependency)</title></path>
 <g data-edge-kind="dependency" data-source="resource-6177735f69616d5f696e7374616e63655f70726f66696c652e617070-current" data-target="resource-6177735f6c61756e63685f636f6e66696775726174696f6e2e617070-current"><title>module.root.aws_iam_instance_profile.app → module.root.aws_launch_configuration.app (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f6b65795f706169722e617070-current" data-target="resource-6177735f6c61756e63685f636f6e66696775726174696f6e2e617070-current"><title>module.root.aws_key_pair.app → module.root.aws_launch_configuration.app (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f6c61756e63685f636f6e66696775726174696f6e2e617070-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current"><title>module.root.aws_launch_configuration.app → module.root.aws_autoscaling_group.app (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f6c625f7461726765745f67726f75702e617070-current" data-target="resource-6177735f6175746f7363616c696e675f6174746163686d656e742e746172676574-current"><title>module.root.aws_lb_target_group.app → module.root.aws_autoscaling_attachment.target (dependency)</title></g>
-<path d="M 380 544 L 442 544 Q 450 544 450 536 L 450 502 Q 450 494 458 494 L 876 494 Q 883 494 883 501 L 883 501 Q 883 508 890 508 L 900 508 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f6c625f7461726765745f67726f75702e617070-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-1)"><title>module.root.aws_lb_target_group.app → module.root.aws_autoscaling_group.app (dependency)</title></path>
+<path d="M 380 544 L 442 544 Q 450 544 450 536 L 450 502 Q 450 494 458 494 L 876 494 Q 883 494 883 501 L 883 501 Q 883 508 890 508 L 900 508 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f6c625f7461726765745f67726f75702e617070-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-1)"><title>module.root.aws_lb_target_group.app → module.root.aws_autoscaling_group.app (dependency)</title></path>
 <g data-edge-kind="dependency" data-source="resource-6177735f6c625f7461726765745f67726f75702e617070-current" data-target="resource-6177735f6175746f7363616c696e675f747261666669635f736f757263655f6174746163686d656e742e617070-current"><title>module.root.aws_lb_target_group.app → module.root.aws_autoscaling_traffic_source_attachment.app (dependency)</title></g>
 <g data-edge-kind="dependency" data-source="resource-6177735f73656375726974795f67726f75702e617070-current" data-target="resource-6177735f6c61756e63685f636f6e66696775726174696f6e2e617070-current"><title>module.root.aws_security_group.app → module.root.aws_launch_configuration.app (dependency)</title></g>
-<path d="M 860 580 L 872 580 Q 880 580 880 572 L 880 564 Q 880 556 888 556 L 900 556 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f7375626e65742e61-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-2)"><title>module.root.aws_subnet.a → module.root.aws_autoscaling_group.app (dependency)</title></path>
-<path d="M 860 772 L 872 772 Q 880 772 880 764 L 880 660 Q 880 652 888 652 L 900 652 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f7375626e65742e62-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-0)"><title>module.root.aws_subnet.b → module.root.aws_autoscaling_group.app (dependency)</title></path>
+<path d="M 860 580 L 872 580 Q 880 580 880 572 L 880 564 Q 880 556 888 556 L 900 556 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f7375626e65742e61-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-2)"><title>module.root.aws_subnet.a → module.root.aws_autoscaling_group.app (dependency)</title></path>
+<path d="M 860 772 L 872 772 Q 880 772 880 764 L 880 660 Q 880 652 888 652 L 900 652 " data-edge-kind="dependency" role="img" tabindex="0" data-directionality="directed" data-source="resource-6177735f7375626e65742e62-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" fill="none" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" mask="url(#container-occlusion-0)"><title>module.root.aws_subnet.b → module.root.aws_autoscaling_group.app (dependency)</title></path>
 <g data-edge-kind="containment" data-source="resource-6177735f7670632e6d61696e-current" data-target="resource-6177735f73656375726974795f67726f75702e617070-current"><title>module.root.aws_vpc.main → module.root.aws_security_group.app (containment)</title></g>
 <g data-edge-kind="containment" data-source="resource-6177735f7670632e6d61696e-current" data-target="resource-6177735f7375626e65742e61-current"><title>module.root.aws_vpc.main → module.root.aws_subnet.a (containment)</title></g>
 <g data-edge-kind="containment" data-source="resource-6177735f7670632e6d61696e-current" data-target="resource-6177735f7375626e65742e62-current"><title>module.root.aws_vpc.main → module.root.aws_subnet.b (containment)</title></g>
@@ -365,13 +412,13 @@ Traffic target groups: module.root.aws_lb_target_group.app [target_group_arns; d
 <text x="432" y="300" font-size="10" fill="#64748b"><title>root</title>root</text>
 </g>
 <g data-endpoints="true" data-source="resource-6177735f656c622e636c6173736963-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="380" cy="696" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="380" cy="696" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f6c625f7461726765745f67726f75702e617070-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="380" cy="544" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="380" cy="544" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f7375626e65742e61-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="860" cy="580" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="860" cy="580" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 <g data-endpoints="true" data-source="resource-6177735f7375626e65742e62-current" data-target="resource-6177735f6175746f7363616c696e675f67726f75702e617070-current" aria-hidden="true">
-<circle data-endpoint="source" aria-hidden="true" cx="860" cy="772" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/></g>
+<circle data-endpoint="source" aria-hidden="true" cx="860" cy="772" r="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/></g>
 </g>
 </g>
 </svg>
@@ -379,8 +426,8 @@ Traffic target groups: module.root.aws_lb_target_group.app [target_group_arns; d
 </section>
 </main>
 <noscript>Enable JavaScript for search and navigation. The diagram is included below.</noscript>
-<script id="viewer-data" type="application/json">[{"action":"create","address":"aws_ami.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f616d692e617070-current","identity":"terraform:6177735f616d692e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ami.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_ami"},{"action":"create","address":"aws_autoscaling_attachment.classic","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6175746f7363616c696e675f6174746163686d656e742e636c6173736963-current","identity":"terraform:6177735f6175746f7363616c696e675f6174746163686d656e742e636c6173736963-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_autoscaling_attachment.classic","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_autoscaling_attachment"},{"action":"create","address":"aws_autoscaling_attachment.target","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6175746f7363616c696e675f6174746163686d656e742e746172676574-current","identity":"terraform:6177735f6175746f7363616c696e675f6174746163686d656e742e746172676574-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_autoscaling_attachment.target","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_autoscaling_attachment"},{"action":"create","address":"aws_autoscaling_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f6175746f7363616c696e675f67726f75702e617070-current","identity":"terraform:6177735f6175746f7363616c696e675f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_autoscaling_group.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_autoscaling_group"},{"action":"create","address":"aws_autoscaling_traffic_source_attachment.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6175746f7363616c696e675f747261666669635f736f757263655f6174746163686d656e742e617070-current","identity":"terraform:6177735f6175746f7363616c696e675f747261666669635f736f757263655f6174746163686d656e742e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_autoscaling_traffic_source_attachment.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_autoscaling_traffic_source_attachment"},{"action":"create","address":"aws_elb.classic","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f656c622e636c6173736963-current","identity":"terraform:6177735f656c622e636c6173736963-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_elb.classic","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_elb"},{"action":"create","address":"aws_iam_instance_profile.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f69616d5f696e7374616e63655f70726f66696c652e617070-current","identity":"terraform:6177735f69616d5f696e7374616e63655f70726f66696c652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_iam_instance_profile.app","scope":{"account":null,"global":true,"provider":"AWS","region":null},"state":"","type":"aws_iam_instance_profile"},{"action":"create","address":"aws_key_pair.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6b65795f706169722e617070-current","identity":"terraform:6177735f6b65795f706169722e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_key_pair.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_key_pair"},{"action":"create","address":"aws_launch_configuration.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6c61756e63685f636f6e66696775726174696f6e2e617070-current","identity":"terraform:6177735f6c61756e63685f636f6e66696775726174696f6e2e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_launch_configuration.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_launch_configuration"},{"action":"create","address":"aws_lb_target_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6c625f7461726765745f67726f75702e617070-current","identity":"terraform:6177735f6c625f7461726765745f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_lb_target_group.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_lb_target_group"},{"action":"create","address":"aws_security_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f73656375726974795f67726f75702e617070-current","identity":"terraform:6177735f73656375726974795f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_security_group.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_security_group"},{"action":"create","address":"aws_subnet.a","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e61-current","identity":"terraform:6177735f7375626e65742e61-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.a","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_subnet"},{"action":"create","address":"aws_subnet.b","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e62-current","identity":"terraform:6177735f7375626e65742e62-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.b","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_subnet"},{"action":"create","address":"aws_vpc.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f7670632e6d61696e-current","identity":"terraform:6177735f7670632e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_vpc.main","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_vpc"},{"action":"create","address":"aws_vpclattice_target_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f7670636c6174746963655f7461726765745f67726f75702e617070-current","identity":"terraform:6177735f7670636c6174746963655f7461726765745f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_vpclattice_target_group.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"state":"","type":"aws_vpclattice_target_group"}]</script>
-<script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":"bef80274a260e227bd95fdfd8cd15b383c7c93ed-dirty","version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
+<script id="viewer-data" type="application/json">[{"action":"create","address":"aws_ami.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f616d692e617070-current","identity":"terraform:6177735f616d692e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_ami.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon EC2","state":"","type":"aws_ami"},{"action":"create","address":"aws_autoscaling_attachment.classic","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6175746f7363616c696e675f6174746163686d656e742e636c6173736963-current","identity":"terraform:6177735f6175746f7363616c696e675f6174746163686d656e742e636c6173736963-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_autoscaling_attachment.classic","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon EC2 Auto Scaling","state":"","type":"aws_autoscaling_attachment"},{"action":"create","address":"aws_autoscaling_attachment.target","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6175746f7363616c696e675f6174746163686d656e742e746172676574-current","identity":"terraform:6177735f6175746f7363616c696e675f6174746163686d656e742e746172676574-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_autoscaling_attachment.target","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon EC2 Auto Scaling","state":"","type":"aws_autoscaling_attachment"},{"action":"create","address":"aws_autoscaling_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f6175746f7363616c696e675f67726f75702e617070-current","identity":"terraform:6177735f6175746f7363616c696e675f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_autoscaling_group.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon EC2 Auto Scaling","state":"","type":"aws_autoscaling_group"},{"action":"create","address":"aws_autoscaling_traffic_source_attachment.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6175746f7363616c696e675f747261666669635f736f757263655f6174746163686d656e742e617070-current","identity":"terraform:6177735f6175746f7363616c696e675f747261666669635f736f757263655f6174746163686d656e742e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_autoscaling_traffic_source_attachment.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon EC2 Auto Scaling","state":"","type":"aws_autoscaling_traffic_source_attachment"},{"action":"create","address":"aws_elb.classic","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f656c622e636c6173736963-current","identity":"terraform:6177735f656c622e636c6173736963-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_elb.classic","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Elastic Load Balancing","state":"","type":"aws_elb"},{"action":"create","address":"aws_iam_instance_profile.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f69616d5f696e7374616e63655f70726f66696c652e617070-current","identity":"terraform:6177735f69616d5f696e7374616e63655f70726f66696c652e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_iam_instance_profile.app","scope":{"account":null,"global":true,"provider":"AWS","region":null},"service":"AWS Identity and Access Management","state":"","type":"aws_iam_instance_profile"},{"action":"create","address":"aws_key_pair.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6b65795f706169722e617070-current","identity":"terraform:6177735f6b65795f706169722e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_key_pair.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon EC2","state":"","type":"aws_key_pair"},{"action":"create","address":"aws_launch_configuration.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6c61756e63685f636f6e66696775726174696f6e2e617070-current","identity":"terraform:6177735f6c61756e63685f636f6e66696775726174696f6e2e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_launch_configuration.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon EC2 Auto Scaling","state":"","type":"aws_launch_configuration"},{"action":"create","address":"aws_lb_target_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f6c625f7461726765745f67726f75702e617070-current","identity":"terraform:6177735f6c625f7461726765745f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_lb_target_group.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Elastic Load Balancing","state":"","type":"aws_lb_target_group"},{"action":"create","address":"aws_security_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f73656375726974795f67726f75702e617070-current","identity":"terraform:6177735f73656375726974795f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_security_group.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_security_group"},{"action":"create","address":"aws_subnet.a","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e61-current","identity":"terraform:6177735f7375626e65742e61-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.a","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_subnet"},{"action":"create","address":"aws_subnet.b","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":["resource-6177735f7670632e6d61696e-current"],"deposed":null,"id":"resource-6177735f7375626e65742e62-current","identity":"terraform:6177735f7375626e65742e62-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_subnet.b","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_subnet"},{"action":"create","address":"aws_vpc.main","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f7670632e6d61696e-current","identity":"terraform:6177735f7670632e6d61696e-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_vpc.main","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC","state":"","type":"aws_vpc"},{"action":"create","address":"aws_vpclattice_target_group.app","changed_paths":{"available":false,"paths":[],"replacement_available":false,"replacement_paths":[],"sensitive_omitted":false,"truncated":false,"unknown_paths":[]},"cloudflare_scope":null,"context":[],"deposed":null,"id":"resource-6177735f7670636c6174746963655f7461726765745f67726f75702e617070-current","identity":"terraform:6177735f7670636c6174746963655f7461726765745f67726f75702e617070-current","mode":"managed","module":"root","provider":"registry.terraform.io/hashicorp/aws","qualified":"module.root.aws_vpclattice_target_group.app","scope":{"account":null,"global":false,"provider":"AWS","region":"us-east-1"},"service":"Amazon VPC Lattice","state":"","type":"aws_vpclattice_target_group"}]</script>
+<script id="viewer-generation" type="application/json">{"generator":{"name":"Planorama","revision":null,"version":"0.1.0"},"schema_version":1,"selected_view":false,"setting_origins":null,"settings":{"address_format":"qualified","changed_only":false,"cloudflare_accounts":[],"cloudflare_groups":false,"cloudflare_zones":[],"focus":null,"focus_depth":null,"html_diagnostics":false,"html_semantic_diagnostics":false,"icon_mode":"service-name","modules":[],"relationship_legend":"omitted","remote_state_mappings":[],"spatial_types":[],"states":[]}}</script>
 <script id="viewer-provider-data" type="application/json">[]</script>
 
 
@@ -416,8 +463,7 @@ function generationInformation(byId) {
 function metadata(svg, byId) {
   const resources = JSON.parse(byId('viewer-data').textContent).filter(r => byId(r.id));
   const resourceIds = new Set(resources.map(r => r.id));
-  const providers = new Map(JSON.parse(byId('viewer-provider-data').textContent).map(([state, address, deposed, provider]) => [JSON.stringify([state, address, deposed]), provider]));
-  const changedPaths = new Map(JSON.parse(byId('viewer-provider-data').textContent).map(([state, address, deposed, , paths]) => [JSON.stringify([state, address, deposed]), paths]));
+  const providers = new Map(JSON.parse(byId('viewer-provider-data').textContent).map(([state, address, deposed, provider, paths, scope]) => [JSON.stringify([state, address, deposed]), { provider, paths, scope }]));
   const hex = text => Array.from(new TextEncoder().encode(text), byte => byte.toString(16).padStart(2, '0')).join('');
   const addressParts = address => {
     const parts = []; let start = 0, depth = 0, quoted = false, escaped = false;
@@ -444,8 +490,11 @@ function metadata(svg, byId) {
       for (const source of relation.provenance.filter(p => p.kind === 'resource')) {
         const suffix = hex(source.address) + (source.deposed_key === null ? '-current' : '-deposed-' + hex(source.deposed_key));
         const id = `${prefix}resource-${suffix}`;
+        const hasDrift = !!source.metadata?.drift?.length;
         if (resourceIds.has(id)) {
-          resources.find(resource => resource.id === id).relationship = true;
+          const resource = resources.find(resource => resource.id === id);
+          resource.relationship = true;
+          resource.hasDrift ||= hasDrift;
           continue;
         }
         const row = rows.find(row => row.dataset.sourceIdentity === 'terraform:' + suffix);
@@ -453,11 +502,12 @@ function metadata(svg, byId) {
         row.id = id;
         resourceIds.add(id);
         const parts = addressParts(source.address);
-        resources.push({ id, address: source.address, qualified: parts.module === 'root' ? 'module.root.' + source.address : source.address, identity: 'terraform:' + suffix, ...parts, state, deposed: source.deposed_key, action: source.action, provider: providers.get(JSON.stringify([state, source.address, source.deposed_key])) || null, relationship: true });
+        const deployment = providers.get(JSON.stringify([state, source.address, source.deposed_key]));
+        resources.push({ id, address: source.address, qualified: parts.module === 'root' ? 'module.root.' + source.address : source.address, identity: 'terraform:' + suffix, ...parts, state, deposed: source.deposed_key, action: source.action, provider: deployment?.provider || null, scope: deployment?.scope, relationship: true, hasDrift });
       }
     }
   }
-  for (const resource of resources) resource.changed_paths ||= changedPaths.get(JSON.stringify([resource.state, resource.address, resource.deposed]));
+  for (const resource of resources) resource.changed_paths ||= providers.get(JSON.stringify([resource.state, resource.address, resource.deposed]))?.paths;
   const targets = new Map(resources.map(r => [r.id, r]));
   const title = el => el.querySelector(':scope > title')?.textContent || '';
   const label = r => `${r.state ? r.state + ':' : ''}${r.address} · ${r.mode}${r.deposed ? ' · deposed: ' + r.deposed : ''}`;
@@ -683,7 +733,7 @@ function exportPresentation(context, index, requested, provenanceSeeds, tracedPa
   for (const el of svg.querySelectorAll('[data-container], [data-route-table], [data-member-cluster]')) {
     if (ids.has(el.dataset.container || el.dataset.routeTable || el.dataset.memberCluster)) keep.add(el);
   }
-  for (const el of svg.querySelectorAll('[data-endpoints]')) {
+  for (const el of svg.querySelectorAll('[data-endpoints], [data-dlq-reference]')) {
     if (pairs.has(JSON.stringify([el.dataset.source, el.dataset.target]))) keep.add(el);
   }
   for (const el of svg.querySelectorAll('[data-junction-edges]')) {
@@ -716,7 +766,7 @@ function exportPresentation(context, index, requested, provenanceSeeds, tracedPa
     if (index.targets.has(el.id) && !ids.has(el.id)) return null;
     if (el.hasAttribute('data-relationship-entry') && !entries.has(el.id)) return null;
     if (el.hasAttribute('data-component-member') && !keep.has(el)) return null;
-    if (el.matches('[data-edge-kind], [data-endpoints], [data-junction-edges], [data-relationship-marker]') && !keep.has(el)) return null;
+    if (el.matches('[data-edge-kind], [data-endpoints], [data-dlq-reference], [data-junction-edges], [data-relationship-marker]') && !keep.has(el)) return null;
     const atomic = inside || keep.has(el) || el.localName === 'defs';
     if (!atomic && el !== svg && !ancestors.has(el)) return null;
     const clone = el.cloneNode(false);
@@ -1224,6 +1274,107 @@ function selectionHistory(context, index, view, coordinator, select) {
   return { before, after, clear, save };
 }
 
+function changeReview({ byId }, index, { select, button }) {
+  const panel = byId('review'), list = byId('review-targets');
+  const source = byId('viewer-semantic-diagnostics');
+  const data = source && JSON.parse(source.textContent);
+  const available = data?.schema_version === 1 && data.available;
+  const key = r => JSON.stringify([r.state, r.address, r.mode, r.deposed]);
+  const unresolved = new Set(available ? data.records.filter(r => r.category === 'unresolved').map(key) : []);
+  function render() {
+    if (!panel.open) return;
+    const visible = index.resources.filter(r => index.available(r.id));
+    const actions = byId('review-actions'), categories = byId('review-categories');
+    actions.replaceChildren();
+    categories.replaceChildren();
+    list.replaceChildren();
+    byId('review-count').textContent = visible.length + ' of ' + index.resources.length + ' generated resources visible. Review categories can overlap.';
+    function add(container, title, predicate) {
+      const matches = visible.filter(predicate);
+      const control = button(title + ' (' + matches.length + ')', () => {
+        for (const el of panel.querySelectorAll('[aria-pressed]')) el.setAttribute('aria-pressed', String(el === control));
+        list.replaceChildren();
+        for (const r of matches) {
+          const item = document.createElement('li');
+          item.append(button(index.label(r), () => select(r.id)));
+          list.append(item);
+        }
+        list.scrollTop = 0;
+        list.firstElementChild?.firstElementChild.focus();
+      });
+      control.setAttribute('aria-pressed', 'false');
+      control.disabled = !matches.length;
+      container.append(control);
+    }
+    for (const action of ['Create', 'Update', 'Delete', 'Replace', 'Read', 'Unchanged', 'Other']) {
+      add(actions, action, r => r.action.toLowerCase() === action.toLowerCase());
+    }
+    add(categories, 'RDS replacements', r => r.action.toLowerCase() === 'replace' && /^aws_(db_instance|rds_cluster|rds_cluster_instance)$/.test(r.type));
+    add(categories, 'S3 bucket deletions', r => r.action.toLowerCase() === 'delete' && r.type === 'aws_s3_bucket');
+    add(categories, 'IAM policy changes', r => !['read','unchanged'].includes(r.action.toLowerCase()) && /^aws_iam_(?:(?:role|group|user)_)?policy$/.test(r.type));
+    add(categories, 'Drift', r => r.hasDrift || byId(r.id).hasAttribute('data-drift'));
+    if (available) add(categories, 'Unresolved references', r => unresolved.has(key(r)));
+    byId('review-findings').textContent = available
+      ? 'Unresolved references count resources with embedded findings. ' + data.omitted + ' findings omitted. Input completeness: ' + (data.input_complete === null ? 'unknown' : data.input_complete ? 'complete' : 'incomplete') + '.'
+      : 'Unresolved references unavailable. Generate HTML with semantic diagnostics to include findings.';
+  }
+  panel.addEventListener('toggle', render);
+  return render;
+}
+
+function grouping({ byId }, index, { select, button }) {
+  const dialog = byId('groups'), mode = byId('group-by'), list = byId('group-list');
+  function category(r) {
+    switch (mode.value) {
+      case 'scope': return [r.scope?.account || r.cloudflare_scope?.account || 'Unknown account', r.scope?.global ? 'global' : r.scope?.region || 'Unknown region'];
+      case 'service': return [r.provider, r.service || r.type];
+      case 'type': return [r.provider, r.type];
+      case 'instances': {
+        const base = r.address.replace(/\[(?:\d+|"(?:[^"\\]|\\.)*")\]$/, '');
+        return [r.provider, base];
+      }
+      default: return [r.module || 'root'];
+    }
+  }
+  function render() {
+    const groups = new Map();
+    let visible = 0;
+    for (const r of index.resources) {
+      if (!index.available(r.id)) continue;
+      const fields = [r.state, ...category(r)];
+      const key = JSON.stringify(fields);
+      if (!groups.has(key)) groups.set(key, { label: fields.filter(Boolean).join(' · '), members: [] });
+      groups.get(key).members.push(r);
+      visible++;
+    }
+    byId('group-count').textContent = groups.size + ' groups · ' + visible + ' of ' + index.resources.length + ' resources visible. Search filters apply only to search results.';
+    list.replaceChildren();
+    for (const group of [...groups.values()].sort((a, b) => a.label.localeCompare(b.label))) {
+      const card = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = group.label + ' (' + group.members.length + ')';
+      card.append(summary);
+      card.addEventListener('toggle', () => {
+        if (!card.open || card.childElementCount > 1) return;
+        for (const r of group.members) {
+          card.append(button(index.label(r) + ' · ' + r.action, () => {
+            dialog.close();
+            select(r.id);
+          }));
+        }
+      });
+      list.append(card);
+    }
+  }
+  mode.addEventListener('change', render);
+  byId('open-groups').addEventListener('click', () => {
+    render();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    mode.focus();
+  });
+}
+
 function searching(context, index, selection, coordinator) {
   const { search, results, byId } = context;
   const { resources, label } = index;
@@ -1677,6 +1828,7 @@ function impact(context, index, selection, coordinator) {
     for (const el of svg.querySelectorAll('[data-impact-hop], [data-impact-edge]')) {
       el.removeAttribute('data-impact-hop'); el.removeAttribute('data-impact-edge');
     }
+    for (const el of svg.querySelectorAll('[data-impact-direction]')) el.removeAttribute('data-impact-direction');
     results.replaceChildren(); status.textContent = initial;
   }
   const name = key => {
@@ -1698,14 +1850,34 @@ function impact(context, index, selection, coordinator) {
       return;
     }
     status.textContent = `Potentially related resources from ${name(origin)}: ${result.found.size - 1} within ${depth.value} hops, ${direction.options[direction.selectedIndex].text}. ${selected.action === 'unchanged' ? 'Origin is unchanged context. ' : ''}${result.truncated ? 'Exploration truncated by graph, node, edge or scan limits. ' : ''}Only this effective view is searched; filtered/unavailable resources are not evidence of absence. Dependencies point to dependents. Associations follow their recorded direction (undirected in either direction) and do not establish causality. No apply or runtime effects are predicted.`;
+    const upstream = new Set([origin]), downstream = new Set([origin]);
+    const directions = new Map();
+    const labels = {upstream: 'Upstream', downstream: 'Downstream', both: 'Both directions', related: 'Mixed path or association'};
+    function classify(up, down) {
+      return up ? (down ? 'both' : 'upstream') : (down ? 'downstream' : 'related');
+    }
+    for (let hop = 0; hop < Math.min(3, Number(depth.value)); hop++) {
+      const beforeUp = new Set(upstream), beforeDown = new Set(downstream);
+      for (const edge of result.traversed.values()) {
+        if (edge.semantics !== 'dependency') continue;
+        const up = direction.value !== 'downstream' && beforeUp.has(edge.to) && graph.nodes.has(edge.to);
+        const down = direction.value !== 'upstream' && beforeDown.has(edge.from) && graph.nodes.has(edge.from);
+        if (up) upstream.add(edge.from);
+        if (down) downstream.add(edge.to);
+        directions.set(edge.id, classify(up, down));
+      }
+    }
     const list = document.createElement('ol');
     for (const entry of result.found.values()) {
       if (!entry.depth) continue;
       const row = document.createElement('li');
       const resource = graph.nodes.get(entry.key);
-      const label = `${entry.depth === 1 ? 'Direct' : 'Additional'} · hop ${entry.depth} · ${name(entry.key)}`;
+      const side = classify(upstream.has(entry.key), downstream.has(entry.key));
+      row.dataset.impactDirection = side;
+      const label = `${labels[side]} · ${entry.depth === 1 ? 'Direct' : 'Additional'} · hop ${entry.depth} · ${name(entry.key)}`;
       if (resource && byId(resource.id)) {
         const el = byId(resource.id); el.setAttribute('data-impact-hop', entry.depth);
+        el.dataset.impactDirection = side;
         row.append(selection.button(label, () => selection.select(resource.id)));
       } else row.textContent = label;
       const path = document.createElement('details');
@@ -1731,7 +1903,11 @@ function impact(context, index, selection, coordinator) {
       const matches = visitedPairs.get(JSON.stringify([from, to, edge.dataset.edgeKind, direction])) || [];
       const sources = new Set((edge.dataset.relationshipIds || '').split(' ').flatMap(id =>
         Array.from(index.relationshipEntries.get(id)?.querySelectorAll('[data-source-identity]') || []).map(row => row.dataset.sourceIdentity)));
-      if (matches.some(match => match.semantics === 'dependency' || match.provenance.some(p => p.kind === 'resource' && sources.has(index.sourceIdentity(p))))) edge.setAttribute('data-impact-edge', 'true');
+      const match = matches.find(item => item.semantics === 'dependency' || item.provenance.some(p => p.kind === 'resource' && sources.has(index.sourceIdentity(p))));
+      if (match) {
+        edge.setAttribute('data-impact-edge', 'true');
+        edge.dataset.impactDirection = directions.get(match.id) || 'related';
+      }
     }
     const details = document.createElement('details');
     const heading = document.createElement('summary');
@@ -2036,6 +2212,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
     }
   };
   const { select, button, clearHistory } = selection(context, index, view, highlights, coordinator);
+  grouping(context, index, { select, button });
   const guides = endpointGuides(context, index, view, select);
   coordinator.showEndpoints = guides.show;
   neighborhoodExport(context, index, coordinator, exporter);
@@ -2046,8 +2223,10 @@ function vpcFolding(context, index, coordinator, renderResults) {
   const impactView = impact(context, index, { select, button }, coordinator);
   adapters.register(impactView);
   adapters.register(relationshipPath(context, index, coordinator, exporter));
-  const redrawVpcs = vpcFolding(context, index, coordinator, renderResults);
-  actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); renderResults(); });
+  const review = changeReview(context, index, { select, button });
+  const visibleChanged = () => { renderResults(); review(); };
+  const redrawVpcs = vpcFolding(context, index, coordinator, visibleChanged);
+  actionFiltering(context, index, view, coordinator, () => { redrawVpcs?.(); visibleChanged(); });
   search.addEventListener('input', () => adapters.reset());
   const { fit, zoom, updateView } = view;
   const destinations = [...svg.querySelectorAll('[data-architecture], [data-annotation-section]')].filter(el => {
@@ -2097,7 +2276,7 @@ function vpcFolding(context, index, coordinator, renderResults) {
     }
     view.keydown(event);
   });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); clear(); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !byId('groups').open) { event.preventDefault(); clear(); } });
   byId('clear').addEventListener('click', clear);
   byId('fit').addEventListener('click', fit);
   byId('zoom-in').addEventListener('click', () => zoom(.8));

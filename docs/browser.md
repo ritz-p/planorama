@@ -1,7 +1,7 @@
 # Browser generation
 
-The browser API accepts a `terraform show -json <saved-plan>` JSON string or explicit named inputs and
-returns SVG or self-contained HTML in memory. It uses the native CLI's parser,
+The browser API accepts [plan or state JSON](configuration.md#terraform-state) as a string or explicit named inputs and
+returns SVG, self-contained HTML or Mermaid Markdown in memory. It uses the native CLI's parser,
 semantic rules, selection, layout and rendering. JSON-only AWS accounts remain
 unknown; no verified saved-plan provider evidence or account inference is added.
 
@@ -58,7 +58,7 @@ group by state/address and return `STATE:ADDRESS`. Pass selectors unchanged.
 
 | Option | Values / default |
 | --- | --- |
-| `format` | `svg` (default), `html` |
+| `format` | `svg` (default), `html`, `mermaid` (except overview) |
 | `address_format` | `qualified` (default), `terraform` |
 | `icon_mode` | `service-name` (default and only supported mode; renders resource/service labels) |
 | `hide_relationship_legend` | Boolean, false |
@@ -69,7 +69,9 @@ group by state/address and return `STATE:ADDRESS`. Pass selectors unchanged.
 | `cloudflare_groups` | Boolean; show administrative membership index (default false) |
 | `anonymize` | Boolean, false; [full identifier anonymization](anonymization.md), incompatible with either HTML diagnostics option |
 | `html_diagnostics` | Boolean, false; requires `format: "html"` |
-| `changed_only` | Boolean, false |
+| `view` | `full` (default), `overview`, `network`, `security`, `dependency` or `changes`. See [purpose views](filtering.md). Overview omits edges and does not support diagnostics. |
+| `changed_only` | Boolean, false. Changes always enables it. |
+| `context_depth` | Nonnegative integer through 4294967295. Requires Changed only or Changes. Empty uses one hop in Changes and zero otherwise. Independent of focus depth. |
 | `focus` | Resource address or null |
 | `focus_depth` | Nonnegative integer; requires focus; default neighbor depth 1 |
 | `modules` | Array of module addresses, default empty |
@@ -80,9 +82,19 @@ Unknown keys, invalid enum values and invalid combinations fail explicitly.
 In a Rust `Options` struct, set `omit_relationship_legend: false` to show the card.
 Also set `hide_relationship_legend: true` for action colors only.
 
+### Mermaid preview
+
+Choose **Mermaid Markdown** to render the diagram in an isolated preview,
+copy the fenced source or download `diagram.md`. When clipboard access is
+blocked, the copy button selects the text for manual copying. The preview
+is local and generation does not send input to an external renderer.
+The browser build verifies the pinned Mermaid 11.12.0 npm archive and
+includes its license. For offline builds, set `PLANORAMA_MERMAID_TGZ`
+to the same verified archive. The standalone engine only generates text.
+
 ### Sample UI settings
 
-Choose SVG/HTML and configure the API options above. Remote-state mappings are API-only.
+Choose SVG, HTML or Mermaid Markdown and configure the API options above. Remote-state mappings are API-only.
 Diagnostic panels require HTML; see [viewer diagnostics](viewer.md#semantic-diagnostics).
 Module/focus pickers inspect the original inputs, not filtered output. Pass selectors
 verbatim; selection never bypasses generation validation. Clearing focus disables
@@ -93,7 +105,7 @@ Reset restores defaults and clears selectors while keeping files and completed
 inventories. Replacing inputs clears inventories/selectors; other settings remain.
 Settings edits cancel pending work; search/pagination do not. Retry reloads both
 inventories, and stale results cannot replace newer ones. Unsupported input forms
-include state JSON, event streams, binary plans and provider evidence; use the CLI
+include event streams, binary plans and provider evidence; use the CLI
 for Terraform execution and configuration/preset files.
 
 ### Export and import settings
@@ -351,6 +363,12 @@ memory capacity, not browser RSS or JavaScript heap.
 検証コマンド・coverage・計測条件は [開発者向け検証](browser-development.md#verification) を参照してください。
 
 ## Architecture comparison
+
+In the sample UI, choose one plan or state as Before and open **Compare two plans**
+to choose After. The comparison starts anonymized and ignores diagram settings.
+**Compare plans** previews and downloads an offline HTML comparison with
+synchronized scrolling and zoom. The Worker calls `compare_html` with the same
+arguments and limits as `compare_plans` and returns HTML instead of JSON.
 
 `wasm_bindgen.compare_plans(beforeJson, afterJson, anonymize)` returns the same
 schema-version-1 JSON report as `planorama diff BEFORE AFTER`. Each side is one

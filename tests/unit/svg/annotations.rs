@@ -134,7 +134,7 @@ fn ordered_sections_wrap_children_and_omit_empty_sections_without_gaps() {
                     let (cx, cy) = position(child);
                     let rect = child.children().find(|n| n.has_tag_name("rect")).unwrap();
                     let (cw, ch) = (number(rect, "width"), number(rect, "height"));
-                    assert!(cx >= 16 && cy >= 48 && cx + cw <= w - 16 && cy + ch <= h - 16);
+                    assert!(cx >= 16 && cy >= 40 && cx + cw <= w - 16 && cy + ch <= h - 16);
                     for &(px, py, pw, ph) in &bounds {
                         assert!(cx >= px + pw || px >= cx + cw || cy >= py + ph || py >= cy + ch);
                     }
@@ -150,7 +150,7 @@ fn ordered_sections_wrap_children_and_omit_empty_sections_without_gaps() {
                     bounds.iter().map(|(_, y, _, h)| y + h).max().unwrap() + 16
                 );
                 if width == 12000 {
-                    assert!(bounds.iter().all(|(_, y, _, _)| *y == 48));
+                    assert!(bounds.iter().all(|(_, y, _, _)| *y == 40));
                     assert!(w < width - 80);
                 }
             }
@@ -177,7 +177,7 @@ fn empty_single_and_wrapped_cards_have_deterministic_bounds() {
             continue;
         }
         for (i, (_, bounds)) in area.cards.iter().enumerate() {
-            assert_eq!(bounds.origin.x, 40 + i % 2 * 320);
+            assert_eq!(bounds.origin.x, 40 + i % 2 * 316);
             assert!(bounds.right() <= area.packing_width - 40);
             assert!(bounds.origin.y + bounds.height <= 160 + area.height - 24);
             if i >= 2 {
@@ -220,18 +220,18 @@ fn card_rows_use_the_tallest_content_and_wrap_only_when_width_requires_it() {
         wide.cards.iter().map(|(_, b)| b.origin).collect::<Vec<_>>(),
         vec![
             Point { x: 40, y: 160 },
-            Point { x: 420, y: 160 },
-            Point { x: 800, y: 160 },
+            Point { x: 416, y: 160 },
+            Point { x: 792, y: 160 },
         ]
     );
     assert_eq!(wide.height, 424);
-    let narrow = Area::flow(make_cards(), 820, Point { x: 40, y: 160 }, 40, 24);
-    assert_eq!(narrow.cards[1].1.origin, Point { x: 420, y: 160 });
-    assert_eq!(narrow.cards[2].1.origin, Point { x: 40, y: 580 });
-    assert_eq!(narrow.height, 524);
-    let one_per_row = Area::flow(make_cards(), 819, Point { x: 40, y: 160 }, 40, 24);
-    assert_eq!(one_per_row.cards[1].1.origin, Point { x: 40, y: 300 });
-    assert_eq!(one_per_row.cards[2].1.origin, Point { x: 40, y: 720 });
+    let narrow = Area::flow(make_cards(), 816, Point { x: 40, y: 160 }, 40, 24);
+    assert_eq!(narrow.cards[1].1.origin, Point { x: 416, y: 160 });
+    assert_eq!(narrow.cards[2].1.origin, Point { x: 40, y: 576 });
+    assert_eq!(narrow.height, 520);
+    let one_per_row = Area::flow(make_cards(), 815, Point { x: 40, y: 160 }, 40, 24);
+    assert_eq!(one_per_row.cards[1].1.origin, Point { x: 40, y: 296 });
+    assert_eq!(one_per_row.cards[2].1.origin, Point { x: 40, y: 712 });
 }
 
 #[test]

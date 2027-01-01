@@ -67,6 +67,7 @@ pub(super) fn run(
     for (id, raw) in &plans.states {
         if diagnostics {
             let mut stderr = io::stderr().lock();
+            super::state_warnings(&mut stderr, raw, Some(id.as_str()))?;
             for relevant in &raw.relevant_attributes {
                 writeln!(
                     stderr,
@@ -103,13 +104,24 @@ pub(super) fn run(
         &[("states", architecture.states.len())],
     );
     let image = match output_format {
-        super::OutputFormat::Json => super::architecture_json::export(
+        super::OutputFormat::Json | super::OutputFormat::Mermaid => {
+            super::architecture_json::export(
+                architecture
+                    .states
+                    .iter()
+                    .map(|(id, graph)| (Some(id.as_str()), &**graph)),
+                architecture.relationships(),
+                matches!(output_format, super::OutputFormat::Mermaid),
+            )?
+        }
+        output if filter.view == crate::view::Purpose::Overview => crate::overview::render(
             architecture
                 .states
                 .iter()
-                .map(|(id, graph)| (Some(id.as_str()), &**graph)),
-            architecture.relationships(),
-        )?,
+                .map(|(id, g)| (id.as_str(), &**g)),
+            architecture.relationships().len(),
+            matches!(output, super::OutputFormat::Html),
+        ),
         super::OutputFormat::Svg if layout_diagnostics.enabled() => svg::render_states_report(
             &architecture,
             format,

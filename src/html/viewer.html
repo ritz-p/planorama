@@ -8,17 +8,39 @@
 <style>__PLANORAMA_VIEWER_CSS__</style>
 </head>
 <body>
-<header><strong>Planorama</strong><button id="selection-back" type="button" aria-label="Back to previous selection" disabled>Back</button><button id="selection-forward" type="button" aria-label="Forward to next selection" disabled>Forward</button><button id="clear" type="button">Clear selection</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="fit" type="button">Fit to view</button><output id="zoom-level" aria-live="polite"></output></header>
+<header><strong>Planorama</strong><select id="theme" aria-label="Diagram theme"><option value="auto">System theme</option><option value="light">Light</option><option value="dark">Dark</option></select><button id="selection-back" type="button" aria-label="Back to previous selection" disabled>Back</button><button id="selection-forward" type="button" aria-label="Forward to next selection" disabled>Forward</button><button id="clear" type="button">Clear selection</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="fit" type="button">Fit to view</button><output id="zoom-level" aria-live="polite"></output></header>
 <main>
 <aside aria-label="Resources and relationships">
+<div id="review-actions" role="group" aria-label="Highlight visible resources by action"></div>
 <details id="generation-info"><summary>Generation information</summary><div id="generation-details"></div></details>
+<details id="review"><summary>Change review</summary>
+<p id="review-count"></p>
+<h3>Review by resource</h3><div id="review-categories"></div>
+<p id="review-findings"></p><ol id="review-targets"></ol>
+</details>
+<button type="button" id="open-groups" aria-haspopup="dialog">Browse groups</button>
+<dialog id="groups" aria-labelledby="groups-title">
+<form method="dialog"><button>Close</button></form>
+<h2 id="groups-title">Resource groups</h2>
+<label for="group-by">Group by</label>
+<select id="group-by">
+<option value="module">Module</option>
+<option value="scope">Account / region</option>
+<option value="service">Service</option>
+<option value="type">Resource type</option>
+<option value="instances">Resource instances (count / for_each)</option>
+</select>
+<p id="group-count" role="status"></p>
+<div id="group-list"></div>
+</dialog>
 <details id="overview" hidden><summary>Overview map</summary>
 <p id="overview-help">Click or drag to move the view. Focus the map and use arrow keys to pan, +/− to zoom, F to fit, or Escape to close. The blue frame marks the current view.</p>
 <div id="overview-content"></div>
 <p id="overview-status"></p>
 </details>
 <nav aria-label="Diagram sections"><label for="section-destination">Diagram section</label><select id="section-destination"></select><button id="section-go" type="button">Go to section</button><p id="section-status" role="status"></p></nav>
-<section id="vpc-controls" hidden><label for="vpc-destination">VPC</label><select id="vpc-destination"></select><button id="vpc-toggle" type="button" aria-controls="viewport">Collapse VPC</button></section>
+<section id="vpc-controls" hidden><label for="vpc-destination">Boundary or module</label><select id="vpc-destination"></select><button id="vpc-toggle" type="button" aria-controls="viewport">Collapse VPC</button><button id="expand-groups" type="button" aria-controls="viewport">Expand all</button></section>
+<section aria-label="Saved view"><button id="view-save" type="button">Save view</button><button id="view-restore" type="button">Restore view</button><button id="view-reset" type="button">Reset view</button><p id="view-status" role="status">Optional browser storage for zoom, folds and filters. Search text is excluded.</p></section>
 <section aria-label="Export diagram"><button id="export-viewport" type="button">Export viewport SVG</button><p id="export-status" role="status"></p></section>
 <section aria-label="Export resource neighborhood">
 <label for="export-depth">Neighborhood depth</label><select id="export-depth"><option value="0">0</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select>
@@ -63,6 +85,7 @@
 <label><input id="impact-associations" type="checkbox"> Include verified AWS associations (non-causal)</label>
 <button id="impact-explore" type="button">Explore impact</button>
 <p id="impact-status" role="status">Select a resource, then explore potentially related resources. This does not predict Terraform apply or runtime effects.</p>
+<p>Upstream dependencies are purple, downstream dependents teal, and resources reached in both directions amber. Gray marks mixed paths or associations. Dashed outlines indicate direct neighbors, dotted outlines additional hops.</p>
 <div id="impact-results"></div>
 </section>
 <section id="diagnostics" aria-label="Routing diagnostics">

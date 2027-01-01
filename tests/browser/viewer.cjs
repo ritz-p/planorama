@@ -49,6 +49,143 @@ class ViewerTests {
             return ['x','y','width','height'].every(k => Math.abs(Number(r.getAttribute(k)) - b[k]) < .001);
         `), 'overview frame follows viewBox');
     }
+    load_overview(...args) {
+        const output = join(this.temp, 'overview.html');
+        execFileSync(BINARY, [...args, '--view', 'overview', '--format', 'html', '-o', output], {cwd: ROOT});
+        this.driver.get(pathToFileURL(output).href);
+    }
+    test_overview_inspects_members_and_restores_keyboard_focus() {
+        this.load_overview('examples/plan.json');
+        const cards = this.driver.find_elements(By.CSS_SELECTOR, 'svg [role="button"]');
+        const addresses = [];
+        for (const card of cards) {
+            card.send_keys(Keys.ENTER);
+            const rows = this.driver.find_elements(By.CSS_SELECTOR, 'dialog[open] li');
+            this.assertEqual(rows.length, Number(card.find_element(By.CSS_SELECTOR, 'text').text));
+            addresses.push(...rows.map(row => row.text));
+            this.find('dialog button').send_keys(Keys.ESCAPE);
+            wait(() => this.driver.execute_script('return document.activeElement === arguments[0]', card), 'return to overview group');
+        }
+        this.assertEqual(addresses.length, 6);
+        this.assertTrue(addresses.some(value => value.includes('aws_s3_bucket.legacy') && value.includes('Delete')));
+        this.load_overview('examples/plan.json', '--anonymize');
+        this.assertNotIn('aws_s3_bucket.legacy', this.driver.execute_script('return document.documentElement.outerHTML'));
+        this.find('svg [role="button"]').click();
+        this.find('dialog button').click();
+        this.assertFalse(this.driver.execute_script('return document.querySelector("dialog").open'));
+    }
+    test_overview_keeps_new_members_when_previous_close_is_pending() {
+        this.load_overview('examples/plan.json');
+        this.driver.execute_script(`
+            const groups = document.querySelectorAll('svg [role="button"]');
+            const dialog = document.querySelector('dialog');
+            groups[0].dispatchEvent(new MouseEvent('click'));
+            dialog.addEventListener('close', () => { window.previousClosed = true; }, {once:true});
+            dialog.close();
+            groups[1].dispatchEvent(new MouseEvent('click'));
+        `);
+        wait(() => this.driver.execute_script('return window.previousClosed'), 'queued close dispatched');
+        this.assertIn('aws_s3_bucket.legacy', this.find('dialog[open] section').text);
+    }
+    test_overview_reflows_cards_without_shrinking_text() {
+        this.load_overview('examples/plan.json');
+        const cards = () => this.driver.execute_script("return Array.from(document.querySelectorAll('svg g'), g => g.getBoundingClientRect().toJSON())");
+        const wide = cards();
+        this.assertEqual(wide[0].top, wide[1].top);
+        try {
+            this.driver.execute_cdp_cmd('Emulation.setDeviceMetricsOverride', {width:390, height:700, deviceScaleFactor:1, mobile:false});
+            wait(() => cards()[1].top > cards()[0].bottom, 'single column');
+            const narrow = cards();
+            this.assertEqual(narrow.length, wide.length);
+            this.assertTrue(narrow.every(card => card.width >= 300 && card.right <= 390));
+            this.assertTrue(this.driver.execute_script("return document.documentElement.scrollWidth <= innerWidth"));
+        } finally {
+            this.driver.execute_cdp_cmd('Emulation.clearDeviceMetricsOverride', {});
+        }
+        wait(() => cards()[0].top === cards()[1].top, 'wide layout restored');
+    }
+    test_card_review_highlights_and_themes() {
+        this.load('examples/plan.json');
+        const control = this.find('#review-actions button[data-action="replace"]');
+        this.assertFalse(this.driver.find_elements(By.CSS_SELECTOR, '#review-actions [data-action="read"]'));
+        control.send_keys(Keys.ENTER);
+        const match = this.find('[data-viewer-match]');
+        this.assertEqual(match.get_attribute('data-terraform-address'), 'module.app.aws_instance.web[1]');
+        this.assertEqual(this.find('[data-viewer-match] [data-resource-name]').text, 'web[1]');
+        this.assertIn('module.app.aws_instance.web[1]', this.find('[data-viewer-match] [data-resource-address]').text);
+        this.assertEqual(this.driver.execute_script('return getComputedStyle(arguments[0]).outlineStyle', match), 'solid');
+        control.send_keys(Keys.ENTER);
+        this.assertFalse(this.driver.find_elements(By.CSS_SELECTOR, '[data-viewer-match]'));
+        const theme = this.find('#theme');
+        this.assertEqual(theme.get_attribute('value'), 'auto');
+        for (const mode of ['dark','light']) {
+            this.driver.execute_script("arguments[0].value=arguments[1]; arguments[0].dispatchEvent(new Event('change'))", theme, mode);
+            this.assertEqual(this.driver.execute_script("return document.documentElement.dataset.theme"), mode);
+            this.assertEqual(this.driver.execute_script("return getComputedStyle(document.querySelector('#viewport > svg')).filter !== 'none'"), mode === 'dark');
+        }
+        this.find('#review-actions button[data-action="delete"]').click();
+        this.find('#clear').click();
+        this.assertFalse(this.driver.find_elements(By.CSS_SELECTOR, '[data-viewer-match]'));
+        const address = 'module.app.aws_instance.web["a.b"]';
+        this.load('-', {input_plan: {format_version:'1.2',resource_changes:[{address, type:'aws_instance'}]}});
+        this.assertEqual(this.find('[data-resource-name]').text, 'web["a.b"]');
+    }
+    test_review_dashboard_distinguishes_actions_and_unavailable_diagnostics() {
+        this.load('examples/plan.json');
+        this.find('#review summary').send_keys(Keys.ENTER);
+        wait(() => this.find('#review-count').text.includes('6 of 6'), 'review counts');
+        this.assertIn('Replace (1)', this.find('#review-actions').text);
+        this.assertIn('Unresolved references unavailable', this.find('#review-findings').text);
+        this.find('#review-categories button:nth-child(2)').send_keys(Keys.ENTER);
+        this.find('#review-targets button').send_keys(Keys.ENTER);
+        this.assertEqual('aws_s3_bucket.legacy', this.find('[data-viewer-selected]').get_attribute('data-terraform-address'));
+        this.load('examples/plan.json', '--html-semantic-diagnostics', '--changed-only');
+        this.find('#review summary').send_keys(Keys.ENTER);
+        wait(() => this.find('#review-findings').text.includes('findings omitted'), 'review findings');
+        this.assertIn('Unresolved references (', this.find('#review-categories').text);
+    }
+    test_review_dashboard_counts_drift_on_relationships_and_cards() {
+        const plan = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/association-plan.json')));
+        const association = 'aws_route_table_association.private';
+        const subnet = 'aws_subnet.private';
+        plan.resource_drift = plan.resource_changes
+            .filter(r => [association, subnet].includes(r.address))
+            .map(({address, type, change}) => ({address, type, change: {actions: ['delete'], before: change.after}}));
+        this.load('-', {input_plan: plan});
+        this.find('#review summary').send_keys(Keys.ENTER);
+        wait(() => this.find('#review-categories').text.includes('Drift'), 'drift category');
+        const drift = this.driver.find_elements(By.CSS_SELECTOR, '#review-categories button').find(el => el.text.startsWith('Drift'));
+        this.assertEqual(drift.text, 'Drift (2)');
+        drift.send_keys(Keys.ENTER);
+        const targets = this.driver.find_elements(By.CSS_SELECTOR, '#review-targets button');
+        this.assertEqual(targets.map(el => el.text).sort(), [association, subnet].map(address => address + ' · managed').sort());
+        targets.find(el => el.text.startsWith(association)).send_keys(Keys.ENTER);
+        this.assertEqual(this.find('[data-viewer-selected]').get_attribute('data-source-address'), association);
+    }
+    test_relation_groups_use_verified_deployment_region() {
+        this.load('tests/fixtures/vpc-controls-plan.json');
+        const scope = this.driver.execute_script("return JSON.parse(document.getElementById('viewer-provider-data').textContent).find(r => r[1] === 'aws_vpc_dhcp_options_association.main')[5]");
+        this.assertEqual(scope.region, 'us-east-1');
+        this.load('tests/fixtures/association-plan.json');
+        this.find('#open-groups').send_keys(Keys.ENTER);
+        Select(this.find('#group-by')).select_by_value('scope');
+        const region = this.driver.find_elements(By.CSS_SELECTOR, '#group-list summary').find(el => el.text.includes('us-east-1'));
+        region.send_keys(Keys.ENTER);
+        wait(() => this.find('#group-list').text.includes('aws_route_table_association.private'), 'association scope');
+    }
+    test_group_explorer_keeps_instances_and_selects_from_keyboard() {
+        this.load('examples/plan.json');
+        this.find('#open-groups').send_keys(Keys.ENTER);
+        for (const mode of ['scope', 'service', 'type', 'module', 'instances']) {
+            Select(this.find('#group-by')).select_by_value(mode);
+            this.assertIn('6 of 6 resources visible', this.find('#group-count').text);
+        }
+        const item = this.driver.find_elements(By.CSS_SELECTOR, '#group-list summary').find(el => el.text.includes('aws_instance.web (2)'));
+        item.send_keys(Keys.ENTER);
+        wait(() => this.driver.find_elements(By.CSS_SELECTOR, '#group-list button').length === 2, 'expanded instance group');
+        this.find('#group-list button').send_keys(Keys.ENTER);
+        this.assertIn('aws_instance.web[', this.find('[data-viewer-selected]').get_attribute('data-terraform-address'));
+    }
     test_vpc_folding_aggregates_and_restores_original_relationships() {
         const plan = JSON.parse(readFileSync(join(ROOT,'tests/fixtures/association-plan.json')));
         const resources = plan.configuration.root_module.resources;
@@ -82,6 +219,115 @@ class ViewerTests {
             toggle(); selectVpc('left'); toggle();
             this.assertEqual(this.driver.execute_script("return document.querySelector('#viewport > svg').innerHTML"), original);
         }
+    }
+    test_provider_boundaries_and_modules_restore_the_diagram() {
+        this.load('tests/fixtures/mixed-platforms-plan.json');
+        const state = () => this.driver.execute_script("return document.querySelector('#viewport > svg').innerHTML");
+        const before = state();
+        this.assertTrue(before.includes('Cross-provider ref'));
+        this.find('#vpc-toggle').click();
+        this.assertTrue(state().includes('data-vpc-hidden'));
+        this.assertTrue(state().includes('data-vpc-aggregate'));
+        this.find('#expand-groups').click();
+        this.assertEqual(state(),before);
+        const plan = JSON.parse(readFileSync(join(ROOT,'tests/fixtures/docker-network-plan.json'),'utf8'));
+        const root = plan.configuration.root_module;
+        plan.configuration.root_module = {module_calls:{app:{module:root}}};
+        for (const row of plan.resource_changes) {
+            row.address='module.app.'+row.address;
+            row.module_address='module.app';
+        }
+        this.load('-', {input_plan:plan});
+        const original = state();
+        this.assertTrue(this.find('#vpc-destination').text.includes('module.app'));
+        this.find('#vpc-toggle').click();
+        this.assertTrue(state().includes('module.app · 4'));
+        this.find('#expand-groups').click();
+        this.assertEqual(state(),original);
+    }
+    test_save_revealed_section_on_wide_screen() {
+        this.load('examples/plan.json');
+        const width=Number(this.view_box().split(' ')[2]);
+        this.driver.execute_script("document.querySelector('#viewport').style.cssText='width:1200px;height:32px;min-height:0'");
+        this.find('#section-go').click();
+        const box=this.view_box();
+        this.assertGreater(Number(box.split(' ')[2]),4*width);
+        this.find('#view-save').click();
+        wait(()=>this.find('#view-status').text.includes('View saved'),'save wide section');
+        this.find('#fit').click();
+        this.find('#view-restore').click();
+        wait(()=>this.view_box()===box,'restore wide section');
+        this.find('#view-reset').click();
+    }
+    test_saved_view_is_scoped_and_resettable() {
+        const plan=JSON.parse(readFileSync(join(ROOT,'tests/fixtures/logical-actions-plan.json'),'utf8'));
+        plan.resource_changes=plan.resource_changes.slice(0,3);
+        for (const row of plan.resource_changes) {
+            row.address='module.private.'+row.address;
+            row.module_address='module.private';
+        }
+        const load=()=>this.load('-',{input_plan:plan});
+        load();
+        const original=this.view_box();
+        const click=id=>this.find('#'+id).click();
+        this.find('#logical-filters summary').click();
+        this.find('#logical-filters input[data-action="create"]').click();
+        click('vpc-toggle');
+        this.driver.execute_script("document.querySelector('#search-action').selectedIndex=1; document.querySelector('#search').value='secret'");
+        click('zoom-in');
+        const box=this.view_box();
+        click('view-save');
+        wait(()=>this.find('#view-status').text.includes('View saved'),'save view');
+        this.assertFalse(this.driver.execute_script('return /private|secret/.test(JSON.stringify(localStorage))'));
+        this.load('examples/plan.json');
+        click('view-restore');
+        wait(()=>this.find('#view-status').text.includes('No saved view'),'different diagram');
+        load();
+        click('view-restore');
+        wait(()=>this.view_box()===box,'restore viewport');
+        this.assertTrue(this.driver.execute_script("return !!document.querySelector('[data-vpc-overlay]') && !!document.querySelector('[data-html-filtered]') && document.querySelector('#search-action').selectedIndex===1"));
+        this.driver.execute_script("localStorage.setItem(Object.keys(localStorage).find(k=>k.startsWith('planorama.view.')), '{}')");
+        click('view-restore');
+        wait(()=>this.find('#view-status').text.includes('invalid'),'invalid storage');
+        this.assertEqual(this.view_box(),box);
+        click('view-reset');
+        wait(()=>this.view_box()===original,'reset');
+        this.assertFalse(this.driver.execute_script("return !!document.querySelector('[data-vpc-overlay],[data-html-filtered]')"));
+    }
+    test_medium_card_grid_in_both_formats() {
+        const plan={format_version:'1.2',resource_changes:Array.from({length:10},(_,i)=>({
+            address:'aws_s3_bucket.n'+i,type:'aws_s3_bucket',name:'n'+i,mode:'managed',change:{actions:['create'],after:{}}
+        }))};
+        this.load('-',{input_plan:plan});
+        const xs=this.driver.execute_script("return [...document.querySelectorAll('#viewport [data-terraform-address] > rect:first-of-type')].map(el=>el.getAttribute('x'))");
+        const svg=execFileSync(BINARY,['-','-o','-'],{input:JSON.stringify(plan),encoding:'utf8'});
+        this.assertEqual(xs,[...svg.matchAll(/data-terraform-address=[^\n]*\n<rect x="(\d+)"/g)].map(m=>m[1]));
+        this.assertEqual(new Set(xs).size,2);
+    }
+    test_folded_module_tracks_visible_actions() {
+        const plan = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/logical-actions-plan.json'), 'utf8'));
+        plan.resource_changes = plan.resource_changes.slice(0,3);
+        for (const row of plan.resource_changes) {
+            row.address = 'module.app.' + row.address;
+            row.module_address = 'module.app';
+        }
+        this.load('-', {input_plan:plan});
+        this.find('#logical-filters summary').click();
+        const visible = () => this.driver.execute_script(`
+            return [...document.querySelectorAll('[data-vpc-overlay]')]
+              .filter(el => !el.closest('[data-html-filtered]')).map(el => el.textContent).join('');
+        `);
+        const filter = action => this.find('#logical-filters input[data-action="'+action+'"]').click();
+        this.find('#vpc-toggle').click();
+        this.assertIn('module.app · 3',visible());
+        filter('create');
+        this.assertIn('module.app · 1',visible());
+        filter('update');
+        this.assertEqual(visible(),'');
+        filter('update');
+        this.assertIn('module.app · 1',visible());
+        this.find('#expand-groups').click();
+        this.assertEqual(visible(),'');
     }
     test_folded_vpc_respects_filtered_connector_endpoints() {
         this.load('tests/fixtures/apprunner-plan.json');
@@ -133,7 +379,7 @@ class ViewerTests {
         this.assertFalse(this.driver.execute_script('return document.activeElement === arguments[0]', path));
     }
     test_zoom_label_density() {
-        this.load(...['one', 'two', 'three', 'four', 'five'].flatMap(state => ['--state', state + '=tests/fixtures/logical-actions-plan.json']));
+        this.load(...['one', 'two', 'three', 'four', 'five'].flatMap(state => ['--state', state + '=tests/fixtures/logical-actions-plan.json']), '--state', 'app=examples/plan.json');
         const density = () => this.find('#viewport').get_attribute('data-label-density');
         this.assertEqual(density(), 'overview');
         const address = '[data-terraform-address]:not([data-presentation-header]) text:not([data-resource-type-heading])';
@@ -143,6 +389,9 @@ class ViewerTests {
             for (let i = 0; i < 20 && density() !== level; i++) this.find('#zoom-in').click();
             this.assertEqual(density(), level);
             this.assertEqual(opacity(), '1');
+            const addressOpacity = this.driver.execute_script("return [...document.querySelectorAll('[data-resource-name] ~ [data-resource-address]')].map(el => getComputedStyle(el).opacity)");
+            this.assertTrue(addressOpacity);
+            this.assertTrue(addressOpacity.every(v => v === (level === 'full' ? '1' : '0')));
         }
         this.load('tests/fixtures/association-plan.json');
         this.assertIsNone(density());
@@ -474,6 +723,14 @@ class ViewerTests {
         this.assertFalse(this.driver.execute_script("return document.documentElement.outerHTML.includes('NOT_FOR_OUTPUT')"));
         this.load('tests/fixtures/lambda-plan.json', '--focus', 'aws_lambda_function.app', '--focus-depth', '0');
         this.assertEqual(this.driver.execute_script("return [...document.querySelectorAll('#viewport a[href]')].filter(a=>!document.getElementById(a.getAttribute('href').slice(1))).length"), 0);
+    }
+    test_changed_context_generation_depth() {
+        for (const [args, expected] of [[[], '0 (matches default)'], [['--context-depth', '2'], '2']]) {
+            this.load('examples/plan.json', '--changed-only', ...args);
+            this.find('#generation-info summary').click();
+            this.assertEqual(this.find('#generation-details dt').text, 'Change context depth');
+            this.assertEqual(this.find('#generation-details dd').text, expected);
+        }
     }
     test_generation_information_full_selected_and_unavailable() {
         this.load('tests/fixtures/viewer-plan.json');
@@ -1094,7 +1351,7 @@ class ViewerTests {
             const text = row.querySelector('[data-service-name]');
             return [background.dataset.serviceCategory, getComputedStyle(background).fill, getComputedStyle(text).fill, text.textContent];
         `, selected);
-        this.assertEqual(badge, ['storage', 'rgb(220, 252, 231)', 'rgb(20, 83, 45)', 'S3']);
+        this.assertEqual(badge, ['storage', 'rgb(226, 232, 240)', 'rgb(15, 23, 42)', 'S3']);
     }
     test_resource_labels_are_large_readable_and_right_aligned() {
         this.load('tests/fixtures/service-labels-plan.json');
@@ -1125,7 +1382,7 @@ class ViewerTests {
         this.assertIn('VPC', result.names);
         this.assertIn('IAM Role', result.names);
         this.choose('aws_iam_role.worker');
-        this.assertEqual(this.driver.execute_script(`return [...document.querySelector('[data-viewer-selected]').closest('[data-action-section]').querySelectorAll('[data-service-badge]')].map(b => [b.dataset.displayName, getComputedStyle(b).fill])`), [['IAM Role', 'rgb(254, 226, 226)']]);
+        this.assertEqual(this.driver.execute_script(`return [...document.querySelector('[data-viewer-selected]').closest('[data-action-section]').querySelectorAll('[data-service-badge]')].map(b => [b.dataset.displayName, getComputedStyle(b).fill])`), [['IAM Role', 'rgb(226, 232, 240)']]);
     }
     test_specific_labels_omit_types_without_losing_search_or_selection_metadata() {
         const address = 'module.db.aws_db_instance.main';
@@ -1560,6 +1817,7 @@ class ViewerTests {
                 let source = edge.get_attribute('data-source');
                 this.driver.execute_script("document.getElementById(arguments[0]).dispatchEvent(new MouseEvent('click', {bubbles:true}))", source);
                 let direction = edge.get_attribute('data-directionality');
+                this.assertTrue(this.driver.execute_script("return getComputedStyle(arguments[0]).filter.includes('drop-shadow')", edge));
                 this.assertEqual(edge.get_attribute('data-viewer-edge'), direction === 'directed' ? 'outgoing' : 'undirected');
                 this.assertIn(direction === 'directed' ? 'Outgoing rendered edges' : 'Undirected rendered relationships', this.find('#selection').text);
                 this.assertEqual(before, this.driver.execute_script(script));
@@ -1632,6 +1890,24 @@ class ViewerTests {
         this.assertEqual(result.name, 'State: ' + state);
         this.assertGreater(result.lines, 1);
         this.assertTrue(result.inside); this.assertFalse(result.clipped); this.assertFalse(result.broken);
+    }
+    test_impact_shows_direction_cycles_and_mixed_paths_together() {
+        const plan = {format_version:'1.2', resource_changes:['origin','up','down','cycle','peer'].map(name => ({
+            address:'aws_instance.' + name, type:'aws_instance', change:{actions:['create']}
+        })), configuration:{root_module:{resources:[
+            ['origin',['up','cycle']], ['cycle',['origin']], ['down',['origin']], ['peer',['up']]
+        ].map(([name, refs]) => ({address:'aws_instance.' + name, expressions:{input:{references:refs.map(r => 'aws_instance.' + r + '.id')}}}))}}};
+        this.load('-', {input_plan:plan});
+        this.choose('aws_instance.origin');
+        Select(this.find('#impact-direction')).select_by_value('both');
+        this.find('#impact-explore').click();
+        const roles = this.driver.execute_script("return Object.fromEntries([...document.querySelectorAll('[data-impact-hop]')].map(el => [el.dataset.terraformAddress,el.dataset.impactDirection]))");
+        this.assertEqual(roles, {'aws_instance.up':'upstream', 'aws_instance.down':'downstream', 'aws_instance.cycle':'both', 'aws_instance.peer':'related'});
+        this.assertIn('Both directions', this.find('#impact-results').text);
+        this.assertTrue(this.driver.find_elements(By.CSS_SELECTOR, 'path[data-impact-direction="upstream"]'));
+        this.assertTrue(this.driver.find_elements(By.CSS_SELECTOR, 'path[data-impact-direction="downstream"]'));
+        Select(this.find('#impact-direction')).select_by_value('upstream');
+        this.assertFalse(this.driver.find_elements(By.CSS_SELECTOR, '[data-impact-direction]'));
     }
     test_impact_dependency_depth_direction_keyboard_and_reset() {
         let plan = {'format_version': '1.2', 'resource_changes': [['a', 'create'], ['b', 'update'], ['c', 'delete']].map(([name, action]) => ({address: 'aws_instance.' + name, type: 'aws_instance', change: {actions: [action]}})), 'configuration': {'root_module': {'resources': [['b', 'a'], ['c', 'b']].map(([name, dependency]) => ({address: 'aws_instance.' + name, expressions: {input: {references: ['aws_instance.' + dependency + '.id']}}}))}}};

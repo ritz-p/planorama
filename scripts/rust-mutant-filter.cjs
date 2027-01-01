@@ -136,8 +136,8 @@ const pilots = {
   },
   'focus-depth': {
     source: 'src/view/filter.rs',
-    functionName: 'apply',
-    changes: [['!selected.contains(*k)', '!', null]],
+    functionName: 'expand',
+    changes: [['!selected.contains(*k) && allowed.is_none_or', '!', null]],
     targets: ['--test=cli'],
     tests: [
       '--exact',

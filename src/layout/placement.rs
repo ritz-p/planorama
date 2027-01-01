@@ -178,7 +178,7 @@ pub(super) fn place_with_heights<'a>(
 
     if graph.edges.is_empty() && columns == 1 {
         for group in &mut groups {
-            if group.rows < 16 {
+            if group.rows < 8 {
                 continue;
             }
             let nodes = &group.columns[0];
@@ -186,6 +186,9 @@ pub(super) fn place_with_heights<'a>(
                 .iter()
                 .map(|&node| heights[node].max(super::NODE_HEIGHT) + row_gap)
                 .sum::<usize>();
+            if group.rows < 16 && total_height < column_step.saturating_mul(5).div_ceil(2) {
+                continue;
+            }
             let wrap = (total_height.saturating_mul(4) / 3 / column_step)
                 .isqrt()
                 .clamp(2, group.rows);
